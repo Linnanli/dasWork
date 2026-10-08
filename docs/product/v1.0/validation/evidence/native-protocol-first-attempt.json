@@ -1,0 +1,71 @@
+{
+  "schemaVersion": 1,
+  "checkedAt": "2026-10-05T12:03:32.050Z",
+  "platform": "darwin-x64",
+  "node": "v22.23.2",
+  "scope": "real-app-server-with-synthetic-loopback-provider",
+  "notProven": [
+    "real-model-quality",
+    "enterprise-authorization",
+    "OS-child-process-stop",
+    "AGT-enforcement",
+    "other-platforms"
+  ],
+  "requests": [],
+  "events": [
+    {
+      "method": "turn/started",
+      "params": {
+        "threadId": "01a10bf2-60b7-7b70-818e-5e719e31bf1c",
+        "turn": {
+          "id": "01a10bf2-60e2-7da0-86a7-9cad5d480c24",
+          "items": [],
+          "itemsView": "notLoaded",
+          "status": "inProgress",
+          "error": null,
+          "startedAt": 1791201796,
+          "completedAt": null,
+          "durationMs": null
+        }
+      }
+    },
+    {
+      "method": "error",
+      "params": {
+        "error": {
+          "message": "unexpected status 502 Bad Gateway: Unknown error, url: http://127.0.0.1:54742/v1/responses",
+          "codexErrorInfo": "other",
+          "additionalDetails": null,
+          "misalignment": null
+        },
+        "willRetry": false,
+        "threadId": "01a10bf2-60b7-7b70-818e-5e719e31bf1c",
+        "turnId": "01a10bf2-60e2-7da0-86a7-9cad5d480c24"
+      }
+    },
+    {
+      "method": "turn/completed",
+      "params": {
+        "threadId": "01a10bf2-60b7-7b70-818e-5e719e31bf1c",
+        "turn": {
+          "id": "01a10bf2-60e2-7da0-86a7-9cad5d480c24",
+          "items": [],
+          "itemsView": "notLoaded",
+          "status": "failed",
+          "error": {
+            "message": "unexpected status 502 Bad Gateway: Unknown error, url: http://127.0.0.1:54742/v1/responses",
+            "codexErrorInfo": "other",
+            "additionalDetails": null,
+            "misalignment": null
+          },
+          "startedAt": 1791201796,
+          "completedAt": 1791201796,
+          "durationMs": 221
+        }
+      }
+    }
+  ],
+  "toolCalls": [],
+  "checks": [],
+  "error": "Error: Timed out: first Provider request"
+}

@@ -1,0 +1,202 @@
+{
+  "environment": "isolated-test-only",
+  "clock": "2026-10-05T02:00:00Z",
+  "tenant": "DEMO",
+  "departments": [
+    {
+      "id": "DA",
+      "parent": null
+    },
+    {
+      "id": "DB",
+      "parent": null
+    },
+    {
+      "id": "DA1",
+      "parent": "DA"
+    },
+    {
+      "id": "DC",
+      "parent": null
+    }
+  ],
+  "users": [
+    {
+      "id": "admin01",
+      "role": "enterprise-admin"
+    },
+    {
+      "id": "admin02",
+      "role": "enterprise-admin"
+    },
+    {
+      "id": "dept01",
+      "role": "department-admin",
+      "scope": [
+        "DA"
+      ]
+    },
+    {
+      "id": "user01",
+      "role": "employee",
+      "department": "DA"
+    },
+    {
+      "id": "user02",
+      "role": "employee",
+      "department": "DB"
+    },
+    {
+      "id": "test0001",
+      "role": "employee",
+      "department": "DA1"
+    },
+    {
+      "id": "test0002",
+      "role": "employee",
+      "department": "DA1"
+    },
+    {
+      "id": "test0003",
+      "role": "employee",
+      "department": "DA1"
+    },
+    {
+      "id": "test0004",
+      "role": "employee",
+      "department": "DA1"
+    },
+    {
+      "id": "test0005",
+      "role": "employee",
+      "department": "DA1"
+    },
+    {
+      "id": "test0006",
+      "role": "employee",
+      "department": "DA1"
+    },
+    {
+      "id": "test0007",
+      "role": "employee",
+      "department": "DA1"
+    },
+    {
+      "id": "test0008",
+      "role": "employee",
+      "department": "DA1"
+    },
+    {
+      "id": "test0009",
+      "role": "employee",
+      "department": "DA1"
+    },
+    {
+      "id": "test0010",
+      "role": "employee",
+      "department": "DA1"
+    },
+    {
+      "id": "test0011",
+      "role": "employee",
+      "department": "DA1"
+    },
+    {
+      "id": "test0012",
+      "role": "employee",
+      "department": "DA1"
+    },
+    {
+      "id": "test0013",
+      "role": "employee",
+      "department": "DA1"
+    },
+    {
+      "id": "test0014",
+      "role": "employee",
+      "department": "DA1"
+    },
+    {
+      "id": "test0015",
+      "role": "employee",
+      "department": "DA1"
+    },
+    {
+      "id": "test0016",
+      "role": "employee",
+      "department": "DA1"
+    },
+    {
+      "id": "test0017",
+      "role": "employee",
+      "department": "DA1"
+    },
+    {
+      "id": "test0018",
+      "role": "employee",
+      "department": "DA1"
+    },
+    {
+      "id": "test0019",
+      "role": "employee",
+      "department": "DA1"
+    },
+    {
+      "id": "test0020",
+      "role": "employee",
+      "department": "DA1"
+    },
+    {
+      "id": "test0021",
+      "role": "employee",
+      "department": "DA1"
+    }
+  ],
+  "models": {
+    "enterprise": [
+      "MODEL-A",
+      "MODEL-B"
+    ],
+    "DA": [
+      "MODEL-A"
+    ],
+    "user01": null
+  },
+  "moneyUnit": "CNY fen integer",
+  "budget": {
+    "period": "2026-10",
+    "limits": {
+      "enterprise": 10000,
+      "DA": 6000,
+      "user01": 4000
+    },
+    "settled": 1000,
+    "reserved": 2000,
+    "unknownIncludedInReserved": 500,
+    "requestReserve": 1500,
+    "actualCost": 400
+  },
+  "U1": {
+    "period": "2026-10",
+    "reserved": 500,
+    "evidenceCost": 300,
+    "state": "unknown"
+  },
+  "runtime": [
+    {
+      "id": "DEV-1",
+      "ageSeconds": 30,
+      "version": "R2"
+    },
+    {
+      "id": "DEV-2",
+      "ageSeconds": 121,
+      "version": "R1"
+    },
+    {
+      "id": "DEV-3",
+      "ageSeconds": 691200,
+      "version": "R1"
+    }
+  ]
+}

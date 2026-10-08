@@ -1,0 +1,101 @@
+[
+  {
+    "case": "ArrowRight: focus only",
+    "focused": "来源与观测入口",
+    "selected": "会话与保留"
+  },
+  {
+    "case": "End focus",
+    "focused": "恢复状态",
+    "selected": "管理日志"
+  },
+  {
+    "case": "Right wraps",
+    "focused": "会话与保留"
+  },
+  {
+    "case": "Left wraps",
+    "focused": "恢复状态"
+  },
+  {
+    "case": "Home focus",
+    "focused": "会话与保留"
+  },
+  {
+    "case": "Tab enters panel",
+    "focusedRole": "tabpanel",
+    "validRelations": true,
+    "visiblePanels": 1
+  },
+  {
+    "case": "Dialog close focus",
+    "focused": "编辑后台会话",
+    "openDialogs": 0
+  },
+  {
+    "case": "Search persists after switching",
+    "value": "LOG-4"
+  },
+  [
+    "首页概览",
+    "组织人员"
+  ],
+  {
+    "case": "Direct top menu",
+    "chevron": false,
+    "controls": null,
+    "current": "page",
+    "expanded": null
+  },
+  {
+    "case": "Department menu hidden",
+    "settingsCount": 0
+  },
+  {
+    "case": "Department direct URL",
+    "denied": true
+  },
+  {
+    "case": "390px last tab reachable",
+    "focused": "恢复状态",
+    "fullyVisible": false,
+    "pageWidth": 390,
+    "scrollLeft": 0,
+    "viewport": 390
+  },
+  {
+    "case": "390px restore panel",
+    "pageWidth": 390,
+    "viewport": 390,
+    "visiblePanels": 1
+  },
+  {
+    "case": "390px last tab after fix",
+    "focused": "恢复状态",
+    "fullyVisible": false,
+    "pageWidth": 390,
+    "scrollLeft": 23.5,
+    "viewport": 390
+  },
+  {
+    "case": "390px scoped scroll final",
+    "focused": "恢复状态",
+    "fullyVisible": true,
+    "pageWidth": 390,
+    "scrollLeft": 24.5,
+    "viewport": 390,
+    "windowScrollX": 0
+  },
+  {
+    "case": "Final console",
+    "logs": []
+  },
+  {
+    "case": "Final desktop",
+    "height": 845,
+    "pageWidth": 1118,
+    "selected": "会话与保留",
+    "width": 1118,
+    "windowScrollX": 0
+  }
+]

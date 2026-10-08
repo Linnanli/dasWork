@@ -1,0 +1,21 @@
+{
+  "date": "2026-10-06",
+  "viewport": [1118,845],
+  "responsiveViewport": [390,845],
+  "responsiveDialogWidth": 366,
+  "horizontalOverflow": false,
+  "departmentTree": {"parent":"DB","child":"DB-UX","collapseExpand":true,"includeChildrenCount":1,"directMembersCount":0},
+  "employee": {"id":"ux0001","createClosed":true,"prefilledEdit":true,"loginReadOnly":true,"editedVersion":2},
+  "unsaved": {"continueRetainsInput":true,"escapePrompts":true,"discardClearsInput":true},
+  "focus": {"tabCyclesWithinDialog":true,"closeReturnsToTrigger":true},
+  "conflict": {"modelGrantVersion":2,"submittedVersion":1,"inputRetained":true},
+  "departmentAdmin": {"writeButtons":0,"unauthorizedCodeVisible":false},
+  "pageFeedbackScope":true,
+  "finalConsoleErrors":0,
+  "finalConsoleWarnings":0,
+  "buildPassed":true,
+  "testsPassed":53,
+  "prdPage": {"id":"page_3f07b21204348191b93a0b696066f2d7","sequence":8,"readbackMatches":true},
+  "fullM15Executed":false,
+  "productionIntegrationExecuted":false
+}

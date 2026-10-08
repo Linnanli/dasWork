@@ -1,0 +1,12 @@
+[
+  {"id":"REV-F","input":{"integrity":"COMPLETE","archiveStatus":"ARCHIVED","hasReadableContent":true,"authorized":true,"expired":false},"expected":{"integrity":"COMPLETE","archiveStatus":"ARCHIVED","read":true,"download":"saved-content"}},
+  {"id":"REV-P","input":{"integrity":"PARTIAL","archiveStatus":"ARCHIVED","hasReadableContent":true,"authorized":true,"expired":false},"expected":{"integrity":"PARTIAL","archiveStatus":"ARCHIVED","read":true,"download":"saved-fragments"}},
+  {"id":"REV-Q","input":{"integrity":"COMPLETE","archiveStatus":"PENDING","hasReadableContent":true,"authorized":true,"expired":false},"expected":{"integrity":"COMPLETE","archiveStatus":"PENDING","read":true,"download":"saved-content"}},
+  {"id":"REV-A","input":{"integrity":"COMPLETE","archiveStatus":"PENDING","archiveError":"ARCHIVE_RETRY_PENDING","hasReadableContent":true,"authorized":true,"expired":false},"expected":{"integrity":"COMPLETE","archiveStatus":"PENDING","read":true,"download":"saved-content"}},
+  {"id":"REV-S","input":{"integrity":"SAVE_FAILED","archiveStatus":null,"hasReadableContent":false,"authorized":true,"expired":false},"expected":{"integrity":"SAVE_FAILED","archiveStatus":null,"read":false,"download":null}},
+  {"id":"REV-U","input":{"integrity":"NOT_SAVED","archiveStatus":null,"hasReadableContent":false,"authorized":true,"expired":false},"expected":{"integrity":"NOT_SAVED","archiveStatus":null,"read":false,"download":null}},
+  {"id":"REV-X","input":{"integrity":"COMPLETE","archiveStatus":"ARCHIVED","hasReadableContent":true,"authorized":true,"expired":true},"expected":{"integrity":"EXPIRED","archiveStatus":"ARCHIVED","read":false,"download":null}},
+  {"id":"REV-DEPT-DENIED","input":{"integrity":"COMPLETE","archiveStatus":"ARCHIVED","hasReadableContent":true,"authorized":false,"expired":false},"expected":{"integrity":"COMPLETE","archiveStatus":"ARCHIVED","read":false,"download":null}},
+  {"id":"REV-PENDING-PARTIAL","input":{"integrity":"PARTIAL","archiveStatus":"PENDING","hasReadableContent":true,"authorized":true,"expired":false},"expected":{"integrity":"PARTIAL","archiveStatus":"PENDING","read":true,"download":"saved-fragments"}},
+  {"id":"REV-NO-READABLE-BYTES","input":{"integrity":"COMPLETE","archiveStatus":"PENDING","hasReadableContent":false,"authorized":true,"expired":false},"expected":{"integrity":"COMPLETE","archiveStatus":"PENDING","read":false,"download":null}}
+]

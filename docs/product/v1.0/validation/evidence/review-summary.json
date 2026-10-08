@@ -1,0 +1,62 @@
+{
+  "checkedAt": "2026-10-05T13:55:47.689376+00:00",
+  "scope": "PRD decisions, protocol mapping, bounded feasibility and implementation handoff",
+  "states": {
+    "confirmedBusinessRules": "D01,D02,D03,D07,D08",
+    "resumeMapping": "specified and protocol-probed",
+    "feasibility": "B03 ordinary native parent/child cleanup verified; independent supervisor approval is not a work-start prerequisite. B01/B02/B04 and remaining B03 platform, detached-process, remote-task and lease tests remain release gates.",
+    "workPackages": "24 specified; product implementation pending",
+    "specificationTests": "43 passed",
+    "nativeProtocol": "8 passed",
+    "agtSourceBehavior": "11 passed including demonstrated gaps",
+    "clientRegression": "128 passed",
+    "enterpriseIntegration": "I01-I12 not run; current blocked report requires product adapter",
+    "managementPages": "M00-M14 specified, not run",
+    "controlSurface": "27 behavior checks, including demonstrated native process and Skill gaps",
+    "runnerFailurePaths": "3 passed",
+    "nativeStop": "12 checks passed, two scenarios: clean and targeted terminate; actual OS process exits and stopped heartbeat writes",
+    "nativeStopScope": "17 passed; targeted termination preserves previous turn and other thread; repeated termination does not expand scope; all six OS test processes exited",
+    "nativeHooks": "30 behavior checks: PreToolUse rejects before execution; PostToolUse blocks output including next turn; untrusted hooks, error exit and timeout allow execution/output. Shell-only; not enterprise gate pass.",
+    "controlledCommand": "22 passed: host dynamic tool invokes sandboxed command/exec on same connection; synthetic host failure blocks execution/output; native read-only denies writing; thread clean does not stop standalone command but command/exec/terminate does. Candidate protocol path, not enterprise implementation.",
+    "finalAudit": "Two residual specification contradictions corrected. Completion scope clarification pending; full enterprise enforcement remains unproven."
+  },
+  "pages": {
+    "prd": "page_3f07b21204348191b93a0b696066f2d7",
+    "interaction": "page_8e563ca6c99081918a1de41c801ad242",
+    "acceptance": "page_8d09e2ff3ff08191a2c86552d9c02c50",
+    "readiness": "page_a4fe7a0ed8248191867d6207209576bc"
+  },
+  "pageReadback": "PRD 5, readiness 6 and acceptance 7 fully read; information architecture 4 and interaction 7 corrected blocks read back and verified.",
+  "visualPreview": "not checked",
+  "evidenceSha256": {
+    "source-manifest.json": "59056852dcd8e6478a5a199b9fdec1edc9732afc273841b39e8000eae5f9616d",
+    "client-regression.log": "64b81f11ce414e63db1d3210ba52bf66135147fd0e96f0049dba7ac92c9fc291",
+    "real-contract.log": "04ace49be9e946689f5ca8f35d1f86c59d93c3d4106983f09e18044f3974c321",
+    "agt-source-first-attempt.json": "23c3762d5925bf5e92a4ee63038616dede82989235f10593bcfe193c3952a5f9",
+    "agt-source.json": "f69581a0d4b8404f29ed433626c4cde09b59255ad9c3b36dfa8428505da269f3",
+    "runtime-boundaries.log": "b67ffef9adc2dd4da0e7faf088f457acbd685a167047df2748367993c7f12bef",
+    "contracts.json": "262317b593dc6cef67da648f0b7aec2f1f37dcf99cfc319dcac2b708c7b4482e",
+    "runner-selftest.json": "58dddf9b1611aa03cfe98e63dda04ec07a80bfd5bf1adec75ceafffb0ee6f6d2",
+    "native-protocol.json": "64b055661322654b6951f065617ac7e6f1ab38ca1faec56769a4e98f970c9b9b",
+    "protocol-contract.log": "4653a245bfa096bf41a0218debb148e38439ab815d4e088dffaef43378803d06",
+    "control-surface.json": "9aa2cb34646cedfb1ad42a1d89fca0faf34afe44e14267c4cad1d31df7988e0c",
+    "integration-latest.json": "0dfd5055e5e8c15a6c35fb634658e29c9128cdbbd0798d7cdf1f89452af4afbe",
+    "control-surface.log": "4e6938d810824813423e1260fa1fc832cf435a27a0bd831af5e8bd4792e74ac5",
+    "control-surface-mcp-approval-denied.json": "d51bb1017f4441978713542e956055904b18bbc0c14f2d6465ea197d7769a427",
+    "control-surface-mcp-first-attempt.json": "8f5c000d0d2f2ce17b86c183a9b9f7b89aec90463174d30765b8c1f99c020146",
+    "native-protocol-first-attempt.json": "30a6be00cf597e10949e8be28a77172884334e22ac0729f1de84bf46f10d81ab",
+    "native-stop.json": "2759cef49be5786d5602b9a7e39f1b0c3f283c86c61852638bfa7aa64333170f",
+    "native-stop-executed.mjs": "aa5ecc5b93b6e1eb5ea60205868aeb24f03dedd74c7985ab74e222923f746dfc",
+    "native-stop-scope.json": "9e4a9e548c1cd6c0c274a9ecc19ae8c559426d1a23feb1c63ef7640196258502",
+    "native-hook.json": "0f3b5086e10bbaa7fc261ba7908e8ca61b3433dc4ad06f518717fdbed7b5eb94",
+    "native-hook-first-attempt.json": "cbd889874b0c4b034773c548e13908bc4a05157661e0ea0ee72c554e0b2ad820",
+    "controlled-command.json": "0228a6b89d5692a17a3c67891804cbe8a874593dc1a4c7604f228de2ad0b7a1b",
+    "completion-audit.json": "eb2e339004ff33c0c831ed9ded7d1948b248310f9974aeeb50fa80c94c2f80c2"
+  },
+  "nativeStopEvidence": {
+    "source": "native-stop-executed.mjs",
+    "portableProbe": "../native-stop-probe.mjs",
+    "portableChanges": "Only import/root/report paths changed; behavior executed from preserved source",
+    "report": "native-stop.json"
+  }
+}

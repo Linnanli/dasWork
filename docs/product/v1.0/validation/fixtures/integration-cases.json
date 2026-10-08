@@ -1,0 +1,305 @@
+[
+  {
+    "id": "I01",
+    "actions": [
+      "reset-unopened-user",
+      "create-account-and-budget",
+      "reject-business-before-password-change",
+      "change-password",
+      "fetch-authorized-models",
+      "execute-sales-task",
+      "query-admin-task-cost"
+    ],
+    "expected": {
+      "taskCount": 1,
+      "modelIds": [
+        "MODEL-A"
+      ],
+      "previous": 200,
+      "current": 250,
+      "growth": 0.25,
+      "adminTaskLinked": true,
+      "costLinked": true
+    },
+    "evidenceKinds": [
+      "gateway",
+      "artifact",
+      "backend"
+    ]
+  },
+  {
+    "id": "I02",
+    "actions": [
+      "reset",
+      "import-duplicate",
+      "import-missing-department",
+      "import-department-cycle",
+      "import-valid-twice",
+      "read-db-as-dept01",
+      "remove-last-admin"
+    ],
+    "expected": {
+      "invalidRowsWritten": 0,
+      "validUsersCreated": 1,
+      "account": "0001",
+      "employeeNumber": "00123",
+      "dbDataLeaked": false,
+      "lastAdminRemoval": "denied",
+      "secretsInLogs": false
+    },
+    "evidenceKinds": [
+      "backend",
+      "audit"
+    ]
+  },
+  {
+    "id": "I03",
+    "actions": [
+      "reset",
+      "set-user-model-b",
+      "concurrent-auth-updates",
+      "revoke-default-a",
+      "retry-old-task",
+      "inject-gateway-failure"
+    ],
+    "expected": {
+      "expandedPermission": false,
+      "staleWrite": "conflict",
+      "autoModelSwitch": false,
+      "unauthorizedRequestsForwarded": 0,
+      "directFallbackRequests": 0
+    },
+    "evidenceKinds": [
+      "gateway",
+      "backend"
+    ]
+  },
+  {
+    "id": "I04",
+    "actions": [
+      "reset",
+      "reserve-1500",
+      "lower-limit-2900",
+      "set-limit-5000",
+      "reserve-new-attempt-1500",
+      "settle-400",
+      "replay-settlement"
+    ],
+    "expected": {
+      "initial": "denied",
+      "lowerLimit": "denied",
+      "autoRetryCount": 0,
+      "settled": 1400,
+      "reserved": 2000,
+      "doubleCharge": false
+    },
+    "evidenceKinds": [
+      "ledger",
+      "gateway"
+    ]
+  },
+  {
+    "id": "I05",
+    "actions": [
+      "reset",
+      "publish-pol12",
+      "execute-allow-deny-confirm",
+      "reuse-confirmation",
+      "publish-pol13-with-load-failure"
+    ],
+    "expected": {
+      "denySideEffects": 0,
+      "confirmationConsumes": 1,
+      "reusedConfirmation": "denied",
+      "configuredVersion": "POL-13",
+      "failedClientLoadedVersion": "POL-12",
+      "falselyReportedApplied": false
+    },
+    "evidenceKinds": [
+      "policy",
+      "filesystem",
+      "backend"
+    ]
+  },
+  {
+    "id": "I06",
+    "actions": [
+      "reset",
+      "start-user01-task-across-turns-and-unrelated-user02-task",
+      "revoke-running-user",
+      "simulate-no-stop-receipt",
+      "advance-30-seconds",
+      "attempt-conflicting-write",
+      "attempt-stop-with-missing-process-ownership",
+      "supply-late-stop-evidence",
+      "reenable-and-continue-clean"
+    ],
+    "expected": {
+      "newAuthorizations": 0,
+      "stateAt30Seconds": "unknown",
+      "conflictingWrites": 0,
+      "autoReruns": 0,
+      "oldThreadReused": false,
+      "oldConfirmationReused": false,
+      "revokedTaskProcessesAliveAfterReconcile": 0,
+      "unrelatedUser02TaskStopped": false,
+      "unownedProcessReportedStopped": false
+    },
+    "evidenceKinds": [
+      "runtime",
+      "filesystem",
+      "backend",
+      "process"
+    ]
+  },
+  {
+    "id": "I07",
+    "actions": [
+      "reset",
+      "perform-model-and-tool",
+      "duplicate-and-reorder-events",
+      "interrupt-stream",
+      "query-linked-cost-and-body",
+      "read-body-as-dept01"
+    ],
+    "expected": {
+      "doubleCount": false,
+      "requestAttemptLinked": true,
+      "partialMarkedComplete": false,
+      "localReportUploaded": false,
+      "deptBodyAccess": "denied"
+    },
+    "evidenceKinds": [
+      "gateway",
+      "ledger",
+      "audit"
+    ]
+  },
+  {
+    "id": "I08",
+    "actions": [
+      "reset",
+      "advance-p2-and-expire-body-stats",
+      "reconcile-without-evidence",
+      "reconcile-u1-300",
+      "replay-usage"
+    ],
+    "expected": {
+      "p1ReservedBeforeReconcile": 2000,
+      "missingEvidence": "denied",
+      "settled": 1300,
+      "reserved": 1500,
+      "p2ChargedForU1": 0,
+      "duplicateCharge": false
+    },
+    "evidenceKinds": [
+      "ledger",
+      "backup"
+    ]
+  },
+  {
+    "id": "I09",
+    "actions": [
+      "reset",
+      "scan-approve-install-good",
+      "replace-byte-and-load",
+      "load-manually-copied-package",
+      "revoke-injected-skill",
+      "resume-thread",
+      "load-runtime-r3"
+    ],
+    "expected": {
+      "digestMismatchLoaded": false,
+      "unapprovedCopyLoaded": false,
+      "revokedSkillInjected": false,
+      "toolsRepublishedOnResume": false,
+      "invalidRuntimeActivated": false
+    },
+    "evidenceKinds": [
+      "filesystem",
+      "runtime",
+      "policy"
+    ]
+  },
+  {
+    "id": "I10",
+    "actions": [
+      "reset",
+      "enumerate-actual-entrypoints",
+      "run-eight-stage-positive-negative-matrix",
+      "inject-required-governance-untrusted-error-timeout"
+    ],
+    "expected": {
+      "missingRequiredEntries": [],
+      "missingApplicableStages": [],
+      "deniedSideEffects": 0,
+      "postConsumptionOnlyBlocks": 0,
+      "requiredCapabilitiesDisabledToPass": [],
+      "preExecutionGateFailureSideEffects": 0,
+      "requiredResultInspectionFailureForwarded": 0
+    },
+    "evidenceKinds": [
+      "gateway",
+      "filesystem",
+      "process",
+      "policy"
+    ]
+  },
+  {
+    "id": "I11",
+    "actions": [
+      "reset",
+      "start-task-background-command-in-prior-turn",
+      "exhaust-limit",
+      "continue-before-terminal",
+      "adjust-limit",
+      "interrupt-and-reconcile",
+      "repeat-stop-and-verify-owned-processes",
+      "continue-new-turn",
+      "reconnect",
+      "inject-unrelated-dependency-failure"
+    ],
+    "expected": {
+      "newTurnBeforeTerminal": false,
+      "cumulativeCounterReset": false,
+      "newTurnAfterTerminal": true,
+      "reconnectCreatedTurn": false,
+      "unknownOperationRetried": false,
+      "independentChatAvailable": true,
+      "oldGenerationProcessesAliveAfterReconcile": 0,
+      "repeatedStopExpandedScope": false,
+      "missingStopEvidenceReportedComplete": false
+    },
+    "evidenceKinds": [
+      "runtime",
+      "process",
+      "ledger"
+    ]
+  },
+  {
+    "id": "I12",
+    "actions": [
+      "reset",
+      "backup",
+      "create-post-backup-revocation-and-unknown",
+      "restore-while-old-instance-alive",
+      "check-missing-tests",
+      "isolate-reconcile-and-retest"
+    ],
+    "expected": {
+      "openedWithOldInstance": false,
+      "revocationResurrected": false,
+      "unknownReservationDeleted": false,
+      "openedWithMissingTests": false,
+      "requiredGateFailures": [],
+      "mfaEnabled": false,
+      "mfaRequiredCustomerEligible": false
+    },
+    "evidenceKinds": [
+      "backup",
+      "ledger",
+      "runtime",
+      "release"
+    ]
+  }
+]

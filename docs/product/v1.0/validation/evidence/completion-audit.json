@@ -1,0 +1,211 @@
+{
+  "checkedAt": "2026-10-05T13:55:47.689376+00:00",
+  "objective": "完成剩余4个问题",
+  "scopeStatus": "Clarification requested: pre-development PRD handoff versus implemented enterprise end-to-end acceptance. No scope reduction assumed.",
+  "findingsFixed": [
+    {
+      "document": "information-architecture.md",
+      "issue": "D03 historical permissions incorrectly still described as pending",
+      "resolution": "Occurrence-time department/ancestor snapshot plus current viewer grants, as confirmed"
+    },
+    {
+      "document": "interaction-spec.md",
+      "issue": "Top-level pause table deferred interrupt until restriction removed",
+      "resolution": "Interrupt on limit trigger; reconcile relevant execution; resume only after cause removed and authoritative stop evidence"
+    }
+  ],
+  "requirements": [
+    {
+      "id": "G1",
+      "problem": "关键业务规则有推荐方案，但还不是最终决定",
+      "status": "specification-complete",
+      "evidence": [
+        "prd.md decision ledger D01-D09",
+        "implementation-readiness.md formal baseline",
+        "validation/fixtures/baseline.json",
+        "validation/fixtures/rule-cases.json",
+        "validation/evidence/contracts.json"
+      ],
+      "limits": "Customer/environment inputs D04/D05/D06/D09 are assigned implementation gates; no unmeasured production defaults invented"
+    },
+    {
+      "id": "G2",
+      "problem": "暂停后恢复的状态交接存在实现歧义",
+      "status": "specification-complete-with-bounded-runtime-evidence",
+      "evidence": [
+        "interaction-spec.md E02 corrected state table and handoff",
+        "implementation-readiness.md native handoff and stop ownership",
+        "validation/evidence/native-protocol.json",
+        "validation/evidence/native-stop.json",
+        "validation/evidence/native-stop-scope.json",
+        "validation/evidence/controlled-command.json"
+      ],
+      "limits": "Main enterprise orchestration, crashes, remote/detached execution and other platforms remain unimplemented/unverified"
+    },
+    {
+      "id": "G3",
+      "problem": "真实能力边界需可行性验证，不能直接转为交付承诺",
+      "status": "bounded-feasibility-audited-full-enforcement-not-proven",
+      "evidence": [
+        "implementation-readiness.md B01-B04 and eight-stage matrix",
+        "validation/evidence/agt-source.json",
+        "validation/evidence/control-surface.json",
+        "validation/evidence/native-hook.json",
+        "validation/evidence/controlled-command.json"
+      ],
+      "unresolved": [
+        "B01 all real execution entrypoints and mandatory-check failure behavior",
+        "B02 complete package scan and immutable loading enforcement",
+        "B03 remaining platform/remote/detached/lease scenarios",
+        "B04 actual enterprise Provider, ledger, capacity and failure integration"
+      ],
+      "limits": "Synthetic policy decisions and local protocol probes do not prove enterprise implementation. Independent supervisor approval no longer blocks ordinary native stop work."
+    },
+    {
+      "id": "G4",
+      "problem": "缺完整研发工作包和可执行测试资产",
+      "status": "handoff-assets-complete-product-adapter-not-implemented",
+      "evidence": [
+        "implementation-readiness.md 24 W01-W06 subtasks and shared contracts",
+        "prototype-acceptance.md I01-I12 and M00-M14",
+        "validation/fixtures/manifest.json",
+        "validation/contract-tests.mjs",
+        "validation/integration-runner.mjs",
+        "validation/runner-selftest.mjs",
+        "validation/evidence/runner-selftest.json"
+      ],
+      "limits": "Runner requires actual isolated product adapter. I01-I12 and M00-M14 not executed; no fake pass or production implementation claimed"
+    }
+  ],
+  "currentImplementationEvidence": {
+    "servicesFound": [
+      "services/primary-runtime-feed"
+    ],
+    "integrationReportStatus": "blocked",
+    "integrationReportReason": "PRODUCT_ADAPTER_REQUIRED",
+    "I01-I12": "not-run",
+    "M00-M14": "not-run",
+    "productionCodeChanged": false
+  },
+  "coverage": {
+    "workPackages": [
+      "W01-1",
+      "W01-2",
+      "W01-3",
+      "W01-4",
+      "W02-1",
+      "W02-2",
+      "W02-3",
+      "W02-4",
+      "W03-1",
+      "W03-2",
+      "W03-3",
+      "W03-4",
+      "W04-1",
+      "W04-2",
+      "W04-3",
+      "W04-4",
+      "W04-5",
+      "W05-1",
+      "W05-2",
+      "W05-3",
+      "W06-1",
+      "W06-2",
+      "W06-3",
+      "W06-4"
+    ],
+    "requirements": [
+      "R01",
+      "R02",
+      "R03",
+      "R04",
+      "R05",
+      "R06",
+      "R07",
+      "R08",
+      "R09",
+      "R10",
+      "R11",
+      "R12",
+      "R13",
+      "R14",
+      "R15",
+      "R16",
+      "R17",
+      "R18"
+    ],
+    "decisions": [
+      "D01",
+      "D02",
+      "D03",
+      "D04",
+      "D05",
+      "D06",
+      "D07",
+      "D08",
+      "D09"
+    ],
+    "integrationCases": [
+      "I01",
+      "I02",
+      "I03",
+      "I04",
+      "I05",
+      "I06",
+      "I07",
+      "I08",
+      "I09",
+      "I10",
+      "I11",
+      "I12"
+    ],
+    "manualCases": [
+      "M00",
+      "M01",
+      "M02",
+      "M03",
+      "M04",
+      "M05",
+      "M06",
+      "M07",
+      "M08",
+      "M09",
+      "M10",
+      "M11",
+      "M12",
+      "M13",
+      "M14"
+    ]
+  },
+  "documentsSha256": {
+    "prd.md": "86ac4591c448959bf59138b6c482cd50faedff6c509ea556a1abfca3d732c2fb",
+    "information-architecture.md": "ee9702b6b2a9afbf15550c1df4fc6111d7b4fc96cc65f2694a960a2cdf239193",
+    "interaction-spec.md": "36621f0aa20b00b4356cbe1df8fb6a91e114e50c0a55b228358682ae40948231",
+    "prototype-acceptance.md": "2ced2643391261543bd3519cfeb8d4232af0143197914d3c60109c21c2de1198",
+    "implementation-readiness.md": "88ea6613201ad24333d836c6651e46b16e743eaedd88ec1b6c5ab3fb163f2033"
+  },
+  "evidenceIntegrity": "Verified fixture, source-manifest and review-summary digests against actual files",
+  "pages": {
+    "prd": {
+      "id": "page_3f07b21204348191b93a0b696066f2d7",
+      "sequence": 5
+    },
+    "informationArchitecture": {
+      "id": "page_bfff99bc828c8191a93246e6926d114b",
+      "sequence": 4
+    },
+    "interaction": {
+      "id": "page_8e563ca6c99081918a1de41c801ad242",
+      "sequence": 7
+    },
+    "acceptance": {
+      "id": "page_8d09e2ff3ff08191a2c86552d9c02c50",
+      "sequence": 7
+    },
+    "readiness": {
+      "id": "page_a4fe7a0ed8248191867d6207209576bc",
+      "sequence": 6
+    }
+  },
+  "visualPreview": "not re-rendered; only text/table wording changed and saved content read back"
+}

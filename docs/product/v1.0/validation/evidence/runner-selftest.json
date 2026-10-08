@@ -1,0 +1,10 @@
+{
+  "checkedAt": "2026-10-05T12:35:30.442Z",
+  "scope": "runner-failure-paths-only",
+  "passed": true,
+  "checks": [
+    "startup failure replaces stale success",
+    "non-isolated environment rejected before setup",
+    "unresolved cleanup stops later cases and saves evidence"
+  ]
+}

@@ -1,0 +1,6 @@
+.env
+.env.*.local
+.pnpm-store/
+logs/
+verification/*.log
+

@@ -1,0 +1,15 @@
+{
+  "createdAt": "2026-10-07",
+  "backend": {
+    "repository": "https://github.com/dromara/RuoYi-Vue-Plus",
+    "ref": "v6.0.0",
+    "commit": "7180b529776834fee912113b23f0bd7a387a8222"
+  },
+  "frontend": {
+    "repository": "https://github.com/CrazyLionCat/plus-ui",
+    "ref": "6.X-React",
+    "commit": "693fd61e5da4c19432c836108c6df43882a36de4"
+  },
+  "database": "PostgreSQL",
+  "aiGateway": "deferred"
+}

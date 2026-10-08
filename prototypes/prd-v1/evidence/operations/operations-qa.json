@@ -1,0 +1,137 @@
+{
+  "scope": [
+    "A06 企业能力目录与真实 ZIP 上传",
+    "A07 制品扫描、精确版本准入、上架与撤回",
+    "A12 Runtime 准入、覆盖与实例更新",
+    "A13 受控自检与交付报告",
+    "A14 配置分组与恢复门禁"
+  ],
+  "checkedAt": "2026-10-06",
+  "url": "http://localhost:4187",
+  "browser": "Chrome 独立验收 tab 1976252734",
+  "verification": {
+    "modelTests": {
+      "command": "node --test prototypes/prd-v1/tests/operations-model.test.mjs",
+      "passed": 14,
+      "failed": 0
+    },
+    "build": {
+      "command": "npm --prefix prototypes/prd-v1 run build",
+      "result": "passed",
+      "warning": "主 JS bundle 552.00 kB 的体积提示，非构建失败"
+    },
+    "console": {
+      "result": "fresh reload 后无新增运行异常",
+      "historical": "保留一次开发中 HMR 依赖长度警告，2026-10-06T02:14:19.273Z；最终 fresh reload 后未再次产生"
+    },
+    "responsive": {
+      "width": 390,
+      "height": 844,
+      "routes": [
+        "A06",
+        "A12",
+        "A13",
+        "A14"
+      ],
+      "documentScrollWidth": 390,
+      "mainScrollWidth": 390,
+      "tables": "panel 内横向滚动，Runtime panel clientWidth348 / scrollWidth508",
+      "viewportReset": true
+    }
+  },
+  "browserChecks": [
+    {
+      "route": "A06/A07",
+      "steps": [
+        "初始仅内置基础能力，随包预验证、可直接首次任务",
+        "读取实际 GOOD ZIP，经清单与理由提交待检，SHA-256 4d813e174d146b571ead8d8128d180efcf11974e3cfb870c58357bede2b6f2df",
+        "完整扫描通过后批准；演示上架失败不撤销准入",
+        "重试同次上架保留批准编号 APR-ART-1-2",
+        "React 显式撤回确认，版本撤回并不再可用",
+        "读取实际 BAD ZIP；即使选择 GOOD 扫描 oracle，高危内容仍失败，批准按钮禁用"
+      ],
+      "result": "passed",
+      "screenshots": [
+        "A07-approved.jpg",
+        "A07-BAD-blocked.jpg",
+        "A06-narrow.jpg"
+      ]
+    },
+    {
+      "route": "A12",
+      "steps": [
+        "初始近7天分母包括失联实例，覆盖1/2=50%；长期未上报1个单列",
+        "DEV-2离线安排目标R2，实际仍R1",
+        "失败后重试保留同一目标；未知后查询不推断成功",
+        "活动执行期间拒绝安装成功回报",
+        "到达安全更新点并提供相同版本与摘要后，实际R2；覆盖2/2=100%"
+      ],
+      "result": "passed",
+      "screenshots": [
+        "A12-update-unknown.jpg",
+        "A12-updated.jpg",
+        "A12-narrow.jpg"
+      ]
+    },
+    {
+      "route": "A13",
+      "steps": [
+        "RUN-FAIL、RUN-MISS不可交付；RUN-OK只表示合成检查通过",
+        "RUN-OK必要证据保存失败后改为不可交付",
+        "下载实际浏览器生成JSON，验证productionVerified=false、10项分项、deliverable=false",
+        "平台缺失不能创建，输入保留",
+        "取消结果未知保留运行锁；再次创建同环境返回原运行",
+        "取得停止证据后未结束项标为未测；新运行保留parentRunId"
+      ],
+      "result": "passed",
+      "screenshots": [
+        "A13-evidence-missing.jpg",
+        "A13-narrow.jpg"
+      ],
+      "download": "A13-report.json"
+    },
+    {
+      "route": "A14",
+      "steps": [
+        "后台空闲121分钟：整体校验失败、版本不变、输入保留",
+        "后台空闲10分钟：本组v2、按原时间重新校验会话，失效旧会话不复活",
+        "正文0天/日志179天：整体拒绝，其他分组不变",
+        "正文40天草稿遇并发更新v2：保存拒绝，仍编辑基于v1",
+        "保存后台v2不能重基正文的冲突草稿，正文继续保存仍拒绝",
+        "正文草稿切内部标签后保留；跨模块离页触发React保留修改对话框",
+        "恢复原备份已用70，独立实际95，原旧实例仍在线：冻结；刷新不放行30",
+        "追加隔离和真实95账本回执后剩余5，但其他门禁未核清仍受限",
+        "追加撤销/清理后必要自检未测仍受限；全部必要合成证据取得后开放",
+        "旧授权、已消费确认始终失效；历史未知保留"
+      ],
+      "result": "passed",
+      "screenshots": [
+        "A14-config-conflict.jpg",
+        "A14-independent-conflict.jpg",
+        "A14-unsaved-guard.jpg",
+        "A14-restore-blocked.jpg",
+        "A14-restore-reconciled.jpg",
+        "A14-narrow.jpg"
+      ]
+    }
+  ],
+  "modelOnlyChecks": [
+    "GAP精确发现复核不绕过硬性拒绝，缺覆盖仍禁准入",
+    "同版本异摘要使旧版本失效且旧扫描证据保留",
+    "已撤回版本不会被新包/重新扫描复活",
+    "撤回必须理由且重试幂等",
+    "员工启用/禁用与后台准入分离，工具快照绑定artifactId/artifactDigest",
+    "零分母覆盖显示不适用",
+    "未知更新禁止并发重排，可信回报必须目标与实际摘要一致",
+    "共享时钟推进心跳失联且保留未知状态和lastResult",
+    "自检缺失必要项/未测/失败/无证据一律禁交付"
+  ],
+  "limitations": [
+    "仅浏览器内存原型，刷新重置；无生产身份、网关、执行、扫描、账本或运维服务",
+    "实际ZIP摘要由浏览器crypto.subtle计算；合成Skill样本由SKILL.md和页面原型清单声明；插件和Runtime包要求manifest.json入口",
+    "Runtime预置摘要为公开合成JSON的实际SHA-256，检查、安装、权威恢复回执仍为模拟",
+    "自检资源、账号、费用、取消和停止证明均为合成；不证明300/450容量或生产可交付性",
+    "IAB曾受根tab原生confirm阻塞；最终UI均使用React确认，Chrome验收通过",
+    "截图为各验证阶段留证，部分早期截图的状态文案和计数已在最终代码中改善"
+  ]
+}

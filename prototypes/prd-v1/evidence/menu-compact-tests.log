@@ -1,0 +1,332 @@
+
+> prd-v1@0.0.0 test
+> node --test tests/*.test.mjs
+
+TAP version 13
+# Subtest: F03：新建部门与账号、交付及改密后才可完成首次受管任务
+ok 1 - F03：新建部门与账号、交付及改密后才可完成首次受管任务
+  ---
+  duration_ms: 23.836285
+  type: 'test'
+  ...
+# Subtest: F03：不合法输出上限拒绝，模型授权逐层取交集，继承与显式无权不同
+ok 2 - F03：不合法输出上限拒绝，模型授权逐层取交集，继承与显式无权不同
+  ---
+  duration_ms: 4.290324
+  type: 'test'
+  ...
+# Subtest: F03：新模型未测或检查失败不能启用，通过检查及有效价格后方可准入
+ok 3 - F03：新模型未测或检查失败不能启用，通过检查及有效价格后方可准入
+  ---
+  duration_ms: 2.063773
+  type: 'test'
+  ...
+# Subtest: 配置版本冲突保留已保存授权和预算，不覆盖其他管理员结果
+ok 4 - 配置版本冲突保留已保存授权和预算，不覆盖其他管理员结果
+  ---
+  duration_ms: 2.023209
+  type: 'test'
+  ...
+# Subtest: F03：初始凭据72小时到期不能登录或改密，过期不开放业务权限
+ok 5 - F03：初始凭据72小时到期不能登录或改密，过期不开放业务权限
+  ---
+  duration_ms: 5.631562
+  type: 'test'
+  ...
+# Subtest: XLSX导入拒绝CSV和错误整批，合法账号及工号前导零保留，批次重复提交不多写
+ok 6 - XLSX导入拒绝CSV和错误整批，合法账号及工号前导零保留，批次重复提交不多写
+  ---
+  duration_ms: 4.847697
+  type: 'test'
+  ...
+# Subtest: F04：预算 10+20=30，待核对5属于预留，首次15预留被用户40原子拒绝
+ok 7 - F04：预算 10+20=30，待核对5属于预留，首次15预留被用户40原子拒绝
+  ---
+  duration_ms: 1.105468
+  type: 'test'
+  ...
+# Subtest: F04：低于占用29被拒，调50不自动运行；主动重试各适用层预留15、结算4释放11
+ok 8 - F04：低于占用29被拒，调50不自动运行；主动重试各适用层预留15、结算4释放11
+  ---
+  duration_ms: 1.648105
+  type: 'test'
+  ...
+# Subtest: F04：任一预算层不足都拒绝整次预留，不部分写入其他预算层
+ok 9 - F04：任一预算层不足都拒绝整次预留，不部分写入其他预算层
+  ---
+  duration_ms: 7.066194
+  type: 'test'
+  ...
+# Subtest: F04：U1无证据不能释放，费用3核清预留5；重复及迟到证据均不二次计费
+ok 10 - F04：U1无证据不能释放，费用3核清预留5；重复及迟到证据均不二次计费
+  ---
+  duration_ms: 1.857075
+  type: 'test'
+  ...
+# Subtest: F05：三个策略样例分别为允许、单操作确认和硬拒绝
+ok 11 - F05：三个策略样例分别为允许、单操作确认和硬拒绝
+  ---
+  duration_ms: 22.858039
+  type: 'test'
+  ...
+# Subtest: F05：合法多规则按 DENY>CONFIRM>WARN>ALLOW 合并，顺序不变更结果和最高级理由
+ok 12 - F05：合法多规则按 DENY>CONFIRM>WARN>ALLOW 合并，顺序不变更结果和最高级理由
+  ---
+  duration_ms: 1.239003
+  type: 'test'
+  ...
+# Subtest: F05：合法重叠可发布；重复 ruleId 是配置错误且禁止发布
+ok 13 - F05：合法重叠可发布；重复 ruleId 是配置错误且禁止发布
+  ---
+  duration_ms: 1.728959
+  type: 'test'
+  ...
+# Subtest: F05：task级确认、LOG_ONLY和排序取首条合并均为非法配置，验证及发布明确拒绝
+ok 14 - F05：task级确认、LOG_ONLY和排序取首条合并均为非法配置，验证及发布明确拒绝
+  ---
+  duration_ms: 2.397491
+  type: 'test'
+  ...
+# Subtest: F05：加载失败保留实际已加载版本，任务不能伪称目标策略已生效
+ok 15 - F05：加载失败保留实际已加载版本，任务不能伪称目标策略已生效
+  ---
+  duration_ms: 1.010086
+  type: 'test'
+  ...
+# Subtest: 确认绑定单操作，错误操作不能消费；正确消费一次仍须执行才有产物
+ok 16 - 确认绑定单操作，错误操作不能消费；正确消费一次仍须执行才有产物
+  ---
+  duration_ms: 1.914924
+  type: 'test'
+  ...
+# Subtest: 拒绝或过期确认均无被禁副作用，过期授权不能再次消费
+ok 17 - 拒绝或过期确认均无被禁副作用，过期授权不能再次消费
+  ---
+  duration_ms: 4.440882
+  type: 'test'
+  ...
+# Subtest: 硬拒绝不能通过确认覆盖；工具故障与策略拒绝保持不同
+ok 18 - 硬拒绝不能通过确认覆盖；工具故障与策略拒绝保持不同
+  ---
+  duration_ms: 2.003068
+  type: 'test'
+  ...
+# Subtest: 撤权先 dirty 与取消中、无停止证据转未知，迟到证据只核对且恢复必须新 thread
+ok 19 - 撤权先 dirty 与取消中、无停止证据转未知，迟到证据只核对且恢复必须新 thread
+  ---
+  duration_ms: 2.21469
+  type: 'test'
+  ...
+# Subtest: 模型撤权不静默换 B，旧任务上下文失效并请求停止
+ok 20 - 模型撤权不静默换 B，旧任务上下文失效并请求停止
+  ---
+  duration_ms: 1.274216
+  type: 'test'
+  ...
+# Subtest: 迟到停止证据与费用核对独立：停止后未知占用仍可凭可靠usage结算一次
+ok 21 - 迟到停止证据与费用核对独立：停止后未知占用仍可凭可靠usage结算一次
+  ---
+  duration_ms: 1.197081
+  type: 'test'
+  ...
+# Subtest: 重连仅保留标识与事件，不创建任务、请求、attempt 或新 turn
+ok 22 - 重连仅保留标识与事件，不创建任务、请求、attempt 或新 turn
+  ---
+  duration_ms: 2.192338
+  type: 'test'
+  ...
+# Subtest: 部门管理员仅见 DA 范围，正文和未知账本核对拒绝；员工不能改管理对象
+ok 23 - 部门管理员仅见 DA 范围，正文和未知账本核对拒绝；员工不能改管理对象
+  ---
+  duration_ms: 1.555039
+  type: 'test'
+  ...
+# Subtest: 正文完整性与归档分别保存，完整/待归档可读，响应失败不阻止单独请求下载
+ok 24 - 正文完整性与归档分别保存，完整/待归档可读，响应失败不阻止单独请求下载
+  ---
+  duration_ms: 1.354801
+  type: 'test'
+  ...
+# Subtest: 正文过期清内容并禁下载，未知费用与占用不受正文生命周期影响
+ok 25 - 正文过期清内容并禁下载，未知费用与占用不受正文生命周期影响
+  ---
+  duration_ms: 0.776854
+  type: 'test'
+  ...
+# Subtest: 取消立即关闭确认；30秒无停止回执自动转未知，pending仍属于有效预留
+ok 26 - 取消立即关闭确认；30秒无停止回执自动转未知，pending仍属于有效预留
+  ---
+  duration_ms: 1.149426
+  type: 'test'
+  ...
+# Subtest: 主动继续产生新代次；第二代次拒绝或取消保留第一代次已经生成的真实报告
+ok 27 - 主动继续产生新代次；第二代次拒绝或取消保留第一代次已经生成的真实报告
+  ---
+  duration_ms: 3.664186
+  type: 'test'
+  ...
+# Subtest: 从 POL-12 创建草稿后发布独立 POL-14，历史版本不可变且实际加载目标必须存在
+ok 28 - 从 POL-12 创建草稿后发布独立 POL-14，历史版本不可变且实际加载目标必须存在
+  ---
+  duration_ms: 1.564977
+  type: 'test'
+  ...
+# Subtest: 普通聊天不注入文件工具和Skill，未注入制品撤回不会停止聊天；响应和账本仍受管理
+ok 29 - 普通聊天不注入文件工具和Skill，未注入制品撤回不会停止聊天；响应和账本仍受管理
+  ---
+  duration_ms: 4.735523
+  type: 'test'
+  ...
+# Subtest: 导入预览31分钟后失效，提交整批零写入，人员与预算均不产生新对象
+ok 30 - 导入预览31分钟后失效，提交整批零写入，人员与预算均不产生新对象
+  ---
+  duration_ms: 1.101996
+  type: 'test'
+  ...
+# Subtest: all筛选保留真实数据；10001行容量样例拒绝，21行导出实际含21行且24小时后禁下载
+ok 31 - all筛选保留真实数据；10001行容量样例拒绝，21行导出实际含21行且24小时后禁下载
+  ---
+  duration_ms: 1.5138
+  type: 'test'
+  ...
+# Subtest: SLO允许100%目标与独立P95，零样本保持不足且所有数值有定义
+ok 32 - SLO允许100%目标与独立P95，零样本保持不足且所有数值有定义
+  ---
+  duration_ms: 1.055628
+  type: 'test'
+  ...
+# Subtest: 旧代次operationId不能消费新代次确认，只有当前单操作授权可推进执行
+ok 33 - 旧代次operationId不能消费新代次确认，只有当前单操作授权可推进执行
+  ---
+  duration_ms: 1.840199
+  type: 'test'
+  ...
+# Subtest: 文件结果未知阻止同工作区冲突，普通聊天无需该文件能力但仍保留其未知费用
+ok 34 - 文件结果未知阻止同工作区冲突，普通聊天无需该文件能力但仍保留其未知费用
+  ---
+  duration_ms: 1.614077
+  type: 'test'
+  ...
+# Subtest: SLO非法输入使旧预览失效，不能通过旧配置预览或发布绕过校验
+ok 35 - SLO非法输入使旧预览失效，不能通过旧配置预览或发布绕过校验
+  ---
+  duration_ms: 1.449655
+  type: 'test'
+  ...
+# Subtest: initial builtins available; upload hashes actual ZIP and duplicate preserves one record
+ok 36 - initial builtins available; upload hashes actual ZIP and duplicate preserves one record
+  ---
+  duration_ms: 8.2611
+  type: 'test'
+  ...
+# Subtest: upload validates manifest, size and support; failure does not create employee catalog entry
+ok 37 - upload validates manifest, size and support; failure does not create employee catalog entry
+  ---
+  duration_ms: 4.315487
+  type: 'test'
+  ...
+# Subtest: BAD package cannot be converted to passed by choosing a success oracle; GAP blocks until complete coverage
+ok 38 - BAD package cannot be converted to passed by choosing a success oracle; GAP blocks until complete coverage
+  ---
+  duration_ms: 3.144966
+  type: 'test'
+  ...
+# Subtest: approval and listing separate, retry preserves approval id; enabled snapshot remains distinct from builtin
+ok 39 - approval and listing separate, retry preserves approval id; enabled snapshot remains distinct from builtin
+  ---
+  duration_ms: 1.012802
+  type: 'test'
+  ...
+# Subtest: same version changed bytes invalidates precise old version and preserves old scan evidence
+ok 40 - same version changed bytes invalidates precise old version and preserves old scan evidence
+  ---
+  duration_ms: 3.122751
+  type: 'test'
+  ...
+# Subtest: loaded digest drift cannot reapprove original identity; revocation requires reason and is idempotent
+ok 41 - loaded digest drift cannot reapprove original identity; revocation requires reason and is idempotent
+  ---
+  duration_ms: 3.66117
+  type: 'test'
+  ...
+# Subtest: runtime coverage keeps lost device in denominator, long missing separate, updates require trusted version and digest
+ok 42 - runtime coverage keeps lost device in denominator, long missing separate, updates require trusted version and digest
+  ---
+  duration_ms: 1.193533
+  type: 'test'
+  ...
+# Subtest: active execution delays runtime installation; zero coverage is not applicable
+ok 43 - active execution delays runtime installation; zero coverage is not applicable
+  ---
+  duration_ms: 0.583374
+  type: 'test'
+  ...
+# Subtest: selfcheck failures, missing tests and lost evidence block delivery; all green reports are explicitly synthetic
+ok 44 - selfcheck failures, missing tests and lost evidence block delivery; all green reports are explicitly synthetic
+  ---
+  duration_ms: 2.038204
+  type: 'test'
+  ...
+# Subtest: settings validate and save whole group with optimistic versions; expiry does not revive
+ok 45 - settings validate and save whole group with optimistic versions; expiry does not revive
+  ---
+  duration_ms: 4.370934
+  type: 'test'
+  ...
+# Subtest: restore holds restrictions until all evidence, reconciles 95 rather than 70 and never revives authorization
+ok 46 - restore holds restrictions until all evidence, reconciles 95 rather than 70 and never revives authorization
+  ---
+  duration_ms: 2.330361
+  type: 'test'
+  ...
+# Subtest: shared clock updates heartbeat and coverage without clearing result or claiming unknown update success
+ok 47 - shared clock updates heartbeat and coverage without clearing result or claiming unknown update success
+  ---
+  duration_ms: 0.459536
+  type: 'test'
+  ...
+# Subtest: new changed package never overwrites revoked history or restores old approval
+ok 48 - new changed package never overwrites revoked history or restores old approval
+  ---
+  duration_ms: 1.647534
+  type: 'test'
+  ...
+# Subtest: a completed report without all mandatory checks cannot claim delivery
+ok 49 - a completed report without all mandatory checks cannot claim delivery
+  ---
+  duration_ms: 0.329953
+  type: 'test'
+  ...
+# Subtest: serves existing static assets without a fallback
+ok 50 - serves existing static assets without a fallback
+  ---
+  duration_ms: 64.478243
+  type: 'test'
+  ...
+# Subtest: falls back to index.html for an unknown app route
+ok 51 - falls back to index.html for an unknown app route
+  ---
+  duration_ms: 2.687175
+  type: 'test'
+  ...
+# Subtest: does not turn missing API or write requests into the app shell
+ok 52 - does not turn missing API or write requests into the app shell
+  ---
+  duration_ms: 1.28371
+  type: 'test'
+  ...
+# Subtest: emits the files required by Sites packaging
+ok 53 - emits the files required by Sites packaging
+  ---
+  duration_ms: 7.987183
+  type: 'test'
+  ...
+1..53
+# tests 53
+# suites 0
+# pass 53
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 438.77555
