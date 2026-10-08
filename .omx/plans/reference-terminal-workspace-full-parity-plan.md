@@ -569,7 +569,7 @@ AI 读取：
 - `desktop-app/tests/e2e/support/terminalScenario.ts`
 - `desktop-app/scripts/` 下已有 packaged smoke 脚本及必要扩展
 - terminal/provider/main 全部测试
-- `docs/ai-sdk-provider-codex-asp-api.md`
+- `docs/codex-app-server-client-api.md`
 - `[new] docs/terminal-workspace-architecture.md`
 
 行动：

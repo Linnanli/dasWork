@@ -444,7 +444,7 @@ type CodexChatAttachRequest = {
 - `docs/test-plan.md`
 - `desktop-app/tests/test-plan-coverage.json`
 - `docs/codex-electron-conversation-gap-checklist.md:77-99`
-- `docs/ai-sdk-provider-codex-asp-api.md:343-372`
+- `docs/codex-app-server-client-api.md`
 
 工作内容：
 

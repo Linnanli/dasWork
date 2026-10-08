@@ -366,7 +366,7 @@ type QueuedFollowUpItem = {
 主要文件：
 
 - `docs/codex-electron-conversation-gap-checklist.md`
-- `docs/ai-sdk-provider-codex-asp-api.md`
+- `docs/codex-app-server-client-api.md`
 - `desktop-app/src/main/codexChatRuntimeService.test.ts`
 - `desktop-app/src/preload/chatStreamBridge.test.ts`
 - `desktop-app/vendors/ai-sdk-provider-codex-asp/src/provider.test.ts`

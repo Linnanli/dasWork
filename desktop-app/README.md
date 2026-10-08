@@ -99,41 +99,25 @@ production app-server → native registry → loader → Runtime Node → author
 `presentation-skill` command chain.
 It intentionally cannot run from a directory fixture or an unsigned archive.
 
-Until the authorized source lock, four native-runner P1a/P3b receipts, reviewed
-engineering budget, and deterministic presentation evidence exist, Runtime engineering
-gates intentionally remain closed. GitHub artifact evidence is not a production release.
+Runtime engineering gates require the authorized source lock, four native-runner
+P1a/P3b receipts, reviewed engineering budget, and deterministic presentation evidence.
+See the [OfficeCLI migration acceptance record](../docs/verification/officecli-runtime-migration.md)
+for the completed engineering verification. GitHub artifact evidence is not a production release.
 
-## Admin Backend Model Catalog
+## Model Configuration
 
-The desktop app can load the model selector list from `admin-backend` through Electron main process.
+Add local models through the desktop model selector. Main stores the model catalog
+and encrypted API keys in `local-models.json` under the app user data directory,
+then supplies the catalog and provider configuration to Codex app server.
+Renderer receives only the safe model summary.
 
-Set `ADMIN_BACKEND_URL` before starting the app:
+The current Main runtime uses `LocalModelStore`; the historical
+`ADMIN_BACKEND_URL`, `ADMIN_BACKEND_MODEL_USER_ID`, and
+`ADMIN_BACKEND_MODEL_CACHE_TTL_MS` settings do not connect the desktop model catalog
+to the management backend. Management integration requirements are tracked in the
+[v1.0 product documents](../docs/product/v1.0/prd.md).
 
-```bash
-export ADMIN_BACKEND_URL="http://127.0.0.1:3000"
-export ADMIN_BACKEND_MODEL_USER_ID="00000000-0000-0000-0000-000000000001"
-export ADMIN_BACKEND_MODEL_CACHE_TTL_MS="60000"
-npm run dev
-```
-
-For local development, you can also put it in `desktop-app/.env` or `desktop-app/.env.local`:
-
-```bash
-ADMIN_BACKEND_URL="http://127.0.0.1:3000"
-ADMIN_BACKEND_MODEL_USER_ID="00000000-0000-0000-0000-000000000001"
-ADMIN_BACKEND_MODEL_CACHE_TTL_MS="60000"
-```
-
-`ADMIN_BACKEND_URL` enables the backend-backed model catalog. When it is not set, the app keeps using the Codex provider model list fallback. A real process environment variable takes precedence over `.env.local`.
-
-`ADMIN_BACKEND_MODEL_USER_ID` is optional. When present, it is sent as `user_id` to `GET /api/client-models` so admin-backend can apply user or department filtering.
-
-`ADMIN_BACKEND_MODEL_CACHE_TTL_MS` is optional and defaults to `60000`.
-
-After one successful catalog load, the main process reuses the stale cached catalog during transient backend failures so an active desktop session can continue validating previously loaded model ids.
-
-The backend response includes provider credentials for main-process use. Renderer IPC responses only receive the safe `CodexModelList` summary defined in `src/shared/codexIpcApi.ts`.
-
-This integration is Phase 1. It controls the model selector list and validates selected/requested model ids. It does not route inference through backend-provided `provider`, `api_base_url`, `api_key`, or `api_format`; chat still uses the existing Codex ASP provider.
-
-For production, `ADMIN_BACKEND_URL` must use HTTPS and `/api/client-models` must be protected by a client/device/JWT/mTLS/signature mechanism before credentials are distributed to desktop clients.
+The desktop host uses the AI-free
+[`@dascowork/codex-app-server-client` API](../docs/codex-app-server-client-api.md)
+for request lifecycle and transport handling. Architecture and validation commands
+are documented in the [development guide](../docs/agent-development-guide.md).

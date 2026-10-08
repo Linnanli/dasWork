@@ -247,7 +247,7 @@ P0-03 必须把以下内容作为一个完整功能共同设计和验证：
 
 - `desktop-app/tests/e2e/fault-injection.e2e.ts`
 - `desktop-app/tests/e2e/support/preload-message-port-fault-hook.cjs`
-- `docs/ai-sdk-provider-codex-asp-api.md`
+- `docs/codex-app-server-client-api.md`
 - `docs/codex-electron-conversation-gap-checklist.md`
 - `.omx/plans/p0-02-active-task-reconnect-and-local-recovery.md`
 

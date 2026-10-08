@@ -1,11 +1,16 @@
 .code-review-graph
 .vscode
+.DS_Store
 /node_modules/
 /.pnpm-store/
 /reference-projects/
+/test-results/
+/playwright-report/
+/blob-report/
 
 # Local OMX runtime state and one-off capture output.
 /.omx/artifacts/
 /.omx/context/
 /.omx/state/
+/.omx/ultragoal/
 /.omx/tmux-hook.json
