@@ -1,3 +1,12 @@
+import { useEnterpriseStore } from '@/stores/enterpriseStore';
+import { exportPeople, getPerson, listDepartments, type Department, type DeliveryReference, type Person } from '@/api/enterprise';
+import { roleNames } from '@/api/enterprise/templateAdapter';
+import { saveBlob } from '@/utils/download';
+import EnterpriseUserEditor from './components/EnterpriseUserEditor';
+import EnterpriseDeleteModal from './components/EnterpriseDeleteModal';
+import PersonModal, { type PersonAction } from '@/pages/admin/PersonModal';
+import ImportModal from '@/pages/admin/ImportModal';
+import DeliveryModal from '@/pages/admin/DeliveryModal';
 import {
   DeleteOutlined,
   DownloadOutlined,
@@ -8,8 +17,8 @@ import {
   UploadOutlined,
   UserSwitchOutlined
 } from '@ant-design/icons';
-import { PageContainer, ProTable, type ActionType, type ProColumns } from '@ant-design/pro-components';
-import { history } from '@umijs/max';
+import { PageContainer, ProTable, type ActionType, type ProColumns, type ProFormInstance } from '@ant-design/pro-components';
+import { history, useLocation } from '@umijs/max';
 import { useBoolean } from 'ahooks';
 import { Button, Form, Input, message, Modal, Popconfirm, Switch } from 'antd';
 import { useEffect, useMemo, useRef, useState } from 'react';
@@ -70,6 +79,18 @@ function toTreeSelectData(depts: DeptTreeVO[]): TreeSelectNode[] {
 
 
 export default function SystemUserPage() {
+  const enterprise = useEnterpriseStore(state => state.deploymentMode === 'ENTERPRISE');
+  const location = useLocation();
+  const initialQuery = new URLSearchParams(location.search);
+  const tableFormRef = useRef<ProFormInstance | undefined>(undefined);
+  const identity = useEnterpriseStore(state => state.identity);
+  const [enterpriseAction, setEnterpriseAction] = useState<PersonAction>();
+  const [enterprisePerson, setEnterprisePerson] = useState<Person>();
+  const [departments, setDepartments] = useState<Department[]>([]);
+  const [delivery, setDelivery] = useState<DeliveryReference>();
+  const [editorId, setEditorId] = useState<string | number>();
+  const [deleteIds, setDeleteIds] = useState<Array<string | number>>();
+  const exportParams = useRef<UserQuery>({});
   const actionRef = useRef<ActionType | undefined>(undefined);
   const { tableScroll } = useTableScroll(1220);
   const [form] = Form.useForm<UserForm>();
@@ -77,7 +98,7 @@ export default function SystemUserPage() {
   const dicts = useDict('sys_normal_disable', 'sys_user_gender');
   const [deptOptions, setDeptOptions] = useState<DeptTreeVO[]>([]);
   const [enabledDeptOptions, setEnabledDeptOptions] = useState<DeptTreeVO[]>([]);
-  const [deptId, setDeptId] = useState<string | number>();
+  const [deptId, setDeptId] = useState<string | number | undefined>(initialQuery.get('departmentId') || undefined);
   const {
     ids: selectedIds,
     selectedOne,
@@ -103,17 +124,19 @@ export default function SystemUserPage() {
   const canImport = hasPermi(userInfo, ['system:user:import']);
 
   useEffect(() => {
-    Promise.all([deptTreeSelect(), getConfigKey('sys.user.initPassword')]).then(([deptRes, configRes]) => {
+    Promise.all([deptTreeSelect(), enterprise ? Promise.resolve({ data: '' }) : getConfigKey('sys.user.initPassword')]).then(([deptRes, configRes]) => {
       setDeptOptions(deptRes.data || []);
       setEnabledDeptOptions(filterTree(deptRes.data || [], dept => !dept.disabled));
       setInitPassword(configRes.data || '');
     });
-  }, []);
+    if (enterprise) void listDepartments().then(value => setDepartments(value.items));
+  }, [enterprise]);
 
   const deptSelectTreeData = useMemo(() => toTreeSelectData(enabledDeptOptions), [enabledDeptOptions]);
   const currentUserId = userInfo?.user?.userId;
 
   const openAdd = async () => {
+    if (enterprise) { setEditorId(undefined); openModal(); return; }
     const res = await getUser();
     setModalTitle('新增用户');
     setPostOptions(res.data.posts || []);
@@ -129,6 +152,7 @@ export default function SystemUserPage() {
   const openEdit = async (row?: UserVO) => {
     const target = row || selectedOne;
     if (!target?.userId) return;
+    if (enterprise) { setEditorId(target.userId); openModal(); return; }
     const res = await getUser(target.userId);
     const user = res.data.user || {};
     setModalTitle('修改用户');
@@ -148,6 +172,7 @@ export default function SystemUserPage() {
 
   const openView = async (row: UserVO) => {
     if (!row.userId) return;
+    if (enterprise) { const query = new URLSearchParams(window.location.search); history.push(`/system/user/${row.userId}${query.size ? `?${query}` : ''}`); return; }
     setViewUserId(row.userId);
     openViewDrawer();
   };
@@ -179,8 +204,25 @@ export default function SystemUserPage() {
     actionRef.current?.reloadAndRest?.();
   };
 
+  const rememberQuery = (values: UserQuery & { createTimeRange?: [string, string] }, page?: number, size?: number) => {
+    if (!enterprise) return;
+    const next = new URLSearchParams();
+    for (const field of ['userName', 'nickName', 'phoneNumber', 'status', 'role', 'accountStatus'] as const) if (values[field]) next.set(field, String(values[field]));
+    if (Array.isArray(values.createTimeRange)) { next.set('beginTime', String(values.createTimeRange[0])); next.set('endTime', String(values.createTimeRange[1])); }
+    if (deptId) next.set('departmentId', String(deptId)); next.set('includeChildren', String(values.includeChildren ?? initialQuery.get('includeChildren') !== 'false'));
+    next.set('page', String(page || 1)); next.set('pageSize', String(size || 10));
+    history.replace(`${location.pathname}?${next}`);
+  };
+
+  const openEnterpriseAction = async (action: PersonAction, row: UserVO) => {
+    if (!row.userId) return;
+    const person = await getPerson(String(row.userId));
+    setEnterprisePerson(person); setEnterpriseAction(action);
+  };
+
   const handleUnlock = async () => {
     if (!selectedOne?.userId) return;
+    if (enterprise) { await openEnterpriseAction('UNLOCK', selectedOne); return; }
     await confirmAction(`是否确认解锁用户编号为"${selectedOne.userId}"的数据项?`);
     await unlockUser(selectedOne.userId);
     message.success(`用户编号"${selectedOne.userId}"解锁成功`);
@@ -189,6 +231,7 @@ export default function SystemUserPage() {
   };
 
   const handleResetPwd = (row: UserVO) => {
+    if (enterprise) { void openEnterpriseAction('CREDENTIAL', row); return; }
     let password = '';
     Modal.confirm({
       title: `请输入"${row.userName}"的新密码`,
@@ -219,6 +262,7 @@ export default function SystemUserPage() {
 
   const handleStatusChange = async (row: UserVO, checked: boolean) => {
     if (!row.userId) return;
+    if (enterprise) { await openEnterpriseAction(checked ? 'ENABLE' : 'DISABLE', row); return; }
     const status = checked ? '0' : '1';
     const text = status === '0' ? '启用' : '停用';
     const previousStatus = row.status;
@@ -234,6 +278,7 @@ export default function SystemUserPage() {
   };
 
   const handleExport = () => {
+    if (enterprise) { const q = exportParams.current; void exportPeople({ departmentId: q.deptId, includeChildren: q.includeChildren, login: q.userName, name: q.nickName, phoneNumber: q.phoneNumber, state: q.accountStatus || (q.status === '1' ? 'DISABLED' : q.status === '0' ? 'ENABLED' : undefined), role: q.role, beginTime: q.params?.beginTime, endTime: q.params?.endTime }).then(blob => saveBlob(blob, `user_${Date.now()}.xlsx`)); return; }
     exportFile('/system/user/export', () => `user_${Date.now()}.xlsx`);
   };
 
@@ -280,7 +325,7 @@ export default function SystemUserPage() {
           checked={row.status === '0'}
           checkedChildren="启用"
           unCheckedChildren="停用"
-          disabled={!canEdit}
+          disabled={!canEdit || (enterprise && !!row.lastAvailableEnterpriseAdmin)}
           onChange={checked => handleStatusChange(row, checked)}
         />
       )
@@ -304,7 +349,7 @@ export default function SystemUserPage() {
       width: 160,
       fixed: 'right',
       render: (_, row) => {
-        if (row.userId === '1761100000000000001') return null;
+        if (!enterprise && row.userId === '1761100000000000001') return null;
         return (
           <RowActions
             actions={[
@@ -314,20 +359,22 @@ export default function SystemUserPage() {
                 label: '删除',
                 icon: <DeleteOutlined />,
                 danger: true,
-                confirm: `是否确认删除用户编号为"${row.userId}"的数据项？`,
-                onClick: () => handleDelete(row)
+                disabled: enterprise && !!row.lastAvailableEnterpriseAdmin,
+                confirm: enterprise ? undefined : `是否确认删除用户编号为"${row.userId}"的数据项？`,
+                onClick: () => enterprise ? openEnterpriseAction('DELETE', row) : handleDelete(row)
               },
               canResetPwd && {
                 key: 'resetPwd',
                 label: '重置密码',
                 icon: <KeyOutlined />,
+                disabled: enterprise && (row.accountStatus === 'DISABLED' || String(row.userId) === identity?.id || !!row.lastAvailableEnterpriseAdmin),
                 onClick: () => handleResetPwd(row)
               },
               canEdit && {
                 key: 'authRole',
                 label: '分配角色',
                 icon: <UserSwitchOutlined />,
-                onClick: () => history.push(`/system/user-auth/role/${row.userId}`)
+                onClick: () => enterprise ? openEnterpriseAction('ROLE', row) : history.push(`/system/user-auth/role/${row.userId}`)
               }
             ]}
           />
@@ -336,6 +383,13 @@ export default function SystemUserPage() {
     }
   ];
 
+  // Enterprise fields are optional columns; the default table retains the upstream columns and order.
+  if (enterprise) columns.push(
+    { title: '工号', dataIndex: 'jobNumber', search: false },
+    { title: '角色', dataIndex: 'role', valueType: 'select', valueEnum: roleNames, render: (_, row) => row.roles?.[0]?.roleName || '-' },
+    { title: '账号状态', dataIndex: 'accountStatus', valueType: 'select', valueEnum: { PENDING: '待设置密码', ACTIVE: '已启用', DISABLED: '已停用' } },
+    { title: '包含下级部门', dataIndex: 'includeChildren', valueType: 'switch', hideInTable: true, hideInSetting: true });
+
   return (
     <PageContainer title="用户管理">
       <div className="tree-table-page">
@@ -343,20 +397,28 @@ export default function SystemUserPage() {
           title="部门结构"
           placeholder="请输入部门名称"
           data={deptOptions}
+          selectedKeys={deptId ? [String(deptId)] : []}
+          disabledField={enterprise ? '__none' : 'disabled'}
           fieldNames={{ title: 'label', key: 'id', children: 'children' }}
           onNodeClick={node => {
-            setDeptId(node.id as string | number);
+            setDeptId(deptId === node.id ? undefined : node.id as string | number);
             setTimeout(() => actionRef.current?.reload(), 0);
           }}
         />
         <main className="table-panel">
           <ProTable<UserVO, UserQuery & { createTimeRange?: [string, string] }>
             actionRef={actionRef}
+            formRef={tableFormRef}
+            form={{ initialValues: enterprise ? { includeChildren: initialQuery.get('includeChildren') !== 'false', ...Object.fromEntries([...initialQuery].filter(([key]) => ['userName', 'nickName', 'phoneNumber', 'status', 'role', 'accountStatus'].includes(key))), createTimeRange: initialQuery.get('beginTime') && initialQuery.get('endTime') ? [initialQuery.get('beginTime'), initialQuery.get('endTime')] : undefined } : {} }}
+            onSubmit={values => rememberQuery(values)}
+            onReset={() => rememberQuery({})}
+            params={{ deptId }}
             rowKey="userId"
             columns={columns}
+            columnsState={enterprise ? { defaultValue: { jobNumber: { show: false }, role: { show: false }, accountStatus: { show: false } } } : undefined}
             scroll={tableScroll}
             search={{ labelWidth: 90 }}
-            pagination={{ defaultPageSize: 10, showSizeChanger: true }}
+            pagination={{ defaultCurrent: enterprise ? Number(initialQuery.get('page') || 1) : 1, defaultPageSize: enterprise ? Number(initialQuery.get('pageSize') || 10) : 10, showSizeChanger: true, onChange: (page, size) => rememberQuery(tableFormRef.current?.getFieldsValue() || {}, page, size) }}
             rowSelection={{
               selectedRowKeys: selectedIds,
               onChange: handleSelectionChange
@@ -366,10 +428,12 @@ export default function SystemUserPage() {
               const query = applyCreateTimeDateRange(
                 {
                   ...toPageQuery(tableParams),
-                  deptId
+                  deptId,
+                  includeChildren: tableParams.includeChildren ?? (initialQuery.get('includeChildren') !== 'false')
                 },
                 createTimeRange
               );
+              exportParams.current = query;
               updateExportParams(query);
               const res = await listUser(query);
               return toTableData(res);
@@ -388,7 +452,8 @@ export default function SystemUserPage() {
                   修改
                 </Button>
               ),
-              canRemove && (
+              canRemove && enterprise && <Button key="delete" danger disabled={!selectedIds.length} icon={<DeleteOutlined />} onClick={() => setDeleteIds([...selectedIds])}>删除</Button>,
+              canRemove && !enterprise && (
                 <Popconfirm
                   key="delete"
                   title={`是否确认删除用户编号为"${selectedIds}"的数据项？`}
@@ -419,7 +484,7 @@ export default function SystemUserPage() {
         </main>
       </div>
 
-      <UserFormModal
+      {!enterprise && <UserFormModal
         open={modalOpen}
         title={modalTitle}
         form={form}
@@ -436,10 +501,17 @@ export default function SystemUserPage() {
         }}
         onClose={closeModal}
         onFinish={submitForm}
-      />
+      />}
 
-      <UserImportModal open={importOpen} onClose={closeImportModal} onSuccess={() => actionRef.current?.reload()} />
+      {!enterprise && <UserImportModal open={importOpen} onClose={closeImportModal} onSuccess={() => actionRef.current?.reload()} />}
 
+      {enterprise && <>
+        <EnterpriseDeleteModal ids={deleteIds} onClose={() => setDeleteIds(undefined)} onSuccess={() => { clearSelection(); actionRef.current?.reload(); }} />
+        <EnterpriseUserEditor open={modalOpen} id={editorId} departmentId={deptId && String(deptId) !== '0' ? deptId : undefined} onClose={closeModal} onSuccess={result => { actionRef.current?.reload(); if ('deliveryId' in result) setDelivery(result as Person & DeliveryReference); }} />
+        <PersonModal action={enterpriseAction} person={enterprisePerson} departments={departments} onClose={() => setEnterpriseAction(undefined)} onSuccess={result => { actionRef.current?.reload(); if ('deliveryId' in result) setDelivery(result as DeliveryReference); }} />
+        <ImportModal open={importOpen} onClose={closeImportModal} onSuccess={() => { actionRef.current?.reload(); }} onDelivery={setDelivery} />
+        <DeliveryModal reference={delivery} onClose={() => setDelivery(undefined)} />
+      </>}
       <UserDetailDrawer
         open={viewOpen}
         userId={viewUserId}

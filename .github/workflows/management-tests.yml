@@ -1,0 +1,99 @@
+name: Management tests
+
+on:
+  pull_request:
+    paths:
+      - 'management/**'
+      - 'docs/product/v1.0/validation/fixtures/**'
+      - '.github/workflows/management-tests.yml'
+  push:
+    branches: [main, master]
+    paths:
+      - 'management/**'
+      - 'docs/product/v1.0/validation/fixtures/**'
+      - '.github/workflows/management-tests.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+          cache-dependency-path: management/backend/**/pom.xml
+      - name: Unit and real-service integration tests
+        working-directory: management/backend
+        run: ./mvnw -B -ntp -Pdev,gen,integration-tests -pl ruoyi-admin -am verify
+      - name: Test reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: management-backend-reports
+          path: |
+            management/backend/**/target/surefire-reports/
+            management/backend/**/target/failsafe-reports/
+          if-no-files-found: error
+      - name: Tested backend artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: management-tested-backend
+          path: management/backend/ruoyi-admin/target/ruoyi-admin.jar
+          if-no-files-found: error
+  acceptance:
+    needs: backend
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: management-tested-backend
+          path: management/backend/ruoyi-admin/target
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10.34.5
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '22'
+          cache: pnpm
+          cache-dependency-path: management/frontend/pnpm-lock.yaml
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - name: Install locked frontend and test dependencies
+        working-directory: management/frontend
+        run: pnpm install --frozen-lockfile
+      - name: Type and lint checks, production frontend
+        working-directory: management/frontend
+        run: |
+          pnpm lint
+          pnpm test:typecheck
+          pnpm exec oxlint tests playwright.config.ts
+          pnpm build:prod
+      - name: Install locked Chromium
+        working-directory: management/frontend
+        run: pnpm exec playwright install --with-deps chromium
+      - name: Isolated API and browser acceptance tests
+        working-directory: management/frontend
+        run: pnpm test
+      - name: Acceptance reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: management-acceptance-reports
+          path: |
+            management/frontend/playwright-report/
+            management/frontend/test-results/
+          if-no-files-found: warn

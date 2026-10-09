@@ -31,6 +31,15 @@ public class SysDeptBo implements Serializable {
      */
     private Long deptId;
 
+    /** 完整编辑允许清空负责人和类别；默认保留模板部分更新语义。 */
+    private boolean replaceNullableFields;
+
+    /** 部门不可变编码；企业创建时填写。 */
+    private String deptCode;
+
+    /** 修改时是否沿用模板自动启用祖级的行为。 */
+    private boolean activateAncestors = true;
+
     /**
      * 父部门ID
      */

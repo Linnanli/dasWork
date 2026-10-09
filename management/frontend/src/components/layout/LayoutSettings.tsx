@@ -8,6 +8,8 @@ interface LayoutSettingsProps {
   value: LayoutSettingsValue;
   onChange: (value: LayoutSettingsValue) => void;
   onOpenChange: (open: boolean) => void;
+  allowTagPersistence?: boolean;
+  onReset?: () => void;
 }
 
 function SettingRow({ label, children }: { label: string; children: React.ReactNode }) {
@@ -19,7 +21,7 @@ function SettingRow({ label, children }: { label: string; children: React.ReactN
   );
 }
 
-export default function LayoutSettings({ open, value, onChange, onOpenChange }: LayoutSettingsProps) {
+export default function LayoutSettings({ open, value, onChange, onOpenChange, allowTagPersistence = true, onReset }: LayoutSettingsProps) {
   const resetLayoutSettings = useAppStore(state => state.resetLayoutSettings);
   // 记住非暗色模式下选中的主题 仅在事件回调中更新 避免渲染期读取 ref
   const [preferredSideTheme, setPreferredSideTheme] = useState(value.sideTheme);
@@ -40,7 +42,8 @@ export default function LayoutSettings({ open, value, onChange, onOpenChange }: 
   };
 
   const resetSettings = () => {
-    resetLayoutSettings();
+    if (onReset) onReset();
+    else resetLayoutSettings();
     setPreferredSideTheme(defaultLayoutSettings.sideTheme);
     onChange(defaultLayoutSettings);
     message.success('配置已重置');
@@ -112,7 +115,7 @@ export default function LayoutSettings({ open, value, onChange, onOpenChange }: 
       </SettingRow>
       <SettingRow label="持久化标签页">
         <Switch
-          disabled={!value.tagsView}
+          disabled={!value.tagsView || !allowTagPersistence}
           checked={value.tagsViewPersist}
           onChange={tagsViewPersist => patchValue({ tagsViewPersist })}
         />

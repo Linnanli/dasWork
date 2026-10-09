@@ -8,6 +8,9 @@
 /playwright-report/
 /blob-report/
 
+# Regenerated test-runner results stay local; test fixtures remain tracked.
+/docs/product/v1.0/validation/evidence/runner-selftest.json
+
 # Local OMX runtime state and one-off capture output.
 /.omx/artifacts/
 /.omx/context/

@@ -47,9 +47,9 @@ export function loadLayoutSettings(): LayoutSettingsValue {
   }
 }
 
-export function saveLayoutSettings(value: LayoutSettingsValue) {
+export function saveLayoutSettings(value: LayoutSettingsValue, preserveTags = false) {
   localStorage.setItem(layoutSettingsStorageKey, JSON.stringify(value));
-  if (!value.tagsView || !value.tagsViewPersist) {
+  if (!preserveTags && (!value.tagsView || !value.tagsViewPersist)) {
     localStorage.removeItem(tagsStorageKey);
   }
 }
@@ -70,9 +70,9 @@ interface AppState {
   appLocale: AppLocale;
   componentSize: ComponentSize;
   setSettingsOpen: (open: boolean) => void;
-  setLayoutSettings: (value: LayoutSettingsValue) => void;
+  setLayoutSettings: (value: LayoutSettingsValue, preserveTags?: boolean) => void;
   patchLayoutSettings: (patch: Partial<LayoutSettingsValue>) => void;
-  resetLayoutSettings: () => void;
+  resetLayoutSettings: (preserveTags?: boolean) => void;
   setAppLocale: (locale: AppLocale) => void;
   setComponentSize: (size: ComponentSize) => void;
 }
@@ -83,8 +83,8 @@ export const useAppStore = create<AppState>(set => ({
   appLocale: loadLocale(),
   componentSize: loadComponentSize(),
   setSettingsOpen: settingsOpen => set({ settingsOpen }),
-  setLayoutSettings: layoutSettings => {
-    saveLayoutSettings(layoutSettings);
+  setLayoutSettings: (layoutSettings, preserveTags = false) => {
+    saveLayoutSettings(layoutSettings, preserveTags);
     set({ layoutSettings });
   },
   patchLayoutSettings: patch =>
@@ -93,9 +93,9 @@ export const useAppStore = create<AppState>(set => ({
       saveLayoutSettings(layoutSettings);
       return { layoutSettings };
     }),
-  resetLayoutSettings: () => {
+  resetLayoutSettings: (preserveTags = false) => {
     localStorage.removeItem(layoutSettingsStorageKey);
-    localStorage.removeItem(tagsStorageKey);
+    if (!preserveTags) localStorage.removeItem(tagsStorageKey);
     set({ layoutSettings: defaultLayoutSettings });
   },
   setAppLocale: appLocale => {

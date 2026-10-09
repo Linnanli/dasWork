@@ -1,7 +1,7 @@
 import type { DataNode, EventDataNode } from 'antd/es/tree';
 import { LeftOutlined, SearchOutlined } from '@ant-design/icons';
 import { Button, Card, Input, Tree } from 'antd';
-import { useMemo, useState, type Key } from 'react';
+import { useMemo, useState, type Key, type ReactNode } from 'react';
 import { collectTreeKeys } from '@/utils/ruoyi';
 
 export interface TreePanelProps<T extends object = Record<string, unknown>> {
@@ -15,6 +15,10 @@ export interface TreePanelProps<T extends object = Record<string, unknown>> {
   collapsed?: boolean;
   onCollapsedChange?: (value: boolean) => void;
   onNodeClick?: (data: T, node: EventDataNode<DataNode>) => void;
+  titleRender?: (data: T) => ReactNode;
+  selectedKeys?: Key[];
+  expandedKeys?: Key[];
+  onExpandedKeysChange?: (keys: Key[]) => void;
 }
 
 function getValue(data: object, key: string) {
@@ -45,7 +49,8 @@ function filterNodes<T extends object>(
 function toDataNodes<T extends object>(
   nodes: T[],
   fieldNames: Required<NonNullable<TreePanelProps<T>['fieldNames']>>,
-  disabledField: string
+  disabledField: string,
+  titleRender?: (data: T) => ReactNode
 ): DataNode[] {
   return nodes.map(node => {
     const key = getValue(node, fieldNames.key);
@@ -53,10 +58,10 @@ function toDataNodes<T extends object>(
     const children = getValue(node, fieldNames.children) as T[] | undefined;
     return {
       key: String(key),
-      title: String(title ?? ''),
+      title: titleRender ? titleRender(node) : String(title ?? ''),
       disabled: Boolean(getValue(node, disabledField)),
       raw: node,
-      children: children?.length ? toDataNodes(children, fieldNames, disabledField) : undefined
+      children: children?.length ? toDataNodes(children, fieldNames, disabledField, titleRender) : undefined
     } as DataNode;
   });
 }
@@ -70,7 +75,11 @@ export default function TreePanel<T extends object = Record<string, unknown>>({
   filterField,
   collapsed,
   onCollapsedChange,
-  onNodeClick
+  onNodeClick,
+  titleRender,
+  selectedKeys,
+  expandedKeys: controlledExpandedKeys,
+  onExpandedKeysChange
 }: TreePanelProps<T>) {
   const [innerCollapsed, setInnerCollapsed] = useState(collapsed ?? false);
   const [filterText, setFilterText] = useState('');
@@ -89,8 +98,8 @@ export default function TreePanel<T extends object = Record<string, unknown>>({
     [currentFilterField, data, filterText, mergedFieldNames]
   );
   const treeData = useMemo(
-    () => toDataNodes(filteredData, mergedFieldNames, disabledField),
-    [disabledField, filteredData, mergedFieldNames]
+    () => toDataNodes(filteredData, mergedFieldNames, disabledField, titleRender),
+    [disabledField, filteredData, mergedFieldNames, titleRender]
   );
   const allTreeKeys = useMemo(() => collectTreeKeys(treeData, node => node.key), [treeData]);
   const mergedCollapsed = collapsed ?? innerCollapsed;
@@ -132,8 +141,12 @@ export default function TreePanel<T extends object = Record<string, unknown>>({
           <Tree
             className="tree-panel-tree-react"
             treeData={treeData}
-            expandedKeys={expandedKeys}
-            onExpand={keys => setExpandedKeys(keys)}
+            selectedKeys={selectedKeys}
+            expandedKeys={filterText ? allTreeKeys : controlledExpandedKeys ?? expandedKeys}
+            onExpand={keys => {
+              setExpandedKeys(keys);
+              onExpandedKeysChange?.(keys);
+            }}
             blockNode
             showLine
             onSelect={(_, info) => {

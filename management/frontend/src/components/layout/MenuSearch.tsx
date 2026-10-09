@@ -3,6 +3,7 @@ import { history } from '@umijs/max';
 import { useBoolean } from 'ahooks';
 import { Button, Empty, Input, List, Modal, Tooltip } from 'antd';
 import { useMemo, useState } from 'react';
+import type { BackendRoute } from '@/api/types';
 import { usePermissionStore } from '@/stores/permissionStore';
 import { appendRouteQuery, flattenBackendRoutes, routeIcon } from '@/utils/menu';
 import { isHttp } from '@/utils/ruoyi';
@@ -13,8 +14,9 @@ interface SearchItem {
   icon?: React.ReactNode;
 }
 
-export default function MenuSearch() {
-  const backendRoutes = usePermissionStore(state => state.backendRoutes);
+export default function MenuSearch({ routes }: { routes?: BackendRoute[] }) {
+  const templateRoutes = usePermissionStore(state => state.backendRoutes);
+  const backendRoutes = routes ?? templateRoutes;
   const [open, { setTrue: openModal, setFalse: closeModal }] = useBoolean(false);
   const [keyword, setKeyword] = useState('');
 

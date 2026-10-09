@@ -32,9 +32,28 @@ docker compose logs -f backend
 
 如端口已被其他服务占用，修改 `.env` 的 `MANAGEMENT_PORT` 后重新执行 `docker compose up -d`。当前工作区因 Nacos 占用 8080，已将本地后端映射改为 18080，管理端仍为 8000；容器内部后端和 Nginx 代理仍使用 8080。本机前端开发时可运行 `MANAGEMENT_BACKEND_URL=http://127.0.0.1:18080 pnpm dev` 来匹配该端口。
 
-首次数据库初始化沿用上游演示账号 `admin / admin123`，首次登录后修改密码。上游演示角色、部门及用户仅用于框架接入验证，不代表 PRD 的三角色、开通和首次改密合同已实现。生产交付必须另行实现受控初始管理员创建，不能沿用该演示初始化。
+旧开发部署保留上游演示账号 `admin / admin123`，仅用于模板验证。企业业务使用下述独立部署，不共用账号、数据库或 Redis。企业空库没有演示账号和示例组织，首位管理员由 `/admin/setup` 网页创建；初始化只成功一次，完成后入口关闭，不增加初始化口令。
 
 停止且保留数据库：`docker compose down`。初始化脚本只在全新数据卷运行；已有数据库须显式执行迁移，不会通过重启自动升级。不要删除数据卷来升级数据库。
+
+## 企业管理业务部署（W02）
+
+```sh
+bash scripts/init-enterprise-env.sh
+bash scripts/enterprise-compose.sh up -d --build
+```
+
+网页默认 `http://127.0.0.1:8002`，后端 18081，PostgreSQL 15433，会话 Redis 16380。版本化迁移、私有配置、容量验证和本机管理员恢复步骤见 [企业部署说明](database/enterprise/README.md)。旧开发部署不会自动转换成企业部署；迁移器拒绝未纳入版本管理的已有数据库。
+
+已增加 `/enterprise/*` 业务服务与 `/admin/*` 页面：一次初始化、三种固定角色、独立管理范围、账号状态和版本校验、个人密码设置、单次凭据交付、组织人员详情和 XLSX 逐行导入（允许部分成功）。企业模式保留原模板菜单及字典、参数、岗位、公告、日志、在线用户、缓存、文件配置和代码生成等服务，企业管理员通过企业会话使用。人员、部门、角色写入统一走企业业务服务，命令结果及成功审计同事务提交。
+
+企业页面沿用原 RuoYi 的 `BasicLayout`、导航、主题、页签及原用户、部门页面和完整表单。原搜索、导出、岗位、资料字段与快捷操作接入企业接口；详情与列表共用原用户表单。启用开关打开确认弹窗，删除为带版本与审计的逻辑删除，重置密码进入一次性凭据交付，角色使用固定三角色与独立范围。恢复原个人中心及正常会话自主改密。旧绕过业务校验的写入口仍关闭。导入按文件顺序逐行校验保存，错误行不影响成功行，批次及行结果可查询、重试不重复建号。企业会话受当前状态、认证版本和超时约束；SSE 使用请求头，不在 URL 传令牌。逐项保留、适配及未接入范围见[功能与验收说明](verification/README.md)。
+
+V004 只补回固定上游版本的菜单，不覆盖现有菜单、不补演示账号或组织。未配置的对象存储仍须先配置；当前未编入或未启用的 AI、Demo、工作流、任务调度及 Admin 监控保留入口并明确显示未启用，不返回模拟结果。菜单及权限验证见 [功能与验收说明](verification/README.md)。
+
+自动化回归使用 JUnit 5、Testcontainers 和项目内 Playwright Test，环境、测试数据和报告由框架管理，并接入 GitHub Actions。运行命令、报告和旧脚本迁移对应关系见 [测试说明](testing/README.md)。
+
+导入默认关闭，须配置并实际验证容量后开启。凭据副本加密暂存于独立、不持久化的 Redis，普通结果、日志和审计不含密码或重置码。接口约定见 [企业接口合同](enterprise-contract.md)；测试使用单独的验收数据库，不清空旧开发库。
 
 ## 本机开发
 
@@ -75,14 +94,14 @@ pnpm build:prod
 
 ```bash
 cd management/backend
-./mvnw -Pdev -pl ruoyi-admin -am -Dmaven.test.skip=false verify
+./mvnw -Pdev -pl ruoyi-admin -am -Dmaven.test.skip=false -DskipTests=false verify
 ```
 
 运行集成验证时确认：验证码与登录、账号与部门查询、角色与菜单权限、数据范围、消息推送、PostgreSQL 初始化和恢复。详细已执行结果见 `verification/README.md`。Compose 构建跳过单元测试，不替代 `verify`。
 
 ## 后续开发范围
 
-按 `../docs/product/v1.0/prd.md` 和研发交接附件推进账号合同、企业模型授权、预算账本、策略与治理、制品分发及审查运营。现有 React 原型保留在 `../prototypes/prd-v1/`，迁移时依页面合同接真实接口，不能把合成数据直接当生产实现。
+后续按 `../docs/product/v1.0/prd.md` 和研发交接附件推进桌面企业登录、企业模型授权、预算账本、策略与治理、制品分发及审查运营。模型、费用和真实任务停止尚未接入，管理页面明确显示“未接入”。现有 React 原型保留在 `../prototypes/prd-v1/`，不能把合成数据直接当生产实现。
 
 AI 网关先调研成熟项目，再验证 Codex app server 所需协议、流式及工具调用合同。数据库是账本权威；Redis 只作辅助。桌面推理仍由 Codex app server 执行。
 

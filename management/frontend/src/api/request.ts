@@ -3,6 +3,7 @@ import { message, Modal } from 'antd';
 import axios, { type AxiosError, type AxiosRequestConfig } from 'axios';
 import { useAppStore } from '@/stores/appStore';
 import { useTagsViewStore } from '@/stores/tagsViewStore';
+import { useEnterpriseStore } from '@/stores/enterpriseStore';
 import { getToken, removeToken } from '@/utils/auth';
 import { decryptBase64, decryptWithAes, encryptBase64, encryptWithAes, generateAesKey } from '@/utils/crypto';
 import { appEnv } from '@/utils/env';
@@ -41,7 +42,7 @@ export function isHandledRequestError(error: unknown) {
 export function globalHeaders() {
   return {
     Authorization: `Bearer ${getToken() || ''}`,
-    clientid: appEnv.clientId
+    clientid: useEnterpriseStore.getState().deploymentMode === 'ENTERPRISE' ? 'enterprise-web' : appEnv.clientId
   };
 }
 
@@ -61,6 +62,7 @@ function showReloginConfirm() {
       isRelogin.show = false;
       removeToken();
       useTagsViewStore.getState().resetTags();
+      if (useEnterpriseStore.getState().deploymentMode === 'ENTERPRISE') { history.replace('/admin/login'); return; }
       history.replace(
         `/login?redirect=${encodeURIComponent(`${window.location.pathname || '/'}${window.location.search || ''}`)}`
       );
@@ -106,6 +108,8 @@ const service = axios.create({
 });
 
 service.interceptors.request.use(config => {
+  const enterprise = useEnterpriseStore.getState().deploymentMode === 'ENTERPRISE';
+  if (enterprise) config.headers.set('clientid', 'enterprise-web');
   config.headers.set('Content-Language', useAppStore.getState().appLocale);
 
   const isToken = config.headers.get('isToken') === false;
@@ -123,7 +127,7 @@ service.interceptors.request.use(config => {
     config.url = url;
   }
 
-  if (!isRepeatSubmitDisabled && (config.method === 'post' || config.method === 'put')) {
+  if (!enterprise && !isRepeatSubmitDisabled && (config.method === 'post' || config.method === 'put')) {
     const requestObj = {
       url: config.url,
       data: stableDataString(config.data),

@@ -1,6 +1,9 @@
 import { PageContainer, ProCard } from '@ant-design/pro-components';
 import { useLocation } from '@umijs/max';
 import { useMemo } from 'react';
+import { Result } from 'antd';
+import { useEnterpriseStore } from '@/stores/enterpriseStore';
+import EnterpriseRolesPage from './admin/roles';
 import AiChatPage from '@/pages/ai/chat';
 import DemoDemoPage from '@/pages/demo/demo';
 import DemoTreePage from '@/pages/demo/tree';
@@ -110,6 +113,8 @@ function normalizeComponentKey(component?: string) {
 }
 
 export default function DynamicPage() {
+  const mode = useEnterpriseStore(state => state.deploymentMode);
+  const modules = useEnterpriseStore(state => state.modules);
   const location = useLocation();
   const backendRoutes = usePermissionStore(state => state.backendRoutes);
   const currentRoute = useMemo(
@@ -120,6 +125,14 @@ export default function DynamicPage() {
   const MigratedPage =
     migratedPages[componentKey] || migratedPathPrefixes.find(([prefix]) => location.pathname.startsWith(prefix))?.[1];
   const iframeLink = currentRoute?.meta?.link;
+
+  if (mode === 'ENTERPRISE') {
+    if (componentKey === 'system/role/index') return <EnterpriseRolesPage />;
+    if (location.pathname.startsWith('/system/user-auth/') || location.pathname.startsWith('/system/role-auth/')) return <Result status="403" title="请在人员详情中分配固定角色与管理范围" />;
+    if ((componentKey.startsWith('workflow/') && !modules?.workflow) || (componentKey.startsWith('ai/') && !modules?.ai) || componentKey === 'monitor/snailai/index' || (componentKey === 'monitor/admin/index' && !modules?.admin) || (componentKey === 'monitor/snailjob/index' && !modules?.job) || (componentKey.startsWith('demo/') && !modules?.demo)) {
+      return <PageContainer title={currentRoute?.meta?.title}><Result status="info" title="当前部署未启用此模板模块" subTitle="菜单和原页面保留；启用对应服务后可使用。" /></PageContainer>;
+    }
+  }
 
   if (MigratedPage) {
     return <MigratedPage />;

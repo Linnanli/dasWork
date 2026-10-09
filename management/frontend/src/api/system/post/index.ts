@@ -1,4 +1,5 @@
-﻿import type { DeptTreeVO } from '@/api/system/dept/types';
+import { isEnterprise, posts } from '@/api/enterprise/templateAdapter';
+import type { DeptTreeVO } from '@/api/system/dept/types';
 import type { PageResult, R } from '@/api/types';
 import request from '@/api/request';
 import type { PostForm, PostQuery, PostVO } from './types';
@@ -19,6 +20,7 @@ export function getPost(postId: string | number) {
 }
 
 export function optionSelect(deptId?: number | string, postIds?: Array<number | string>) {
+  if (isEnterprise()) return posts(deptId, postIds);
   return request<R<PostVO[]>>({
     url: '/system/post/optionselect',
     method: 'get',

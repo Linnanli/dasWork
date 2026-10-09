@@ -1,6 +1,8 @@
-﻿import type { BaseEntity, PageQuery } from '@/api/types';
+import type { BaseEntity, PageQuery } from '@/api/types';
 
 export interface DeptForm {
+  isRoot?: boolean;
+  deptCode?: string; version?: number; reason?: string; commandId?: string;
   parentName?: string;
   parentId?: number | string;
   children?: DeptForm[];
@@ -32,6 +34,8 @@ export interface DeptTreeVO extends BaseEntity {
 }
 
 export interface DeptVO extends BaseEntity {
+  isRoot?: boolean;
+  deptCode?: string; version?: number;
   id?: number | string;
   parentName?: string;
   parentId?: number | string;

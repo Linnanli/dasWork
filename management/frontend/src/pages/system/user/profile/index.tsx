@@ -1,6 +1,12 @@
+import { useEnterpriseStore } from '@/stores/enterpriseStore';
+import { uploadAvatar, updateProfile as updateEnterpriseProfile, changeOwnPassword, queryCommand, type Person } from '@/api/enterprise';
+import { errorText, isUnknownResult } from '@/api/enterprise/request';
+import { useCommand } from '@/pages/admin/useCommand';
+import { passwordRules } from '@/pages/admin/common';
 import { DeleteOutlined, RotateLeftOutlined, RotateRightOutlined, UploadOutlined } from '@ant-design/icons';
 import { PageContainer, ProDescriptions, ProTable, type ProColumns } from '@ant-design/pro-components';
 import {
+  Alert,
   Avatar,
   Button,
   Card,
@@ -137,6 +143,10 @@ function normalizeOnlineDevices(payload: OnlineVO[] | { rows?: OnlineVO[] } | un
 }
 
 export default function Profile() {
+  const enterprise = useEnterpriseStore(state => state.deploymentMode === 'ENTERPRISE');
+  const [pwdBusy, setPwdBusy] = useState(false);
+  const [pwdError, setPwdError] = useState<string>();
+  const [pwdCommand, setPwdCommand] = useState<string>();
   const [userForm] = Form.useForm<UserProfileForm>();
   const [pwdForm] = Form.useForm<{ oldPassword: string; newPassword: string; confirmPassword: string }>();
   const reloadMenus = usePermissionStore(state => state.reloadMenus);
@@ -162,17 +172,22 @@ export default function Profile() {
 
   const loadProfile = useCallback(async () => {
     await withLoading(async () => {
-      const [profileRes, authRes, onlineRes] = await Promise.all([getUserProfile(), getAuthList(), getOnline()]);
+      const [profileRes, authRes, onlineRes] = await Promise.all([getUserProfile(), enterprise ? Promise.resolve({ data: [] }) : getAuthList(), getOnline()]);
       setProfile(profileRes.data);
       setAuths(authRes.data || []);
       setDevices(normalizeOnlineDevices(onlineRes.data));
       userForm.setFieldsValue(profileRes.data.user || {});
     });
-  }, [userForm, withLoading]);
+  }, [userForm, withLoading, enterprise]);
 
   useEffect(() => {
     loadProfile();
   }, [loadProfile]);
+
+  const profileCommand = useCommand<Person>(async () => { message.success('修改成功'); closeAvatarCrop(); await reloadMenus(); await loadProfile(); });
+  const saveEnterpriseProfile = async (values: UserProfileForm) => {
+    await profileCommand.execute(commandId => updateEnterpriseProfile({ ...values, name: values.nickName || user.nickName || '', expectedVersion: user.version, commandId, reason: '修改个人资料' }));
+  };
 
   const submitUserInfo = async () => {
     const values = await userForm.validateFields();
@@ -182,6 +197,7 @@ export default function Profile() {
       email: values.email,
       gender: values.gender
     };
+    if (enterprise) { await saveEnterpriseProfile(profileForm); return; }
     await updateUserProfile(profileForm);
     message.success('修改成功');
     await reloadMenus();
@@ -190,6 +206,17 @@ export default function Profile() {
 
   const submitPwd = async () => {
     const values = await pwdForm.validateFields();
+    if (enterprise) {
+      const commandId = crypto.randomUUID(); setPwdBusy(true); setPwdError(undefined);
+      try {
+        const result = await changeOwnPassword({ oldPassword: values.oldPassword, password: values.newPassword, commandId, expectedVersion: user.version! });
+        useEnterpriseStore.getState().setSession(result.token, { ...result.user, purpose: result.purpose, expiresAt: result.expiresAt });
+        message.success('密码已更新，其他旧会话失效'); pwdForm.resetFields(); await loadProfile();
+      } catch (failure) {
+        setPwdError(errorText(failure)); if (isUnknownResult(failure)) { setPwdCommand(commandId); pwdForm.resetFields(); }
+      } finally { setPwdBusy(false); }
+      return;
+    }
     await updateUserPwd(values.oldPassword, values.newPassword);
     message.success('修改成功');
     pwdForm.resetFields();
@@ -218,7 +245,7 @@ export default function Profile() {
     }
   };
 
-  const closeAvatarCrop = () => {
+  function closeAvatarCrop() {
     if (avatarCropUrl) {
       window.URL.revokeObjectURL(avatarCropUrl);
     }
@@ -244,10 +271,11 @@ export default function Profile() {
     formData.append('file', blob, `${avatarUploadFileName(avatarFileName)}.png`);
     await withAvatarUploading(async () => {
       try {
-        const res = await uploadOss(formData);
+        const res = enterprise ? { data: await uploadAvatar(formData) } : await uploadOss(formData);
         if (!res.data.ossId) {
           throw new Error('头像上传失败');
         }
+        if (enterprise) { await saveEnterpriseProfile({ avatar: res.data.ossId }); return; }
         await updateUserProfile({ avatar: res.data.ossId });
         message.success('修改成功');
         closeAvatarCrop();
@@ -363,6 +391,10 @@ export default function Profile() {
         </Col>
         <Col xs={24} lg={17}>
           <Card title="个人设置">
+            {profileCommand.feedback}
+            {profileCommand.conflict && <Button onClick={() => void getUserProfile().then(result => { setProfile(result.data); profileCommand.setConflict(false); profileCommand.setError('已读取当前版本，输入保留，请核对后保存。'); })}>重新读取当前版本</Button>}
+            {pwdError && <Alert type="error" title={pwdError} />}
+            {pwdCommand && <Alert type="warning" title="改密结果待确认，请记录操作编号后重新登录核对" description={<>{pwdCommand}<Button onClick={() => void queryCommand(pwdCommand).then(() => { setPwdCommand(undefined); setPwdError('原操作已完成，请使用新密码登录。'); }).catch(failure => setPwdError(errorText(failure)))}>查询原操作结果</Button></>} />}
             <Tabs
               items={[
                 {
@@ -375,13 +407,13 @@ export default function Profile() {
                         label="用户昵称"
                         rules={[{ required: true, message: '用户昵称不能为空' }]}
                       >
-                        <Input maxLength={30} />
+                        <Input maxLength={enterprise ? 80 : 30} />
                       </Form.Item>
                       <Form.Item
                         name="phoneNumber"
                         label="手机号码"
                         rules={[
-                          { required: true, message: '手机号码不能为空' },
+                          { required: !enterprise, message: '手机号码不能为空' },
                           { pattern: /^1[3456789][0-9]\d{8}$/, message: '请输入正确的手机号码' }
                         ]}
                       >
@@ -390,15 +422,15 @@ export default function Profile() {
                       <Form.Item
                         name="email"
                         label="邮箱"
-                        rules={[{ required: true, type: 'email', message: '请输入正确的邮箱地址' }]}
+                        rules={[{ required: !enterprise, type: 'email', message: '请输入正确的邮箱地址' }]}
                       >
-                        <Input maxLength={50} />
+                        <Input maxLength={enterprise ? 254 : 50} />
                       </Form.Item>
                       <Form.Item name="gender" label="性别">
                         <Radio.Group options={genderOptions} />
                       </Form.Item>
                       <Form.Item>
-                        <Button type="primary" onClick={submitUserInfo}>
+                        <Button type="primary" loading={profileCommand.busy} disabled={!!profileCommand.pending || profileCommand.conflict} onClick={submitUserInfo}>
                           保存
                         </Button>
                       </Form.Item>
@@ -420,13 +452,12 @@ export default function Profile() {
                       <Form.Item
                         name="newPassword"
                         label="新密码"
-                        rules={[
+                        rules={enterprise ? passwordRules : [
                           { required: true, message: '新密码不能为空' },
-                          { min: 6, max: 20, message: '长度在 6 到 20 个字符' },
-                          { pattern: /^[^<>"'|\\]+$/, message: '不能包含非法字符：< > " \' \\ |' }
+                          { min: 6, max: 20, message: '长度在 6 到 20 个字符' }
                         ]}
                       >
-                        <Input.Password placeholder="请输入新密码" />
+                        <Input.Password maxLength={enterprise ? 128 : 20} placeholder="请输入新密码" />
                       </Form.Item>
                       <Form.Item
                         name="confirmPassword"
@@ -445,7 +476,7 @@ export default function Profile() {
                         <Input.Password placeholder="请确认新密码" />
                       </Form.Item>
                       <Form.Item>
-                        <Button type="primary" onClick={submitPwd}>
+                        <Button type="primary" loading={pwdBusy} disabled={!!pwdCommand} onClick={submitPwd}>
                           保存
                         </Button>
                       </Form.Item>
@@ -455,7 +486,7 @@ export default function Profile() {
                 {
                   key: 'thirdParty',
                   label: '第三方应用',
-                  children: (
+                  children: enterprise ? <Alert type="info" title="企业账号暂未接入第三方身份绑定" description="模板入口保留，当前使用企业账号和个人密码。" /> : (
                     <Space orientation="vertical" size={16} style={{ width: '100%' }}>
                       <ProTable<SocialAuthVO>
                         rowKey="id"

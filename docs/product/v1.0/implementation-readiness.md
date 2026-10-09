@@ -58,7 +58,7 @@
 | 原生停止范围与重复调用 | 17 项检查通过；定向停止保留旧轮及其他 thread，clean 只清目标 thread，重复终止不误伤 | evidence/native-stop-scope.json |
 | 原生 Hook 拒绝与故障处理 | 30 项行为检查；拒绝可阻止 Shell/结果，未信任、异常及超时放行被复现，不是强制治理验收通过 | evidence/native-hook.json |
 | 宿主动态工具复用原生命令 | 22 项检查通过；同连接 command/exec、原生沙箱、宿主扣住结果及独立命令终止；策略为合成注入，不是产品治理验收 | evidence/controlled-command.json |
-| 集成 runner 失败处理 | 3 项通过：旧绿报告失效、非隔离拒绝、未决清理停止后续测试 | evidence/runner-selftest.json |
+| 集成 runner 失败处理 | 5 项通过：旧绿报告失效、非隔离拒绝、未决清理停止后续测试、用例选择及未知用例拒绝 | `validation/runner-selftest.mjs`；报告在 `validation/evidence/runner-selftest.json` 本地生成并忽略 |
 | 官方 AGT 选定源码行为 | 11 项行为检查通过，其中包含已证实的能力不足 | evidence/agt-source.json |
 | 业务规则与固定数据一致性 | 43 项通过 | evidence/contracts.json |
 | 隔离交互原型 | P：F03–F05、A00–A14、E00–E07 合成联动；支持真实 XLSX/ZIP 读取与 Blob 下载 | prototypes/prd-v1；状态测试及 SSR 只验证模拟不变量和渲染，浏览器/视觉 QA 逐项留证，不宣称 M00–M14 全部通过 |

@@ -12,6 +12,7 @@ import org.dromara.system.domain.SysUser;
 
 import java.io.Serial;
 import java.io.Serializable;
+import java.util.Collection;
 import java.util.HashMap;
 import java.util.Map;
 
@@ -132,6 +133,27 @@ public class SysUserBo implements Serializable {
      * 更新者
      */
     private Long updateBy;
+
+    /** 完整资料编辑允许清空可选字段；默认保留模板部分更新语义。 */
+    private boolean replaceNullableFields;
+
+    /** 显式部门集合；null 不加限制，空集合不返回任何人员。 */
+    private Collection<Long> scopeDeptIds;
+
+    /** 账号或姓名联合搜索。 */
+    private String search;
+
+    /** 使用不区分大小写的文本包含查询。 */
+    private boolean literalSearch;
+
+    /** 企业账号状态；仅企业调用设置，普通模板查询不依赖扩展列。 */
+    private String accountStatus;
+
+    /** 角色标识筛选。 */
+    private String roleKey;
+
+    /** 按账号排序；默认保留模板的用户编号排序。 */
+    private boolean orderByLogin;
 
     /**
      * 请求参数

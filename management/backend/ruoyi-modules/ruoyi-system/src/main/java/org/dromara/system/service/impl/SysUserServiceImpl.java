@@ -91,21 +91,47 @@ public class SysUserServiceImpl implements ISysUserService, UserService {
             .eq(SysUser::getDelFlag, SystemConstants.NORMAL)
             .eqIfPresent(SysUser::getUserId, user.getUserId())
             .in(StringUtils.isNotBlank(user.getUserIds()), SysUser::getUserId, StringUtils.splitTo(user.getUserIds(), Convert::toLong))
-            .likeIfText(SysUser::getUserName, user.getUserName())
-            .likeIfText(SysUser::getNickName, user.getNickName())
+            .likeIfText(SysUser::getUserName, user.isLiteralSearch() ? null : user.getUserName())
+            .likeIfText(SysUser::getNickName, user.isLiteralSearch() ? null : user.getNickName())
             .eqIfText(SysUser::getStatus, user.getStatus())
-            .likeIfText(SysUser::getPhoneNumber, user.getPhoneNumber())
+            .likeIfText(SysUser::getPhoneNumber, user.isLiteralSearch() ? null : user.getPhoneNumber())
             .betweenParams(SysUser::getCreateTime, params, "beginTime", "endTime")
             .and(ObjectUtil.isNotNull(user.getDeptId()), w -> {
                 List<Long> ids = deptMapper.selectDeptAndChildById(user.getDeptId());
                 w.in(SysUser::getDeptId, ids);
             })
-            .orderByAsc(SysUser::getUserId)
             .build();
+        if (user.getScopeDeptIds() != null) {
+            if (user.getScopeDeptIds().isEmpty()) wrapper.apply("1=0");
+            else wrapper.in(SysUser::getDeptId, user.getScopeDeptIds());
+        }
+        if (StringUtils.isNotBlank(user.getSearch())) {
+            wrapper.and(w -> w.apply("position(lower({0}) in lower(user_name))>0", user.getSearch())
+                .or().apply("position(lower({0}) in lower(nick_name))>0", user.getSearch()));
+        }
+        if (user.isLiteralSearch()) {
+            literalContains(wrapper, "user_name", user.getUserName());
+            literalContains(wrapper, "nick_name", user.getNickName());
+            literalContains(wrapper, "phone_number", user.getPhoneNumber());
+        }
+        if ("ENABLED".equals(user.getAccountStatus())) wrapper.apply("account_status in ('ACTIVE','PENDING')");
+        else if (StringUtils.isNotBlank(user.getAccountStatus())) wrapper.apply("account_status={0}", user.getAccountStatus());
+        if (StringUtils.isNotBlank(user.getRoleKey())) {
+            wrapper.apply("exists(select 1 from sys_user_role ur join sys_role r on r.role_id=ur.role_id "
+                + "where ur.user_id=sys_user.user_id and r.role_key={0} and r.del_flag='0' and r.status='0')", user.getRoleKey());
+        }
+        if (user.isOrderByLogin()) wrapper.last("order by lower(user_name),user_id");
+        else wrapper.orderByAsc(SysUser::getUserId);
         if (StringUtils.isNotBlank(user.getExcludeUserIds())) {
             wrapper.notIn(SysUser::getUserId, StringUtils.splitTo(user.getExcludeUserIds(), Convert::toLong));
         }
         return wrapper;
+    }
+
+    private void literalContains(LambdaQueryWrapper<SysUser> wrapper, String column, String value) {
+        if (StringUtils.isNotBlank(value)) {
+            wrapper.apply("position(lower({0}) in lower(coalesce(" + column + ",'')))>0", value);
+        }
     }
 
     /**
@@ -342,6 +368,12 @@ public class SysUserServiceImpl implements ISysUserService, UserService {
         SysUser sysUser = MapstructUtils.convert(user, SysUser.class);
         // 防止错误更新后导致的数据误删除
         int flag = userMapper.updateById(sysUser);
+        // Full user editing can clear the main department and remark, including a first administrator without a department.
+        if (flag > 0 && user.isReplaceNullableFields() && (user.getDeptId() == null || user.getRemark() == null)) {
+            userMapper.lambda().set(user.getDeptId() == null, SysUser::getDeptId, null)
+                .set(user.getRemark() == null, SysUser::getRemark, null)
+                .eq(SysUser::getUserId, user.getUserId()).update();
+        }
         if (flag < 1) {
             throw new ServiceException("修改用户{}信息失败", user.getUserName());
         }
@@ -387,6 +419,7 @@ public class SysUserServiceImpl implements ISysUserService, UserService {
         return userMapper.lambda()
             .setIfPresent(SysUser::getNickName, user.getNickName())
             .setIfPresent(SysUser::getAvatar, user.getAvatar())
+            .set(user.isReplaceNullableFields() && user.getAvatar() == null, SysUser::getAvatar, null)
             .setIfPresent(SysUser::getPhoneNumber, user.getPhoneNumber())
             .setIfPresent(SysUser::getEmail, user.getEmail())
             .setIfPresent(SysUser::getGender, user.getGender())
@@ -427,19 +460,15 @@ public class SysUserServiceImpl implements ISysUserService, UserService {
      */
     private void insertUserPost(SysUserBo user, boolean clear) {
         Long[] postIdArr = user.getPostIds();
-        if (ArrayUtil.isEmpty(postIdArr)) {
-            return;
-        }
+        // null preserves existing assignments; an explicitly empty array clears them.
+        if (postIdArr == null) return;
+        if (clear) userPostMapper.lambda().eq(SysUserPost::getUserId, user.getUserId()).delete();
+        if (ArrayUtil.isEmpty(postIdArr)) return;
         List<Long> postIds = Arrays.asList(postIdArr);
 
         // 校验是否有权限操作这些岗位（含数据权限控制）
         if (postMapper.selectPostCount(postIds) != postIds.size()) {
             throw new ServiceException("没有权限访问岗位的数据");
-        }
-
-        // 是否清除旧的用户岗位绑定
-        if (clear) {
-            userPostMapper.lambda().eq(SysUserPost::getUserId, user.getUserId()).delete();
         }
 
         // 构建用户岗位关联列表并批量插入

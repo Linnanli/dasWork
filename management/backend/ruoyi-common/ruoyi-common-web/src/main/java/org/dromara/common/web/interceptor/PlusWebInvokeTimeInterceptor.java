@@ -46,6 +46,11 @@ public class PlusWebInvokeTimeInterceptor implements HandlerInterceptor {
      */
     @Override
     public boolean preHandle(HttpServletRequest request, HttpServletResponse response, Object handler) throws Exception {
+        // Enterprise endpoints carry one-time credentials and personal passwords.
+        // Their success evidence is written by the business transaction, never by request-body logging.
+        if (request.getServletPath().startsWith("/enterprise/")) {
+            return true;
+        }
         String url = request.getMethod() + " " + request.getRequestURI();
         // 打印请求参数
         if (isJsonRequest(request)) {

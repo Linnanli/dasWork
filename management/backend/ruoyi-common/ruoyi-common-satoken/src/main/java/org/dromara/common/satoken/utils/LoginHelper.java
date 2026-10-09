@@ -1,6 +1,7 @@
 package org.dromara.common.satoken.utils;
 
 import cn.dev33.satoken.exception.NotLoginException;
+import cn.dev33.satoken.context.SaHolder;
 import cn.dev33.satoken.session.SaSession;
 import cn.dev33.satoken.stp.StpUtil;
 import cn.dev33.satoken.stp.parameter.SaLoginParameter;
@@ -225,7 +226,13 @@ public class LoginHelper {
      * @return 是否为超级管理员
      */
     public static boolean isSuperAdmin(Long userId) {
-        return SystemConstants.SUPER_ADMIN_USER_ID.equals(userId);
+        if (SystemConstants.SUPER_ADMIN_USER_ID.equals(userId)) return true;
+        // Template login loads permissions in virtual threads before a request token context exists.
+        if (!SaHolder.getContext().isValid()) return false;
+        LoginUser current = getLoginUser();
+        return current != null && java.util.Objects.equals(userId, current.getUserId())
+            && "enterprise".equals(current.getUserType()) && current.getRolePermission() != null
+            && current.getRolePermission().contains("ENTERPRISE_ADMIN");
     }
 
     /**

@@ -11,20 +11,39 @@ import {
 import { history, useLocation } from '@umijs/max';
 import { Button, Dropdown, type MenuProps } from 'antd';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import type { BackendRoute } from '@/api/types';
 import { usePermissionStore } from '@/stores/permissionStore';
 import { homeTag, type TagViewItem, useTagsViewStore } from '@/stores/tagsViewStore';
 import { flattenBackendRoutes, routeIcon } from '@/utils/menu';
 
-interface RouteMetaLite {
+export interface RouteMetaLite {
   title?: string;
   icon?: string | null;
   affix?: boolean;
+}
+
+export interface AdaptedTagViewItem extends TagViewItem {
+  /** Navigation metadata for the current session only; never written to persistent tag storage. */
+  navigationState?: unknown;
+}
+
+export interface TagsViewAdapter {
+  home: AdaptedTagViewItem;
+  routes: BackendRoute[];
+  tags: AdaptedTagViewItem[];
+  setTags: (tags: AdaptedTagViewItem[]) => void;
+  updateTags: (updater: (tags: AdaptedTagViewItem[]) => AdaptedTagViewItem[]) => void;
+  fullscreen: boolean;
+  setFullscreen: (value: boolean | ((current: boolean) => boolean)) => void;
+  resolveRouteMeta: (pathname: string, search: string) => RouteMetaLite | undefined;
+  navigationState: (targetPath: string, storedState: unknown, currentState: unknown) => unknown;
 }
 
 interface TagsViewProps {
   onRefresh: () => void;
   persist?: boolean;
   showIcon?: boolean;
+  adapter?: TagsViewAdapter;
 }
 
 const knownRouteTitles: Array<[RegExp, string, string?]> = [
@@ -69,16 +88,26 @@ function getRouteMeta(pathname: string, routeMap: Map<string, RouteMetaLite>, se
   return { title: queryTitle || pathname };
 }
 
-export default function TagsView({ onRefresh, persist = true, showIcon = true }: TagsViewProps) {
+export default function TagsView({ onRefresh, persist = true, showIcon = true, adapter }: TagsViewProps) {
   const location = useLocation();
-  const backendRoutes = usePermissionStore(state => state.backendRoutes);
-  const tags = useTagsViewStore(state => state.tags);
+  const templateRoutes = usePermissionStore(state => state.backendRoutes);
+  const templateTags = useTagsViewStore(state => state.tags);
   const initTags = useTagsViewStore(state => state.initTags);
   const setStoreTags = useTagsViewStore(state => state.setTags);
   const updateStoreTags = useTagsViewStore(state => state.updateTags);
   const clearPersistedTags = useTagsViewStore(state => state.clearPersistedTags);
-  const fullscreen = useTagsViewStore(state => state.fullscreen);
-  const setFullscreen = useTagsViewStore(state => state.setFullscreen);
+  const templateFullscreen = useTagsViewStore(state => state.fullscreen);
+  const setTemplateFullscreen = useTagsViewStore(state => state.setFullscreen);
+  const isolated = !!adapter;
+  const home = adapter?.home ?? homeTag;
+  const backendRoutes = adapter?.routes ?? templateRoutes;
+  const tags = adapter?.tags ?? templateTags;
+  const fullscreen = adapter?.fullscreen ?? templateFullscreen;
+  const setFullscreen = adapter?.setFullscreen ?? setTemplateFullscreen;
+  const updateAdaptedTags = adapter?.updateTags;
+  const setAdaptedTags = adapter?.setTags;
+  const resolveAdaptedMeta = adapter?.resolveRouteMeta;
+  const navigationState = adapter?.navigationState;
   const scrollRef = useRef<HTMLDivElement>(null);
   const [canScrollLeft, setCanScrollLeft] = useState(false);
   const [canScrollRight, setCanScrollRight] = useState(false);
@@ -89,12 +118,12 @@ export default function TagsView({ onRefresh, persist = true, showIcon = true }:
   });
 
   const currentFullPath = activeFullPath(location.pathname, location.search);
-  const currentTagKey = tagKeyFromFullPath(currentFullPath);
-  const currentPath = location.pathname === '/' ? '/index' : location.pathname;
+  const currentPath = location.pathname === '/' ? home.path : location.pathname;
+  const currentTagKey = isolated ? currentPath : tagKeyFromFullPath(currentFullPath);
 
   const routeMap = useMemo(() => {
     const map = new Map<string, RouteMetaLite>();
-    map.set('/index', { title: '首页', icon: 'dashboard', affix: true });
+    map.set(home.path, { title: home.title, icon: home.icon, affix: true });
     for (const route of flattenBackendRoutes(backendRoutes)) {
       map.set(route.fullPath, {
         title: route.meta?.title,
@@ -103,14 +132,14 @@ export default function TagsView({ onRefresh, persist = true, showIcon = true }:
       });
     }
     return map;
-  }, [backendRoutes]);
+  }, [backendRoutes, home]);
 
   const activeTag =
-    tags.find(item => item.key === currentTagKey) || tags.find(item => item.path === currentPath) || homeTag;
+    tags.find(item => item.key === currentTagKey) || tags.find(item => item.path === currentPath) || home;
 
   useEffect(() => {
-    initTags(persist);
-  }, [initTags, persist]);
+    if (!isolated) initTags(persist);
+  }, [initTags, isolated, persist]);
 
   const updateArrowState = useCallback(() => {
     const el = scrollRef.current;
@@ -140,16 +169,18 @@ export default function TagsView({ onRefresh, persist = true, showIcon = true }:
 
   useEffect(() => {
     if (location.pathname === '/login') return;
-    updateStoreTags(current => {
-      const meta = getRouteMeta(currentPath, routeMap, location.search);
-      const fullPath = tagKeyFromFullPath(currentFullPath);
-      const nextTag: TagViewItem = {
-        key: fullPath,
+    const meta = isolated ? resolveAdaptedMeta?.(currentPath, location.search) : getRouteMeta(currentPath, routeMap, location.search);
+    if (!meta) return;
+    const update = (current: AdaptedTagViewItem[]) => {
+      const fullPath = isolated ? currentFullPath : tagKeyFromFullPath(currentFullPath);
+      const nextTag: AdaptedTagViewItem = {
+        key: currentTagKey,
         path: currentPath,
         fullPath,
         title: meta.title || currentPath,
         icon: meta.icon,
-        affix: currentPath === homeTag.path || !!meta.affix
+        affix: currentPath === home.path || !!meta.affix,
+        ...(isolated ? { navigationState: navigationState?.(fullPath, undefined, location.state) } : {})
       };
       const index = current.findIndex(item => item.key === nextTag.key);
       const next =
@@ -159,14 +190,16 @@ export default function TagsView({ onRefresh, persist = true, showIcon = true }:
             )
           : [...current, nextTag];
       return next;
-    }, persist);
-  }, [currentFullPath, currentPath, location.pathname, location.search, persist, routeMap, updateStoreTags]);
+    };
+    if (updateAdaptedTags) updateAdaptedTags(update);
+    else updateStoreTags(update, persist);
+  }, [currentFullPath, currentPath, currentTagKey, home, isolated, location.pathname, location.search, location.state, navigationState, persist, resolveAdaptedMeta, routeMap, updateAdaptedTags, updateStoreTags]);
 
   useEffect(() => {
-    if (!persist) {
+    if (!isolated && !persist) {
       clearPersistedTags();
     }
-  }, [clearPersistedTags, persist]);
+  }, [clearPersistedTags, isolated, persist]);
 
   useEffect(() => {
     if (tags.some(item => item.key === currentTagKey)) {
@@ -191,24 +224,31 @@ export default function TagsView({ onRefresh, persist = true, showIcon = true }:
   }, [fullscreen]);
 
   const applyTags = (next: TagViewItem[], fallbackPath?: string) => {
-    const normalized = next.some(item => item.key === homeTag.key) ? next : [homeTag, ...next];
-    setStoreTags(normalized, persist);
+    const normalized = next.some(item => item.key === home.key) ? next : [home, ...next];
+    if (setAdaptedTags) setAdaptedTags(normalized);
+    else setStoreTags(normalized, persist);
     if (!normalized.some(item => item.key === currentTagKey)) {
       const target =
         normalized.find(item => item.key === fallbackPath || item.path === fallbackPath) ||
         normalized.at(-1) ||
-        homeTag;
+        home;
       const targetPath = target.fullPath || target.path;
       if (targetPath !== currentFullPath) {
-        history.push(targetPath);
+        navigate(target);
       }
     }
+  };
+
+  const navigate = (tag: AdaptedTagViewItem) => {
+    const targetPath = tag.fullPath || tag.path;
+    if (navigationState) history.push(targetPath, navigationState(targetPath, tag.navigationState, location.state));
+    else history.push(targetPath);
   };
 
   const closeTag = (target: TagViewItem) => {
     if (target.affix) return;
     const targetIndex = tags.findIndex(item => item.key === target.key);
-    const fallback = tags[targetIndex + 1]?.key || tags[targetIndex - 1]?.key || homeTag.key;
+    const fallback = tags[targetIndex + 1]?.key || tags[targetIndex - 1]?.key || home.key;
     applyTags(
       tags.filter(item => item.key !== target.key),
       fallback
@@ -218,7 +258,7 @@ export default function TagsView({ onRefresh, persist = true, showIcon = true }:
   const refreshTag = (target?: TagViewItem) => {
     if (!target) return;
     if (target.key !== currentTagKey) {
-      history.push(target.fullPath || target.path);
+      navigate(target);
       setTimeout(onRefresh, 0);
       return;
     }
@@ -251,7 +291,7 @@ export default function TagsView({ onRefresh, persist = true, showIcon = true }:
   const closeAll = () => {
     applyTags(
       tags.filter(item => item.affix),
-      homeTag.path
+      home.path
     );
   };
 
@@ -319,7 +359,7 @@ export default function TagsView({ onRefresh, persist = true, showIcon = true }:
 
   const navigateToTag = (tag: TagViewItem) => {
     if (tag.key === currentTagKey) return;
-    history.push(tag.fullPath || tag.path);
+    navigate(tag);
   };
 
   return (

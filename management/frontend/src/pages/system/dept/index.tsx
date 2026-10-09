@@ -1,3 +1,11 @@
+import { useEnterpriseStore } from '@/stores/enterpriseStore';
+import { departmentImpact, listDepartments, type Department } from '@/api/enterprise';
+import { saveDepartment } from '@/api/enterprise/templateAdapter';
+import { errorText } from '@/api/enterprise/request';
+import { useCommand } from '@/pages/admin/useCommand';
+import DepartmentModal from '@/pages/admin/DepartmentModal';
+import { useLocation } from '@umijs/max';
+import ImportModal from '@/pages/admin/ImportModal';
 import { DeleteOutlined, EditOutlined, PlusOutlined } from '@ant-design/icons';
 import {
   ModalForm,
@@ -6,14 +14,15 @@ import {
   ProFormRadio,
   ProFormSelect,
   ProFormText,
+  ProFormTextArea,
   ProFormTreeSelect,
   ProTable,
   type ActionType,
   type ProColumns
 } from '@ant-design/pro-components';
 import { useBoolean } from 'ahooks';
-import { Button, Form, message, Tag } from 'antd';
-import { useMemo, useRef, useState } from 'react';
+import { Alert, Button, Form, message, Tag } from 'antd';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import type { DeptForm, DeptQuery, DeptVO } from '@/api/system/dept/types';
 import type { UserVO } from '@/api/system/user/types';
 import { addDept, delDept, getDept, listDept, listDeptExcludeChild, updateDept } from '@/api/system/dept';
@@ -49,6 +58,12 @@ function toTreeSelectData(depts: DeptVO[]): TreeSelectNode[] {
 }
 
 export default function SystemDeptPage() {
+  const location = useLocation();
+  const openedNode = useRef<string | undefined>(undefined);
+  const enterprise = useEnterpriseStore(state => state.deploymentMode === 'ENTERPRISE');
+  const [deleteTarget, setDeleteTarget] = useState<Department>();
+  const [importOpen, setImportOpen] = useState(false);
+  const [impact, setImpact] = useState<string>();
   const actionRef = useRef<ActionType | undefined>(undefined);
   const { tableScroll } = useTableScroll(850);
   const [form] = Form.useForm<DeptForm>();
@@ -67,8 +82,23 @@ export default function SystemDeptPage() {
   const canAdd = hasPermi(userInfo, ['system:dept:add']);
   const canEdit = hasPermi(userInfo, ['system:dept:edit']);
   const canRemove = hasPermi(userInfo, ['system:dept:remove']);
+  const command = useCommand<Department>(() => { message.success('操作成功'); closeModal(); actionRef.current?.reload(); });
   const parentId = Form.useWatch('parentId', form);
+  const editingDeptId = Form.useWatch('deptId', form);
+  const isRoot = Form.useWatch('isRoot', { form, preserve: true });
+  const editingRoot = enterprise && !!isRoot;
+  const [impactReady, setImpactReady] = useState(false);
   const deptTreeSelectData = useMemo(() => toTreeSelectData(deptOptions), [deptOptions]);
+
+  useEffect(() => {
+    if (!enterprise || !modalOpen || !editingDeptId) return undefined;
+    let alive = true; setImpactReady(false); setImpact(undefined);
+    void departmentImpact(String(editingDeptId), parentId ? String(parentId) : '0').then(result => {
+      if (alive) { setImpact(`子部门 ${result.childCount} 个，成员 ${result.memberCount} 人；历史归属保持不变，管理范围不随调岗迁移。`); setImpactReady(true); }
+    }).catch(failure => { if (alive) command.setError(errorText(failure)); });
+    return () => { alive = false; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [enterprise, modalOpen, editingDeptId, parentId]);
 
   const loadDeptOptions = async (excludeDeptId?: string | number) => {
     const res = excludeDeptId ? await listDeptExcludeChild(excludeDeptId) : await listDept();
@@ -78,11 +108,13 @@ export default function SystemDeptPage() {
   };
 
   const openAdd = async (row?: DeptVO) => {
+    command.reset(); setImpact(undefined);
     form.resetFields();
-    await loadDeptOptions();
+    const options = await loadDeptOptions();
     form.setFieldsValue({
       ...defaultDeptForm,
-      parentId: row?.deptId
+      parentId: row?.deptId ?? (enterprise ? options.find(dept => dept.isRoot)?.deptId : undefined),
+      isRoot: false
     });
     setDeptUserList([]);
     setModalTitle('添加部门');
@@ -90,12 +122,13 @@ export default function SystemDeptPage() {
   };
 
   const openEdit = async (row: DeptVO) => {
+    command.reset(); setImpact(undefined);
     form.resetFields();
     const [detail, optionTree] = await Promise.all([getDept(row.deptId), loadDeptOptions(row.deptId)]);
     const users = await listUserByDeptId(row.deptId).catch(() => ({ data: [] as UserVO[] }));
     setDeptUserList(users.data || []);
     const detailData = detail.data;
-    if (!optionTree.length && detailData.parentId !== undefined && detailData.parentId !== null) {
+    if (!optionTree.length && !(enterprise && detailData.isRoot) && detailData.parentId !== undefined && detailData.parentId !== null) {
       setDeptOptions([
         {
           ...detailData,
@@ -105,12 +138,25 @@ export default function SystemDeptPage() {
         }
       ]);
     }
-    form.setFieldsValue(detail.data);
+    form.setFieldsValue({ ...detail.data, parentId: enterprise && !detail.data.parentId ? undefined : detail.data.parentId, reason: '' });
     setModalTitle('修改部门');
     openModal();
   };
 
+  useEffect(() => {
+    const id = new URLSearchParams(location.search).get('departmentId');
+    if (!enterprise || !canEdit || !id || openedNode.current === id) return;
+    openedNode.current = id;
+    void openEdit({ deptId: id } as DeptVO).catch(failure => message.error(errorText(failure)));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [enterprise, canEdit, location.search]);
+
   const submitForm = async (values: DeptForm) => {
+    if (enterprise) {
+      if (values.deptId && !impactReady) { command.setError('请等待影响预览成功后保存'); return false; }
+      await command.execute(commandId => saveDepartment({ ...values, version: form.getFieldValue('version') }, commandId));
+      return false;
+    }
     if (values.deptId) {
       await updateDept(values);
     } else {
@@ -122,6 +168,10 @@ export default function SystemDeptPage() {
   };
 
   const handleDelete = async (row: DeptVO) => {
+    if (enterprise) {
+      const result = await listDepartments();
+      setDeleteTarget(result.items.find(dept => dept.id === String(row.deptId))); return;
+    }
     await delDept(row.deptId);
     message.success('删除成功');
     actionRef.current?.reload();
@@ -173,12 +223,12 @@ export default function SystemDeptPage() {
           actions={[
             canEdit && { key: 'edit', label: '修改', icon: <EditOutlined />, onClick: () => openEdit(row) },
             canAdd && { key: 'add', label: '新增', icon: <PlusOutlined />, onClick: () => openAdd(row) },
-            canRemove && {
+            canRemove && !(enterprise && row.isRoot) && {
               key: 'delete',
               label: '删除',
               icon: <DeleteOutlined />,
               danger: true,
-              confirm: `是否确认删除名称为"${row.deptName}"的数据项？`,
+              confirm: enterprise ? undefined : `是否确认删除名称为"${row.deptName}"的数据项？`,
               onClick: () => handleDelete(row)
             }
           ]}
@@ -187,6 +237,7 @@ export default function SystemDeptPage() {
     }
   ];
 
+  if (enterprise) columns.splice(1, 0, { title: '部门代码', dataIndex: 'deptCode', search: false });
   return (
     <PageContainer title="部门管理">
       <ProTable<DeptVO, DeptQuery>
@@ -214,6 +265,7 @@ export default function SystemDeptPage() {
               新增
             </Button>
           ),
+          enterprise && canAdd && <Button key="import" onClick={() => setImportOpen(true)}>导入部门</Button>,
           <Button
             key="expand"
             onClick={() => toggleExpandAll(lastDeptList)}
@@ -233,18 +285,26 @@ export default function SystemDeptPage() {
         modalProps={{ destroyOnHidden: true, onCancel: closeModal }}
         onOpenChange={open => !open && closeModal()}
         onFinish={submitForm}
+        submitter={{ submitButtonProps: { loading: command.busy, disabled: !!command.pending || command.conflict || (enterprise && !!editingDeptId && !impactReady) } }}
+        disabled={command.busy || !!command.pending}
       >
+        {command.feedback}
+        {impact && <Alert type="info" title={impact} />}
+        {editingRoot && <Alert type="info" title="企业根部门可以改名，不能删除、停用或移动。" />}
+        {command.conflict && <Button onClick={() => void getDept(form.getFieldValue('deptId')).then(result => { form.setFieldValue('version', result.data.version); command.setConflict(false); command.setError('已读取当前版本并保留输入，请核对后保存。'); })}>重新读取当前版本</Button>}
         <ProFormText name="deptId" hidden />
+        <ProFormText name="version" hidden />
+        {enterprise && <ProFormText name="deptCode" label="部门代码（创建后不可变）" disabled={!!form.getFieldValue('deptId')} fieldProps={{ maxLength: 64 }} rules={[{ required: true }, { pattern: /^[A-Za-z0-9._-]{1,64}$/, message: '1–64位字母、数字及._-' }]} />}
         <ProFormTreeSelect
           name="parentId"
           label="上级部门"
-          rules={[{ required: true, message: '上级部门不能为空' }]}
+          rules={editingRoot ? [] : [{ required: true, message: '上级部门不能为空' }]}
           fieldProps={{
-            allowClear: true,
+            allowClear: !enterprise,
             treeDefaultExpandAll: true,
             placeholder: '选择上级部门',
             treeData: deptTreeSelectData,
-            disabled: parentId === 0
+            disabled: editingRoot || (!enterprise && parentId === 0)
           }}
         />
         <div className="form-grid">
@@ -278,13 +338,18 @@ export default function SystemDeptPage() {
           <ProFormText
             name="email"
             label="邮箱"
-            fieldProps={{ maxLength: 50 }}
+            fieldProps={{ maxLength: enterprise ? 254 : 50 }}
             placeholder="请输入邮箱"
             rules={[{ type: 'email', message: '请输入正确的邮箱地址' }]}
           />
-          <ProFormRadio.Group name="status" label="部门状态" options={dictOptions(dicts.sys_normal_disable)} />
+          <ProFormRadio.Group name="status" label="部门状态" disabled={editingRoot} options={dictOptions(dicts.sys_normal_disable)} />
         </div>
+        {enterprise && <ProFormTextArea name="reason" label="原因" fieldProps={{ rows: 2, maxLength: 500 }} rules={[{ required: true, whitespace: true, max: 500 }]} />}
       </ModalForm>
+      {enterprise && <>
+        <DepartmentModal department={deleteTarget} onClose={() => setDeleteTarget(undefined)} onSuccess={() => { actionRef.current?.reload(); }} />
+        <ImportModal departmentOnly open={importOpen} onClose={() => setImportOpen(false)} onSuccess={() => { actionRef.current?.reload(); }} onDelivery={() => undefined} />
+      </>}
     </PageContainer>
   );
 }

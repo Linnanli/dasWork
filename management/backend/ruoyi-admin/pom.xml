@@ -86,6 +86,16 @@
             <artifactId>spring-boot-starter-test</artifactId>
             <scope>test</scope>
         </dependency>
+        <dependency>
+            <groupId>org.testcontainers</groupId>
+            <artifactId>testcontainers</artifactId>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.testcontainers</groupId>
+            <artifactId>testcontainers-junit-jupiter</artifactId>
+            <scope>test</scope>
+        </dependency>
 
         <!-- skywalking 整合 logback -->
 <!--        <dependency>-->
@@ -103,6 +113,35 @@
 
 
     <profiles>
+        <profile>
+            <id>integration-tests</id>
+            <build>
+                <plugins>
+                    <plugin>
+                        <groupId>org.apache.maven.plugins</groupId>
+                        <artifactId>maven-failsafe-plugin</artifactId>
+                        <version>${maven-surefire-plugin.version}</version>
+                        <configuration>
+                            <!-- Spring Boot repackage 后的 JAR 不能作为普通测试 classpath。 -->
+                            <classesDirectory>${project.build.outputDirectory}</classesDirectory>
+                            <groups>integration</groups>
+                            <failIfNoTests>true</failIfNoTests>
+                            <!-- 上游工具缓存静态 Spring bean；不同模式必须使用独立 JVM。 -->
+                            <reuseForks>false</reuseForks>
+                            <argLine>-Dfile.encoding=UTF-8</argLine>
+                        </configuration>
+                        <executions>
+                            <execution>
+                                <goals>
+                                    <goal>integration-test</goal>
+                                    <goal>verify</goal>
+                                </goals>
+                            </execution>
+                        </executions>
+                    </plugin>
+                </plugins>
+            </build>
+        </profile>
         <!-- 仅在激活 'gen' profile 时，才引入代码生成模块 -->
         <profile>
             <id>gen</id>

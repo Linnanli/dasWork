@@ -1,5 +1,6 @@
 package org.dromara.system.domain;
 
+import com.baomidou.mybatisplus.annotation.FieldStrategy;
 import com.baomidou.mybatisplus.annotation.TableField;
 import com.baomidou.mybatisplus.annotation.TableId;
 import com.baomidou.mybatisplus.annotation.TableLogic;
@@ -31,6 +32,10 @@ public class SysDept extends BaseEntity {
      */
     @TableId(value = "dept_id")
     private Long deptId;
+
+    /** 企业部门编码。普通模板查询和更新不依赖此扩展列。 */
+    @TableField(select = false, updateStrategy = FieldStrategy.NEVER)
+    private String deptCode;
 
     /**
      * 父部门ID

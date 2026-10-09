@@ -74,8 +74,8 @@
         <maven-surefire-plugin.version>3.5.5</maven-surefire-plugin.version>
         <!-- 统一版本号管理：Maven3.X需要，Maven4.0之后已原生支持 -->
         <flatten-maven-plugin.version>1.7.3</flatten-maven-plugin.version>
-        <!-- 打包默认跳过测试 -->
-        <maven.test.skip>true</maven.test.skip>
+        <!-- 单元测试默认执行；Docker 集成测试通过 integration-tests profile 启用。 -->
+        <maven.test.skip>false</maven.test.skip>
     </properties>
 
     <profiles>
@@ -522,10 +522,8 @@
                 <version>${maven-surefire-plugin.version}</version>
                 <configuration>
                     <argLine>-Dfile.encoding=UTF-8</argLine>
-                    <!-- management 使用上游 dev 标签测试，避免配置名变化导致测试被跳过 -->
-                    <groups>dev</groups>
                     <!-- 排除标签 -->
-                    <excludedGroups>exclude</excludedGroups>
+                    <excludedGroups>exclude,integration</excludedGroups>
                 </configuration>
             </plugin>
             <!-- 统一版本号管理 -->

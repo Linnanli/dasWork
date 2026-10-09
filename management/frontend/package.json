@@ -13,6 +13,11 @@
     "fmt": "oxfmt .",
     "lint": "oxlint src config vite.config.ts && pnpm run setup:umi && tsc --noEmit",
     "lint:fix": "oxlint --fix src config vite.config.ts",
+    "test": "pnpm test:unit && playwright test",
+    "test:unit": "playwright test --config=tests/unit/playwright.config.ts",
+    "test:api": "playwright test --project=api",
+    "test:e2e": "playwright test --project=chromium",
+    "test:typecheck": "tsc -p tests/tsconfig.json",
     "openapi": "max openapi",
     "preview": "max preview --port 8000",
     "setup:umi": "cross-env UMI_ENV=development BABEL_POLYFILL=none max setup",
@@ -48,6 +53,7 @@
     "zustand": "^5.0.15"
   },
   "devDependencies": {
+    "@playwright/test": "1.64.0",
     "@types/node": "^26.1.1",
     "@types/nprogress": "0.2.3",
     "@types/react": "^19.3.0",
@@ -56,6 +62,7 @@
     "@umijs/lint": "^4.7.16",
     "@umijs/max-plugin-openapi": "^2.0.3",
     "cross-env": "^10.1.0",
+    "exceljs": "4.4.0",
     "oxfmt": "^0.67.0",
     "oxlint": "^1.82.0",
     "typescript": "^6.0.3"

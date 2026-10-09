@@ -13,6 +13,7 @@ import githubIcon from '@/assets/icons/svg/github.svg';
 import maxkeyIcon from '@/assets/icons/svg/maxkey.svg';
 import topiamIcon from '@/assets/icons/svg/topiam.svg';
 import wechatIcon from '@/assets/icons/svg/wechat.svg';
+import AuthLayout from '@/components/layout/AuthLayout';
 import LocaleSelect from '@/components/layout/LocaleSelect';
 import { useAppStore } from '@/stores/appStore';
 import { useTagsViewStore } from '@/stores/tagsViewStore';
@@ -141,117 +142,99 @@ export default function Login() {
 
   return (
     <ConfigProvider locale={appLocale === 'zh_CN' ? zhCN : enUS}>
-      <div className="login-page">
-        <div className="auth-locale-select">
-          <LocaleSelect value={appLocale} onChange={setAppLocale} />
-        </div>
-        <section className="login-brand">
-          <h1>{text.title}</h1>
-          <p>{text.brandDesc}</p>
-          <div className="login-brand-highlights">
-            {text.highlights.map(item => (
-              <span key={item}>{item}</span>
-            ))}
-          </div>
-          <div className="login-brand-metrics">
-            {text.metrics.map(item => (
-              <article key={item.label}>
-                <strong>{item.value}</strong>
-                <span>{item.label}</span>
-              </article>
-            ))}
-          </div>
-        </section>
-        <section className="login-panel">
-          <div className="login-panel-inner">
-            <LoginForm
-              title={appEnv.logoTitle}
-              subTitle={text.formSubTitle}
-              initialValues={initialValues}
-              onFinish={async values => {
-                try {
-                  if (values.rememberMe) {
-                    localStorage.setItem('username', String(values.username || ''));
-                    localStorage.setItem('rememberMe', 'true');
-                  } else {
-                    localStorage.removeItem('username');
-                    localStorage.removeItem('rememberMe');
-                  }
-                  localStorage.removeItem('password');
-                  const res = await login({
-                    username: values.username,
-                    password: values.password,
-                    code: values.code,
-                    uuid: captcha.uuid,
-                    rememberMe: values.rememberMe
-                  });
-                  setToken(res.data.access_token);
-                  resetTags();
-                  message.success(text.loginSuccess);
-                  history.replace(normalizeLoginRedirect(redirect));
-                  return true;
-                } catch (error) {
-                  if (captcha.captchaEnabled) {
-                    loadCaptcha();
-                  }
-                  message.error((error as Error).message || text.loginFail);
-                  return false;
-                }
-              }}
-            >
+      <AuthLayout
+        title={text.title}
+        description={text.brandDesc}
+        highlights={text.highlights}
+        metrics={text.metrics}
+        toolbar={<LocaleSelect value={appLocale} onChange={setAppLocale} />}
+      >
+        <LoginForm
+          title={appEnv.logoTitle}
+          subTitle={text.formSubTitle}
+          initialValues={initialValues}
+          onFinish={async values => {
+            try {
+              if (values.rememberMe) {
+                localStorage.setItem('username', String(values.username || ''));
+                localStorage.setItem('rememberMe', 'true');
+              } else {
+                localStorage.removeItem('username');
+                localStorage.removeItem('rememberMe');
+              }
+              localStorage.removeItem('password');
+              const res = await login({
+                username: values.username,
+                password: values.password,
+                code: values.code,
+                uuid: captcha.uuid,
+                rememberMe: values.rememberMe
+              });
+              setToken(res.data.access_token);
+              resetTags();
+              message.success(text.loginSuccess);
+              history.replace(normalizeLoginRedirect(redirect));
+              return true;
+            } catch (error) {
+              if (captcha.captchaEnabled) {
+                loadCaptcha();
+              }
+              message.error((error as Error).message || text.loginFail);
+              return false;
+            }
+          }}
+        >
+          <ProFormText
+            name="username"
+            fieldProps={{ size: 'large', prefix: <UserOutlined /> }}
+            placeholder={text.username}
+            rules={[{ required: true, message: text.usernameRequired }]}
+          />
+          <ProFormText.Password
+            name="password"
+            fieldProps={{ size: 'large', prefix: <LockOutlined /> }}
+            placeholder={text.password}
+            rules={[{ required: true, message: text.passwordRequired }]}
+          />
+          {captcha.captchaEnabled && (
+            <div className="captcha-row">
               <ProFormText
-                name="username"
-                fieldProps={{ size: 'large', prefix: <UserOutlined /> }}
-                placeholder={text.username}
-                rules={[{ required: true, message: text.usernameRequired }]}
+                name="code"
+                fieldProps={{ size: 'large', prefix: <SafetyOutlined /> }}
+                placeholder={text.code}
+                rules={[{ required: true, message: text.codeRequired }]}
               />
-              <ProFormText.Password
-                name="password"
-                fieldProps={{ size: 'large', prefix: <LockOutlined /> }}
-                placeholder={text.password}
-                rules={[{ required: true, message: text.passwordRequired }]}
-              />
-              {captcha.captchaEnabled && (
-                <div className="captcha-row">
-                  <ProFormText
-                    name="code"
-                    fieldProps={{ size: 'large', prefix: <SafetyOutlined /> }}
-                    placeholder={text.code}
-                    rules={[{ required: true, message: text.codeRequired }]}
-                  />
-                  <button type="button" className="captcha-button" onClick={loadCaptcha}>
-                    <img className="captcha-image" src={`data:image/gif;base64,${captcha.img}`} alt="captcha" />
-                  </button>
-                </div>
-              )}
-              <div className="login-form-meta">
-                <ProFormCheckbox name="rememberMe">{text.rememberMe}</ProFormCheckbox>
-                {appEnv.registerEnabled && (
-                  <Button type="link" onClick={() => history.push('/register')}>
-                    {text.register}
-                  </Button>
-                )}
-              </div>
-              {appEnv.socialLoginEnabled && (
-                <div className="login-social-panel">
-                  <span>{text.social}</span>
-                  <Space size={8}>
-                    {socialProviders.map(item => (
-                      <Tooltip key={item.source} title={item.label}>
-                        <Button
-                          shape="circle"
-                          icon={<img className="login-social-icon" src={item.icon} alt="" />}
-                          onClick={() => doSocialLogin(item.source)}
-                        />
-                      </Tooltip>
-                    ))}
-                  </Space>
-                </div>
-              )}
-            </LoginForm>
+              <button type="button" className="captcha-button" onClick={loadCaptcha}>
+                <img className="captcha-image" src={`data:image/gif;base64,${captcha.img}`} alt="captcha" />
+              </button>
+            </div>
+          )}
+          <div className="login-form-meta">
+            <ProFormCheckbox name="rememberMe">{text.rememberMe}</ProFormCheckbox>
+            {appEnv.registerEnabled && (
+              <Button type="link" onClick={() => history.push('/register')}>
+                {text.register}
+              </Button>
+            )}
           </div>
-        </section>
-      </div>
+          {appEnv.socialLoginEnabled && (
+            <div className="login-social-panel">
+              <span>{text.social}</span>
+              <Space size={8}>
+                {socialProviders.map(item => (
+                  <Tooltip key={item.source} title={item.label}>
+                    <Button
+                      shape="circle"
+                      icon={<img className="login-social-icon" src={item.icon} alt="" />}
+                      onClick={() => doSocialLogin(item.source)}
+                    />
+                  </Tooltip>
+                ))}
+              </Space>
+            </div>
+          )}
+        </LoginForm>
+      </AuthLayout>
     </ConfigProvider>
   );
 }

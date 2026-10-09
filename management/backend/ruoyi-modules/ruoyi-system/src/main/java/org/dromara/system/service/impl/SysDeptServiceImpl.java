@@ -310,17 +310,18 @@ public class SysDeptServiceImpl implements ISysDeptService, DeptService {
     @CacheEvict(cacheNames = CacheNames.SYS_DEPT_AND_CHILD, allEntries = true)
     @Override
     public int insertDept(SysDeptBo bo) {
-        SysDept info = deptMapper.selectById(bo.getParentId());
-        // 如果父节点不存在或不为正常状态,则不允许新增子节点
-        if (ObjectUtil.isNull(info)) {
-            throw new ServiceException("父部门不存在");
-        }
-        if (!SystemConstants.NORMAL.equals(info.getStatus())) {
-            throw new ServiceException("部门停用，不允许新增");
-        }
         SysDept dept = MapstructUtils.convert(bo, SysDept.class);
-        dept.setAncestors(info.getAncestors() + StringUtils.SEPARATOR + dept.getParentId());
-        return deptMapper.insert(dept);
+        if (Long.valueOf(0).equals(bo.getParentId())) {
+            dept.setAncestors(SystemConstants.ROOT_DEPT_ANCESTORS);
+        } else {
+            SysDept info = deptMapper.selectById(bo.getParentId());
+            if (ObjectUtil.isNull(info)) throw new ServiceException("父部门不存在");
+            if (!SystemConstants.NORMAL.equals(info.getStatus())) throw new ServiceException("部门停用，不允许新增");
+            dept.setAncestors(info.getAncestors() + StringUtils.SEPARATOR + dept.getParentId());
+        }
+        int rows = deptMapper.insert(dept);
+        bo.setDeptId(dept.getDeptId());
+        return rows;
     }
 
     /**
@@ -342,21 +343,28 @@ public class SysDeptServiceImpl implements ISysDeptService, DeptService {
             throw new ServiceException("部门不存在，无法修改");
         }
         if (!oldDept.getParentId().equals(dept.getParentId())) {
-            // 如果是新父部门 则校验是否具有新父部门权限 避免越权
-            this.checkDeptDataScope(dept.getParentId());
-            SysDept newParentDept = deptMapper.selectById(dept.getParentId());
-            if (ObjectUtil.isNotNull(newParentDept)) {
-                String newAncestors = newParentDept.getAncestors() + StringUtils.SEPARATOR + newParentDept.getDeptId();
-                String oldAncestors = oldDept.getAncestors();
-                dept.setAncestors(newAncestors);
-                updateDeptChildren(dept.getDeptId(), newAncestors, oldAncestors);
+            String newAncestors;
+            if (Long.valueOf(0).equals(dept.getParentId())) {
+                newAncestors = SystemConstants.ROOT_DEPT_ANCESTORS;
+            } else {
+                this.checkDeptDataScope(dept.getParentId());
+                SysDept newParentDept = deptMapper.selectById(dept.getParentId());
+                if (ObjectUtil.isNull(newParentDept)) throw new ServiceException("父部门不存在");
+                newAncestors = newParentDept.getAncestors() + StringUtils.SEPARATOR + newParentDept.getDeptId();
             }
+            dept.setAncestors(newAncestors);
+            updateDeptChildren(dept.getDeptId(), newAncestors, oldDept.getAncestors());
         } else {
             dept.setAncestors(oldDept.getAncestors());
         }
         int result = deptMapper.updateById(dept);
+        if (result > 0 && bo.isReplaceNullableFields() && (bo.getLeader() == null || bo.getDeptCategory() == null)) {
+            deptMapper.lambda().set(bo.getLeader() == null, SysDept::getLeader, null)
+                .set(bo.getDeptCategory() == null, SysDept::getDeptCategory, null)
+                .eq(SysDept::getDeptId, bo.getDeptId()).update();
+        }
         // 如果部门状态为启用，且部门祖级列表不为空，且部门祖级列表不等于根部门祖级列表（如果部门祖级列表不等于根部门祖级列表，则说明存在上级部门）
-        if (SystemConstants.NORMAL.equals(dept.getStatus())
+        if (bo.isActivateAncestors() && SystemConstants.NORMAL.equals(dept.getStatus())
             && StringUtils.isNotEmpty(dept.getAncestors())
             && !StringUtils.equals(SystemConstants.ROOT_DEPT_ANCESTORS, dept.getAncestors())) {
             // 如果该部门是启用状态，则启用该部门的所有上级部门

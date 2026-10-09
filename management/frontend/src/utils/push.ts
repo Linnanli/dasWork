@@ -4,12 +4,14 @@ import { globalHeaders } from '@/api/request';
 import { getMessageBox } from '@/api/system/message';
 import { useNoticeStore, type NoticeItem } from '@/stores/noticeStore';
 import { useUserStore } from '@/stores/userStore';
+import { useEnterpriseStore } from '@/stores/enterpriseStore';
 import { getToken } from '@/utils/auth';
 import { appEnv } from '@/utils/env';
 import { getReadMessageIds } from '@/utils/messageRead';
 import { parsePushMessage, resolveNoticeGroup, resolveNoticeTitle, shouldAppendNotice } from '@/utils/pushMessage';
 
 let eventSource: EventSource | undefined;
+let eventStream: AbortController | undefined;
 let webSocket: WebSocket | undefined;
 let reconnectTimer: number | undefined;
 let reconnectAttempts = 0;
@@ -130,6 +132,47 @@ function initSsePush(path: string) {
   connect();
 }
 
+// Enterprise sessions stay in headers. Native EventSource cannot send an Authorization header.
+function initEnterpriseSse(path: string) {
+  const connect = () => {
+    if (pushClosed) return;
+    eventStream?.abort();
+    const controller = new AbortController();
+    eventStream = controller;
+    const read = async () => {
+      const response = await fetch(`${appEnv.baseApi}${path.startsWith('/') ? path : `/${path}`}`, {
+        headers: { ...globalHeaders(), Accept: 'text/event-stream' }, signal: controller.signal, cache: 'no-store'
+      });
+      if (response.status === 401) { useEnterpriseStore.getState().clearSession(); closePush(); return; }
+      if (!response.ok || !response.body) throw new Error('Message channel unavailable');
+      reconnectAttempts = 0;
+      const reader = response.body.getReader();
+      const decoder = new TextDecoder();
+      let buffer = '';
+      try {
+        while (!controller.signal.aborted) {
+          const chunk = await reader.read();
+          if (chunk.done) break;
+          buffer += decoder.decode(chunk.value, { stream: true });
+          buffer = buffer.replace(/\r\n/g, '\n');
+          let end = buffer.indexOf('\n\n');
+          while (end >= 0) {
+            const frame = buffer.slice(0, end);
+            buffer = buffer.slice(end + 2);
+            const data = frame.split('\n').filter(line => line.startsWith('data:')).map(line => line.slice(5).replace(/^ /, '')).join('\n');
+            if (data) handlePushMessage(data);
+            end = buffer.indexOf('\n\n');
+          }
+        }
+      } finally { await reader.cancel().catch(() => undefined); reader.releaseLock(); }
+    };
+    void read().catch(() => undefined).finally(() => {
+      if (eventStream === controller && !controller.signal.aborted) scheduleReconnect(connect, 5, 5000);
+    });
+  };
+  connect();
+}
+
 function initWsPush(path: string) {
   const connect = () => {
     if (pushClosed) return;
@@ -167,6 +210,10 @@ export function initPush() {
   if (!messageEnabled()) return;
   pushKicked = false;
   pushClosed = false;
+  if (useEnterpriseStore.getState().deploymentMode === 'ENTERPRISE') {
+    initEnterpriseSse(appEnv.messagePath);
+    return;
+  }
   if (appEnv.messageTransport === 'websocket') {
     initWsPush(appEnv.messagePath);
     return;
@@ -189,6 +236,8 @@ export function closePush() {
     eventSource.onerror = null;
   }
   eventSource?.close();
+  eventStream?.abort();
+  eventStream = undefined;
   webSocket?.close();
   eventSource = undefined;
   webSocket = undefined;

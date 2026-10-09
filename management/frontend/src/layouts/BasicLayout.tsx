@@ -8,7 +8,7 @@ import zhCN from 'antd/locale/zh_CN';
 import 'dayjs/locale/zh-cn';
 import dayjs from 'dayjs';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, ViewTransition } from 'react';
-import type { RuntimeMenuItem } from '@/api/types';
+import type { BackendRoute, RuntimeMenuItem } from '@/api/types';
 import { logout } from '@/api/login';
 import { isHandledRequestError } from '@/api/request';
 import defaultAvatar from '@/assets/images/profile.jpg';
@@ -21,15 +21,14 @@ import MenuSearch from '@/components/layout/MenuSearch';
 import MessageBox from '@/components/layout/MessageBox';
 import Screenfull from '@/components/layout/Screenfull';
 import SizeSelect from '@/components/layout/SizeSelect';
-import TagsView from '@/components/layout/TagsView';
-import { useAppStore } from '@/stores/appStore';
+import TagsView, { type AdaptedTagViewItem, type TagsViewAdapter } from '@/components/layout/TagsView';
+import { useAppStore, type LayoutSettingsValue } from '@/stores/appStore';
 import { usePermissionStore } from '@/stores/permissionStore';
-import { useTagsViewStore } from '@/stores/tagsViewStore';
+import { homeTag, useTagsViewStore } from '@/stores/tagsViewStore';
 import { useUserStore } from '@/stores/userStore';
 import { getToken, removeToken } from '@/utils/auth';
 import { appEnv } from '@/utils/env';
-import { appendRouteQuery, flattenBackendRoutes, routeIcon } from '@/utils/menu';
-import { closePush, initMessageBox, initPush } from '@/utils/push';
+import { appendRouteQuery, backendRoutesToMenu, flattenBackendRoutes, routeIcon } from '@/utils/menu';
 import { isHttp } from '@/utils/ruoyi';
 
 function resolveMenuPath(item: RuntimeMenuItem) {
@@ -46,47 +45,89 @@ function menuNode(item: RuntimeMenuItem) {
   );
 }
 
-export default function BasicLayout() {
+export interface BasicLayoutAdapter {
+  sessionKey: string;
+  identity: { title: string; avatarUrl?: string };
+  routes: BackendRoute[];
+  home: AdaptedTagViewItem;
+  profile: { path: string; title: string };
+  onLogout: () => void | Promise<void>;
+  extraActions?: ReactNode[];
+  title?: string;
+  activeMenuPath?: (pathname: string) => string;
+  resolveRouteMeta: TagsViewAdapter['resolveRouteMeta'];
+  navigationState: TagsViewAdapter['navigationState'];
+}
+
+export default function BasicLayout({ adapter }: { adapter?: BasicLayoutAdapter }) {
   const location = useLocation();
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(!adapter);
   const [refreshKey, setRefreshKey] = useState(0);
   const pushStartedRef = useRef(false);
+  const pushRuntimeRef = useRef<typeof import('@/utils/push') | undefined>(undefined);
   const userInfo = useUserStore(state => state.userInfo);
   const clearUserInfo = useUserStore(state => state.clearUserInfo);
-  const backendRoutes = usePermissionStore(state => state.backendRoutes);
-  const menuData = usePermissionStore(state => state.menuData);
+  const templateRoutes = usePermissionStore(state => state.backendRoutes);
+  const templateMenuData = usePermissionStore(state => state.menuData);
+  const backendRoutes = adapter?.routes ?? templateRoutes;
+  const menuData = useMemo(() => adapter ? backendRoutesToMenu(adapter.routes) : templateMenuData, [adapter, templateMenuData]);
   const reloadMenus = usePermissionStore(state => state.reloadMenus);
   const clearMenus = usePermissionStore(state => state.clearMenus);
   const resetTags = useTagsViewStore(state => state.resetTags);
   const settingsOpen = useAppStore(state => state.settingsOpen);
   const setSettingsOpen = useAppStore(state => state.setSettingsOpen);
-  const layoutSettings = useAppStore(state => state.layoutSettings);
+  const storedLayoutSettings = useAppStore(state => state.layoutSettings);
+  const layoutSettings = useMemo(() => adapter ? { ...storedLayoutSettings, tagsViewPersist: false } : storedLayoutSettings, [adapter, storedLayoutSettings]);
   const setLayoutSettings = useAppStore(state => state.setLayoutSettings);
+  const resetLayoutSettings = useAppStore(state => state.resetLayoutSettings);
   const appLocale = useAppStore(state => state.appLocale);
   const setAppLocale = useAppStore(state => state.setAppLocale);
   const componentSize = useAppStore(state => state.componentSize);
   const setComponentSize = useAppStore(state => state.setComponentSize);
+  const [adaptedTags, setAdaptedTags] = useState<AdaptedTagViewItem[]>([adapter?.home ?? homeTag]);
+  const [adaptedFullscreen, setAdaptedFullscreen] = useState(false);
+  const updateAdaptedTags = useMemo(() => (updater: (tags: AdaptedTagViewItem[]) => AdaptedTagViewItem[]) => setAdaptedTags(updater), []);
+  const tagsAdapter: TagsViewAdapter | undefined = adapter ? {
+    home: adapter.home, routes: adapter.routes, tags: adaptedTags, setTags: setAdaptedTags, updateTags: updateAdaptedTags,
+    fullscreen: adaptedFullscreen, setFullscreen: setAdaptedFullscreen,
+    resolveRouteMeta: adapter.resolveRouteMeta, navigationState: adapter.navigationState
+  } : undefined;
+  const changeLayoutSettings = (value: LayoutSettingsValue) => {
+    if (adapter) setLayoutSettings({ ...value, tagsViewPersist: storedLayoutSettings.tagsViewPersist }, true);
+    else setLayoutSettings(value);
+  };
 
   useEffect(() => {
-    if (!getToken()) {
-      closePush();
-      pushStartedRef.current = false;
-      history.replace(`/login?redirect=${encodeURIComponent(`${location.pathname}${location.search}`)}`);
-      return;
-    }
-    reloadMenus()
-      .then(async () => {
+    if (adapter) return;
+    let alive = true;
+    const bootstrap = async () => {
+      // The enterprise adapter owns its message-channel lifecycle; template mode bootstraps it here.
+      const push = pushRuntimeRef.current ?? await import('@/utils/push');
+      pushRuntimeRef.current = push;
+      if (!alive) return;
+      if (!getToken()) {
+        push.closePush();
+        pushStartedRef.current = false;
+        history.replace(`/login?redirect=${encodeURIComponent(`${location.pathname}${location.search}`)}`);
+        return;
+      }
+      await reloadMenus();
+      if (alive) {
         if (!pushStartedRef.current) {
-          await initMessageBox();
-          initPush();
+          await push.initMessageBox();
+          if (!alive) return;
+          push.initPush();
           pushStartedRef.current = true;
         }
-      })
+      }
+    };
+    void bootstrap()
       .catch(error => {
+        if (!alive) return;
         if (!isHandledRequestError(error)) {
           message.error(error.message || '加载用户信息失败');
         }
-        closePush();
+        pushRuntimeRef.current?.closePush();
         pushStartedRef.current = false;
         removeToken();
         clearUserInfo();
@@ -94,13 +135,17 @@ export default function BasicLayout() {
         resetTags();
         history.replace('/login');
       })
-      .finally(() => setLoading(false));
-  }, [clearMenus, clearUserInfo, location.pathname, location.search, reloadMenus, resetTags]);
+      .finally(() => { if (alive) setLoading(false); });
+    return () => { alive = false; };
+  }, [adapter, clearMenus, clearUserInfo, location.pathname, location.search, reloadMenus, resetTags]);
 
-  useEffect(() => () => closePush(), []);
+  useEffect(() => {
+    if (adapter) return;
+    return () => pushRuntimeRef.current?.closePush();
+  }, [adapter]);
 
-  const appTitle = appEnv.title;
-  const brandTitle = appEnv.logoTitle;
+  const appTitle = adapter?.title ?? appEnv.title;
+  const brandTitle = adapter?.title ?? appEnv.logoTitle;
   const effectiveNavDark = layoutSettings.darkMode || layoutSettings.sideTheme === 'realDark';
   const appColors = useMemo(
     () =>
@@ -292,9 +337,10 @@ export default function BasicLayout() {
   const menuHeaderRender = !layoutSettings.sidebarLogo || layoutSettings.navType === 'mix' ? false : renderLayoutBrand;
   const headerTitleRender = layoutSettings.sidebarLogo ? renderLayoutBrand : false;
   const currentTitle = useMemo(() => {
+    if (adapter) return adapter.resolveRouteMeta(location.pathname, location.search)?.title;
     const route = flattenBackendRoutes(backendRoutes).find(item => item.fullPath === location.pathname);
     return route?.meta?.title;
-  }, [backendRoutes, location.pathname]);
+  }, [adapter, backendRoutes, location.pathname, location.search]);
 
   useEffect(() => {
     document.title = layoutSettings.dynamicTitle && currentTitle ? `${currentTitle} - ${appTitle}` : appTitle;
@@ -362,8 +408,8 @@ export default function BasicLayout() {
     {
       key: 'profile',
       icon: <UserOutlined />,
-      label: '个人中心',
-      onClick: () => history.push('/user/profile')
+      label: adapter?.profile.title ?? '个人中心',
+      onClick: () => history.push(adapter?.profile.path ?? '/user/profile')
     },
     {
       key: 'setting',
@@ -379,10 +425,11 @@ export default function BasicLayout() {
       icon: <LogoutOutlined />,
       label: '退出登录',
       onClick: async () => {
+        if (adapter) { await adapter.onLogout(); return; }
         try {
           await logout();
         } finally {
-          closePush();
+          pushRuntimeRef.current?.closePush();
           pushStartedRef.current = false;
           removeToken();
           clearUserInfo();
@@ -434,8 +481,9 @@ export default function BasicLayout() {
         fixedHeader={layoutSettings.fixedHeader}
         menuHeaderRender={menuHeaderRender}
         headerTitleRender={headerTitleRender}
-        location={{ pathname: location.pathname }}
-        route={{ path: '/', routes: [{ path: '/index', name: '首页', icon: routeIcon('dashboard') }, ...menuData] }}
+        location={{ pathname: adapter?.activeMenuPath?.(location.pathname) ?? location.pathname }}
+        route={{ path: '/', routes: adapter ? menuData : [{ path: '/index', name: '首页', icon: routeIcon('dashboard') }, ...menuData] }}
+        onMenuHeaderClick={adapter ? event => { event.preventDefault(); history.push(adapter.home.fullPath); } : undefined}
         menuItemRender={(item, _dom) => (
           <button
             type="button"
@@ -455,8 +503,8 @@ export default function BasicLayout() {
         )}
         subMenuItemRender={(item, _dom) => menuNode(item as RuntimeMenuItem)}
         avatarProps={{
-          src: userInfo?.user.avatarUrl || defaultAvatar,
-          title: userInfo?.user.nickName || userInfo?.user.userName,
+          src: adapter ? adapter.identity.avatarUrl || defaultAvatar : userInfo?.user.avatarUrl || defaultAvatar,
+          title: adapter ? adapter.identity.title : userInfo?.user.nickName || userInfo?.user.userName,
           render: (_, dom) => (
             <Dropdown menu={{ items: userMenu }} placement="bottomRight" trigger={['click']}>
               {dom}
@@ -464,8 +512,8 @@ export default function BasicLayout() {
           )
         }}
         actionsRender={() => [
-          <MenuSearch key="search" />,
-          <MessageBox key="message" userId={userInfo?.user.userId} />,
+          <MenuSearch key="search" routes={adapter?.routes} />,
+          ...(adapter ? adapter.extraActions ?? [] : [<MessageBox key="message" userId={userInfo?.user.userId} />]),
           <ExternalLinkButton key="git" type="git" />,
           <ExternalLinkButton key="doc" type="doc" />,
           <Screenfull key="screenfull" />,
@@ -486,11 +534,14 @@ export default function BasicLayout() {
           <TagsView
             persist={layoutSettings.tagsViewPersist}
             showIcon={layoutSettings.tagsIcon}
+            adapter={tagsAdapter}
             onRefresh={() => setRefreshKey(value => value + 1)}
           />
         )}
         {/* React 19.3 ViewTransition 页面切换过渡动画 不支持的浏览器自动降级为无动画 */}
-        {layoutSettings.tagsView ? (
+        {adapter ? (
+          <div className="enterprise-body" key={`${adapter.sessionKey}:${refreshKey}`}><Outlet /></div>
+        ) : layoutSettings.tagsView ? (
           /* Activity 标签页缓存 切换标签隐藏而非卸载 保留页面状态(对标 Vue keep-alive) */
           <ViewTransition>
             <KeepAliveTabs refreshKey={refreshKey} />
@@ -504,8 +555,10 @@ export default function BasicLayout() {
       <LayoutSettings
         open={settingsOpen}
         value={layoutSettings}
-        onChange={setLayoutSettings}
+        onChange={changeLayoutSettings}
         onOpenChange={setSettingsOpen}
+        allowTagPersistence={!adapter}
+        onReset={adapter ? () => resetLayoutSettings(true) : undefined}
       />
     </ConfigProvider>
   );

@@ -1,8 +1,10 @@
-﻿import type { R } from '@/api/types';
+import { isEnterprise, departments } from '@/api/enterprise/templateAdapter';
+import type { R } from '@/api/types';
 import request from '@/api/request';
 import type { DeptForm, DeptQuery, DeptVO } from './types';
 
 export function listDept(query?: DeptQuery) {
+  if (isEnterprise()) return departments(query);
   return request<R<DeptVO[]>>({
     url: '/system/dept/list',
     method: 'get',
@@ -18,6 +20,15 @@ export function optionSelect(deptIds: Array<number | string>) {
 }
 
 export function listDeptExcludeChild(deptId: string | number) {
+  if (isEnterprise()) return departments().then(result => {
+    const excluded = new Set([String(deptId)]);
+    let changed = true;
+    while (changed) {
+      changed = false;
+      for (const row of result.data) if (excluded.has(String(row.parentId)) && !excluded.has(String(row.deptId))) { excluded.add(String(row.deptId)); changed = true; }
+    }
+    return { ...result, data: result.data.filter(row => !excluded.has(String(row.deptId))) };
+  });
   return request<R<DeptVO[]>>({
     url: `/system/dept/list/exclude/${deptId}`,
     method: 'get'
@@ -25,6 +36,11 @@ export function listDeptExcludeChild(deptId: string | number) {
 }
 
 export function getDept(deptId: string | number) {
+  if (isEnterprise()) return departments().then(result => {
+    const data = result.data.find(row => String(row.deptId) === String(deptId));
+    if (!data) throw new Error('部门不存在或不在授权范围内');
+    return { ...result, data };
+  });
   return request<R<DeptVO>>({
     url: `/system/dept/${deptId}`,
     method: 'get'

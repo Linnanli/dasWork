@@ -1,4 +1,4 @@
-﻿import type { DeptVO } from '@/api/system/dept/types';
+import type { DeptVO } from '@/api/system/dept/types';
 import type { PostVO } from '@/api/system/post/types';
 import type { RoleVO } from '@/api/system/role/types';
 import type { BaseEntity, PageQuery } from '@/api/types';
@@ -17,6 +17,7 @@ export interface UserInfo {
 }
 
 export interface UserForm {
+  jobNumber?: string; version?: number; reason?: string; commandId?: string;
   userId?: string | number;
   deptId?: number | string;
   userName?: string;
@@ -33,6 +34,7 @@ export interface UserForm {
 }
 
 export interface UserProfileForm {
+  version?: number; commandId?: string;
   nickName?: string;
   phoneNumber?: string;
   email?: string;
@@ -51,6 +53,7 @@ export interface UserInfoVO {
 }
 
 export interface UserQuery extends PageQuery {
+  includeChildren?: boolean; search?: string; role?: string; accountStatus?: string;
   userName?: string;
   nickName?: string;
   phoneNumber?: string;
@@ -61,6 +64,7 @@ export interface UserQuery extends PageQuery {
 }
 
 export interface UserVO extends BaseEntity {
+  jobNumber?: string; version?: number; accountStatus?: string; lastAvailableEnterpriseAdmin?: boolean; postIds?: string[];
   userId?: string | number;
   tenantId?: string;
   deptId?: number | string;
