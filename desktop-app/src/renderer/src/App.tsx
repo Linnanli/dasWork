@@ -1638,7 +1638,7 @@ function Logo(): React.JSX.Element {
   return (
     <div className="flex min-w-0 items-center gap-2 px-2 text-sm">
       <BrandMark />
-      <span className="min-w-0 truncate text-foreground/90">Codex</span>
+      <span className="min-w-0 truncate text-foreground/90">dasWork</span>
     </div>
   )
 }
