@@ -40,6 +40,7 @@
     ],
     "expected": {
       "invalidRowsWritten": 0,
+      "partialUsersCreated": 1,
       "validUsersCreated": 1,
       "account": "0001",
       "employeeNumber": "00123",

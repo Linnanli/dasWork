@@ -20,6 +20,10 @@ try{
  export async function observe(){throw Error('must not be reached')}
  export async function teardown(){throw Error('fixture unresolved operation')}`)
  assert.equal(run().exit,1);r=JSON.parse(await readFile(report));assert.equal(r.reason,'CLEANUP_UNRESOLVED');assert.equal(r.results[0].status,'failed');assert.equal(r.results[0].cleanup,'unresolved');assert.ok(r.results.slice(1).every(x=>x.status==='not-run'));checks.push('unresolved cleanup stops later cases and saves evidence')
+ let selectedRun=spawnSync(process.execPath,[runner,adapter,report,'--cases=I02'],{encoding:'utf8'})
+ assert.equal(selectedRun.status,1);r=JSON.parse(await readFile(report));assert.equal(r.scope,'isolated-product-integration-selection');assert.deepEqual(r.selectedCaseIds,['I02']);assert.equal(r.results.find(x=>x.id==='I02').status,'failed');assert.ok(r.results.filter(x=>x.id!=='I02').every(x=>x.status==='not-run'));checks.push('selected case failure leaves other cases not-run')
+ selectedRun=spawnSync(process.execPath,[runner,adapter,report,'--cases=I99'],{encoding:'utf8'})
+ assert.equal(selectedRun.status,1);r=JSON.parse(await readFile(report));assert.ok(r.results.every(x=>x.status==='not-run'));checks.push('unknown selection rejected before setup')
  console.log(JSON.stringify({scope:'runner-failure-paths-only',passed:true,checks}))
  await writeFile(new URL('./evidence/runner-selftest.json',import.meta.url),JSON.stringify({checkedAt:new Date().toISOString(),scope:'runner-failure-paths-only',passed:true,checks},null,2)+'\n')
 }finally{await rm(directory,{recursive:true,force:true})}
