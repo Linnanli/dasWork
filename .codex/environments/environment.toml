@@ -17,5 +17,4 @@ name = "启动后台"
 icon = "run"
 command = '''
 cd /Users/nallylin/Documents/code/dasCowork/management
-./scripts/init-env.sh
-docker compose up -d --build'''
+bash scripts/enterprise-compose.sh up -d --build'''
