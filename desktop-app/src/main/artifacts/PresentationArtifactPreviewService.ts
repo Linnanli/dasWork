@@ -51,7 +51,7 @@ export class PresentationArtifactPreviewService {
   constructor(private readonly options: PresentationArtifactPreviewServiceOptions) {
     this.runProcess = options.runProcess ?? runProcess
     this.createTempDirectory =
-      options.createTempDirectory ?? (() => mkdtemp(join(tmpdir(), 'dascowork-presentation-')))
+      options.createTempDirectory ?? (() => mkdtemp(join(tmpdir(), 'daswork-presentation-')))
   }
 
   async render(sourceId: string): Promise<ArtifactPresentationRenderResult> {
@@ -181,7 +181,7 @@ async function readPresentationHtml(htmlPath: string, fontPath: string): Promise
     'Presentation preview font'
   )
   if (!font.byteLength) throw new Error('Presentation preview font is empty.')
-  const fontStyle = `<style data-dascowork-preview-font>@font-face{font-family:"Dascowork Preview CJK";src:url("data:font/otf;base64,${font.toString('base64')}") format("opentype");font-style:normal;font-weight:400;unicode-range:U+2E80-33FF,U+3400-4DBF,U+4E00-9FFF,U+F900-FAFF,U+FF00-FFEF,U+20000-2FA1F;}</style>`
+  const fontStyle = `<style data-daswork-preview-font>@font-face{font-family:"DasWork Preview CJK";src:url("data:font/otf;base64,${font.toString('base64')}") format("opentype");font-style:normal;font-weight:400;unicode-range:U+2E80-33FF,U+3400-4DBF,U+4E00-9FFF,U+F900-FAFF,U+FF00-FFEF,U+20000-2FA1F;}</style>`
   const result = html.replace(/<\/head\s*>/iu, `${fontStyle}</head>`)
   if (Buffer.byteLength(result) > PRESENTATION_RENDER_MAX_RESULT_BYTES) {
     throw new Error(

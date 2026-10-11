@@ -4,9 +4,9 @@ import { resolve } from 'node:path'
 
 const appRoot = resolve(import.meta.dirname, '..')
 const required = [
-  'DASCOWORK_PRIMARY_RUNTIME_STRESS_ARCHIVE',
-  'DASCOWORK_PRIMARY_RUNTIME_STRESS_VERSION',
-  'DASCOWORK_PRIMARY_RUNTIME_STRESS_SHA256'
+  'DASWORK_PRIMARY_RUNTIME_STRESS_ARCHIVE',
+  'DASWORK_PRIMARY_RUNTIME_STRESS_VERSION',
+  'DASWORK_PRIMARY_RUNTIME_STRESS_SHA256'
 ]
 for (const name of required) {
   if (!process.env[name]?.trim()) {
@@ -19,7 +19,7 @@ const result = spawnSync(
   ['node_modules/vitest/vitest.mjs', 'run', 'src/main/primaryRuntime/PrimaryRuntimeInstallStress.test.ts'],
   {
     cwd: appRoot,
-    env: { ...process.env, DASCOWORK_PRIMARY_RUNTIME_STRESS: '1' },
+    env: { ...process.env, DASWORK_PRIMARY_RUNTIME_STRESS: '1' },
     stdio: 'inherit'
   }
 )

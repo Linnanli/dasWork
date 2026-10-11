@@ -42,11 +42,11 @@ public class PasswordHashService {
         "letmein", "letmeinletmein", "welcome", "welcomehome", "changeme",
         "changemechangeme", "iloveyou", "iloveyouiloveyou", "dragon", "monkey",
         "trustnoone", "sunshine", "football", "abc", "abcd", "abcdef",
-        "abcdefghijklmno", "correcthorsebatterystaple", "dascowork", "ruoyi",
+        "abcdefghijklmno", "correcthorsebatterystaple", "daswork", "dascowork", "ruoyi",
         "123456789012345", "12345678901234567890", "0123456789012345",
         "123456789abcdef", "password123456789", "password1234567890");
     private static final Set<String> IDENTITY_DECORATIONS = Set.of(
-        "password", "admin", "welcome", "dascowork");
+        "password", "admin", "welcome", "daswork", "dascowork");
     private static final Base64.Encoder BASE64 = Base64.getEncoder().withoutPadding();
     private static final Base64.Decoder BASE64_DECODER = Base64.getDecoder();
 

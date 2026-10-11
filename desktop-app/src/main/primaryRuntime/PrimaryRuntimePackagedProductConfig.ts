@@ -6,7 +6,7 @@ import { loadDesktopRuntimeConfig, type DesktopRuntimeConfig } from '../runtimeC
 export const PRIMARY_RUNTIME_PACKAGED_PRODUCT_CONFIG_FILE =
   'primary-runtime-product-config.json' as const
 export const PRIMARY_RUNTIME_PACKAGED_PRODUCT_CONFIG_SCHEMA =
-  'dascowork-primary-runtime-product-config.v1' as const
+  'daswork-primary-runtime-product-config.v1' as const
 
 export type PackagedPrimaryRuntimeRuntimeConfig = Pick<
   DesktopRuntimeConfig,
@@ -63,29 +63,25 @@ export async function readPackagedPrimaryRuntimeProductConfig(
   if (!productConfig.enabled) return undefined
 
   const runtimeConfig = loadDesktopRuntimeConfig({
-    DASCOWORK_PRIMARY_RUNTIME_CONFIG_URL: productConfig.configUrl,
-    DASCOWORK_PRIMARY_RUNTIME_CONFIG_ALLOWED_ORIGINS: productConfig.allowedConfigOrigins?.join(','),
-    DASCOWORK_PRIMARY_RUNTIME_CONFIG_MANIFEST_ALLOWED_ORIGINS:
+    DASWORK_PRIMARY_RUNTIME_CONFIG_URL: productConfig.configUrl,
+    DASWORK_PRIMARY_RUNTIME_CONFIG_ALLOWED_ORIGINS: productConfig.allowedConfigOrigins?.join(','),
+    DASWORK_PRIMARY_RUNTIME_CONFIG_MANIFEST_ALLOWED_ORIGINS:
       productConfig.allowedManifestOrigins?.join(','),
-    DASCOWORK_PRIMARY_RUNTIME_CONFIG_CHANNEL: productConfig.channel,
-    DASCOWORK_PRIMARY_RUNTIME_CONFIG_PUBLIC_KEYS_JSON: JSON.stringify(
-      productConfig.configPublicKeys
-    ),
-    DASCOWORK_PRIMARY_RUNTIME_CONFIG_MANIFEST_PUBLIC_KEYS_JSON: JSON.stringify(
+    DASWORK_PRIMARY_RUNTIME_CONFIG_CHANNEL: productConfig.channel,
+    DASWORK_PRIMARY_RUNTIME_CONFIG_PUBLIC_KEYS_JSON: JSON.stringify(productConfig.configPublicKeys),
+    DASWORK_PRIMARY_RUNTIME_CONFIG_MANIFEST_PUBLIC_KEYS_JSON: JSON.stringify(
       productConfig.manifestPublicKeys
     ),
     ...(productConfig.workspaceDependenciesEnabled === undefined
       ? {}
       : {
-          DASCOWORK_WORKSPACE_DEPENDENCIES_ENABLED: String(
-            productConfig.workspaceDependenciesEnabled
-          )
+          DASWORK_WORKSPACE_DEPENDENCIES_ENABLED: String(productConfig.workspaceDependenciesEnabled)
         }),
     ...(productConfig.pollIntervalMs === undefined
       ? {}
       : {
-          DASCOWORK_PRIMARY_RUNTIME_CONFIG_POLL_INTERVAL_MS: String(productConfig.pollIntervalMs)
-        }),
+          DASWORK_PRIMARY_RUNTIME_CONFIG_POLL_INTERVAL_MS: String(productConfig.pollIntervalMs)
+        })
   })
   if (!runtimeConfig.primaryRuntimeProductConfig) {
     throw new Error(

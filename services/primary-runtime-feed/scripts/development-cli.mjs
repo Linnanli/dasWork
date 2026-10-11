@@ -81,8 +81,8 @@ export function parseDevelopmentCliOptions(argv, env = process.env) {
     profileRoot:
       env.PRIMARY_RUNTIME_FEED_DEVELOPMENT_ROOT?.trim() ||
       defaultDevelopmentProfileRoot(),
-    sourceRunId: env.DASCOWORK_PRIMARY_RUNTIME_DEV_SOURCE_RUN?.trim(),
-    port: env.DASCOWORK_PRIMARY_RUNTIME_DEV_FEED_PORT?.trim(),
+    sourceRunId: env.DASWORK_PRIMARY_RUNTIME_DEV_SOURCE_RUN?.trim(),
+    port: env.DASWORK_PRIMARY_RUNTIME_DEV_FEED_PORT?.trim(),
   };
   for (let index = 0; index < argv.length; index += 1) {
     const flag = argv[index];
@@ -605,7 +605,7 @@ async function createLoopbackTls(paths) {
     "-days",
     "1825",
     "-subj",
-    "/CN=dascowork-primary-runtime-development-ca",
+    "/CN=daswork-primary-runtime-development-ca",
     "-addext",
     "basicConstraints=critical,CA:TRUE",
     "-addext",
@@ -974,9 +974,9 @@ async function assembleReleaseStaging({ stagingRoot, metadataRoot, targetRoots, 
     {
       env: {
         ...process.env,
-        DASCOWORK_PRIMARY_RUNTIME_CONFIG_PUBLIC_KEYS_JSON:
+        DASWORK_PRIMARY_RUNTIME_CONFIG_PUBLIC_KEYS_JSON:
           signing.configPublicKeyring,
-        DASCOWORK_PRIMARY_RUNTIME_CONFIG_MANIFEST_PUBLIC_KEYS_JSON:
+        DASWORK_PRIMARY_RUNTIME_CONFIG_MANIFEST_PUBLIC_KEYS_JSON:
           signing.manifestPublicKeyring,
       },
     },
@@ -1193,7 +1193,7 @@ function githubArtifactApiHeaders(authToken) {
   return {
     Accept: "application/vnd.github+json",
     Authorization: `Bearer ${authToken}`,
-    "User-Agent": "dascowork-primary-runtime-feed-development-import",
+    "User-Agent": "daswork-primary-runtime-feed-development-import",
     "X-GitHub-Api-Version": "2022-11-28",
   };
 }

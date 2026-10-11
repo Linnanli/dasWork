@@ -16,7 +16,7 @@ afterEach(async () => {
 
 describe('ArtifactPreviewSourceManifest', () => {
   it('persists only valid, non-expired local preview identities', async () => {
-    const directory = await mkdtemp(join(tmpdir(), 'dascowork-artifact-manifest-'))
+    const directory = await mkdtemp(join(tmpdir(), 'daswork-artifact-manifest-'))
     directories.push(directory)
     const manifest = new ArtifactPreviewSourceManifest(join(directory, 'sources.json'))
     manifest.upsert({

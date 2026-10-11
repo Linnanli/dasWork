@@ -38,19 +38,19 @@ describe('Primary Runtime startup config', () => {
         isPackaged: true,
         resourcesPath,
         env: {
-          DASCOWORK_PRIMARY_RUNTIME_VERSION: 'attacker-controlled',
-          DASCOWORK_PRIMARY_RUNTIME_ARCHIVE_URL: 'https://attacker.example.test/runtime.zip',
-          DASCOWORK_PRIMARY_RUNTIME_ARCHIVE_SHA256: 'a'.repeat(64),
-          DASCOWORK_PRIMARY_RUNTIME_ARCHIVE_SIZE_BYTES: '123',
-          DASCOWORK_PRIMARY_RUNTIME_ALLOWED_ORIGINS: 'https://attacker.example.test',
-          DASCOWORK_PRIMARY_RUNTIME_CONFIG_URL: 'https://attacker.example.test/config.json',
-          DASCOWORK_PRIMARY_RUNTIME_CONFIG_ALLOWED_ORIGINS: 'https://attacker.example.test',
-          DASCOWORK_PRIMARY_RUNTIME_CONFIG_MANIFEST_ALLOWED_ORIGINS:
+          DASWORK_PRIMARY_RUNTIME_VERSION: 'attacker-controlled',
+          DASWORK_PRIMARY_RUNTIME_ARCHIVE_URL: 'https://attacker.example.test/runtime.zip',
+          DASWORK_PRIMARY_RUNTIME_ARCHIVE_SHA256: 'a'.repeat(64),
+          DASWORK_PRIMARY_RUNTIME_ARCHIVE_SIZE_BYTES: '123',
+          DASWORK_PRIMARY_RUNTIME_ALLOWED_ORIGINS: 'https://attacker.example.test',
+          DASWORK_PRIMARY_RUNTIME_CONFIG_URL: 'https://attacker.example.test/config.json',
+          DASWORK_PRIMARY_RUNTIME_CONFIG_ALLOWED_ORIGINS: 'https://attacker.example.test',
+          DASWORK_PRIMARY_RUNTIME_CONFIG_MANIFEST_ALLOWED_ORIGINS:
             'https://attacker.example.test',
-          DASCOWORK_PRIMARY_RUNTIME_CONFIG_CHANNEL: 'attacker',
-          DASCOWORK_PRIMARY_RUNTIME_CONFIG_PUBLIC_KEYS_JSON: '{"config":"attacker"}',
-          DASCOWORK_PRIMARY_RUNTIME_CONFIG_MANIFEST_PUBLIC_KEYS_JSON: '{"manifest":"attacker"}',
-          DASCOWORK_WORKSPACE_DEPENDENCIES_ENABLED: 'true'
+          DASWORK_PRIMARY_RUNTIME_CONFIG_CHANNEL: 'attacker',
+          DASWORK_PRIMARY_RUNTIME_CONFIG_PUBLIC_KEYS_JSON: '{"config":"attacker"}',
+          DASWORK_PRIMARY_RUNTIME_CONFIG_MANIFEST_PUBLIC_KEYS_JSON: '{"manifest":"attacker"}',
+          DASWORK_WORKSPACE_DEPENDENCIES_ENABLED: 'true'
         }
       })
     ).resolves.toMatchObject({
@@ -113,10 +113,10 @@ async function resourcesDirectory(config: unknown): Promise<string> {
 
 function releaseOverrideEnvironment(): NodeJS.ProcessEnv {
   return {
-    DASCOWORK_PRIMARY_RUNTIME_VERSION: 'development-runtime',
-    DASCOWORK_PRIMARY_RUNTIME_ARCHIVE_URL: 'https://development.example.test/runtime.zip',
-    DASCOWORK_PRIMARY_RUNTIME_ARCHIVE_SHA256: 'a'.repeat(64),
-    DASCOWORK_PRIMARY_RUNTIME_ARCHIVE_SIZE_BYTES: '123',
-    DASCOWORK_PRIMARY_RUNTIME_ALLOWED_ORIGINS: 'https://development.example.test'
+    DASWORK_PRIMARY_RUNTIME_VERSION: 'development-runtime',
+    DASWORK_PRIMARY_RUNTIME_ARCHIVE_URL: 'https://development.example.test/runtime.zip',
+    DASWORK_PRIMARY_RUNTIME_ARCHIVE_SHA256: 'a'.repeat(64),
+    DASWORK_PRIMARY_RUNTIME_ARCHIVE_SIZE_BYTES: '123',
+    DASWORK_PRIMARY_RUNTIME_ALLOWED_ORIGINS: 'https://development.example.test'
   }
 }

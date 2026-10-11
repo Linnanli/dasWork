@@ -25,6 +25,10 @@ const appModelsSchema = z.object({
 })
 const localCatalogSchema = z.object({
   models: z.array(z.unknown()).min(1),
+  daswork: appModelsSchema
+})
+const legacyLocalCatalogSchema = z.object({
+  models: z.array(z.unknown()).min(1),
   dascowork: appModelsSchema
 })
 
@@ -41,7 +45,7 @@ export type LocalModelStoreOptions = {
   secretStorage: LocalModelSecretStorage
 }
 
-const placeholderModelId = 'dascowork-local-model-placeholder'
+const placeholderModelId = 'daswork-local-model-placeholder'
 
 export class LocalModelStore {
   private readonly configPath: string
@@ -157,9 +161,12 @@ export class LocalModelStore {
     }
     const parsed: unknown = JSON.parse(content)
     const current = localCatalogSchema.safeParse(parsed)
+    const legacy = legacyLocalCatalogSchema.safeParse(parsed)
     this.models = current.success
-      ? current.data.dascowork.models
-      : appModelsSchema.parse(parsed).models
+      ? current.data.daswork.models
+      : legacy.success
+        ? legacy.data.dascowork.models
+        : appModelsSchema.parse(parsed).models
     return this.models
   }
 }
@@ -215,7 +222,7 @@ function normalizeBaseUrl(
 
 function buildDocument(models: StoredModel[]): {
   models: Record<string, unknown>[]
-  dascowork: { version: 1; models: StoredModel[] }
+  daswork: { version: 1; models: StoredModel[] }
 } {
   const catalog: Record<string, unknown>[] = []
   if (models.length === 0) {
@@ -226,7 +233,7 @@ function buildDocument(models: StoredModel[]): {
     if (catalog.some((candidate) => candidate.slug === model.modelId)) continue
     catalog.push(catalogModel(model.modelId, modalities, 'list', 100 + catalog.length))
   }
-  return { models: catalog, dascowork: { version: 1, models } }
+  return { models: catalog, daswork: { version: 1, models } }
 }
 
 function catalogModel(

@@ -1,8 +1,8 @@
 /* eslint-disable @typescript-eslint/no-require-imports -- Electron's preload hook is CommonJS. */
 const { existsSync, writeFileSync } = require('node:fs')
 
-const faultPath = process.env.DASCOWORK_E2E_MESSAGE_PORT_FAULT_PATH
-const faultMode = process.env.DASCOWORK_E2E_MESSAGE_PORT_FAULT_MODE ?? 'messageerror'
+const faultPath = process.env.DASWORK_E2E_MESSAGE_PORT_FAULT_PATH
+const faultMode = process.env.DASWORK_E2E_MESSAGE_PORT_FAULT_MODE ?? 'messageerror'
 
 if (faultPath && process.type !== 'renderer') {
   const { app } = require('electron')
@@ -59,7 +59,7 @@ if (faultPath && process.type !== 'renderer') {
         }
       }
       globalThis.MessageChannel = FaultInjectingMessageChannel
-      globalThis.__dascoworkE2eMessagePortFault = (mode) => {
+      globalThis.__dasworkE2eMessagePortFault = (mode) => {
         const channel = channels.at(-1)
         if (!channel) return false
         if (mode === 'sequence-gap') sequenceGapRequested = true
@@ -68,7 +68,7 @@ if (faultPath && process.type !== 'renderer') {
       }
     })()
   `
-  const triggerFault = `globalThis.__dascoworkE2eMessagePortFault?.(${JSON.stringify(faultMode)}) ?? false`
+  const triggerFault = `globalThis.__dasworkE2eMessagePortFault?.(${JSON.stringify(faultMode)}) ?? false`
 
   app.on('web-contents-created', (_event, contents) => {
     contents.once('dom-ready', () => {

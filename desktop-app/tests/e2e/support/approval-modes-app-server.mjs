@@ -10,7 +10,7 @@ if (process.argv.includes('--version')) {
   process.exit(0)
 }
 
-const rpcLogPath = process.env.DASCOWORK_E2E_APPROVAL_RPC_LOG_PATH
+const rpcLogPath = process.env.DASWORK_E2E_APPROVAL_RPC_LOG_PATH
 if (!rpcLogPath) throw new Error('Approval mode E2E app-server requires an RPC log path.')
 
 let turnSequence = 0

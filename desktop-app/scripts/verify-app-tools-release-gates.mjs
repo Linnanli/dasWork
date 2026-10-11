@@ -9,8 +9,8 @@ import { isAbsolute, relative, resolve } from 'node:path'
 const scriptDirectory = resolve(fileURLToPath(new URL('.', import.meta.url)))
 const appRoot = resolve(scriptDirectory, '..')
 const defaultSpecPath = resolve(appRoot, 'tests/app-tools-release-gates.json')
-const evidenceSchema = 'dascowork-app-tools-evidence.v1'
-const gateSchema = 'dascowork-app-tools-release-gates.v1'
+const evidenceSchema = 'daswork-app-tools-evidence.v1'
+const gateSchema = 'daswork-app-tools-release-gates.v1'
 const maxEvidenceAgeMs = 14 * 24 * 60 * 60 * 1000
 const tracedRuntimeGateIds = new Set(['AT-E2E-01', 'AT-LIVE-01', 'AT-LIVE-PKG-01'])
 
@@ -296,7 +296,7 @@ function isSkillBinding(value) {
     value.id.length > 0 &&
     value.name === 'officecli' &&
     typeof value.localPath === 'string' &&
-    value.localPath.endsWith('/skills/dascowork-primary-runtime/officecli/SKILL.md') &&
+    value.localPath.endsWith('/skills/daswork-primary-runtime/officecli/SKILL.md') &&
     isSha256(value.instructionsSha256)
   )
 }

@@ -265,8 +265,8 @@ test('submits code review from the slash command without leaking composer state'
   })
   const logs: string[] = []
   let app: ElectronApplication | undefined
-  const projectRoot = await mkdtemp(join(tmpdir(), 'dascowork-composer-command-review-'))
-  const attachmentDir = await mkdtemp(join(tmpdir(), 'dascowork-composer-command-attachment-'))
+  const projectRoot = await mkdtemp(join(tmpdir(), 'daswork-composer-command-review-'))
+  const attachmentDir = await mkdtemp(join(tmpdir(), 'daswork-composer-command-attachment-'))
   const attachmentPath = join(attachmentDir, 'REVIEW_ATTACHMENT_MARKER_DO_NOT_SEND.txt')
 
   try {

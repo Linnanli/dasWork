@@ -63,7 +63,7 @@ test('native runtime production roots satisfy the boundary rules', () => {
 })
 
 test('rejects a second generated protocol tree', () => {
-  const root = mkdtempSync(join(tmpdir(), 'dascowork-protocol-tree-'))
+  const root = mkdtempSync(join(tmpdir(), 'daswork-protocol-tree-'))
   try {
     const canonical = join(root, 'vendors/codex-app-server-client/src/protocol/app-server-protocol')
     const duplicate = join(root, 'vendors/compat/src/protocol/app-server-protocol')
@@ -89,7 +89,7 @@ test('rejects a second generated protocol tree', () => {
 })
 
 test('rejects an accidental AI SDK stream call in the main runtime', () => {
-  const root = mkdtempSync(join(tmpdir(), 'dascowork-native-boundary-'))
+  const root = mkdtempSync(join(tmpdir(), 'daswork-native-boundary-'))
   try {
     const fixture = makeClassifiedFixture(root)
     const mainRoot = fixture.productionRoots.find((entry) => entry.label === 'main')
@@ -108,7 +108,7 @@ test('rejects an accidental AI SDK stream call in the main runtime', () => {
 })
 
 test('rejects a generic app-server request surface in renderer-facing source', () => {
-  const root = mkdtempSync(join(tmpdir(), 'dascowork-renderer-boundary-'))
+  const root = mkdtempSync(join(tmpdir(), 'daswork-renderer-boundary-'))
   try {
     const fixture = makeClassifiedFixture(root)
     const sharedRoot = fixture.productionRoots.find((entry) => entry.label === 'shared')
@@ -132,7 +132,7 @@ test('rejects a generic app-server request surface in renderer-facing source', (
 })
 
 test('rejects a legacy provider import in renderer-facing JavaScript', () => {
-  const root = mkdtempSync(join(tmpdir(), 'dascowork-renderer-provider-boundary-'))
+  const root = mkdtempSync(join(tmpdir(), 'daswork-renderer-provider-boundary-'))
   try {
     const fixture = makeClassifiedFixture(root)
     const rendererRoot = fixture.productionRoots.find((entry) => entry.label === 'renderer')
@@ -156,7 +156,7 @@ test('rejects a legacy provider import in renderer-facing JavaScript', () => {
 })
 
 test('classifies production, tests, and compatibility fixtures across source extensions', () => {
-  const root = mkdtempSync(join(tmpdir(), 'dascowork-native-classification-'))
+  const root = mkdtempSync(join(tmpdir(), 'daswork-native-classification-'))
   try {
     const report = verifyCodexNativeRuntimeBoundaries(makeClassifiedFixture(root))
     assert.equal(report.ok, true)
@@ -186,7 +186,7 @@ test('classifies production, tests, and compatibility fixtures across source ext
 })
 
 test('does not let test files satisfy production rule scanning', () => {
-  const root = mkdtempSync(join(tmpdir(), 'dascowork-native-test-isolation-'))
+  const root = mkdtempSync(join(tmpdir(), 'daswork-native-test-isolation-'))
   try {
     const fixture = makeClassifiedFixture(root)
     const mainRoot = fixture.productionRoots.find((entry) => entry.label === 'main')
@@ -201,7 +201,7 @@ test('does not let test files satisfy production rule scanning', () => {
 })
 
 test('rejects scanner config that omits a production root', () => {
-  const root = mkdtempSync(join(tmpdir(), 'dascowork-native-missing-root-'))
+  const root = mkdtempSync(join(tmpdir(), 'daswork-native-missing-root-'))
   try {
     const fixture = makeClassifiedFixture(root)
     assert.throws(
@@ -218,7 +218,7 @@ test('rejects scanner config that omits a production root', () => {
 })
 
 test('rejects scanner config that omits a source extension', () => {
-  const root = mkdtempSync(join(tmpdir(), 'dascowork-native-missing-extension-'))
+  const root = mkdtempSync(join(tmpdir(), 'daswork-native-missing-extension-'))
   try {
     const fixture = makeClassifiedFixture(root)
     assert.throws(

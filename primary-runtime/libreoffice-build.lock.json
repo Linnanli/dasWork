@@ -1,5 +1,5 @@
 {
-  "schemaVersion": "dascowork-libreoffice-macos-build.v1",
+  "schemaVersion": "daswork-libreoffice-macos-build.v1",
   "source": {
     "tag": "libreoffice-26.8.0.3",
     "commit": "cf55f45554a356e77e7977c6a28679069017157f",
@@ -9,7 +9,7 @@
   },
   "patch": {
     "path": "patches/libreoffice-macos-headless-no-ipc.patch",
-    "sha256": "1a53e61731832543bb8cc41028223d1dcb1b304dae929cb6f71e999d86a38b5d"
+    "sha256": "fb814edada604cab14654bfd9ad53335b36ce22f9880f3b77e5daf83dbcca414"
   },
   "externalSources": {
     "manifest": "download.lst",

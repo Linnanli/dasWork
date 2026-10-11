@@ -11,9 +11,9 @@
   "supportedAppServerVersions": ["0.158.0-alpha.2.1"],
   "initialize": {
     "clientInfo": {
-      "name": "dascowork_desktop",
+      "name": "daswork_desktop",
       "version": "1.0.0",
-      "title": "dasCowork Desktop"
+      "title": "DasWork Desktop"
     },
     "capabilities": { "experimentalApi": true },
     "requiredMethods": [

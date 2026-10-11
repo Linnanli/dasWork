@@ -133,7 +133,7 @@ describe('renderLegacyPresentation', () => {
 })
 
 async function tempDirectory(): Promise<string> {
-  const directory = await mkdtemp(join(tmpdir(), 'dascowork-legacy-preview-test-'))
+  const directory = await mkdtemp(join(tmpdir(), 'daswork-legacy-preview-test-'))
   tempDirectories.push(directory)
   return directory
 }

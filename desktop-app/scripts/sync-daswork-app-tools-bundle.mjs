@@ -10,14 +10,14 @@ const REQUIRED_FILES = [
   '.mcp.json',
   'LICENSE',
   'server.mjs',
-  'scripts/launch_codex_app_tools_mcp',
-  'scripts/launch_codex_app_tools_mcp.cmd'
+  'scripts/launch_daswork_app_tools_mcp',
+  'scripts/launch_daswork_app_tools_mcp.cmd'
 ]
 
 const scriptDirectory = dirname(fileURLToPath(import.meta.url))
 const appRoot = resolve(scriptDirectory, '..')
-const targetMarketplaceRoot = join(appRoot, 'resources', 'bundled-plugins', 'dascowork-bundled')
-const targetPluginRoot = join(targetMarketplaceRoot, 'plugins', 'codex-app-tools')
+const targetMarketplaceRoot = join(appRoot, 'resources', 'bundled-plugins', 'daswork-bundled')
+const targetPluginRoot = join(targetMarketplaceRoot, 'plugins', 'daswork-app-tools')
 const targetMarketplaceManifestPath = join(
   targetMarketplaceRoot,
   '.agents',
@@ -29,29 +29,29 @@ const targetMarketplaceManifestPath = join(
 async function main() {
   if (process.argv.length !== 2) {
     throw new Error(
-      'This command only regenerates the repository-owned Codex App Tools bundle lock; external --source input is not supported.'
+      'This command only regenerates the repository-owned DasWork App Tools bundle lock; external --source input is not supported.'
     )
   }
 
   const manifest = await readJson(join(targetPluginRoot, '.codex-plugin', 'plugin.json'))
   if (
-    manifest.name !== 'codex-app-tools' ||
+    manifest.name !== 'daswork-app-tools' ||
     typeof manifest.version !== 'string' ||
     !manifest.version
   ) {
-    throw new Error('The repository-owned Codex App Tools manifest is invalid.')
+    throw new Error('The repository-owned DasWork App Tools manifest is invalid.')
   }
   const marketplace = await readJson(targetMarketplaceManifestPath)
   const marketplaceEntries = Array.isArray(marketplace.plugins)
     ? marketplace.plugins.filter((plugin) => plugin?.name === manifest.name)
     : []
   if (
-    marketplace.name !== 'dascowork-bundled' ||
+    marketplace.name !== 'daswork-bundled' ||
     marketplaceEntries.length !== 1 ||
     marketplaceEntries[0].source?.source !== 'local' ||
-    marketplaceEntries[0].source?.path !== './plugins/codex-app-tools'
+    marketplaceEntries[0].source?.path !== './plugins/daswork-app-tools'
   ) {
-    throw new Error('The repository-owned Codex App Tools marketplace manifest is invalid.')
+    throw new Error('The repository-owned DasWork App Tools marketplace manifest is invalid.')
   }
 
   const files = await Promise.all(
@@ -62,14 +62,14 @@ async function main() {
       return {
         path,
         sha256: await sha256File(filePath),
-        ...(path === 'scripts/launch_codex_app_tools_mcp' ? { mode: 'executable' } : {})
+        ...(path === 'scripts/launch_daswork_app_tools_mcp' ? { mode: 'executable' } : {})
       }
     })
   )
 
   const lock = {
     bundleFormatVersion: 2,
-    marketplace: { name: 'dascowork-bundled', pluginRoot: 'plugins' },
+    marketplace: { name: 'daswork-bundled', pluginRoot: 'plugins' },
     plugins: [
       {
         name: manifest.name,
@@ -79,7 +79,7 @@ async function main() {
         provenance: {
           kind: 'repo-owned',
           sourcePath:
-            'desktop-app/resources/bundled-plugins/dascowork-bundled/plugins/codex-app-tools',
+            'desktop-app/resources/bundled-plugins/daswork-bundled/plugins/daswork-app-tools',
           licensePath: 'LICENSE',
           reviewStatus: 'pending-independent-review'
         },

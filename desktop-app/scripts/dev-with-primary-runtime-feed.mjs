@@ -15,8 +15,8 @@ import { createPrimaryRuntimeFeedServer } from '../../services/primary-runtime-f
  * or a direct archive override.
  */
 export function resolvePrimaryRuntimeFeedDevelopmentConfiguration(env = process.env) {
-  const host = (env.DASCOWORK_PRIMARY_RUNTIME_FEED_HOST ?? '127.0.0.1').trim()
-  const port = Number(env.DASCOWORK_PRIMARY_RUNTIME_FEED_PORT ?? '9443')
+  const host = (env.DASWORK_PRIMARY_RUNTIME_FEED_HOST ?? '127.0.0.1').trim()
+  const port = Number(env.DASWORK_PRIMARY_RUNTIME_FEED_PORT ?? '9443')
   if (!isLoopbackHost(host)) {
     throw new Error('Primary Runtime development feed host must be a loopback address.')
   }
@@ -25,22 +25,22 @@ export function resolvePrimaryRuntimeFeedDevelopmentConfiguration(env = process.
   }
 
   const configuration = {
-    repositoryRoot: requiredAbsolutePath(env, 'DASCOWORK_PRIMARY_RUNTIME_FEED_REPOSITORY_ROOT'),
-    stagedRoot: requiredAbsolutePath(env, 'DASCOWORK_PRIMARY_RUNTIME_FEED_STAGED_ROOT'),
-    tlsKeyPath: requiredAbsolutePath(env, 'DASCOWORK_PRIMARY_RUNTIME_FEED_TLS_KEY'),
-    tlsCertPath: requiredAbsolutePath(env, 'DASCOWORK_PRIMARY_RUNTIME_FEED_TLS_CERT'),
-    tlsCaPath: requiredAbsolutePath(env, 'DASCOWORK_PRIMARY_RUNTIME_FEED_TLS_CA'),
-    configPublicKeys: requiredValue(env, 'DASCOWORK_PRIMARY_RUNTIME_CONFIG_PUBLIC_KEYS_JSON'),
+    repositoryRoot: requiredAbsolutePath(env, 'DASWORK_PRIMARY_RUNTIME_FEED_REPOSITORY_ROOT'),
+    stagedRoot: requiredAbsolutePath(env, 'DASWORK_PRIMARY_RUNTIME_FEED_STAGED_ROOT'),
+    tlsKeyPath: requiredAbsolutePath(env, 'DASWORK_PRIMARY_RUNTIME_FEED_TLS_KEY'),
+    tlsCertPath: requiredAbsolutePath(env, 'DASWORK_PRIMARY_RUNTIME_FEED_TLS_CERT'),
+    tlsCaPath: requiredAbsolutePath(env, 'DASWORK_PRIMARY_RUNTIME_FEED_TLS_CA'),
+    configPublicKeys: requiredValue(env, 'DASWORK_PRIMARY_RUNTIME_CONFIG_PUBLIC_KEYS_JSON'),
     manifestPublicKeys: requiredValue(
       env,
-      'DASCOWORK_PRIMARY_RUNTIME_CONFIG_MANIFEST_PUBLIC_KEYS_JSON'
+      'DASWORK_PRIMARY_RUNTIME_CONFIG_MANIFEST_PUBLIC_KEYS_JSON'
     ),
-    channel: requiredValue(env, 'DASCOWORK_PRIMARY_RUNTIME_CONFIG_CHANNEL'),
+    channel: requiredValue(env, 'DASWORK_PRIMARY_RUNTIME_CONFIG_CHANNEL'),
     host,
     port
   }
   if (!/^[a-z0-9][a-z0-9._-]{0,63}$/u.test(configuration.channel)) {
-    throw new Error('DASCOWORK_PRIMARY_RUNTIME_CONFIG_CHANNEL is invalid.')
+    throw new Error('DASWORK_PRIMARY_RUNTIME_CONFIG_CHANNEL is invalid.')
   }
   return Object.freeze(configuration)
 }
@@ -51,13 +51,13 @@ export function primaryRuntimeFeedChildEnvironment(configuration, baseEnvironmen
   for (const key of directRuntimeOverrides) delete environment[key]
   return {
     ...environment,
-    DASCOWORK_PRIMARY_RUNTIME_CONFIG_URL: `${origin}/v1/runtime/config.json`,
-    DASCOWORK_PRIMARY_RUNTIME_CONFIG_ALLOWED_ORIGINS: origin,
-    DASCOWORK_PRIMARY_RUNTIME_CONFIG_MANIFEST_ALLOWED_ORIGINS: origin,
-    DASCOWORK_PRIMARY_RUNTIME_CONFIG_CHANNEL: configuration.channel,
-    DASCOWORK_PRIMARY_RUNTIME_CONFIG_PUBLIC_KEYS_JSON: configuration.configPublicKeys,
-    DASCOWORK_PRIMARY_RUNTIME_CONFIG_MANIFEST_PUBLIC_KEYS_JSON: configuration.manifestPublicKeys,
-    DASCOWORK_PRIMARY_RUNTIME_CONFIG_LOCAL_TEST_CA_PATH: configuration.tlsCaPath
+    DASWORK_PRIMARY_RUNTIME_CONFIG_URL: `${origin}/v1/runtime/config.json`,
+    DASWORK_PRIMARY_RUNTIME_CONFIG_ALLOWED_ORIGINS: origin,
+    DASWORK_PRIMARY_RUNTIME_CONFIG_MANIFEST_ALLOWED_ORIGINS: origin,
+    DASWORK_PRIMARY_RUNTIME_CONFIG_CHANNEL: configuration.channel,
+    DASWORK_PRIMARY_RUNTIME_CONFIG_PUBLIC_KEYS_JSON: configuration.configPublicKeys,
+    DASWORK_PRIMARY_RUNTIME_CONFIG_MANIFEST_PUBLIC_KEYS_JSON: configuration.manifestPublicKeys,
+    DASWORK_PRIMARY_RUNTIME_CONFIG_LOCAL_TEST_CA_PATH: configuration.tlsCaPath
   }
 }
 
@@ -111,15 +111,15 @@ function isLoopbackHost(host) {
 }
 
 const directRuntimeOverrides = [
-  'DASCOWORK_PRIMARY_RUNTIME_ROOT',
-  'DASCOWORK_PRIMARY_RUNTIME_VERSION',
-  'DASCOWORK_PRIMARY_RUNTIME_ARCHIVE_URL',
-  'DASCOWORK_PRIMARY_RUNTIME_ARCHIVE_SHA256',
-  'DASCOWORK_PRIMARY_RUNTIME_ARCHIVE_SIZE_BYTES',
-  'DASCOWORK_PRIMARY_RUNTIME_ALLOWED_ORIGINS',
-  'DASCOWORK_PRIMARY_RUNTIME_MANIFEST_URL',
-  'DASCOWORK_PRIMARY_RUNTIME_MANIFEST_ALLOWED_ORIGINS',
-  'DASCOWORK_PRIMARY_RUNTIME_MANIFEST_CHANNEL'
+  'DASWORK_PRIMARY_RUNTIME_ROOT',
+  'DASWORK_PRIMARY_RUNTIME_VERSION',
+  'DASWORK_PRIMARY_RUNTIME_ARCHIVE_URL',
+  'DASWORK_PRIMARY_RUNTIME_ARCHIVE_SHA256',
+  'DASWORK_PRIMARY_RUNTIME_ARCHIVE_SIZE_BYTES',
+  'DASWORK_PRIMARY_RUNTIME_ALLOWED_ORIGINS',
+  'DASWORK_PRIMARY_RUNTIME_MANIFEST_URL',
+  'DASWORK_PRIMARY_RUNTIME_MANIFEST_ALLOWED_ORIGINS',
+  'DASWORK_PRIMARY_RUNTIME_MANIFEST_CHANNEL'
 ]
 
 if (resolve(process.argv[1] ?? '') === new URL(import.meta.url).pathname) {

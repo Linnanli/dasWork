@@ -51,8 +51,8 @@ const sourceDigestSchema = z.object({
 
 const syntheticTestOnlySchema = z
   .object({
-    kind: z.literal('dascowork-primary-runtime-synthetic-test.v1'),
-    requiredNodePackage: z.literal('@dascowork/test-artifact-tool')
+    kind: z.literal('daswork-primary-runtime-synthetic-test.v1'),
+    requiredNodePackage: z.literal('@daswork/test-artifact-tool')
   })
   .strict()
 

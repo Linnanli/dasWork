@@ -14,7 +14,7 @@
 ### 真实 SSH 远端终端验收
 
 - [x] 使用 `ssh2` + 本机系统 SSH 验证远程 create、input、resize 和输出（`RW-E2E-09`）。
-- [ ] 在受控的 SSH/POSIX 测试主机上配置 `DASCOWORK_E2E_REMOTE_HOST`。
+- [ ] 在受控的 SSH/POSIX 测试主机上配置 `DASWORK_E2E_REMOTE_HOST`。
 - [ ] 在独立远端主机验证 terminal create、input、resize 和 exit，排除 loopback 同机效应。
 - [ ] 验证连接断开后状态变为 `connection-lost`，tail 保留且资源释放。
 - [ ] 验证点击重试会创建新的远端进程，不宣称恢复已丢失的旧进程。

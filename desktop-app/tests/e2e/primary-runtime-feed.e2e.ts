@@ -43,11 +43,11 @@ import {
 
 const loaderCallId = 'call-primary-runtime-loader'
 const runtimeCommandCallId = 'call-primary-runtime-presentation-command'
-const packagedExecutable = process.env['DASCOWORK_PRIMARY_RUNTIME_PACKAGED_APP_EXECUTABLE']?.trim()
-const p3bSampleOutput = process.env['DASCOWORK_PRIMARY_RUNTIME_P3B_SAMPLE_OUTPUT']?.trim()
-const p3bSampleIndex = Number(process.env['DASCOWORK_PRIMARY_RUNTIME_P3B_SAMPLE_INDEX'] ?? '0')
-const appToolsLiveTraceReportPath = process.env['DASCOWORK_APP_TOOLS_LIVE_TRACE_REPORT']?.trim()
-const r07VisualArtifactDirectory = process.env['DASCOWORK_R07_VISUAL_ARTIFACT_DIRECTORY']?.trim()
+const packagedExecutable = process.env['DASWORK_PRIMARY_RUNTIME_PACKAGED_APP_EXECUTABLE']?.trim()
+const p3bSampleOutput = process.env['DASWORK_PRIMARY_RUNTIME_P3B_SAMPLE_OUTPUT']?.trim()
+const p3bSampleIndex = Number(process.env['DASWORK_PRIMARY_RUNTIME_P3B_SAMPLE_INDEX'] ?? '0')
+const appToolsLiveTraceReportPath = process.env['DASWORK_APP_TOOLS_LIVE_TRACE_REPORT']?.trim()
+const r07VisualArtifactDirectory = process.env['DASWORK_R07_VISUAL_ARTIFACT_DIRECTORY']?.trim()
 const primaryRuntimeE2eTimeoutMs = 600_000
 const primaryRuntimeReadinessTimeoutMs = 300_000
 
@@ -92,7 +92,7 @@ type RuntimeActivationTrace = {
   manifestSequence?: number
 }
 
-const runtimeOfficeSkillSuffix = '/skills/dascowork-primary-runtime/officecli/SKILL.md'
+const runtimeOfficeSkillSuffix = '/skills/daswork-primary-runtime/officecli/SKILL.md'
 
 if (p3bSampleOutput) {
   test('AT-P3B-MAIN-OVERLAP records normal chat and Main event-loop evidence during a cold Runtime install', async ({
@@ -212,7 +212,7 @@ test('AT-E2E-01/OFFICECLI-RUNTIME installs a signed Feed Runtime and creates an 
           loaderCallId,
           'load_workspace_dependencies',
           {},
-          { namespace: 'codex_app' }
+          { namespace: 'daswork_app' }
         ),
         (request) => {
           const response = runtimeOfficeCommandResponse(
@@ -490,7 +490,7 @@ async function startMainEventLoopProbe(app: ElectronApplication): Promise<string
     ) as typeof import('node:perf_hooks')
     const probes = ((
       globalThis as typeof globalThis & {
-        __dascoworkPrimaryRuntimeP3bProbes?: Map<
+        __dasworkPrimaryRuntimeP3bProbes?: Map<
           string,
           {
             startedAtMs: number
@@ -498,7 +498,7 @@ async function startMainEventLoopProbe(app: ElectronApplication): Promise<string
           }
         >
       }
-    ).__dascoworkPrimaryRuntimeP3bProbes ??= new Map())
+    ).__dasworkPrimaryRuntimeP3bProbes ??= new Map())
     const id = `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`
     const monitor = monitorEventLoopDelay({ resolution: 1 })
     monitor.enable()
@@ -523,7 +523,7 @@ async function stopMainEventLoopProbe(
     ) as typeof import('node:perf_hooks')
     const probes = (
       globalThis as typeof globalThis & {
-        __dascoworkPrimaryRuntimeP3bProbes?: Map<
+        __dasworkPrimaryRuntimeP3bProbes?: Map<
           string,
           {
             startedAtMs: number
@@ -535,7 +535,7 @@ async function stopMainEventLoopProbe(
           }
         >
       }
-    ).__dascoworkPrimaryRuntimeP3bProbes
+    ).__dasworkPrimaryRuntimeP3bProbes
     const probe = probes?.get(probeId)
     if (!probe) throw new Error('Missing Primary Runtime P3b Main event-loop probe.')
     probe.monitor.disable()
@@ -567,7 +567,7 @@ async function startMainDiskProbe(app: ElectronApplication): Promise<string> {
     ) as typeof import('node:fs/promises')
     const probes = ((
       globalThis as typeof globalThis & {
-        __dascoworkPrimaryRuntimeP3bDiskProbes?: Map<
+        __dasworkPrimaryRuntimeP3bDiskProbes?: Map<
           string,
           {
             path: string
@@ -578,7 +578,7 @@ async function startMainDiskProbe(app: ElectronApplication): Promise<string> {
           }
         >
       }
-    ).__dascoworkPrimaryRuntimeP3bDiskProbes ??= new Map())
+    ).__dasworkPrimaryRuntimeP3bDiskProbes ??= new Map())
     const id = `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`
     const path = electronApp.getPath('userData')
     const probe = {
@@ -624,7 +624,7 @@ async function stopMainDiskProbe(
     ) as typeof import('node:fs/promises')
     const probes = (
       globalThis as typeof globalThis & {
-        __dascoworkPrimaryRuntimeP3bDiskProbes?: Map<
+        __dasworkPrimaryRuntimeP3bDiskProbes?: Map<
           string,
           {
             path: string
@@ -634,7 +634,7 @@ async function stopMainDiskProbe(
           }
         >
       }
-    ).__dascoworkPrimaryRuntimeP3bDiskProbes
+    ).__dasworkPrimaryRuntimeP3bDiskProbes
     const probe = probes?.get(probeId)
     if (!probe) throw new Error('Missing Primary Runtime P3b Main disk probe.')
     clearInterval(probe.timer)
@@ -1355,7 +1355,7 @@ async function openR07PresentationPreviewAndReadArtifact(
   return {
     trace,
     renderQaReceipt: {
-      schemaVersion: 'dascowork-r07-render-qa.v1',
+      schemaVersion: 'daswork-r07-render-qa.v1',
       slides
     }
   }
@@ -1410,7 +1410,7 @@ async function exportR07VisualArtifacts(input: {
     join(visualRoot, 'r07-preview-render-receipt.json'),
     `${JSON.stringify(
       {
-        schemaVersion: 'dascowork-r07-visual-artifacts.v1',
+        schemaVersion: 'daswork-r07-visual-artifacts.v1',
         previewTrace: input.previewTrace,
         renderReport: input.renderQaReceipt
       },
@@ -1448,7 +1448,7 @@ async function writeR07LiveTraceReport(input: {
   }
   const renderReportSha256 = sha256Text(JSON.stringify(input.renderQaReceipt))
   const report = {
-    schemaVersion: 'dascowork-primary-runtime-r07-live-trace.v2',
+    schemaVersion: 'daswork-primary-runtime-r07-live-trace.v2',
     capturedAt: new Date().toISOString(),
     threadId: appServerTrace.threadId,
     turnId: appServerTrace.turnId,

@@ -10,11 +10,11 @@ await publishRepository({
   repositoryRoot: resolve(repositoryRoot),
   stagedRoot: resolve(stagedRoot),
   configPublicKeys: requiredPublicKeyring(
-    "DASCOWORK_PRIMARY_RUNTIME_CONFIG_PUBLIC_KEYS_JSON",
+    "DASWORK_PRIMARY_RUNTIME_CONFIG_PUBLIC_KEYS_JSON",
     "config",
   ),
   manifestPublicKeys: requiredPublicKeyring(
-    "DASCOWORK_PRIMARY_RUNTIME_CONFIG_MANIFEST_PUBLIC_KEYS_JSON",
+    "DASWORK_PRIMARY_RUNTIME_CONFIG_MANIFEST_PUBLIC_KEYS_JSON",
     "manifest",
   ),
 });

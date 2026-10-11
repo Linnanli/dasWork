@@ -34,9 +34,9 @@ if (resolve(process.argv[1] ?? '') === new URL(import.meta.url).pathname) {
 
 /** Keeps this intentionally non-default: it proves a local test lane, not a release. */
 export function requirePrimaryRuntimeSyntheticFeedE2eEnvironment(env = process.env) {
-  if (env.DASCOWORK_PRIMARY_RUNTIME_SYNTHETIC_FEED_E2E !== '1') {
+  if (env.DASWORK_PRIMARY_RUNTIME_SYNTHETIC_FEED_E2E !== '1') {
     throw new Error(
-      'Set DASCOWORK_PRIMARY_RUNTIME_SYNTHETIC_FEED_E2E=1 to run the synthetic Primary Runtime Feed E2E test.'
+      'Set DASWORK_PRIMARY_RUNTIME_SYNTHETIC_FEED_E2E=1 to run the synthetic Primary Runtime Feed E2E test.'
     )
   }
 }
@@ -231,7 +231,7 @@ function syntheticReleaseBudget(archiveSizeBytes) {
 
 async function main() {
   requirePrimaryRuntimeSyntheticFeedE2eEnvironment()
-  const root = await mkdtemp(join(tmpdir(), 'dascowork-primary-runtime-synthetic-feed-'))
+  const root = await mkdtemp(join(tmpdir(), 'daswork-primary-runtime-synthetic-feed-'))
   const host = '127.0.0.1'
   const port = await reserveLoopbackPort(host)
   let server
@@ -239,16 +239,16 @@ async function main() {
     const fixture = await createSyntheticFeedFixture(root, { host, port })
     const configuration = resolvePrimaryRuntimeFeedDevelopmentConfiguration({
       ...process.env,
-      DASCOWORK_PRIMARY_RUNTIME_FEED_REPOSITORY_ROOT: fixture.repositoryRoot,
-      DASCOWORK_PRIMARY_RUNTIME_FEED_STAGED_ROOT: fixture.stagedRoot,
-      DASCOWORK_PRIMARY_RUNTIME_FEED_TLS_KEY: fixture.tls.keyPath,
-      DASCOWORK_PRIMARY_RUNTIME_FEED_TLS_CERT: fixture.tls.certPath,
-      DASCOWORK_PRIMARY_RUNTIME_FEED_TLS_CA: fixture.tls.caPath,
-      DASCOWORK_PRIMARY_RUNTIME_CONFIG_PUBLIC_KEYS_JSON: fixture.configPublicKeys,
-      DASCOWORK_PRIMARY_RUNTIME_CONFIG_MANIFEST_PUBLIC_KEYS_JSON: fixture.manifestPublicKeys,
-      DASCOWORK_PRIMARY_RUNTIME_CONFIG_CHANNEL: syntheticChannel,
-      DASCOWORK_PRIMARY_RUNTIME_FEED_HOST: host,
-      DASCOWORK_PRIMARY_RUNTIME_FEED_PORT: String(port)
+      DASWORK_PRIMARY_RUNTIME_FEED_REPOSITORY_ROOT: fixture.repositoryRoot,
+      DASWORK_PRIMARY_RUNTIME_FEED_STAGED_ROOT: fixture.stagedRoot,
+      DASWORK_PRIMARY_RUNTIME_FEED_TLS_KEY: fixture.tls.keyPath,
+      DASWORK_PRIMARY_RUNTIME_FEED_TLS_CERT: fixture.tls.certPath,
+      DASWORK_PRIMARY_RUNTIME_FEED_TLS_CA: fixture.tls.caPath,
+      DASWORK_PRIMARY_RUNTIME_CONFIG_PUBLIC_KEYS_JSON: fixture.configPublicKeys,
+      DASWORK_PRIMARY_RUNTIME_CONFIG_MANIFEST_PUBLIC_KEYS_JSON: fixture.manifestPublicKeys,
+      DASWORK_PRIMARY_RUNTIME_CONFIG_CHANNEL: syntheticChannel,
+      DASWORK_PRIMARY_RUNTIME_FEED_HOST: host,
+      DASWORK_PRIMARY_RUNTIME_FEED_PORT: String(port)
     })
     await publishDevelopmentRepositorySnapshot({
       repositoryRoot: configuration.repositoryRoot,
@@ -274,11 +274,11 @@ async function main() {
     await assertSyntheticFeedReachable(configuration, await readFile(fixture.tls.caPath, 'utf8'))
     const environment = primaryRuntimeFeedChildEnvironment(configuration, {
       ...process.env,
-      DASCOWORK_PRIMARY_RUNTIME_SYNTHETIC_FEED_E2E: '1',
-      DASCOWORK_PRIMARY_RUNTIME_SYNTHETIC_FEED_CONTROL_PATH: fixture.controlPath,
-      DASCOWORK_PRIMARY_RUNTIME_ALLOW_SYNTHETIC_TEST_RUNTIME: '1',
-      DASCOWORK_PRIMARY_RUNTIME_CONFIG_LOCAL_TEST_CA_PATH: fixture.tls.caPath,
-      DASCOWORK_SYNTHETIC_RUNTIME_HOST_NODE: process.execPath
+      DASWORK_PRIMARY_RUNTIME_SYNTHETIC_FEED_E2E: '1',
+      DASWORK_PRIMARY_RUNTIME_SYNTHETIC_FEED_CONTROL_PATH: fixture.controlPath,
+      DASWORK_PRIMARY_RUNTIME_ALLOW_SYNTHETIC_TEST_RUNTIME: '1',
+      DASWORK_PRIMARY_RUNTIME_CONFIG_LOCAL_TEST_CA_PATH: fixture.tls.caPath,
+      DASWORK_SYNTHETIC_RUNTIME_HOST_NODE: process.execPath
     })
     const buildStatus = await run('npm', ['run', 'build'], environment)
     if (buildStatus !== 0) return buildStatus
@@ -372,7 +372,7 @@ async function createLocalTls(root) {
     '-days',
     '1',
     '-subj',
-    '/CN=dascowork-synthetic-feed-test-ca',
+    '/CN=daswork-synthetic-feed-test-ca',
     '-addext',
     'basicConstraints=critical,CA:TRUE',
     '-addext',

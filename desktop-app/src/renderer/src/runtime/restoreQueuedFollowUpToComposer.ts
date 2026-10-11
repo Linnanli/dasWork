@@ -1,8 +1,8 @@
 import type { CreateAttachment } from '@assistant-ui/react'
 
 import {
-  LOCAL_FILE_ATTACHMENT_MEDIA_TYPE,
-  LOCAL_FOLDER_ATTACHMENT_MEDIA_TYPE
+  isLocalFileAttachmentMediaType,
+  isLocalFolderAttachmentMediaType
 } from '../../../shared/composerContext'
 import type { MaterializedQueuedUserMessage } from '../../../shared/codexFollowUpApi'
 import {
@@ -50,8 +50,8 @@ export function restoreQueuedFollowUpToComposerDraft(
 }
 
 function localAttachmentKind(mediaType: string): 'file' | 'folder' | undefined {
-  if (mediaType === LOCAL_FILE_ATTACHMENT_MEDIA_TYPE) return 'file'
-  if (mediaType === LOCAL_FOLDER_ATTACHMENT_MEDIA_TYPE) return 'folder'
+  if (isLocalFileAttachmentMediaType(mediaType)) return 'file'
+  if (isLocalFolderAttachmentMediaType(mediaType)) return 'folder'
   return undefined
 }
 

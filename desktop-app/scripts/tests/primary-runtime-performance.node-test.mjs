@@ -44,8 +44,8 @@ test('ten-install calibration has a collection timeout without weakening Runtime
 test('P3b performance runner consumes Electron Main overlap evidence instead of direct Vitest installs', async () => {
   const runnerSource = await readFile(runnerPath, 'utf8')
   assert.doesNotMatch(runnerSource, /PrimaryRuntimePerformance\.test\.ts/u)
-  assert.doesNotMatch(runnerSource, /DASCOWORK_PRIMARY_RUNTIME_PERFORMANCE_NORMAL_CHAT_PASSED/u)
-  assert.match(runnerSource, /dascowork-primary-runtime-main-overlap-performance\.v1/u)
+  assert.doesNotMatch(runnerSource, /DASWORK_PRIMARY_RUNTIME_PERFORMANCE_NORMAL_CHAT_PASSED/u)
+  assert.match(runnerSource, /daswork-primary-runtime-main-overlap-performance\.v1/u)
   assert.match(runnerSource, /electron-main/u)
   assert.match(runnerSource, /completedDuringInstall/u)
   assert.match(runnerSource, /diskProbe/u)
@@ -87,7 +87,7 @@ async function measurements() {
     chatInstallOverlapMs: [500, 490, 480, 470, 460, 450, 440, 430, 420, 410]
   }
   return {
-    schemaVersion: 'dascowork-primary-runtime-budget-measurements.v1',
+    schemaVersion: 'daswork-primary-runtime-budget-measurements.v1',
     evidence: {
       sourceRunId: '123456',
       sourceCommit: 'a'.repeat(40),
@@ -128,7 +128,7 @@ async function sha256File(path) {
 
 function budget(report) {
   return {
-    schemaVersion: 'dascowork-primary-runtime-budgets.v1',
+    schemaVersion: 'daswork-primary-runtime-budgets.v1',
     evidence: {
       reviewed: true,
       ...report.evidence,

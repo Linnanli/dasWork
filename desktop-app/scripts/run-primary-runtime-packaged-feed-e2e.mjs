@@ -30,14 +30,14 @@ async function main() {
   const configuration = resolvePrimaryRuntimeFeedDevelopmentConfiguration()
   const environment = primaryRuntimeFeedChildEnvironment(configuration, {
     ...process.env,
-    DASCOWORK_PRIMARY_RUNTIME_FEED_E2E: '1'
+    DASWORK_PRIMARY_RUNTIME_FEED_E2E: '1'
   })
   const originalProductConfig = await readFile(PACKAGED_PRODUCT_CONFIG_FILE)
   const server = await startPrimaryRuntimeFeed(configuration)
   try {
     const packagedResourceEnvironment = {
       ...environment,
-      DASCOWORK_PRIMARY_RUNTIME_CONFIG_LOCAL_TEST_CA_PATH: undefined
+      DASWORK_PRIMARY_RUNTIME_CONFIG_LOCAL_TEST_CA_PATH: undefined
     }
     await writePackagedProductConfig(
       packagedProductConfigFromEnvironment(packagedResourceEnvironment)
@@ -51,7 +51,7 @@ async function main() {
         `Could not find a packaged application for ${process.platform}/${process.arch}.`
       )
     }
-    const assetReceiptPath = process.env.DASCOWORK_PRIMARY_RUNTIME_PACKAGED_ASSET_RECEIPT?.trim()
+    const assetReceiptPath = process.env.DASWORK_PRIMARY_RUNTIME_PACKAGED_ASSET_RECEIPT?.trim()
     if (!assetReceiptPath) {
       throw new Error('Packaged Primary Runtime E2E requires an independent asset receipt path.')
     }
@@ -64,8 +64,8 @@ async function main() {
       ['playwright', 'test', 'tests/e2e/primary-runtime-feed.e2e.ts', '--reporter=line'],
       {
         ...environment,
-        DASCOWORK_PRIMARY_RUNTIME_PACKAGED_E2E_LOCAL_CA_PATH: configuration.tlsCaPath,
-        DASCOWORK_PRIMARY_RUNTIME_PACKAGED_APP_EXECUTABLE: packagedApplication.executable
+        DASWORK_PRIMARY_RUNTIME_PACKAGED_E2E_LOCAL_CA_PATH: configuration.tlsCaPath,
+        DASWORK_PRIMARY_RUNTIME_PACKAGED_APP_EXECUTABLE: packagedApplication.executable
       }
     )
   } finally {
@@ -93,11 +93,11 @@ function run(command, args, environment) {
 async function findPackagedApplication(distRoot) {
   if (process.platform === 'win32') {
     const root = join(distRoot, 'win-unpacked')
-    return { root, executable: join(root, 'desktop-app.exe') }
+    return { root, executable: join(root, 'daswork.exe') }
   }
   if (process.platform === 'linux') {
     const root = join(distRoot, 'linux-unpacked')
-    return { root, executable: join(root, 'desktop-app') }
+    return { root, executable: join(root, 'daswork') }
   }
 
   const macDirectory = (await readdir(distRoot, { withFileTypes: true }))
@@ -108,6 +108,6 @@ async function findPackagedApplication(distRoot) {
       return Number(right === preferred) - Number(left === preferred)
     })[0]
   if (!macDirectory) return undefined
-  const root = join(distRoot, macDirectory, 'desktop-app.app')
-  return { root, executable: join(root, 'Contents', 'MacOS', 'desktop-app') }
+  const root = join(distRoot, macDirectory, 'DasWork.app')
+  return { root, executable: join(root, 'Contents', 'MacOS', 'DasWork') }
 }

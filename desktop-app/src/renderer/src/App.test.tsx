@@ -2603,28 +2603,28 @@ describe('App composer', () => {
 
   it('records the mounted viewport when performance collection starts after initial render', async () => {
     const performanceTarget = globalThis as typeof globalThis & {
-      __DASCOWORK_CONVERSATION_PERF_COUNTS__?: Record<string, number>
+      __DASWORK_CONVERSATION_PERF_COUNTS__?: Record<string, number>
     }
-    globalThis.__DASCOWORK_CONVERSATION_PERF__ = false
-    delete performanceTarget.__DASCOWORK_CONVERSATION_PERF_COUNTS__
+    globalThis.__DASWORK_CONVERSATION_PERF__ = false
+    delete performanceTarget.__DASWORK_CONVERSATION_PERF_COUNTS__
 
     await renderApp()
 
-    globalThis.__DASCOWORK_CONVERSATION_PERF__ = true
-    performanceTarget.__DASCOWORK_CONVERSATION_PERF_COUNTS__ = {}
+    globalThis.__DASWORK_CONVERSATION_PERF__ = true
+    performanceTarget.__DASWORK_CONVERSATION_PERF_COUNTS__ = {}
     await renderApp()
 
-    expect(performanceTarget.__DASCOWORK_CONVERSATION_PERF_COUNTS__).toMatchObject({
+    expect(performanceTarget.__DASWORK_CONVERSATION_PERF_COUNTS__).toMatchObject({
       forwardedRefAttachCount: 1
     })
 
     await renderApp()
-    expect(performanceTarget.__DASCOWORK_CONVERSATION_PERF_COUNTS__).toMatchObject({
+    expect(performanceTarget.__DASWORK_CONVERSATION_PERF_COUNTS__).toMatchObject({
       forwardedRefAttachCount: 1
     })
 
-    globalThis.__DASCOWORK_CONVERSATION_PERF__ = false
-    delete performanceTarget.__DASCOWORK_CONVERSATION_PERF_COUNTS__
+    globalThis.__DASWORK_CONVERSATION_PERF__ = false
+    delete performanceTarget.__DASWORK_CONVERSATION_PERF_COUNTS__
   })
 
   it('hides the Git branch control and does not render a duplicate Review action', async () => {

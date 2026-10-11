@@ -25,7 +25,7 @@ for (const version of ['v2', 'v3']) {
   }
   const sha256 = hash.digest('hex')
   if (
-    receipt.schemaVersion !== 'dascowork-primary-runtime-provenance.v1' ||
+    receipt.schemaVersion !== 'daswork-primary-runtime-provenance.v1' ||
     receipt.target !== target ||
     receipt.bundleVersion !== options[`${version}-version`] ||
     receipt.archiveSha256 !== sha256 ||
@@ -51,11 +51,11 @@ try {
       cwd: appRoot,
       env: {
         ...process.env,
-        DASCOWORK_PRIMARY_RUNTIME_MIGRATION: '1',
-        DASCOWORK_PRIMARY_RUNTIME_MIGRATION_OPTIONS: JSON.stringify(options),
-        DASCOWORK_PRIMARY_RUNTIME_MIGRATION_CERT: tls.certPath,
-        DASCOWORK_PRIMARY_RUNTIME_MIGRATION_CA: tls.caPath,
-        DASCOWORK_PRIMARY_RUNTIME_MIGRATION_KEY: tls.keyPath
+        DASWORK_PRIMARY_RUNTIME_MIGRATION: '1',
+        DASWORK_PRIMARY_RUNTIME_MIGRATION_OPTIONS: JSON.stringify(options),
+        DASWORK_PRIMARY_RUNTIME_MIGRATION_CERT: tls.certPath,
+        DASWORK_PRIMARY_RUNTIME_MIGRATION_CA: tls.caPath,
+        DASWORK_PRIMARY_RUNTIME_MIGRATION_KEY: tls.keyPath
       },
       stdio: 'inherit'
     }

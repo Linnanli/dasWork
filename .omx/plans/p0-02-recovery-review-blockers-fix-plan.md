@@ -144,7 +144,7 @@ P0-03 必须把以下内容作为一个完整功能共同设计和验证：
 
 14. attach、renderer 状态机和 provider 错误码的每个修复点先有一个在当前实现失败的回归测试；实现提交不得先修改测试期望来制造绿灯。
 15. E2E/support 只能注入真实故障事件或时序，不得直接调用 renderer recovery callback、直接写 UI state、合成 `finish/error`，也不得替换生产恢复算法。
-16. `desktop-app/src/` 不新增 `DASCOWORK_E2E_*`、`NODE_ENV === "test"` 或等价生产分支。
+16. `desktop-app/src/` 不新增 `DASWORK_E2E_*`、`NODE_ENV === "test"` 或等价生产分支。
 17. `git diff --name-only -- codex/codex-rs/app-server` 和 cached 版本均为空。
 18. 文档只在 fresh 测试通过后更新；P0-02B 保持 partial，并明确由 P0-03 完成 worktree 创建、元数据和恢复闭环。
 

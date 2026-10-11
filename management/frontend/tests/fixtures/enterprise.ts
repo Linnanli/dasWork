@@ -30,7 +30,7 @@ export async function execute(args: string[], env: NodeJS.ProcessEnv, input?: st
 }
 
 export class Deployment {
-  readonly project = `dascowork-test-${randomUUID().slice(0, 8)}`;
+  readonly project = `daswork-test-${randomUUID().slice(0, 8)}`;
   readonly env = {
     ...process.env,
     TEST_SERVICE_PASSWORD: randomBytes(32).toString('hex'),

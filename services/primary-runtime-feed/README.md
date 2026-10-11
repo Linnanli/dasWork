@@ -43,12 +43,12 @@ The desktop launcher does not publish releases or start this service. It validat
 the profile and Feed reachability, clears inherited direct Runtime overrides, and
 passes only signed product-config settings to Electron. The launcher also uses a
 dedicated `primary-runtime-local-feed/` directory under the app user data directory
-through `DASCOWORK_DEV_LOCAL_FEED=1`, so local Feed downloads and trust state stay
+through `DASWORK_DEV_LOCAL_FEED=1`, so local Feed downloads and trust state stay
 separate while projects and other desktop data use the normal app directory. The
-Runtime location can be overridden with `DASCOWORK_DEV_LOCAL_FEED_RUNTIME_CACHE_DIR`.
+Runtime location can be overridden with `DASWORK_DEV_LOCAL_FEED_RUNTIME_CACHE_DIR`.
 
 For the deterministic signed-Feed E2E, run
-`DASCOWORK_PRIMARY_RUNTIME_FEED_E2E=1 npm --prefix desktop-app run test:e2e:primary-runtime-feed`
+`DASWORK_PRIMARY_RUNTIME_FEED_E2E=1 npm --prefix desktop-app run test:e2e:primary-runtime-feed`
 with exactly those same inputs. The dedicated runner atomically publishes the staging
 tree, starts the loopback Feed, and launches Electron with only product-config settings.
 The test waits for an empty Runtime cache to activate, then verifies that a real

@@ -2,7 +2,7 @@ import type { UIMessage, UIMessageChunk } from 'ai'
 import type {
   CollaborationMode,
   CodexExistingTurnRecoveryState
-} from '@dascowork/codex-app-server-client'
+} from '@daswork/codex-app-server-client'
 
 import type { LocalClientModel } from '../localModels/LocalClientModel'
 import type { CodexAppServerLaunchOptions } from '../codexAppServerLaunch'

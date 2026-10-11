@@ -62,7 +62,7 @@ describe('createNativeCodexRunDriver', () => {
     const dynamicTools = [
       {
         type: 'namespace' as const,
-        name: 'codex_app' as const,
+        name: 'daswork_app' as const,
         description: 'Desktop tools',
         tools: []
       }
@@ -87,7 +87,7 @@ describe('createNativeCodexRunDriver', () => {
     })
     const threadConfig = {
       mcp_servers: {
-        codex_app: { command: '/bundle/launcher' }
+        daswork_app: { command: '/bundle/launcher' }
       }
     }
 

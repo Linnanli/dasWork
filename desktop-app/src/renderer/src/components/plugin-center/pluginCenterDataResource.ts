@@ -700,7 +700,12 @@ export function mergePluginCatalogWithInstalled(
   return merged
 }
 
-const BUNDLED_PLUGIN_MARKETPLACES = new Set(['dascowork-bundled', 'openai-bundled', 'officecli'])
+const BUNDLED_PLUGIN_MARKETPLACES = new Set([
+  'daswork-bundled',
+  'dascowork-bundled',
+  'openai-bundled',
+  'officecli'
+])
 
 const BROWSER_EXTENSION_PLUGIN_NAMES = new Set(['chrome', 'chrome-dev', 'chrome-internal'])
 const BROWSER_EXTENSION_UNIFICATION_ENABLED = true
@@ -712,8 +717,9 @@ function pluginMarketplace(plugin: PluginCenterPlugin): string | undefined {
 function isVisibleInstalledPlugin(plugin: PluginCenterPlugin): boolean {
   const marketplace = pluginMarketplace(plugin)
   if (
-    plugin.name === 'codex-app-tools' &&
-    (marketplace === 'dascowork-bundled' || marketplace === 'openai-bundled')
+    (plugin.name === 'daswork-app-tools' && marketplace === 'daswork-bundled') ||
+    (plugin.name === 'codex-app-tools' &&
+      (marketplace === 'openai-bundled' || marketplace === 'dascowork-bundled'))
   ) {
     return false
   }

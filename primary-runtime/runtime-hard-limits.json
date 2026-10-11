@@ -1,5 +1,5 @@
 {
-  "schemaVersion": "dascowork-primary-runtime-hard-limits.v1",
+  "schemaVersion": "daswork-primary-runtime-hard-limits.v1",
   "purpose": "P1a candidate abuse ceilings. These values are reviewed source, are not release budgets, and build scripts may only read them.",
   "targets": {
     "darwin-x64": {

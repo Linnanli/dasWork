@@ -20,7 +20,7 @@ test('real Runtime smoke accepts only a P1a archive identity, never a direct Run
         cwd: repositoryRoot,
         env: {
           ...process.env,
-          DASCOWORK_REAL_PRIMARY_RUNTIME_ROOT: '/tmp/forbidden-runtime-root'
+          DASWORK_REAL_PRIMARY_RUNTIME_ROOT: '/tmp/forbidden-runtime-root'
         }
       }),
     /accepts a P1a archive/u

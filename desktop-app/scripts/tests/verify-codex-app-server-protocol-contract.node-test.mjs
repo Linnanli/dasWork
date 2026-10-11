@@ -18,7 +18,7 @@ test('accepts the pinned generated protocol and runtime evidence', () => {
 })
 
 test('rejects a manifest whose generator version diverges from the lockfile', () => {
-  const temporaryRoot = mkdtempSync(join(tmpdir(), 'dascowork-protocol-contract-test-'))
+  const temporaryRoot = mkdtempSync(join(tmpdir(), 'daswork-protocol-contract-test-'))
   try {
     symlinkSync(join(coreRoot, 'src'), join(temporaryRoot, 'src'), 'dir')
     const manifest = JSON.parse(readFileSync(join(coreRoot, 'protocol-manifest.json'), 'utf8'))

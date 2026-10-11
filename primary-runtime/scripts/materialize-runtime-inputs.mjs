@@ -39,11 +39,11 @@ import {
 import { readStoredZipArchive } from "./zip-writer.mjs";
 
 const defaultCommandTimeoutMs = positiveIntegerEnv(
-  "DASCOWORK_PRIMARY_RUNTIME_MATERIALIZE_COMMAND_TIMEOUT_MS",
+  "DASWORK_PRIMARY_RUNTIME_MATERIALIZE_COMMAND_TIMEOUT_MS",
   45 * 60 * 1000,
 );
 const msiExtractionTimeoutMs = positiveIntegerEnv(
-  "DASCOWORK_PRIMARY_RUNTIME_MATERIALIZE_MSI_TIMEOUT_MS",
+  "DASWORK_PRIMARY_RUNTIME_MATERIALIZE_MSI_TIMEOUT_MS",
   20 * 60 * 1000,
 );
 const capturedCommandOutputBytes = 1024 * 1024;
@@ -149,7 +149,7 @@ const componentsByName = new Map(
     .map((component) => [component.name, component]),
 );
 
-const observedBuilderImage = process.env.DASCOWORK_PRIMARY_RUNTIME_BUILDER_IMAGE;
+const observedBuilderImage = process.env.DASWORK_PRIMARY_RUNTIME_BUILDER_IMAGE;
 if (!isObservedBuilderImageIdentity(targetToolchain.builder, observedBuilderImage)) {
   throw new Error(
     `AT-RT-INPUT-01 blocked: ${target} must report a valid hosted builder image for ${targetToolchain.builder.identity}.`,
@@ -253,7 +253,7 @@ try {
     artifacts,
     patches: [],
     builder: {
-      name: "@dascowork/primary-runtime-materializer",
+      name: "@daswork/primary-runtime-materializer",
       version: toolchainsLock.materializerVersion,
       runner: targetToolchain.runner,
       identity: targetToolchain.builder.identity,
@@ -265,7 +265,7 @@ try {
   process.stdout.write(
     `${JSON.stringify(
       {
-        schemaVersion: "dascowork-primary-runtime-materialization-receipt.v1",
+        schemaVersion: "daswork-primary-runtime-materialization-receipt.v1",
         target,
         inputRoot: options.outputRoot,
         inputManifest: manifestPath,

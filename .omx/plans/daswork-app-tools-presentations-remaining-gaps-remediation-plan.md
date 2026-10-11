@@ -1,13 +1,13 @@
-# Codex App Tools / Presentations 剩余缺口修复计划
+# DasWork App Tools / Presentations 剩余缺口修复计划
 
 日期：2026-09-07  
 模式：`$plan` direct  
 状态：可进入实施；本文件只定义修复与验收，不代表缺口已经完成  
-来源：[Codex App Tools、Primary Runtime 与 Presentations 完整复刻计划](./codex-app-tools-primary-runtime-presentations-general-capability-plan.md)
+来源：[DasWork App Tools、Primary Runtime 与 Presentations 完整复刻计划](./daswork-app-tools-primary-runtime-presentations-general-capability-plan.md)
 
 ## 1. 结论和目标
 
-现阶段不能认定原计划完成。原计划仍明确标记为“实施中”，并把真实聊天 Presentations 证据、专用 Electron E2E、跨平台 Pipe 安全、跨平台安装后 smoke、分发授权、签名、可信发布源、大 Runtime 内存和激活空窗、全量 unit 超时列为未完成项，见[原计划状态](./codex-app-tools-primary-runtime-presentations-general-capability-plan.md#15-2026-09-07-实施审计状态)。
+现阶段不能认定原计划完成。原计划仍明确标记为“实施中”，并把真实聊天 Presentations 证据、专用 Electron E2E、跨平台 Pipe 安全、跨平台安装后 smoke、分发授权、签名、可信发布源、大 Runtime 内存和激活空窗、全量 unit 超时列为未完成项，见[原计划状态](./daswork-app-tools-primary-runtime-presentations-general-capability-plan.md#15-2026-09-07-实施审计状态)。
 
 本计划的目标是把当前的“内部工程实施进行中”收敛为两个可以独立判断的结果：
 
@@ -20,7 +20,7 @@
 
 ### 2.1 真实聊天与完整桌面链路
 
-- 原计划要求真实聊天出现 `load_workspace_dependencies`、command item 和最终 artifact 证据，但当前只交付了 deterministic Runtime smoke；原计划明确规定两者不能互相替代，见[验收 AC-24 至 AC-26](./codex-app-tools-primary-runtime-presentations-general-capability-plan.md#85-提示词与-presentations)和[测试矩阵说明](./codex-app-tools-primary-runtime-presentations-general-capability-plan.md#9-测试与验证矩阵)。
+- 原计划要求真实聊天出现 `load_workspace_dependencies`、command item 和最终 artifact 证据，但当前只交付了 deterministic Runtime smoke；原计划明确规定两者不能互相替代，见[验收 AC-24 至 AC-26](./daswork-app-tools-primary-runtime-presentations-general-capability-plan.md#85-提示词与-presentations)和[测试矩阵说明](./daswork-app-tools-primary-runtime-presentations-general-capability-plan.md#9-测试与验证矩阵)。
 - 现有 live release suite 能启动真实安装包、删除 `CODEX_APP_SERVER_BIN`，并验证真实 `codex app-server --listen stdio://`，但工具断言仅检查是否出现任意 tool group，没有证明 `load_workspace_dependencies`、Presentations command 和 artifact 的因果链，见 [`release-llm.e2e.ts:226`](../../desktop-app/tests/e2e/release-llm.e2e.ts#L226)、[`release-llm.e2e.ts:399`](../../desktop-app/tests/e2e/release-llm.e2e.ts#L399) 和 [`release-llm.e2e.ts:408`](../../desktop-app/tests/e2e/release-llm.e2e.ts#L408)。
 - 生产主链已经把 capability snapshot 的 `dynamicTools` 和 `onDynamicToolCall` 交给 Native driver，见 [`codexChatRuntimeService.ts:810`](../../desktop-app/src/main/codexChatRuntimeService.ts#L810)；新 thread 通过 `thread/start.dynamicTools` 发布工具，见 [`NativeCodexRunDriver.ts:552`](../../desktop-app/src/main/codexRun/NativeCodexRunDriver.ts#L552)。缺的是不绕路的桌面验收，不是再造一条测试专用实现。
 - 当前 Playwright 启动器可以启动开发版或安装后的可执行文件，并给每次运行隔离 `userData`/`CODEX_HOME`，见 [`support/app.ts:43`](../../desktop-app/tests/e2e/support/app.ts#L43)。这应作为新 E2E 的唯一应用启动入口。
@@ -141,8 +141,8 @@ P1 可先用开发版 fixture Runtime验证主链。Windows packaged app-tools �
 用例一：`AT-E2E-01`，新 thread 的 `load_workspace_dependencies` 完整穿透。
 
 1. 创建最小健康 Runtime fixture，并通过现有 development locator 配置给应用；启动前显式删除 `CODEX_APP_SERVER_BIN`。
-2. scripted model 的第一轮只返回 `codex_app.load_workspace_dependencies` function call；第二轮只在收到工具结果后返回最终文本。scripted provider 不得直接返回伪造的 dependency result。
-3. 从 provider 捕获的第一轮请求断言 app-server 实际向模型发布了 `codex_app` namespace 和工具 schema；从第二轮请求断言同一 call ID 的 function output 包含 fixture Runtime 的规范化路径。
+2. scripted model 的第一轮只返回 `daswork_app.load_workspace_dependencies` function call；第二轮只在收到工具结果后返回最终文本。scripted provider 不得直接返回伪造的 dependency result。
+3. 从 provider 捕获的第一轮请求断言 app-server 实际向模型发布了 `daswork_app` namespace 和工具 schema；从第二轮请求断言同一 call ID 的 function output 包含 fixture Runtime 的规范化路径。
 4. 从 UI 断言 dynamic tool 的 input、完成状态和最终文本；从应用状态断言运行的是普通 `codex app-server --listen stdio://`。
 5. 关闭应用后断言 thread/turn/call ID 一致、无遗留 app-server/MCP/Pipe 进程和 socket。
 
@@ -231,7 +231,7 @@ primary-runtime/
 2. Windows 原型必须在 `CreateNamedPipe` 时应用 owner-only DACL，禁用 remote client，并取得 client PID/token SID；不能在 listen 后补 ACL，避免抢连窗口。
 3. 若 Node/N-API 无法在不依赖私有 handle 的前提下同时满足两平台，采用 main 启动的窄 native broker：broker 拥有 socket/named pipe、做 OS 身份校验，只把已认证的 length-prefixed frame 转给 main；业务工具、context 校验和 registry 仍留在 TypeScript main。
 4. 每个 Host connection generation 只授权它实际派生的 MCP 进程树；generation 结束立即撤销授权、关闭 client、abort pending call、删除端点。
-5. `CODEX_APP_TOOLS_PIPE_PATH` 仍只能由 main 写入 thread config；增加每 generation challenge，challenge 只作为第二因子，不能替代 UID/SID/PID/ancestry 校验。
+5. `DASWORK_APP_TOOLS_PIPE_PATH` 仍只能由 main 写入 thread config；增加每 generation challenge，challenge 只作为第二因子，不能替代 UID/SID/PID/ancestry 校验。
 
 验收：
 
@@ -246,10 +246,10 @@ primary-runtime/
 
 涉及文件：
 
-- 新增 `docs/specs/codex-app-tools-bridge-protocol.md`
+- 新增 `docs/specs/daswork-app-tools-bridge-protocol.md`
 - 新增 repo-owned MCP stdio bridge 与单独的来源说明/许可证
 - 修改 [`bundle-lock.json:1`](../../desktop-app/resources/bundled-plugins/openai-bundled/bundle-lock.json#L1) schema、descriptor parser 和 verifier
-- 修改 `desktop-app/scripts/sync-codex-app-tools-bundle.mjs`
+- 修改 `desktop-app/scripts/sync-daswork-app-tools-bundle.mjs`
 - 修改 `desktop-app/src/main/bundledPlugins/BundledPluginDescriptors.ts`
 
 clean-room 路线：
@@ -339,7 +339,7 @@ clean-room 路线：
 
 1. 为每次运行创建空项目，发送明确但不注入工具结果的任务：“使用 Presentations skill 生成指定标题和两页内容的 PPTX，并完成 render/overflow 验证”。
 2. 从现有 app-server debug/Playwright 诊断中生成**脱敏事件时间线**；只保留 event type、thread/turn/item/call ID、工具名、命令 executable 的规范化类别、artifact 相对路径和 SHA，不保存 prompt、模型正文、环境或凭据。
-3. 依次断言：skill 被发现；`codex_app.load_workspace_dependencies` dynamic tool 完成；后续 command item 使用该结果中的 Runtime Node 和 `@oai/artifact-tool`，没有系统 `node`/`npx`/在线安装 fallback；最终出现 `.pptx` end-resource card；卡片能打开现有 presentation panel；文件结构、渲染页数和 overflow checker 通过。
+3. 依次断言：skill 被发现；`daswork_app.load_workspace_dependencies` dynamic tool 完成；后续 command item 使用该结果中的 Runtime Node 和 `@oai/artifact-tool`，没有系统 `node`/`npx`/在线安装 fallback；最终出现 `.pptx` end-resource card；卡片能打开现有 presentation panel；文件结构、渲染页数和 overflow checker 通过。
 4. 先交付 development live gate `AT-LIVE-01`；P4/P5-A 完成后，用最终签名安装包和正式 Runtime feed 运行 `AT-LIVE-PKG-01`。两者不能共用一份旧 evidence。
 
 验收：

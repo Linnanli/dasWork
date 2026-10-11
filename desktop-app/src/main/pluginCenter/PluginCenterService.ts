@@ -2951,7 +2951,7 @@ function normalizeMcpForUi(
   for (const rawServer of raw.servers) {
     const status = objectValue(rawServer)
     const name = stringValue(status.name)
-    if (!name || name === 'codex_app' || configuredServerNames.has(name)) continue
+    if (!name || name === 'daswork_app' || configuredServerNames.has(name)) continue
     const metadata = pluginMetadata.get(name)
     pluginServers.push({
       id: name,

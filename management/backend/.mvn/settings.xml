@@ -5,7 +5,7 @@
     <!-- 项目级配置：本机与 Docker 使用同一源，不依赖用户全局 settings。 -->
     <mirrors>
         <mirror>
-            <id>dascowork-central</id>
+            <id>daswork-central</id>
             <name>Maven Central</name>
             <mirrorOf>*</mirrorOf>
             <url>https://repo.maven.apache.org/maven2/</url>

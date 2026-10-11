@@ -18,9 +18,9 @@ if (resolve(process.argv[1] ?? '') === new URL(import.meta.url).pathname) {
 }
 
 export function requirePrimaryRuntimeFeedE2eEnvironment(env = process.env) {
-  if (env.DASCOWORK_PRIMARY_RUNTIME_FEED_E2E !== '1') {
+  if (env.DASWORK_PRIMARY_RUNTIME_FEED_E2E !== '1') {
     throw new Error(
-      'Set DASCOWORK_PRIMARY_RUNTIME_FEED_E2E=1 to run the signed Primary Runtime Feed E2E gate.'
+      'Set DASWORK_PRIMARY_RUNTIME_FEED_E2E=1 to run the signed Primary Runtime Feed E2E gate.'
     )
   }
 }
@@ -38,7 +38,7 @@ async function main() {
       ['playwright', 'test', 'tests/e2e/primary-runtime-feed.e2e.ts', '--reporter=line'],
       primaryRuntimeFeedChildEnvironment(configuration, {
         ...process.env,
-        DASCOWORK_PRIMARY_RUNTIME_FEED_E2E: '1'
+        DASWORK_PRIMARY_RUNTIME_FEED_E2E: '1'
       })
     )
   } finally {

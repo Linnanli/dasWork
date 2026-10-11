@@ -15,7 +15,7 @@ const artifactPath = join(appRoot, 'dist', artifactName)
 
 if (!existsSync(artifactPath)) throw new Error(`Installer artifact not found: ${artifactPath}`)
 
-const temporaryRoot = mkdtempSync(join(tmpdir(), 'dascowork-installer-smoke-'))
+const temporaryRoot = mkdtempSync(join(tmpdir(), 'daswork-installer-smoke-'))
 let cleanupInstaller = () => undefined
 
 try {
@@ -38,7 +38,7 @@ try {
       'tests/e2e/packaged-local-media-smoke.e2e.ts',
       '--reporter=line'
     ],
-    { DASCOWORK_PACKAGED_APP_EXECUTABLE: installed.executable }
+    { DASWORK_PACKAGED_APP_EXECUTABLE: installed.executable }
   )
 } finally {
   cleanupInstaller()
@@ -71,7 +71,7 @@ function mountDmg(artifactPath, temporaryRoot) {
   mkdirSync(mountPoint)
   run('hdiutil', ['attach', artifactPath, '-nobrowse', '-readonly', '-mountpoint', mountPoint])
   return {
-    executable: join(mountPoint, 'desktop-app.app', 'Contents', 'MacOS', 'desktop-app'),
+    executable: join(mountPoint, 'DasWork.app', 'Contents', 'MacOS', 'DasWork'),
     cleanup: () => run('hdiutil', ['detach', mountPoint])
   }
 }
@@ -81,7 +81,7 @@ function installNsis(artifactPath, temporaryRoot) {
   mkdirSync(installDirectory)
   run(artifactPath, ['/S', `/D=${installDirectory}`])
   return {
-    executable: join(installDirectory, 'desktop-app.exe'),
+    executable: join(installDirectory, 'daswork.exe'),
     cleanup: () => undefined
   }
 }

@@ -31,7 +31,7 @@ const upgradedLoaderCallId = 'call-synthetic-runtime-loader-upgraded'
 const refreshedLoaderCallId = 'call-synthetic-runtime-loader-refreshed'
 const returnedLoaderCallId = 'call-synthetic-runtime-loader-returned'
 const runtimeCommandCallId = 'call-synthetic-runtime-package'
-const syntheticPackageName = '@dascowork/test-artifact-tool'
+const syntheticPackageName = '@daswork/test-artifact-tool'
 
 type WorkspaceDependencies = {
   node: string
@@ -92,7 +92,7 @@ test('AT-E2E-SYNTHETIC-01 installs and hot-upgrades a test-only signed Feed Runt
         loaderCallId,
         'load_workspace_dependencies',
         {},
-        { namespace: 'codex_app' }
+        { namespace: 'daswork_app' }
       ),
       syntheticRuntimeCommandResponse,
       assistantMessageResponse(
@@ -105,7 +105,7 @@ test('AT-E2E-SYNTHETIC-01 installs and hot-upgrades a test-only signed Feed Runt
         upgradedLoaderCallId,
         'load_workspace_dependencies',
         {},
-        { namespace: 'codex_app' }
+        { namespace: 'daswork_app' }
       ),
       assistantMessageResponse(
         'response-synthetic-runtime-upgraded-final',
@@ -117,7 +117,7 @@ test('AT-E2E-SYNTHETIC-01 installs and hot-upgrades a test-only signed Feed Runt
         refreshedLoaderCallId,
         'load_workspace_dependencies',
         {},
-        { namespace: 'codex_app' }
+        { namespace: 'daswork_app' }
       ),
       assistantMessageResponse(
         'response-synthetic-runtime-refreshed-final',
@@ -129,7 +129,7 @@ test('AT-E2E-SYNTHETIC-01 installs and hot-upgrades a test-only signed Feed Runt
         returnedLoaderCallId,
         'load_workspace_dependencies',
         {},
-        { namespace: 'codex_app' }
+        { namespace: 'daswork_app' }
       ),
       assistantMessageResponse(
         'response-synthetic-runtime-returned-final',
@@ -145,7 +145,7 @@ test('AT-E2E-SYNTHETIC-01 installs and hot-upgrades a test-only signed Feed Runt
     app = await launchApp(backend, logs, {
       environment: {
         CODEX_APP_SERVER_BIN: undefined,
-        DASCOWORK_PRIMARY_RUNTIME_ALLOW_SYNTHETIC_TEST_RUNTIME: '1'
+        DASWORK_PRIMARY_RUNTIME_ALLOW_SYNTHETIC_TEST_RUNTIME: '1'
       }
     })
     const page = await app.firstWindow()
@@ -324,8 +324,8 @@ async function waitForCallOutput(backend: MockBackend, callId: string): Promise<
 }
 
 async function readSyntheticFeedControl(): Promise<SyntheticFeedControl> {
-  const path = process.env.DASCOWORK_PRIMARY_RUNTIME_SYNTHETIC_FEED_CONTROL_PATH
-  if (!path) throw new Error('DASCOWORK_PRIMARY_RUNTIME_SYNTHETIC_FEED_CONTROL_PATH is required.')
+  const path = process.env.DASWORK_PRIMARY_RUNTIME_SYNTHETIC_FEED_CONTROL_PATH
+  if (!path) throw new Error('DASWORK_PRIMARY_RUNTIME_SYNTHETIC_FEED_CONTROL_PATH is required.')
   return JSON.parse(await readFile(path, 'utf8')) as SyntheticFeedControl
 }
 

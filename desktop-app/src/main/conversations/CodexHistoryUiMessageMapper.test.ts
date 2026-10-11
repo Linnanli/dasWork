@@ -2,7 +2,7 @@ import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { describe, expect, it } from 'vitest'
 import type { UIMessage } from 'ai'
-import type { CodexTurnInputItem } from '@dascowork/codex-app-server-client'
+import type { CodexTurnInputItem } from '@daswork/codex-app-server-client'
 import { mapCodexTurnToUiMessages } from './CodexHistoryUiMessageMapper'
 import { normalizeLocalMediaUrls } from './localMediaUrls'
 

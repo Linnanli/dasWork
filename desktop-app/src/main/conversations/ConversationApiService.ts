@@ -1,7 +1,7 @@
 import {
   type CodexTurnInputItem,
   userInputText as codexUserInputText
-} from '@dascowork/codex-app-server-client'
+} from '@daswork/codex-app-server-client'
 import type {
   SidebarConversationActionPayload,
   SidebarConversationListState,
@@ -13,7 +13,7 @@ import type {
   ThreadGoalSummary
 } from '../../shared/codexIpcApi'
 import type { ProjectState, ThreadProjectAssignment } from '../../shared/projects/projectTypes'
-import type { CodexExperimentalFeature } from '@dascowork/codex-app-server-client'
+import type { CodexExperimentalFeature } from '@daswork/codex-app-server-client'
 import type { AppServerThreadGoal, AppServerThreadRow } from './AppServerThreadClient'
 import { normalizeLocalMediaUrls } from './localMediaUrls'
 

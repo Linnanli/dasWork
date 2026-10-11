@@ -1,24 +1,12 @@
 import { describe, expect, it } from 'vitest'
+import { codexMessageProviderMetadata, readCodexMessageMetadata } from './codexMessageMetadata'
 
-import {
-  CODEX_MESSAGE_METADATA_KEY,
-  LEGACY_CODEX_MESSAGE_METADATA_KEY,
-  codexMessageProviderMetadata,
-  readCodexMessageMetadata
-} from './codexMessageMetadata'
-
-describe('Codex message metadata', () => {
-  it('writes only the stable key for new native events', () => {
-    expect(codexMessageProviderMetadata({ threadId: 'thread-1' })).toEqual({
-      [CODEX_MESSAGE_METADATA_KEY]: { threadId: 'thread-1' }
-    })
-  })
-
-  it('reads persisted legacy metadata when the stable key is absent', () => {
-    expect(
-      readCodexMessageMetadata({
-        [LEGACY_CODEX_MESSAGE_METADATA_KEY]: { turnId: 'turn-1' }
-      })
-    ).toEqual({ turnId: 'turn-1' })
+describe('message metadata after the DasWork rename', () => {
+  it('keeps stored tool and turn details readable under the old key', () => {
+    const metadata = { threadId: 'thread-1', turnId: 'turn-1', tool: 'read_thread_terminal' }
+    expect(readCodexMessageMetadata({ 'dascowork.codex': metadata })).toEqual(metadata)
+    const migrated = codexMessageProviderMetadata(metadata)
+    expect(Object.keys(migrated)).toEqual(['daswork.codex'])
+    expect(readCodexMessageMetadata(migrated)).toEqual(metadata)
   })
 })

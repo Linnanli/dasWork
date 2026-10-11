@@ -36,15 +36,15 @@ const execFileAsync = promisify(execFile);
 
 test("development import resolves only a GitHub origin", () => {
   assert.equal(
-    parseGitHubRepository("https://github.com/example/dasCowork.git"),
-    "example/dasCowork",
+    parseGitHubRepository("https://github.com/example/DasWork.git"),
+    "example/DasWork",
   );
   assert.equal(
-    parseGitHubRepository("git@github.com:example/dasCowork.git"),
-    "example/dasCowork",
+    parseGitHubRepository("git@github.com:example/DasWork.git"),
+    "example/DasWork",
   );
   assert.throws(
-    () => parseGitHubRepository("https://gitlab.com/example/dasCowork.git"),
+    () => parseGitHubRepository("https://gitlab.com/example/DasWork.git"),
     /github\.com/u,
   );
 });
@@ -80,7 +80,7 @@ test("development import selects the newest successful run for the current commi
 test("development import checks workflow ID by path instead of workflow display name", async () => {
   const calls = [];
   await assertUsableRuntimeRun({
-    githubRepository: "example/dasCowork",
+    githubRepository: "example/DasWork",
     commit: "current",
     run: {
       databaseId: 123,
@@ -95,12 +95,12 @@ test("development import checks workflow ID by path instead of workflow display 
   });
   assert.deepEqual(calls[0], [
     "api",
-    "repos/example/dasCowork/actions/workflows/456",
+    "repos/example/DasWork/actions/workflows/456",
   ]);
 
   await assert.rejects(
     assertUsableRuntimeRun({
-      githubRepository: "example/dasCowork",
+      githubRepository: "example/DasWork",
       commit: "current",
       run: {
         databaseId: 123,
@@ -172,7 +172,7 @@ test("development import resumes an interrupted artifact ZIP download", async ()
     };
     await assert.rejects(
       downloadDevelopmentArtifactZip({
-        githubRepository: "example/dasCowork",
+        githubRepository: "example/DasWork",
         artifact,
         zipPath,
         authToken: "test-token",
@@ -182,7 +182,7 @@ test("development import resumes an interrupted artifact ZIP download", async ()
     assert.equal((await readFile(zipPath)).length, 13);
 
     await downloadDevelopmentArtifactZip({
-      githubRepository: "example/dasCowork",
+      githubRepository: "example/DasWork",
       artifact,
       zipPath,
       authToken: "test-token",
@@ -210,7 +210,7 @@ test("development import rejects an artifact ZIP with a mismatched GitHub digest
     const zipPath = developmentArtifactZipPath(paths, 123, "linux-x64");
     await assert.rejects(
       downloadDevelopmentArtifactZip({
-        githubRepository: "example/dasCowork",
+        githubRepository: "example/DasWork",
         artifact: {
           id: 789,
           name: "primary-runtime-linux-x64-staging",
@@ -240,7 +240,7 @@ test("development import follows bounded same-origin GitHub API redirects before
     const paths = profilePaths(root);
     const zipPath = developmentArtifactZipPath(paths, 123, "darwin-x64");
     await downloadDevelopmentArtifactZip({
-      githubRepository: "example/dasCowork",
+      githubRepository: "example/DasWork",
       artifact: {
         id: 789,
         name: "primary-runtime-darwin-x64-staging",
@@ -254,7 +254,7 @@ test("development import follows bounded same-origin GitHub API redirects before
 
     assert.deepEqual(await readFile(zipPath), body);
     assert.deepEqual(fixture.apiPaths, [
-      "/repos/example/dasCowork/actions/artifacts/789/zip",
+      "/repos/example/DasWork/actions/artifacts/789/zip",
       "/repositories/1281047778/actions/artifacts/789/zip",
     ]);
     assert.deepEqual(fixture.apiAuthorizations, [
@@ -274,7 +274,7 @@ test("development import rejects insecure GitHub artifact redirect URLs", async 
     const zipPath = developmentArtifactZipPath(paths, 123, "linux-x64");
     await assert.rejects(
       downloadDevelopmentArtifactZip({
-        githubRepository: "example/dasCowork",
+        githubRepository: "example/DasWork",
         artifact: {
           id: 789,
           name: "primary-runtime-linux-x64-staging",
@@ -521,7 +521,7 @@ async function createArtifactDownloadFixture(body, options = {}) {
   let blobRequests = 0;
   let origin;
   const server = createServer((request, response) => {
-    if (request.url?.startsWith("/repos/example/dasCowork/actions/artifacts/")) {
+    if (request.url?.startsWith("/repos/example/DasWork/actions/artifacts/")) {
       apiPaths.push(request.url);
       apiAuthorizations.push(request.headers.authorization);
       if (options.canonicalApiRedirect) {

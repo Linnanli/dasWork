@@ -24,29 +24,29 @@ const appRoot = resolve(import.meta.dirname, '..')
 const channel = 'p3b-calibration'
 const options = parseOptions(process.argv.slice(2))
 
-const root = await mkdtemp(join(tmpdir(), 'dascowork-primary-runtime-p3b-feed-'))
+const root = await mkdtemp(join(tmpdir(), 'daswork-primary-runtime-p3b-feed-'))
 let server
 try {
   const fixture = await createP1aCalibrationFeedFixture(root, options)
   const configuration = resolvePrimaryRuntimeFeedDevelopmentConfiguration({
     ...process.env,
-    DASCOWORK_PRIMARY_RUNTIME_FEED_REPOSITORY_ROOT: fixture.repositoryRoot,
-    DASCOWORK_PRIMARY_RUNTIME_FEED_STAGED_ROOT: fixture.stagedRoot,
-    DASCOWORK_PRIMARY_RUNTIME_FEED_TLS_KEY: fixture.tls.keyPath,
-    DASCOWORK_PRIMARY_RUNTIME_FEED_TLS_CERT: fixture.tls.certPath,
-    DASCOWORK_PRIMARY_RUNTIME_FEED_TLS_CA: fixture.tls.caPath,
-    DASCOWORK_PRIMARY_RUNTIME_CONFIG_PUBLIC_KEYS_JSON: fixture.configPublicKeys,
-    DASCOWORK_PRIMARY_RUNTIME_CONFIG_MANIFEST_PUBLIC_KEYS_JSON: fixture.manifestPublicKeys,
-    DASCOWORK_PRIMARY_RUNTIME_CONFIG_CHANNEL: channel,
-    DASCOWORK_PRIMARY_RUNTIME_FEED_HOST: fixture.host,
-    DASCOWORK_PRIMARY_RUNTIME_FEED_PORT: String(fixture.port)
+    DASWORK_PRIMARY_RUNTIME_FEED_REPOSITORY_ROOT: fixture.repositoryRoot,
+    DASWORK_PRIMARY_RUNTIME_FEED_STAGED_ROOT: fixture.stagedRoot,
+    DASWORK_PRIMARY_RUNTIME_FEED_TLS_KEY: fixture.tls.keyPath,
+    DASWORK_PRIMARY_RUNTIME_FEED_TLS_CERT: fixture.tls.certPath,
+    DASWORK_PRIMARY_RUNTIME_FEED_TLS_CA: fixture.tls.caPath,
+    DASWORK_PRIMARY_RUNTIME_CONFIG_PUBLIC_KEYS_JSON: fixture.configPublicKeys,
+    DASWORK_PRIMARY_RUNTIME_CONFIG_MANIFEST_PUBLIC_KEYS_JSON: fixture.manifestPublicKeys,
+    DASWORK_PRIMARY_RUNTIME_CONFIG_CHANNEL: channel,
+    DASWORK_PRIMARY_RUNTIME_FEED_HOST: fixture.host,
+    DASWORK_PRIMARY_RUNTIME_FEED_PORT: String(fixture.port)
   })
   server = await startPrimaryRuntimeFeed(configuration, { allowCalibrationCandidate: true })
   const environment = withPinnedCodexCliOnPath(
     primaryRuntimeFeedChildEnvironment(configuration, {
       ...process.env,
-      DASCOWORK_PRIMARY_RUNTIME_FEED_E2E: '1',
-      DASCOWORK_PRIMARY_RUNTIME_CONFIG_LOCAL_TEST_CA_PATH: fixture.tls.caPath
+      DASWORK_PRIMARY_RUNTIME_FEED_E2E: '1',
+      DASWORK_PRIMARY_RUNTIME_CONFIG_LOCAL_TEST_CA_PATH: fixture.tls.caPath
     })
   )
   const buildStatus = await ensureDesktopBuild(environment)
@@ -69,8 +69,8 @@ try {
         ],
         {
           ...environment,
-          DASCOWORK_PRIMARY_RUNTIME_P3B_SAMPLE_INDEX: String(sampleIndex),
-          DASCOWORK_PRIMARY_RUNTIME_P3B_SAMPLE_OUTPUT: samplePath
+          DASWORK_PRIMARY_RUNTIME_P3B_SAMPLE_INDEX: String(sampleIndex),
+          DASWORK_PRIMARY_RUNTIME_P3B_SAMPLE_OUTPUT: samplePath
         }
       )
       if (e2eStatus !== 0) break
@@ -109,7 +109,7 @@ async function createP1aCalibrationFeedFixture(root, input) {
   }
   const provenance = JSON.parse(await readFile(input.provenance, 'utf8'))
   if (
-    provenance?.schemaVersion !== 'dascowork-primary-runtime-provenance.v1' ||
+    provenance?.schemaVersion !== 'daswork-primary-runtime-provenance.v1' ||
     provenance.target !== input.target ||
     provenance.bundleVersion !== input.version ||
     provenance.archiveSha256 !== archiveSha256 ||
@@ -121,7 +121,7 @@ async function createP1aCalibrationFeedFixture(root, input) {
   }
   const measurement = JSON.parse(await readFile(input.p1aReceipt, 'utf8'))
   if (
-    measurement?.schemaVersion !== 'dascowork-primary-runtime-p1a-build-unpack-measurement.v1' ||
+    measurement?.schemaVersion !== 'daswork-primary-runtime-p1a-build-unpack-measurement.v1' ||
     measurement.target !== input.target ||
     measurement.archiveSha256 !== archiveSha256 ||
     !positiveInteger(measurement.unpackedBytes)
@@ -232,7 +232,7 @@ async function writeReceipt(path, fixture, samplePaths) {
     path,
     `${JSON.stringify(
       {
-        schemaVersion: 'dascowork-primary-runtime-main-overlap-performance.v1',
+        schemaVersion: 'daswork-primary-runtime-main-overlap-performance.v1',
         target: options.target,
         candidateArchiveSha256: fixture.archiveSha256,
         installAttempts
@@ -277,7 +277,7 @@ function parseOptions(argv) {
 }
 
 async function ensureDesktopBuild(environment) {
-  if (environment.DASCOWORK_PRIMARY_RUNTIME_E2E_BUILD_READY !== '1') {
+  if (environment.DASWORK_PRIMARY_RUNTIME_E2E_BUILD_READY !== '1') {
     for (const arguments_ of [
       [
         'node_modules/typescript/bin/tsc',

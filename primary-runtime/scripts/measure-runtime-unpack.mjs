@@ -47,7 +47,7 @@ try {
     unpackedBytes += details.size;
   }
   const receipt = {
-    schemaVersion: "dascowork-primary-runtime-p1a-build-unpack-measurement.v1",
+    schemaVersion: "daswork-primary-runtime-p1a-build-unpack-measurement.v1",
     target,
     archiveSha256: sha256(archive),
     archiveBytes: archive.byteLength,

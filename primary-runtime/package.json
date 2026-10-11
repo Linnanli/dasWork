@@ -1,5 +1,5 @@
 {
-  "name": "@dascowork/primary-runtime-builder",
+  "name": "@daswork/primary-runtime-builder",
   "private": true,
   "type": "module",
   "engines": {

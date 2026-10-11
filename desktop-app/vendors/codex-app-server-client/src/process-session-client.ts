@@ -424,5 +424,5 @@ function asExited(params: unknown): ProcessExitedNotification | undefined {
 function createProcessHandle(): string {
   const id = nextProcessHandle
   nextProcessHandle += 1
-  return `dascowork-terminal-${Date.now().toString(36)}-${id.toString(36)}`
+  return `daswork-terminal-${Date.now().toString(36)}-${id.toString(36)}`
 }

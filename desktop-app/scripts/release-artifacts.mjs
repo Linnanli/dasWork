@@ -4,7 +4,7 @@ import { createReadStream } from 'node:fs'
 import { lstat, readdir, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 
-const productName = 'desktop-app'
+const productName = 'daswork'
 const checksumManifestName = 'SHA256SUMS'
 
 export function releaseArtifactName(version, kind, arch) {

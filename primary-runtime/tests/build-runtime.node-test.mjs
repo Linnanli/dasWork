@@ -302,13 +302,13 @@ test("builds four explicit synthetic test-only Runtime archives", async () => {
     const metadata = await buildSyntheticRuntime({ outputRoot: directory });
     assert.equal(
       metadata.schemaVersion,
-      "dascowork-primary-runtime-synthetic-build.v1",
+      "daswork-primary-runtime-synthetic-build.v1",
     );
     assert.equal(metadata.syntheticTestOnly, true);
-    assert.equal(metadata.packageName, "@dascowork/test-artifact-tool");
+    assert.equal(metadata.packageName, "@daswork/test-artifact-tool");
     assert.equal(
       metadata.launcherEnvName,
-      "DASCOWORK_SYNTHETIC_RUNTIME_HOST_NODE",
+      "DASWORK_SYNTHETIC_RUNTIME_HOST_NODE",
     );
     assert.deepEqual(
       metadata.targets.map((entry) => entry.target).sort(),
@@ -339,7 +339,7 @@ test("builds four explicit synthetic test-only Runtime archives", async () => {
       assert.ok(entries.includes("dependencies/node/bin/node"));
       assert.ok(
         entries.includes(
-          "dependencies/node/node_modules/@dascowork/test-artifact-tool/package.json",
+          "dependencies/node/node_modules/@daswork/test-artifact-tool/package.json",
         ),
       );
       assert.ok(
@@ -349,7 +349,7 @@ test("builds four explicit synthetic test-only Runtime archives", async () => {
       );
       assert.match(
         archiveText,
-        /"path": "\.\/plugins\/dascowork-synthetic-presentations-plugin"/u,
+        /"path": "\.\/plugins\/daswork-synthetic-presentations-plugin"/u,
       );
 
       const runtimeManifest = JSON.parse(
@@ -529,7 +529,7 @@ test("builds and verifies a generic v3 Runtime archive from offline inputs", asy
       "fixture input verification receipt\n",
     );
     await writeJson(platformValidationPath, {
-      schemaVersion: "dascowork-primary-runtime-platform-validation.v1",
+      schemaVersion: "daswork-primary-runtime-platform-validation.v1",
       status: "verified",
       target,
       runner: provenance.builderIdentity.runner,
@@ -575,17 +575,17 @@ test("builds and verifies a generic v3 Runtime archive from offline inputs", asy
       "--workflow-run-id",
       "123",
       "--workflow-repository",
-      "dascowork/test",
+      "daswork/test",
       "--workflow-run-url",
-      "https://github.com/dascowork/test/actions/runs/123",
+      "https://github.com/daswork/test/actions/runs/123",
     ]);
     const bound = JSON.parse(boundStdout);
     assert.equal(bound.desktopCommit, "a".repeat(40));
     assert.equal(bound.runtimeCommit, "b".repeat(40));
     assert.deepEqual(bound.workflowRun, {
       id: "123",
-      repository: "dascowork/test",
-      url: "https://github.com/dascowork/test/actions/runs/123",
+      repository: "daswork/test",
+      url: "https://github.com/daswork/test/actions/runs/123",
     });
     assert.equal(
       bound.platformValidationSha256,
@@ -645,7 +645,7 @@ test("final Runtime build rejects reviewed budget evidence from stale checkout f
 
 function validApprovedLock() {
   return {
-    schemaVersion: "dascowork-primary-runtime-sources.v2",
+    schemaVersion: "daswork-primary-runtime-sources.v2",
     builderVersion: "1.3.0",
     candidate: {
       name: "iOfficeAI/OfficeCLI",
@@ -777,7 +777,7 @@ async function createOfflineRuntimeInputs({ inputRoot, target }) {
     }),
     patches: [],
     builder: {
-      name: "@dascowork/primary-runtime-materializer",
+      name: "@daswork/primary-runtime-materializer",
       version: "1.0.0",
       runner: targetToolchain.runner,
       identity: targetToolchain.builder.identity,
@@ -794,7 +794,7 @@ async function createOfflineRuntimeInputs({ inputRoot, target }) {
     validationPath,
     `${JSON.stringify(
       {
-        schemaVersion: "dascowork-primary-runtime-input-validation.v1",
+        schemaVersion: "daswork-primary-runtime-input-validation.v1",
         status: "verified",
         target,
         inputManifestSha256: sha256(
@@ -825,7 +825,7 @@ async function validReleaseMeasurements() {
     chatInstallOverlapMs: [500, 490, 480, 470, 460, 450, 440, 430, 420, 410],
   };
   return {
-    schemaVersion: "dascowork-primary-runtime-budget-measurements.v1",
+    schemaVersion: "daswork-primary-runtime-budget-measurements.v1",
     evidence: {
       sourceRunId: "123456",
       sourceCommit: "a".repeat(40),
@@ -851,7 +851,7 @@ async function validReleaseMeasurements() {
 
 function validReleaseBudgets(performance, evidenceOverrides = {}) {
   return {
-    schemaVersion: "dascowork-primary-runtime-budgets.v1",
+    schemaVersion: "daswork-primary-runtime-budgets.v1",
     evidence: {
       ...performance.evidence,
       ...evidenceOverrides,

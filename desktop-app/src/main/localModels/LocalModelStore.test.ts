@@ -23,10 +23,24 @@ const input: AddLocalModelInput = {
 }
 
 describe('LocalModelStore', () => {
+  it('reads the old branded model catalog and rewrites it without changing encrypted keys', async () => {
+    const store = new LocalModelStore({ userDataPath, secretStorage })
+    await store.addModel(input)
+    const path = join(userDataPath, 'local-models.json')
+    const current = JSON.parse(await readFile(path, 'utf8'))
+    const encrypted = current.daswork.models[0].encryptedApiKey
+    await writeFile(path, JSON.stringify({ models: current.models, dascowork: current.daswork }))
+    const migrated = new LocalModelStore({ userDataPath, secretStorage })
+    await migrated.prepareCatalog()
+    const next = JSON.parse(await readFile(path, 'utf8'))
+    expect(next.dascowork).toBeUndefined()
+    expect(next.daswork.models[0].encryptedApiKey).toBe(encrypted)
+    expect(await migrated.listModels()).toHaveLength(1)
+  })
   let userDataPath: string
 
   beforeEach(async () => {
-    userDataPath = await mkdtemp(join(tmpdir(), 'dascowork-local-models-'))
+    userDataPath = await mkdtemp(join(tmpdir(), 'daswork-local-models-'))
   })
 
   afterEach(async () => {
@@ -38,13 +52,13 @@ describe('LocalModelStore', () => {
     const catalogPath = await store.prepareCatalog()
     const catalog = JSON.parse(await readFile(catalogPath, 'utf8')) as {
       models: Array<{ visibility: string }>
-      dascowork: { models: unknown[] }
+      daswork: { models: unknown[] }
     }
 
     expect(catalogPath).toBe(join(userDataPath, 'local-models.json'))
     expect(await readdir(userDataPath)).toEqual(['local-models.json'])
     expect(catalog.models).toEqual([expect.objectContaining({ visibility: 'none' })])
-    expect(catalog.dascowork.models).toEqual([])
+    expect(catalog.daswork.models).toEqual([])
     expect(await store.listModels()).toEqual([])
   })
 
@@ -55,12 +69,12 @@ describe('LocalModelStore', () => {
     const saved = await readFile(join(userDataPath, 'local-models.json'), 'utf8')
     const document = JSON.parse(await readFile(catalogPath, 'utf8')) as {
       models: Array<{ slug: string; input_modalities: string[] }>
-      dascowork: { models: Array<{ platform: string; encryptedApiKey: string }> }
+      daswork: { models: Array<{ platform: string; encryptedApiKey: string }> }
     }
 
     expect(saved).not.toContain('secret-key')
     expect(JSON.stringify(document.models)).not.toContain('models.example.test')
-    expect(document.dascowork.models[0]).toMatchObject({
+    expect(document.daswork.models[0]).toMatchObject({
       platform: 'custom',
       encryptedApiKey: expect.any(String)
     })
@@ -111,10 +125,10 @@ describe('LocalModelStore', () => {
     ])
     const document = JSON.parse(await readFile(configPath, 'utf8')) as {
       models: Array<{ slug: string }>
-      dascowork: { models: unknown[] }
+      daswork: { models: unknown[] }
     }
     expect(document.models[0]?.slug).toBe(input.modelId)
-    expect(document.dascowork.models).toHaveLength(1)
+    expect(document.daswork.models).toHaveLength(1)
     await expect(readFile(obsoleteCatalogPath)).rejects.toMatchObject({ code: 'ENOENT' })
   })
 
@@ -152,9 +166,9 @@ describe('LocalModelStore', () => {
       api_key: 'secret-key'
     })
     const saved = JSON.parse(await readFile(join(userDataPath, 'local-models.json'), 'utf8')) as {
-      dascowork: { models: Array<{ platform: string }> }
+      daswork: { models: Array<{ platform: string }> }
     }
-    expect(saved.dascowork.models[0]?.platform).toBe('deepseek')
+    expect(saved.daswork.models[0]?.platform).toBe('deepseek')
   })
 
   it('keeps previously saved OpenAI models readable', async () => {
@@ -162,9 +176,9 @@ describe('LocalModelStore', () => {
     const selectionId = await store.addModel(input)
     const configPath = join(userDataPath, 'local-models.json')
     const saved = JSON.parse(await readFile(configPath, 'utf8')) as {
-      dascowork: { models: Array<{ platform: string }> }
+      daswork: { models: Array<{ platform: string }> }
     }
-    saved.dascowork.models[0]!.platform = 'openai'
+    saved.daswork.models[0]!.platform = 'openai'
     await writeFile(configPath, JSON.stringify(saved))
 
     const reloaded = new LocalModelStore({ userDataPath, secretStorage })

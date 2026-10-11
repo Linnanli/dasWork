@@ -24,7 +24,7 @@ test('opens the conversation summary through the real Git and review paths', asy
 }, testInfo) => {
   test.skip(browserName !== 'chromium', 'Electron E2E runs through Chromium')
 
-  const projectRoot = await mkdtemp(join(tmpdir(), 'dascowork-e2e-conversation-summary-'))
+  const projectRoot = await mkdtemp(join(tmpdir(), 'daswork-e2e-conversation-summary-'))
   const backend = await startMockBackend({
     responses: [assistantMessageResponse('summary', 'summary-message', 'Thread ready')]
   })

@@ -216,24 +216,24 @@ function createProvider(overrides: Partial<PluginCenterProvider> = {}): PluginCe
 describe('PluginCenterService', () => {
   it('hides internal bundled plugins and refuses direct user mutations', async () => {
     const internalPlugin = {
-      id: 'codex-app-tools@dascowork-bundled',
-      name: 'codex-app-tools',
-      source: { type: 'local', path: '/plugins/codex-app-tools' },
+      id: 'daswork-app-tools@daswork-bundled',
+      name: 'daswork-app-tools',
+      source: { type: 'local', path: '/plugins/daswork-app-tools' },
       installed: true,
       enabled: true,
       installPolicy: 'AVAILABLE',
       availability: 'AVAILABLE',
       version: '0.1.0',
-      interface: { displayName: 'Codex App Tools' }
+      interface: { displayName: 'DasWork App Tools' }
     }
     const provider = createProvider({
       listPluginCatalog: vi.fn(async () => ({
-        marketplaces: [{ name: 'dascowork-bundled', path: '/plugins', plugins: [internalPlugin] }],
+        marketplaces: [{ name: 'daswork-bundled', path: '/plugins', plugins: [internalPlugin] }],
         featuredPluginIds: [],
         marketplaceLoadErrors: []
       })),
       listInstalledPluginsForManagement: vi.fn(async () => ({
-        marketplaces: [{ name: 'dascowork-bundled', path: '/plugins', plugins: [internalPlugin] }],
+        marketplaces: [{ name: 'daswork-bundled', path: '/plugins', plugins: [internalPlugin] }],
         featuredPluginIds: [],
         marketplaceLoadErrors: []
       }))
@@ -245,7 +245,7 @@ describe('PluginCenterService', () => {
     })
     const pluginInput = {
       version: PLUGIN_CENTER_API_VERSION,
-      plugin: { id: internalPlugin.id, marketplaceId: 'dascowork-bundled' }
+      plugin: { id: internalPlugin.id, marketplaceId: 'daswork-bundled' }
     }
 
     const snapshot = await service.getSnapshot({
@@ -422,7 +422,7 @@ describe('PluginCenterService', () => {
           servers: [
             { name: 'local-runtime', connected: true, authStatus: 'unsupported', toolCount: 1 },
             { name: 'plugin-server', connected: true, authStatus: 'oAuth', toolCount: 3 },
-            { name: 'codex_app', connected: true, authStatus: 'unsupported', toolCount: 2 }
+            { name: 'daswork_app', connected: true, authStatus: 'unsupported', toolCount: 2 }
           ]
         }))
       }),
@@ -958,7 +958,7 @@ describe('PluginCenterService', () => {
   })
 
   it('uninstalls only the independently managed skill directory resolved by the server', async () => {
-    const codexHome = await mkdtemp(join(tmpdir(), 'dascowork-plugin-center-skills-'))
+    const codexHome = await mkdtemp(join(tmpdir(), 'daswork-plugin-center-skills-'))
     const skillDirectory = join(codexHome, 'skills', 'writer')
     const removeSkillDirectory = vi.fn(async () => undefined)
     try {
@@ -993,8 +993,8 @@ describe('PluginCenterService', () => {
   })
 
   it('does not remove a skill path outside the configured skills root', async () => {
-    const codexHome = await mkdtemp(join(tmpdir(), 'dascowork-plugin-center-skills-'))
-    const outsideRoot = await mkdtemp(join(tmpdir(), 'dascowork-plugin-center-outside-'))
+    const codexHome = await mkdtemp(join(tmpdir(), 'daswork-plugin-center-skills-'))
+    const outsideRoot = await mkdtemp(join(tmpdir(), 'daswork-plugin-center-outside-'))
     const skillDirectory = join(outsideRoot, 'writer')
     const removeSkillDirectory = vi.fn(async () => undefined)
     try {
@@ -2503,7 +2503,7 @@ describe('PluginCenterService', () => {
             displayName: 'Git helpers',
             shortDescription: 'Review a repository',
             longDescription: 'A long safe description',
-            developerName: 'dasCowork',
+            developerName: 'DasWork',
             category: '开发',
             capabilities: ['Review', 'Review'],
             defaultPrompt: ['Review this repository'],
@@ -2563,7 +2563,7 @@ describe('PluginCenterService', () => {
         brandColor: '#123456',
         screenshots: ['https://cdn.example.test/screenshot.png'],
         plugin: {
-          author: 'dasCowork',
+          author: 'DasWork',
           versionLabel: '2.0.0',
           installed: true,
           enabled: true

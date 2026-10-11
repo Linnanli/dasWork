@@ -17,7 +17,7 @@
 
     <dependencies>
 
-        <!-- dasCowork: PostgreSQL 驱动 -->
+        <!-- DasWork: PostgreSQL 驱动 -->
         <dependency>
             <groupId>org.postgresql</groupId>
             <artifactId>postgresql</artifactId>

@@ -12,15 +12,15 @@ import {
 } from '../write-primary-runtime-product-config.mjs'
 
 const releaseEnvironment = {
-  DASCOWORK_PRIMARY_RUNTIME_CONFIG_URL: 'https://runtime.example.test/v1/runtime/config.json',
-  DASCOWORK_PRIMARY_RUNTIME_CONFIG_ALLOWED_ORIGINS: 'https://runtime.example.test',
-  DASCOWORK_PRIMARY_RUNTIME_CONFIG_MANIFEST_ALLOWED_ORIGINS: 'https://runtime.example.test',
-  DASCOWORK_PRIMARY_RUNTIME_CONFIG_CHANNEL: 'stable',
-  DASCOWORK_PRIMARY_RUNTIME_CONFIG_PUBLIC_KEYS_JSON:
+  DASWORK_PRIMARY_RUNTIME_CONFIG_URL: 'https://runtime.example.test/v1/runtime/config.json',
+  DASWORK_PRIMARY_RUNTIME_CONFIG_ALLOWED_ORIGINS: 'https://runtime.example.test',
+  DASWORK_PRIMARY_RUNTIME_CONFIG_MANIFEST_ALLOWED_ORIGINS: 'https://runtime.example.test',
+  DASWORK_PRIMARY_RUNTIME_CONFIG_CHANNEL: 'stable',
+  DASWORK_PRIMARY_RUNTIME_CONFIG_PUBLIC_KEYS_JSON:
     '{"config-1":"-----BEGIN PUBLIC KEY-----\\nconfig\\n-----END PUBLIC KEY-----"}',
-  DASCOWORK_PRIMARY_RUNTIME_CONFIG_MANIFEST_PUBLIC_KEYS_JSON:
+  DASWORK_PRIMARY_RUNTIME_CONFIG_MANIFEST_PUBLIC_KEYS_JSON:
     '{"manifest-1":"-----BEGIN PUBLIC KEY-----\\nmanifest\\n-----END PUBLIC KEY-----"}',
-  DASCOWORK_PRIMARY_RUNTIME_CONFIG_POLL_INTERVAL_MS: '30000'
+  DASWORK_PRIMARY_RUNTIME_CONFIG_POLL_INTERVAL_MS: '30000'
 }
 
 test('creates a public packaged trust configuration from release inputs', () => {
@@ -43,7 +43,7 @@ test('creates a public packaged trust configuration from release inputs', () => 
     () =>
       packagedProductConfigFromEnvironment({
         ...releaseEnvironment,
-        DASCOWORK_PRIMARY_RUNTIME_CONFIG_LOCAL_TEST_CA_PATH: '/tmp/test-ca.pem'
+        DASWORK_PRIMARY_RUNTIME_CONFIG_LOCAL_TEST_CA_PATH: '/tmp/test-ca.pem'
       }),
     /local test CA/u
   )
@@ -54,7 +54,7 @@ test('fails closed for missing or malformed public inputs', () => {
     () =>
       packagedProductConfigFromEnvironment({
         ...releaseEnvironment,
-        DASCOWORK_PRIMARY_RUNTIME_CONFIG_CHANNEL: ''
+        DASWORK_PRIMARY_RUNTIME_CONFIG_CHANNEL: ''
       }),
     /CONFIG_CHANNEL/u
   )
@@ -62,7 +62,7 @@ test('fails closed for missing or malformed public inputs', () => {
     () =>
       packagedProductConfigFromEnvironment({
         ...releaseEnvironment,
-        DASCOWORK_PRIMARY_RUNTIME_CONFIG_PUBLIC_KEYS_JSON: '{}'
+        DASWORK_PRIMARY_RUNTIME_CONFIG_PUBLIC_KEYS_JSON: '{}'
       }),
     /non-empty PEM public keys/u
   )
@@ -70,7 +70,7 @@ test('fails closed for missing or malformed public inputs', () => {
     () =>
       packagedProductConfigFromEnvironment({
         ...releaseEnvironment,
-        DASCOWORK_PRIMARY_RUNTIME_CONFIG_POLL_INTERVAL_MS: '1'
+        DASWORK_PRIMARY_RUNTIME_CONFIG_POLL_INTERVAL_MS: '1'
       }),
     /at least 30000/u
   )

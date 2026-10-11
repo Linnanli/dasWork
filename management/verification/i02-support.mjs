@@ -11,7 +11,7 @@ import {resolve, dirname} from 'node:path'
 export const MANAGEMENT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 export const BASE = process.env.ENTERPRISE_VERIFICATION_BASE_URL || 'http://127.0.0.1:8003/api/enterprise'
 assert.ok(['http://127.0.0.1:18083/enterprise', 'http://127.0.0.1:8003/api/enterprise'].includes(BASE), 'Verification refuses a non-isolated API origin')
-const COMPOSE = ['compose', '--project-name', 'dascowork-menu-test', '--env-file', '/private/tmp/dascowork-menu-test.env', '-f', 'compose.enterprise.yml']
+const COMPOSE = ['compose', '--project-name', 'daswork-menu-test', '--env-file', '/private/tmp/daswork-menu-test.env', '-f', 'compose.enterprise.yml']
 export const fixtureDirectory = resolve(MANAGEMENT, '../docs/product/v1.0/validation/fixtures')
 export const command = () => randomUUID()
 export const reason = '隔离验收：真实 API 行为验证'
@@ -63,16 +63,16 @@ export async function assertIsolated() {
   const id = compose(['ps', '-q', 'postgres'])
   assert.ok(id && !id.includes('\n'), 'Exactly one dedicated PostgreSQL container must run')
   const details = JSON.parse(run(['inspect', id]))[0]
-  assert.equal(details.Config.Labels['com.docker.compose.project'], 'dascowork-menu-test', 'Reset/fault refused: wrong Compose project')
-  assert.equal(sql('select current_database()'), 'dascowork_menu_test', 'Reset/fault refused: wrong database')
+  assert.equal(details.Config.Labels['com.docker.compose.project'], 'daswork-menu-test', 'Reset/fault refused: wrong Compose project')
+  assert.equal(sql('select current_database()'), 'daswork_menu_test', 'Reset/fault refused: wrong database')
   assert.ok(details.Mounts.some(m => m.Type === 'volume' && m.Name.includes('enterprise-postgres-data')), 'Dedicated enterprise data volume required')
   for (const service of ['redis', 'delivery-redis']) {
     const container = compose(['ps', '-q', service])
     const item = JSON.parse(run(['inspect', container]))[0]
-    assert.equal(item.Config.Labels['com.docker.compose.project'], 'dascowork-menu-test')
+    assert.equal(item.Config.Labels['com.docker.compose.project'], 'daswork-menu-test')
   }
   isolatedVerified = true
-  return {project: 'dascowork-menu-test', database: 'dascowork_menu_test', baseUrl: BASE}
+  return {project: 'daswork-menu-test', database: 'daswork_menu_test', baseUrl: BASE}
 }
 export async function resetIsolated() {
   await assertIsolated()
@@ -191,7 +191,7 @@ export function checkNoSecrets() {
   const deploymentSecretKeys = new Set(['ENTERPRISE_POSTGRES_PASSWORD', 'ENTERPRISE_REDIS_PASSWORD',
     'ENTERPRISE_DELIVERY_REDIS_PASSWORD', 'ENTERPRISE_JWT_SECRET', 'ENTERPRISE_DELIVERY_KEY'])
   let deploymentSecretsChecked = 0
-  for (const line of readFileSync('/private/tmp/dascowork-menu-test.env', 'utf8').split(/\r?\n/)) {
+  for (const line of readFileSync('/private/tmp/daswork-menu-test.env', 'utf8').split(/\r?\n/)) {
     const assignment = line.match(/^([A-Z_]+)=(.*)$/)
     if (!assignment || !deploymentSecretKeys.has(assignment[1])) continue
     const raw = assignment[2]
@@ -201,7 +201,7 @@ export function checkNoSecrets() {
   assert.equal(deploymentSecretsChecked, deploymentSecretKeys.size, 'All five isolated deployment secrets are scanned without printing them')
   assert.equal(responseLeaks.length, 0, 'Ordinary API responses must not expose known credentials')
   const container = compose(['ps', '-q', 'backend'])
-  const logs = container ? compose(['logs', '--no-color', 'backend']) : readFileSync(process.env.ENTERPRISE_VERIFICATION_LOG || '/private/tmp/dascowork-enterprise-host-final.log', 'utf8')
+  const logs = container ? compose(['logs', '--no-color', 'backend']) : readFileSync(process.env.ENTERPRISE_VERIFICATION_LOG || '/private/tmp/daswork-enterprise-host-final.log', 'utf8')
   assert.ok(logs.length > 0, 'Actual backend logs are required for leak verification')
   const persistent = sql("select coalesce(string_agg(result::text,' '),'') from enterprise_command")
     + sql("select coalesce(string_agg(before_value::text || after_value::text,' '),'') from enterprise_audit")

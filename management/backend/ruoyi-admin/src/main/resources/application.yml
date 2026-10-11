@@ -45,7 +45,7 @@ user:
 # Spring配置
 spring:
   application:
-    name: dascowork-management
+    name: daswork-management
   threads:
     # 开启虚拟线程 仅jdk21可用
     virtual:

@@ -72,7 +72,7 @@ V001–V007 是版本化迁移，应完整保留。原开发库、企业部署�
 
 前端原有 lint/类型检查、测试代码类型检查及 lint、生产构建均通过。整轮验收的原始报告保留三项初次失败，复验日志分别为 `enterprise-root-department-recheck.log`、`enterprise-root-profile-recheck.log`、`enterprise-root-setup-recheck.log`。CI 已配置，尚未推送触发 GitHub 运行；本地通过不代表远程任务已执行。报告为生成产物，不纳入 Git。
 
-本地 `dascowork-enterprise` 实例已备份并升级到 `enterprise-root-20261009`。实际数据库保持 READY，迁移记录为 7 份，唯一根部门名为“企业”，原首管理员已补齐根部门归属。部署后端及导出的恢复 JAR 与验证构建哈希一致，42 个前端文件逐一匹配；实际 Nginx/后端初始化状态接口返回 READY。初始化表单截图见本地 `enterprise-root-setup.png`，使用隔离测试账号且密码已遮蔽。
+本地 `daswork-enterprise` 实例已备份并升级到 `enterprise-root-20261009`。实际数据库保持 READY，迁移记录为 7 份，唯一根部门名为“企业”，原首管理员已补齐根部门归属。部署后端及导出的恢复 JAR 与验证构建哈希一致，42 个前端文件逐一匹配；实际 Nginx/后端初始化状态接口返回 READY。初始化表单截图见本地 `enterprise-root-setup.png`，使用隔离测试账号且密码已遮蔽。
 
 ## 已执行的历史验证
 
@@ -111,7 +111,7 @@ I02 通过不代表整套企业验收通过：I01、I03–I12 在该次 runner �
 node docs/product/v1.0/validation/runner-selftest.mjs
 ```
 
-真实 I02 使用 `enterprise-i02-adapter.mjs`，只在独立的 `dascowork-menu-test` 环境配置后运行：
+真实 I02 使用 `enterprise-i02-adapter.mjs`，只在独立的 `daswork-menu-test` 环境配置后运行：
 
 ```sh
 ENTERPRISE_VERIFICATION_DEPLOYMENT=compose ENTERPRISE_VERIFICATION_EVIDENCE_PREFIX=organization-base-i02 \

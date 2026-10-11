@@ -26,7 +26,7 @@ function composeRuntime() {
   const id = compose(['ps', '-q', 'backend'])
   assert.ok(id && !id.includes('\n'), 'Exactly one actual Compose backend is required')
   const details = JSON.parse(docker(['inspect', id]))[0]
-  assert.equal(details.Config.Labels['com.docker.compose.project'], 'dascowork-menu-test')
+  assert.equal(details.Config.Labels['com.docker.compose.project'], 'daswork-menu-test')
   assert.equal(details.State.Running, true)
   assert.deepEqual(details.Config.Entrypoint, ['java', '-jar', '/app/app.jar'])
   const jarSha256 = docker(['exec', id, 'sha256sum', '/app/app.jar']).split(/\s+/)[0]
@@ -240,8 +240,8 @@ export async function teardown(caseId) {
   }
   if (context.admin?.password) {
     // Parent-owned CLI/browser acceptance reads this private handoff; credentials never enter repo evidence or stdout.
-    const handoff = '/private/tmp/dascowork-row-import-verification-login.json'
-    await writeFile(handoff, JSON.stringify({project: 'dascowork-menu-test', database: 'dascowork_menu_test',
+    const handoff = '/private/tmp/daswork-row-import-verification-login.json'
+    await writeFile(handoff, JSON.stringify({project: 'daswork-menu-test', database: 'daswork_menu_test',
       login: context.admin.user.login, password: context.admin.password, userId: context.admin.user.id}) + '\n', {mode: 0o600})
     await chmod(handoff, 0o600)
   }

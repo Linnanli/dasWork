@@ -38,7 +38,7 @@ test("calibrates reviewable budgets from clean-runner measurements", () => {
   const report = calibrateRuntimeBudgets(validMeasurements());
   assert.equal(
     report.schemaVersion,
-    "dascowork-primary-runtime-budget-candidate.v1",
+    "daswork-primary-runtime-budget-candidate.v1",
   );
   assert.equal(
     report.evidence.measurementsFingerprint,
@@ -206,7 +206,7 @@ test("budget CLIs read files and fail closed", async () => {
     ]);
     assert.equal(
       JSON.parse(calibrateStdout).schemaVersion,
-      "dascowork-primary-runtime-budget-candidate.v1",
+      "daswork-primary-runtime-budget-candidate.v1",
     );
     const { stdout: verifyStdout } = await executeFile(process.execPath, [
       verifyScript,
@@ -271,7 +271,7 @@ test("assembles four target-native P3b reports only when their lineage matches",
         reportPath,
         `${JSON.stringify(
           {
-            schemaVersion: "dascowork-primary-runtime-performance-target.v1",
+            schemaVersion: "daswork-primary-runtime-performance-target.v1",
             target,
             evidence: {
               ...measurements.evidence,
@@ -297,7 +297,7 @@ test("assembles four target-native P3b reports only when their lineage matches",
 
 function validBudgets(measurements = validMeasurements()) {
   return {
-    schemaVersion: "dascowork-primary-runtime-budgets.v1",
+    schemaVersion: "daswork-primary-runtime-budgets.v1",
     evidence: {
       reviewed: true,
       sourceRunId: measurements.evidence.sourceRunId,
@@ -352,7 +352,7 @@ function validMeasurements(overrides = {}) {
     ],
   };
   return {
-    schemaVersion: "dascowork-primary-runtime-budget-measurements.v1",
+    schemaVersion: "daswork-primary-runtime-budget-measurements.v1",
     evidence: {
       sourceRunId: "123456",
       sourceCommit: "a".repeat(40),

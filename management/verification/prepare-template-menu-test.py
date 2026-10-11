@@ -6,15 +6,15 @@ import pathlib
 import secrets
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
-OUTPUT = pathlib.Path('/private/tmp/dascowork-menu-test.env')
+OUTPUT = pathlib.Path('/private/tmp/daswork-menu-test.env')
 values = {}
 for line in (ROOT / '.env.enterprise').read_text().splitlines():
     if line.strip() and not line.lstrip().startswith('#') and '=' in line:
         key, value = line.split('=', 1)
         values[key] = value
 values.update({
-    'ENTERPRISE_POSTGRES_DB': 'dascowork_menu_test',
-    'ENTERPRISE_POSTGRES_USER': 'dascowork_menu_test',
+    'ENTERPRISE_POSTGRES_DB': 'daswork_menu_test',
+    'ENTERPRISE_POSTGRES_USER': 'daswork_menu_test',
     'ENTERPRISE_POSTGRES_PASSWORD': secrets.token_urlsafe(48),
     'ENTERPRISE_POSTGRES_PORT': '15434',
     'ENTERPRISE_REDIS_PASSWORD': secrets.token_urlsafe(48),
@@ -32,4 +32,4 @@ except FileExistsError:
     raise SystemExit('Existing test configuration retained. Use it, or clean up the named test project first.')
 with os.fdopen(fd, 'w') as stream:
     stream.write('\n'.join(key + '=' + value for key, value in values.items()) + '\n')
-print('Private configuration created for dascowork-menu-test; no running instance was changed.')
+print('Private configuration created for daswork-menu-test; no running instance was changed.')

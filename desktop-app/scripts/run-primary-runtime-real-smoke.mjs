@@ -7,13 +7,13 @@ import { resolve } from 'node:path'
 
 const appRoot = resolve(import.meta.dirname, '..')
 const options = parseOptions(process.argv.slice(2))
-const archive = options.archive ?? process.env.DASCOWORK_PRIMARY_RUNTIME_CANDIDATE_ARCHIVE?.trim()
-const version = options.version ?? process.env.DASCOWORK_PRIMARY_RUNTIME_CANDIDATE_VERSION?.trim()
-const sha256 = options.sha256 ?? process.env.DASCOWORK_PRIMARY_RUNTIME_CANDIDATE_SHA256?.trim()
+const archive = options.archive ?? process.env.DASWORK_PRIMARY_RUNTIME_CANDIDATE_ARCHIVE?.trim()
+const version = options.version ?? process.env.DASWORK_PRIMARY_RUNTIME_CANDIDATE_VERSION?.trim()
+const sha256 = options.sha256 ?? process.env.DASWORK_PRIMARY_RUNTIME_CANDIDATE_SHA256?.trim()
 
-if (process.env.DASCOWORK_REAL_PRIMARY_RUNTIME_ROOT?.trim()) {
+if (process.env.DASWORK_REAL_PRIMARY_RUNTIME_ROOT?.trim()) {
   throw new Error(
-    'The real Runtime gate accepts a P1a archive, not DASCOWORK_REAL_PRIMARY_RUNTIME_ROOT.'
+    'The real Runtime gate accepts a P1a archive, not DASWORK_REAL_PRIMARY_RUNTIME_ROOT.'
   )
 }
 if (!archive || !version || !sha256) {
@@ -37,10 +37,10 @@ const result = spawnSync(
     cwd: appRoot,
     env: {
       ...process.env,
-      DASCOWORK_REAL_PRIMARY_RUNTIME_SMOKE: '1',
-      DASCOWORK_PRIMARY_RUNTIME_CANDIDATE_ARCHIVE: archive,
-      DASCOWORK_PRIMARY_RUNTIME_CANDIDATE_VERSION: version,
-      DASCOWORK_PRIMARY_RUNTIME_CANDIDATE_SHA256: sha256.toLowerCase()
+      DASWORK_REAL_PRIMARY_RUNTIME_SMOKE: '1',
+      DASWORK_PRIMARY_RUNTIME_CANDIDATE_ARCHIVE: archive,
+      DASWORK_PRIMARY_RUNTIME_CANDIDATE_VERSION: version,
+      DASWORK_PRIMARY_RUNTIME_CANDIDATE_SHA256: sha256.toLowerCase()
     },
     stdio: 'inherit'
   }

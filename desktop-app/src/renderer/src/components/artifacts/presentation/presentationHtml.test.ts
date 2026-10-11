@@ -169,7 +169,7 @@ describe('createPresentationHtmlController', () => {
 
   it('waits for the private CJK face and reports failure instead of marking a broken preview ready', async () => {
     const child = loadPreview()
-    const face = { family: '"Dascowork Preview CJK"', status: 'loaded' }
+    const face = { family: '"DasWork Preview CJK"', status: 'loaded' }
     const load = vi.fn().mockResolvedValue([face])
     const fonts = {
       load,
@@ -181,7 +181,7 @@ describe('createPresentationHtmlController', () => {
     Object.defineProperty(child, 'fonts', { configurable: true, value: fonts })
     const controller = createPresentationHtmlController(child, vi.fn(), vi.fn())
     await controller.ready
-    expect(load).toHaveBeenCalledWith('16px "Dascowork Preview CJK"', '中文')
+    expect(load).toHaveBeenCalledWith('16px "DasWork Preview CJK"', '中文')
     expect(child.body.dataset.previewReady).toBe('true')
     controller.dispose()
 
@@ -207,13 +207,13 @@ describe('createPresentationHtmlController', () => {
     expect(new Set(ids).size).toBe(ids.length)
     expect(originals[0].id).toBe('slide-1')
     expect(originals[0].querySelector<HTMLElement>('.shape-text')?.style.fontFamily).toContain(
-      'Dascowork Preview CJK'
+      'DasWork Preview CJK'
     )
     expect(thumbs[0].querySelector<HTMLElement>('.shape-text')?.style.fontFamily).toContain(
-      'Dascowork Preview CJK'
+      'DasWork Preview CJK'
     )
     expect(originals[0].querySelector<SVGElement>('text')?.style.fontFamily).toContain(
-      'Dascowork Preview CJK'
+      'DasWork Preview CJK'
     )
     const overlay = child.createElement('div')
     overlay.className = 'presentation-stage-overlay'

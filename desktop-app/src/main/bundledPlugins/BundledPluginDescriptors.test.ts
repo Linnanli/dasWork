@@ -37,11 +37,11 @@ describe('BundledPluginDescriptors', () => {
       readBundledPluginDescriptorsFromMarketplaceRoot(marketplaceRoot, 'app-resource')
     ).resolves.toEqual([
       {
-        marketplaceName: 'dascowork-bundled',
+        marketplaceName: 'daswork-bundled',
         marketplaceRoot,
         marketplacePath: join(marketplaceRoot, '.agents', 'plugins', 'marketplace.json'),
-        pluginRoot: join(marketplaceRoot, 'plugins', 'codex-app-tools'),
-        pluginName: 'codex-app-tools',
+        pluginRoot: join(marketplaceRoot, 'plugins', 'daswork-app-tools'),
+        pluginName: 'daswork-app-tools',
         version: '0.2.0',
         installWhenMissing: true,
         internal: true,
@@ -52,9 +52,9 @@ describe('BundledPluginDescriptors', () => {
   })
 
   it('reads app-bundled plugins from the repository resource layout in development', async () => {
-    const appRoot = await realpath(await mkdtemp(join(tmpdir(), 'dascowork-development-app-')))
+    const appRoot = await realpath(await mkdtemp(join(tmpdir(), 'daswork-development-app-')))
     directories.push(appRoot)
-    const marketplaceRoot = join(appRoot, 'resources', 'bundled-plugins', 'dascowork-bundled')
+    const marketplaceRoot = join(appRoot, 'resources', 'bundled-plugins', 'daswork-bundled')
     await writeFixtureMarketplace(marketplaceRoot)
 
     const descriptors = await readAppBundledPluginDescriptors({
@@ -69,10 +69,10 @@ describe('BundledPluginDescriptors', () => {
 
   it('reads app-bundled plugins from the installed resource layout when packaged', async () => {
     const resourcesPath = await realpath(
-      await mkdtemp(join(tmpdir(), 'dascowork-packaged-resources-'))
+      await mkdtemp(join(tmpdir(), 'daswork-packaged-resources-'))
     )
     directories.push(resourcesPath)
-    const marketplaceRoot = join(resourcesPath, 'plugins', 'dascowork-bundled')
+    const marketplaceRoot = join(resourcesPath, 'plugins', 'daswork-bundled')
     await writeFixtureMarketplace(marketplaceRoot)
 
     const descriptors = await readAppBundledPluginDescriptors({
@@ -118,8 +118,8 @@ describe('BundledPluginDescriptors', () => {
   })
 
   it('rejects marketplace plugin symlinks that resolve outside the marketplace', async () => {
-    const root = await realpath(await mkdtemp(join(tmpdir(), 'dascowork-runtime-marketplace-')))
-    const outside = await realpath(await mkdtemp(join(tmpdir(), 'dascowork-runtime-outside-')))
+    const root = await realpath(await mkdtemp(join(tmpdir(), 'daswork-runtime-marketplace-')))
+    const outside = await realpath(await mkdtemp(join(tmpdir(), 'daswork-runtime-outside-')))
     directories.push(root, outside)
     await mkdir(join(root, '.agents', 'plugins'), { recursive: true })
     await mkdir(join(root, 'plugins'), { recursive: true })
@@ -151,17 +151,17 @@ describe('BundledPluginDescriptors', () => {
     expect(() =>
       parseBundledPluginLock({
         bundleFormatVersion: 2,
-        marketplace: { name: 'dascowork-bundled', pluginRoot: 'plugins' },
+        marketplace: { name: 'daswork-bundled', pluginRoot: 'plugins' },
         plugins: [
           {
-            name: 'codex-app-tools',
+            name: 'daswork-app-tools',
             version: '0.2.0',
             installWhenMissing: true,
             internal: true,
             provenance: {
               kind: 'repo-owned',
               sourcePath:
-                'desktop-app/resources/bundled-plugins/dascowork-bundled/plugins/codex-app-tools',
+                'desktop-app/resources/bundled-plugins/daswork-bundled/plugins/daswork-app-tools',
               licensePath: '../LICENSE',
               reviewStatus: 'approved'
             },
@@ -205,8 +205,8 @@ describe('BundledPluginDescriptors', () => {
   })
 
   it('recovers retired Primary Runtime plugin descriptors from trusted cache installed entries only', async () => {
-    const cacheRoot = await realpath(await mkdtemp(join(tmpdir(), 'dascowork-runtime-cache-')))
-    const userRoot = await realpath(await mkdtemp(join(tmpdir(), 'dascowork-user-plugin-')))
+    const cacheRoot = await realpath(await mkdtemp(join(tmpdir(), 'daswork-runtime-cache-')))
+    const userRoot = await realpath(await mkdtemp(join(tmpdir(), 'daswork-user-plugin-')))
     directories.push(cacheRoot, userRoot)
     const oldMarketplace = join(cacheRoot, 'versions', 'v2', 'plugins', 'presentation-skill')
     const newMarketplace = join(cacheRoot, 'versions', 'v3', 'plugins', 'officecli')
@@ -258,7 +258,7 @@ describe('BundledPluginDescriptors', () => {
   })
 
   it('queries installed plugin catalog for declared cached Runtime marketplaces', async () => {
-    const cacheRoot = await realpath(await mkdtemp(join(tmpdir(), 'dascowork-runtime-cache-')))
+    const cacheRoot = await realpath(await mkdtemp(join(tmpdir(), 'daswork-runtime-cache-')))
     directories.push(cacheRoot)
     const v1Marketplace = join(cacheRoot, 'versions', 'v1', 'plugins', 'legacy-one')
     const v2Marketplace = join(cacheRoot, 'versions', 'v2', 'plugins', 'presentation-skill')
@@ -321,7 +321,7 @@ describe('BundledPluginDescriptors', () => {
   })
 
   it('keeps the ordinary installed catalog query when cache versions are missing', async () => {
-    const cacheRoot = await realpath(await mkdtemp(join(tmpdir(), 'dascowork-runtime-cache-')))
+    const cacheRoot = await realpath(await mkdtemp(join(tmpdir(), 'daswork-runtime-cache-')))
     directories.push(cacheRoot)
     const installedMarketplaceRoot = await fixtureRuntimeMarketplace()
     const ordinaryInstalled = installedMarketplace(
@@ -342,8 +342,8 @@ describe('BundledPluginDescriptors', () => {
   })
 
   it('does not query untrusted cached Runtime marketplace declarations', async () => {
-    const cacheRoot = await realpath(await mkdtemp(join(tmpdir(), 'dascowork-runtime-cache-')))
-    const outside = await realpath(await mkdtemp(join(tmpdir(), 'dascowork-runtime-outside-')))
+    const cacheRoot = await realpath(await mkdtemp(join(tmpdir(), 'daswork-runtime-cache-')))
+    const outside = await realpath(await mkdtemp(join(tmpdir(), 'daswork-runtime-outside-')))
     directories.push(cacheRoot, outside)
     const externalMarketplace = join(outside, 'plugins', 'presentation-skill')
     await writeRuntimeMarketplace(externalMarketplace, {
@@ -415,7 +415,7 @@ describe('BundledPluginDescriptors', () => {
   })
 
   it('reports catalog read failures for discovered cached Runtime marketplaces', async () => {
-    const cacheRoot = await realpath(await mkdtemp(join(tmpdir(), 'dascowork-runtime-cache-')))
+    const cacheRoot = await realpath(await mkdtemp(join(tmpdir(), 'daswork-runtime-cache-')))
     directories.push(cacheRoot)
     const marketplaceRoot = join(cacheRoot, 'versions', 'v2', 'plugins', 'presentation-skill')
     await writeRuntimeMarketplace(marketplaceRoot, {
@@ -439,23 +439,23 @@ describe('BundledPluginDescriptors', () => {
 })
 
 async function fixtureMarketplace(): Promise<string> {
-  const root = await realpath(await mkdtemp(join(tmpdir(), 'dascowork-bundled-marketplace-')))
+  const root = await realpath(await mkdtemp(join(tmpdir(), 'daswork-bundled-marketplace-')))
   directories.push(root)
   await writeFixtureMarketplace(root)
   return root
 }
 
 async function writeFixtureMarketplace(root: string): Promise<void> {
-  await mkdir(join(root, 'plugins', 'codex-app-tools'), { recursive: true })
+  await mkdir(join(root, 'plugins', 'daswork-app-tools'), { recursive: true })
   await mkdir(join(root, '.agents', 'plugins'), { recursive: true })
   await writeFile(
     join(root, '.agents', 'plugins', 'marketplace.json'),
     JSON.stringify({
-      name: 'dascowork-bundled',
+      name: 'daswork-bundled',
       plugins: [
         {
-          name: 'codex-app-tools',
-          source: { source: 'local', path: './plugins/codex-app-tools' }
+          name: 'daswork-app-tools',
+          source: { source: 'local', path: './plugins/daswork-app-tools' }
         }
       ]
     })
@@ -464,17 +464,17 @@ async function writeFixtureMarketplace(root: string): Promise<void> {
     join(root, 'bundle-lock.json'),
     JSON.stringify({
       bundleFormatVersion: 2,
-      marketplace: { name: 'dascowork-bundled', pluginRoot: 'plugins' },
+      marketplace: { name: 'daswork-bundled', pluginRoot: 'plugins' },
       plugins: [
         {
-          name: 'codex-app-tools',
+          name: 'daswork-app-tools',
           version: '0.2.0',
           installWhenMissing: true,
           internal: true,
           provenance: {
             kind: 'repo-owned',
             sourcePath:
-              'desktop-app/resources/bundled-plugins/dascowork-bundled/plugins/codex-app-tools',
+              'desktop-app/resources/bundled-plugins/daswork-bundled/plugins/daswork-app-tools',
             licensePath: 'LICENSE',
             reviewStatus: 'pending-independent-review'
           },
@@ -495,7 +495,7 @@ async function fixtureRuntimeMarketplace(
 ): Promise<string> {
   const marketplacePluginName = options.marketplacePluginName ?? 'presentation-skill'
   const manifestPluginName = options.manifestPluginName ?? marketplacePluginName
-  const root = await realpath(await mkdtemp(join(tmpdir(), 'dascowork-runtime-marketplace-')))
+  const root = await realpath(await mkdtemp(join(tmpdir(), 'daswork-runtime-marketplace-')))
   directories.push(root)
   await mkdir(join(root, '.agents', 'plugins'), { recursive: true })
   await mkdir(join(root, 'plugins', marketplacePluginName, '.codex-plugin'), { recursive: true })
@@ -564,7 +564,7 @@ async function writeRuntimeManifest(
           }
         : {
             node: { path: 'node/bin/node', version: '20.0.0' },
-            nodePackages: [{ name: '@dascowork/test-runtime', path: 'node_modules/test-runtime' }]
+            nodePackages: [{ name: '@daswork/test-runtime', path: 'node_modules/test-runtime' }]
           })
     })
   )

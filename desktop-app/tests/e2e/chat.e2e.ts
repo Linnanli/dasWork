@@ -245,7 +245,7 @@ test('discovers, overrides, and inserts custom agent roles from local TOML files
   test.skip(browserName !== 'chromium', 'Electron E2E runs through Chromium')
 
   const backend = await startMockBackend({ responses: [] })
-  const projectRoot = await mkdtemp(join(tmpdir(), 'dascowork-e2e-agent-project-'))
+  const projectRoot = await mkdtemp(join(tmpdir(), 'daswork-e2e-agent-project-'))
   const logs: string[] = []
   let app: ElectronApplication | undefined
 
@@ -326,7 +326,7 @@ test('preserves a workspace reference, local file, folder and image after conver
     capabilities: ['text', 'image'],
     responses: [assistantMessageResponse('resp-context-photo', 'msg-context-photo', responseText)]
   })
-  const localContextDir = await mkdtemp(join(tmpdir(), 'dascowork-e2e-local-context-'))
+  const localContextDir = await mkdtemp(join(tmpdir(), 'daswork-e2e-local-context-'))
   const attachmentPath = join(localContextDir, 'e2e-notes.txt')
   const folderPath = join(localContextDir, 'e2e-reference-folder')
   const imagePath = join(localContextDir, 'e2e-context.png')

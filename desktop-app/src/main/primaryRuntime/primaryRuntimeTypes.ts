@@ -71,8 +71,8 @@ export type PrimaryRuntimeManifest = {
    * override: production manifests use only their declared package inventory.
    */
   syntheticTestOnly?: {
-    kind: 'dascowork-primary-runtime-synthetic-test.v1'
-    requiredNodePackage: '@dascowork/test-artifact-tool'
+    kind: 'daswork-primary-runtime-synthetic-test.v1'
+    requiredNodePackage: '@daswork/test-artifact-tool'
   }
 }
 

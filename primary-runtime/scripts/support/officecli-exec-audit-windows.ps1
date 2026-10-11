@@ -28,4 +28,4 @@ Add-Type -TypeDefinition $source -Language CSharp -ReferencedAssemblies @(
 
 $inputText = Get-Content -LiteralPath $InputJson -Raw -Encoding UTF8
 [Console]::Error.WriteLine("[officecli-exec-audit] stage=run-helper")
-[Dascowork.OfficeCli.WindowsExecAudit]::RunJson($inputText)
+[DasWork.OfficeCli.WindowsExecAudit]::RunJson($inputText)

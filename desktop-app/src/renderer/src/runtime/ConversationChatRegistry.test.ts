@@ -632,11 +632,11 @@ describe('ConversationChatRegistry', () => {
     }
 
     entry.controller.replaceMessages([failedMessage])
-    expect(recoveryStorage.getItem('das-cowork.transcript-recovery.v1')).toContain('failed-turn')
+    expect(recoveryStorage.getItem('daswork.transcript-recovery.v1')).toContain('failed-turn')
 
     entry.controller.replaceMessages([failedMessage, recoveredMessage])
 
-    expect(recoveryStorage.getItem('das-cowork.transcript-recovery.v1')).toContain(
+    expect(recoveryStorage.getItem('daswork.transcript-recovery.v1')).toContain(
       '"recoveries":{}'
     )
   })
@@ -661,7 +661,7 @@ describe('ConversationChatRegistry', () => {
     })
     failedStream?.onError('network disconnect')
     await expect(failedSend).rejects.toThrow('network disconnect')
-    expect(recoveryStorage.getItem('das-cowork.transcript-recovery.v1')).toContain('failed-turn')
+    expect(recoveryStorage.getItem('daswork.transcript-recovery.v1')).toContain('failed-turn')
     transcriptRecoveryStore.saveActiveTextFallback('thread-recovery', [
       {
         id: 'assistant:failed-turn:message',
@@ -698,10 +698,10 @@ describe('ConversationChatRegistry', () => {
     await recoveredSend
 
     expect(entry.status).toBe('ready')
-    expect(recoveryStorage.getItem('das-cowork.transcript-recovery.v1')).toContain(
+    expect(recoveryStorage.getItem('daswork.transcript-recovery.v1')).toContain(
       '"recoveries":{}'
     )
-    expect(recoveryStorage.getItem('das-cowork.transcript-recovery.v1')).not.toContain(
+    expect(recoveryStorage.getItem('daswork.transcript-recovery.v1')).not.toContain(
       'Visible before failure.'
     )
   })
@@ -785,7 +785,7 @@ describe('ConversationChatRegistry', () => {
     }))
 
     expect(
-      JSON.parse(recoveryStorage.getItem('das-cowork.transcript-recovery.v1') ?? '{}')
+      JSON.parse(recoveryStorage.getItem('daswork.transcript-recovery.v1') ?? '{}')
     ).toMatchObject({
       recoveries: {}
     })
@@ -1072,7 +1072,7 @@ describe('ConversationChatRegistry', () => {
         }
       }
     })
-    expect(recoveryStorage.getItem('das-cowork.transcript-recovery.v1')).toContain(
+    expect(recoveryStorage.getItem('daswork.transcript-recovery.v1')).toContain(
       'Visible before abort.'
     )
 

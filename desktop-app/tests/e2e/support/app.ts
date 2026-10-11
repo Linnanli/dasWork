@@ -24,6 +24,8 @@ export function e2eTempRoot(): string {
 
 export type LaunchAppOptions = {
   initialModel?: AddLocalModelInput
+  /** Relaunch an existing profile without creating the same local model twice. */
+  reuseExistingModel?: boolean
   configureCodexHome?: (codexHomeDir: string) => Promise<void>
   userDataDir?: string
   codexHomeDir?: string
@@ -82,8 +84,8 @@ export async function launchApp(
         CODEX_ASP_DEBUG_PACKETS: '1',
         CODEX_APP_SERVER_DISABLE_MANAGED_CONFIG: '1',
         CODEX_HOME: codexHomeDir,
-        DASCOWORK_E2E_DOCUMENTS_DIR: documentsDir,
-        DASCOWORK_E2E_USER_DATA_DIR: userDataDir,
+        DASWORK_E2E_DOCUMENTS_DIR: documentsDir,
+        DASWORK_E2E_USER_DATA_DIR: userDataDir,
         ELECTRON_ENABLE_LOGGING: '1',
         TEMP: e2eTempRoot(),
         TMP: e2eTempRoot(),
@@ -105,7 +107,12 @@ export async function launchApp(
       imageInput: backend.capabilities?.includes('image') ? 'supported' : 'unsupported',
       apiMode: 'responses'
     }
-    await page.evaluate(async (input) => window.desktopApp.codex.addLocalModel(input), initialModel)
+    if (!options.reuseExistingModel) {
+      await page.evaluate(
+        async (input) => window.desktopApp.codex.addLocalModel(input),
+        initialModel
+      )
+    }
     await page.reload()
     await expectAppReady(page)
   } catch (error) {

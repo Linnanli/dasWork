@@ -53,8 +53,8 @@ test('真实 Nginx 代理区分客户端，伪造来源头无法绕过限流', a
   try {
     for (let i = 0; i < 2; i++) {
       const id = await deployment.docker(['run', '--detach', '--rm', '--network', deployment.project + '_default',
-        '--label', 'com.dascowork.test-run=' + process.env.MANAGEMENT_TEST_RUN_ID,
-        '--label', 'com.dascowork.test-client=true',
+        '--label', 'com.daswork.test-run=' + process.env.MANAGEMENT_TEST_RUN_ID,
+        '--label', 'com.daswork.test-client=true',
         '--label', 'com.docker.compose.project=' + deployment.project,
         '--name', deployment.project + '-client-' + i, '--entrypoint', 'bash', image, '-c', 'exec sleep 600']);
       clients.push(id);

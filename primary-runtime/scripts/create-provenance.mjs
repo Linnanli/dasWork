@@ -20,7 +20,7 @@ await assertRepositoryPatchMatchesLock({
 console.log(
   JSON.stringify(
     {
-      schemaVersion: "dascowork-primary-runtime-provenance.v1",
+      schemaVersion: "daswork-primary-runtime-provenance.v1",
       builderVersion: lock.builderVersion,
       sourceLockSha256: sha256(sourceLock),
       candidate: lock.candidate,

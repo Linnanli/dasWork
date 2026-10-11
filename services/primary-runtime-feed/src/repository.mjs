@@ -24,7 +24,7 @@ const requiredTargets = [
   "win32-x64",
   "linux-x64",
 ];
-const provenanceSchema = "dascowork-primary-runtime-provenance.v1";
+const provenanceSchema = "daswork-primary-runtime-provenance.v1";
 const configKeys = [
   "schemaVersion",
   "sequence",

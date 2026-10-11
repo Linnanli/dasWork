@@ -410,7 +410,7 @@ test("Windows native source recipes explicitly produce release binaries", async 
 test("native source dependency prefixes are injected only into CMake configure commands", async () => {
   const source = await readFile(materializeScript, "utf8");
 
-  assert.match(source, /DASCOWORK_PRIMARY_RUNTIME_MATERIALIZE_COMMAND_TIMEOUT_MS/u);
+  assert.match(source, /DASWORK_PRIMARY_RUNTIME_MATERIALIZE_COMMAND_TIMEOUT_MS/u);
   assert.match(source, /\[primary-runtime:materialize\] start \$\{label\}/u);
   assert.match(source, /if \(code === 0 && !timedOut\)/u);
   assert.match(source, /timed out after \$\{timeoutMs\}ms/u);
@@ -445,7 +445,7 @@ test("Windows MSI extraction is locked and does not restore the rejected MSYS so
   );
   assert.match(source, /\["\/a", archive, "\/qn", `TARGETDIR=\$\{output\}`\]/u);
   assert.match(source, /LibreOffice MSI administrative extraction/u);
-  assert.match(source, /DASCOWORK_PRIMARY_RUNTIME_MATERIALIZE_MSI_TIMEOUT_MS/u);
+  assert.match(source, /DASWORK_PRIMARY_RUNTIME_MATERIALIZE_MSI_TIMEOUT_MS/u);
   assert.match(source, /timeoutMs: msiExtractionTimeoutMs/u);
   assert.match(source, /Windows MSI extraction root entries/u);
   assert.match(
@@ -453,7 +453,7 @@ test("Windows MSI extraction is locked and does not restore the rejected MSYS so
     /if \(command === "msiexec"\)[\s\S]*?await lstat\(executable\)[\s\S]*?metadata\.isFile\(\)[\s\S]*?await readFile\(executable\)[\s\S]*?versionSha256: sha256\(contents\)/u,
   );
   assert.doesNotMatch(source, /command === "msiexec"[\s\S]{0,120}\["\/\?"\]/u);
-  assert.doesNotMatch(source, /DASCOWORK_PRIMARY_RUNTIME_MSYS_ROOT|MSYSTEM/u);
+  assert.doesNotMatch(source, /DASWORK_PRIMARY_RUNTIME_MSYS_ROOT|MSYSTEM/u);
 });
 
 test("Linux LibreOffice DEB extraction is offline and never installs into the runner", async () => {
@@ -726,7 +726,7 @@ test("P1 command line tools accept the documented equals-form arguments", async 
           {
             env: {
               ...process.env,
-              DASCOWORK_PRIMARY_RUNTIME_BUILDER_IMAGE:
+              DASWORK_PRIMARY_RUNTIME_BUILDER_IMAGE:
                 "github-hosted:wrong-runner:20261004.123.1",
             },
           },
@@ -802,7 +802,7 @@ test("v3 Runtime no longer requires a Node ZIP executable for Office capability"
 test("v3 Runtime input verification uses OfficeCLI and does not require LibreOffice", async () => {
   const verifier = await readFile(verifyInputsScript, "utf8");
 
-  assert.match(verifier, /DASCOWORK_PRIMARY_RUNTIME_VERIFY_COMMAND_TIMEOUT_MS/u);
+  assert.match(verifier, /DASWORK_PRIMARY_RUNTIME_VERIFY_COMMAND_TIMEOUT_MS/u);
   assert.match(verifier, /primary-runtime:verify-inputs\] start/u);
   assert.match(verifier, /officecli-version/u);
   assert.match(verifier, /officecli-view-pptx-svg/u);
@@ -890,7 +890,7 @@ async function createFixtureManifest(fixture) {
     }),
     patches: [],
     builder: {
-      name: "@dascowork/primary-runtime-materializer",
+      name: "@daswork/primary-runtime-materializer",
       version: toolchainsLock.materializerVersion,
       runner: fixture.runner,
       identity: toolchainsLock.targets[fixture.target].builder.identity,

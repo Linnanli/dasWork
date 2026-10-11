@@ -10,17 +10,17 @@ import { afterEach, describe, expect, it } from 'vitest'
 import { PrimaryRuntimeLocator } from './PrimaryRuntimeLocator'
 import { PrimaryRuntimeService } from './PrimaryRuntimeService'
 
-const enabled = process.env.DASCOWORK_PRIMARY_RUNTIME_STRESS === '1'
-const sourceArchive = process.env.DASCOWORK_PRIMARY_RUNTIME_STRESS_ARCHIVE?.trim()
-const version = process.env.DASCOWORK_PRIMARY_RUNTIME_STRESS_VERSION?.trim()
-const expectedSha256 = process.env.DASCOWORK_PRIMARY_RUNTIME_STRESS_SHA256?.trim().toLowerCase()
-const reportPath = process.env.DASCOWORK_PRIMARY_RUNTIME_STRESS_REPORT?.trim()
-const maxRssDeltaMiB = Number(process.env.DASCOWORK_PRIMARY_RUNTIME_STRESS_MAX_RSS_MIB ?? '384')
+const enabled = process.env.DASWORK_PRIMARY_RUNTIME_STRESS === '1'
+const sourceArchive = process.env.DASWORK_PRIMARY_RUNTIME_STRESS_ARCHIVE?.trim()
+const version = process.env.DASWORK_PRIMARY_RUNTIME_STRESS_VERSION?.trim()
+const expectedSha256 = process.env.DASWORK_PRIMARY_RUNTIME_STRESS_SHA256?.trim().toLowerCase()
+const reportPath = process.env.DASWORK_PRIMARY_RUNTIME_STRESS_REPORT?.trim()
+const maxRssDeltaMiB = Number(process.env.DASWORK_PRIMARY_RUNTIME_STRESS_MAX_RSS_MIB ?? '384')
 const stressTimeoutMs = parsePositiveTimeout(
   // P3a is one full archive install and must retain enough headroom for the
   // fixed Intel macOS runner. P3b separately measures ten cold installs and
   // owns the reviewed product budget.
-  process.env.DASCOWORK_PRIMARY_RUNTIME_STRESS_TIMEOUT_MS ?? String(15 * 60 * 1000)
+  process.env.DASWORK_PRIMARY_RUNTIME_STRESS_TIMEOUT_MS ?? String(15 * 60 * 1000)
 )
 const directories: string[] = []
 
@@ -30,9 +30,9 @@ afterEach(async () => {
 
 describe.skipIf(!enabled)('Primary Runtime install stress', () => {
   it('installs a real archive without an archive-sized main-process allocation', async () => {
-    expect(sourceArchive, 'stress gate requires DASCOWORK_PRIMARY_RUNTIME_STRESS_ARCHIVE').toBeTruthy()
-    expect(version, 'stress gate requires DASCOWORK_PRIMARY_RUNTIME_STRESS_VERSION').toBeTruthy()
-    expect(expectedSha256, 'stress gate requires DASCOWORK_PRIMARY_RUNTIME_STRESS_SHA256').toMatch(
+    expect(sourceArchive, 'stress gate requires DASWORK_PRIMARY_RUNTIME_STRESS_ARCHIVE').toBeTruthy()
+    expect(version, 'stress gate requires DASWORK_PRIMARY_RUNTIME_STRESS_VERSION').toBeTruthy()
+    expect(expectedSha256, 'stress gate requires DASWORK_PRIMARY_RUNTIME_STRESS_SHA256').toMatch(
       /^[a-f0-9]{64}$/u
     )
     expect(Number.isFinite(maxRssDeltaMiB) && maxRssDeltaMiB > 0).toBe(true)
@@ -77,7 +77,7 @@ describe.skipIf(!enabled)('Primary Runtime install stress', () => {
           reportPath,
           `${JSON.stringify(
             {
-              schemaVersion: 'dascowork-primary-runtime-install-stress-memory.v1',
+              schemaVersion: 'daswork-primary-runtime-install-stress-memory.v1',
               version,
               archiveSha256: expectedSha256,
               archiveSizeBytes: archiveDetails.size,
@@ -102,7 +102,7 @@ describe.skipIf(!enabled)('Primary Runtime install stress', () => {
 function parsePositiveTimeout(value: string): number {
   const timeoutMs = Number(value)
   if (!Number.isInteger(timeoutMs) || timeoutMs <= 0) {
-    throw new Error('DASCOWORK_PRIMARY_RUNTIME_STRESS_TIMEOUT_MS must be a positive integer.')
+    throw new Error('DASWORK_PRIMARY_RUNTIME_STRESS_TIMEOUT_MS must be a positive integer.')
   }
   return timeoutMs
 }

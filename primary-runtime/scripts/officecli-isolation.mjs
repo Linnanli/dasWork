@@ -15,7 +15,7 @@ import {
   runWindowsOfficeCliExecAudit,
 } from "./officecli-exec-audit-windows.mjs";
 
-export const officeCliIsolationSchemaVersion = "dascowork-officecli-isolation.v1";
+export const officeCliIsolationSchemaVersion = "daswork-officecli-isolation.v1";
 
 const defaultTimeoutMs = 45_000;
 const capturedOutputBytes = 16_384;
@@ -285,7 +285,7 @@ export async function runOfficeCliIsolated(options) {
       executable: canonicalExecutable,
       args,
       env: context.env,
-      firewallRuleName: `dascowork-officecli-${randomUUID()}`,
+      firewallRuleName: `daswork-officecli-${randomUUID()}`,
     });
     if (target.startsWith("linux")) {
       invocation = buildLinuxIsolatedStraceExecAuditInvocation({
@@ -391,7 +391,7 @@ export function buildIsolatedInvocation({ strategy, executable, args, env, firew
     };
   }
   if (strategy.kind === "windows-defender-firewall") {
-    const name = firewallRuleName ?? `dascowork-officecli-${randomUUID()}`;
+    const name = firewallRuleName ?? `daswork-officecli-${randomUUID()}`;
     return {
       command: executable,
       args,

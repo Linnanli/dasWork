@@ -1,3 +1,4 @@
+import { readMigratedStorageValue } from './runtime/storageMigration'
 import {
   ActionBarPrimitive,
   AssistantRuntimeProvider,
@@ -459,7 +460,7 @@ const nativeBackdropSurfaceClass =
 
 const sidebarGlassClass =
   'shadow-[0_18px_60px_-48px_rgba(15,23,42,0.75)] dark:shadow-[0_18px_60px_-48px_rgba(0,0,0,0.95)]'
-const activeConversationStorageKey = 'das-cowork.active-conversation.v1'
+const activeConversationStorageKey = 'daswork.active-conversation.v1'
 
 function useNativeBackdrop(): boolean {
   return window.desktopApp.environment.platform === 'darwin'
@@ -467,7 +468,7 @@ function useNativeBackdrop(): boolean {
 
 function readActiveConversationId(): string | undefined {
   try {
-    const value = window.sessionStorage.getItem(activeConversationStorageKey)
+    const value = readMigratedStorageValue(window.sessionStorage, activeConversationStorageKey)
     return value && value.length > 0 ? value : undefined
   } catch {
     return undefined

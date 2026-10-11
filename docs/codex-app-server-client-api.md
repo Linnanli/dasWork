@@ -1,7 +1,7 @@
 # Codex App Server Client API
 
 This document records the request lifecycle contract for the AI-free
-`@dascowork/codex-app-server-client` package used by the desktop host.
+`@daswork/codex-app-server-client` package used by the desktop host.
 
 ## Request Deadlines
 

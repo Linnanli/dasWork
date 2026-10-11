@@ -36,7 +36,7 @@ test('APP-TOOLS-PROTOCOL routes a real app-server MCP call through the desktop r
         callId,
         'load_workspace_dependencies',
         {},
-        { namespace: 'codex_app' }
+        { namespace: 'daswork_app' }
       ),
       assistantMessageResponse(
         'resp-app-tools-final',
@@ -56,11 +56,12 @@ test('APP-TOOLS-PROTOCOL routes a real app-server MCP call through the desktop r
         // implementation.
         CODEX_APP_SERVER_BIN: undefined,
         NODE_ENV: 'test',
-        DASCOWORK_PRIMARY_RUNTIME_ROOT: runtimeRoot
+        DASWORK_PRIMARY_RUNTIME_ROOT: runtimeRoot
       }
     })
     const page = await app.firstWindow()
     collectRendererLogs(page, logs)
+    expect(await app.evaluate(({ app }) => app.getName())).toBe('DasWork')
 
     await sendMessage(page, 'Load the local workspace dependencies now.')
 
@@ -85,7 +86,7 @@ test('APP-TOOLS-PROTOCOL routes a real app-server MCP call through the desktop r
     expect(firstRequest.tools).toEqual(
       expect.arrayContaining([
         expect.objectContaining({
-          name: 'codex_app',
+          name: 'daswork_app',
           tools: expect.arrayContaining([
             expect.objectContaining({
               name: 'load_workspace_dependencies',
@@ -95,6 +96,7 @@ test('APP-TOOLS-PROTOCOL routes a real app-server MCP call through the desktop r
         })
       ])
     )
+    expect(firstRequest.tools?.some((tool) => tool.name === 'codex_app')).toBe(false)
     const toolGroup = page.locator('[data-slot="tool-group-unit"][data-tool-group-kind="dynamic"]')
     await expect(toolGroup).toContainText('已加载工作区依赖')
     await toolGroup.locator('[data-slot="tool-group-trigger"]').click()
@@ -117,9 +119,9 @@ test('APP-TOOLS-PROTOCOL keeps a resumed thread on its original capability snaps
   test.skip(browserName !== 'chromium', 'Electron E2E runs through Chromium')
 
   const initialRuntimeRoot = await createRuntimeFixture()
-  const changedRuntimeRoot = await mkdtemp(join(tmpdir(), 'dascowork-app-tools-runtime-missing-'))
-  const userDataDir = await mkdtemp(join(tmpdir(), 'dascowork-app-tools-user-data-'))
-  const codexHomeDir = await mkdtemp(join(tmpdir(), 'dascowork-app-tools-codex-home-'))
+  const changedRuntimeRoot = await mkdtemp(join(tmpdir(), 'daswork-app-tools-runtime-missing-'))
+  const userDataDir = await mkdtemp(join(tmpdir(), 'daswork-app-tools-user-data-'))
+  const codexHomeDir = await mkdtemp(join(tmpdir(), 'daswork-app-tools-codex-home-'))
   const backend = await startMockBackend({
     responses: [
       assistantMessageResponse(
@@ -146,7 +148,7 @@ test('APP-TOOLS-PROTOCOL keeps a resumed thread on its original capability snaps
       environment: {
         CODEX_APP_SERVER_BIN: undefined,
         NODE_ENV: 'test',
-        DASCOWORK_PRIMARY_RUNTIME_ROOT: initialRuntimeRoot
+        DASWORK_PRIMARY_RUNTIME_ROOT: initialRuntimeRoot
       }
     })
     let page = await app.firstWindow()
@@ -164,10 +166,11 @@ test('APP-TOOLS-PROTOCOL keeps a resumed thread on its original capability snaps
       userDataDir,
       codexHomeDir,
       preserveDataDirectories: true,
+      reuseExistingModel: true,
       environment: {
         CODEX_APP_SERVER_BIN: undefined,
         NODE_ENV: 'test',
-        DASCOWORK_PRIMARY_RUNTIME_ROOT: changedRuntimeRoot
+        DASWORK_PRIMARY_RUNTIME_ROOT: changedRuntimeRoot
       }
     })
     page = await app.firstWindow()
@@ -209,7 +212,7 @@ async function createRuntimeFixture(): Promise<string> {
   // This intentionally minimal directory proves only the app-server-to-registry
   // protocol. It is never evidence for AT-E2E-01, which requires a signed Feed
   // and a provenance-verified Primary Runtime archive.
-  const root = await mkdtemp(join(tmpdir(), 'dascowork-app-tools-runtime-'))
+  const root = await mkdtemp(join(tmpdir(), 'daswork-app-tools-runtime-'))
   await mkdir(join(root, 'bin'), { recursive: true })
   await mkdir(join(root, 'node_modules', 'pptxgenjs'), { recursive: true })
   await writeFile(join(root, 'bin', 'node'), '#!/bin/sh\n')

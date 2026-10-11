@@ -997,7 +997,7 @@ describe('pluginCenterDataResource', () => {
       })
     )
     const bundledVisibilityCases = [
-      ['codex-app-tools', 'Codex App Tools', 'dascowork-bundled'],
+      ['daswork-app-tools', 'DasWork App Tools', 'daswork-bundled'],
       ['browser', 'Browser', 'openai-bundled'],
       ['chrome', 'Chrome', 'openai-bundled']
     ].map(([name, displayName, marketplaceId]) =>

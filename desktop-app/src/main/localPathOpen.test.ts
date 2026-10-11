@@ -22,9 +22,9 @@ describe('localPathOpen', () => {
     const shellRevealPath = vi.fn()
     const handler = createRevealLocalPathHandler(shellRevealPath)
 
-    await handler(undefined, { path: 'reports/summary.pdf', cwd: '/tmp/dasCowork' })
+    await handler(undefined, { path: 'reports/summary.pdf', cwd: '/tmp/DasWork' })
 
-    expect(shellRevealPath).toHaveBeenCalledWith('/tmp/dasCowork/reports/summary.pdf')
+    expect(shellRevealPath).toHaveBeenCalledWith('/tmp/DasWork/reports/summary.pdf')
   })
 
   it('rejects unsafe renderer payloads before opening a path', async () => {
@@ -41,29 +41,29 @@ describe('localPathOpen', () => {
 
     await handler(undefined, {
       path: 'desktop-app/src/main/index.ts',
-      cwd: '/tmp/dasCowork',
+      cwd: '/tmp/DasWork',
       line: 20
     })
 
-    expect(shellOpenPath).toHaveBeenCalledWith('/tmp/dasCowork/desktop-app/src/main/index.ts')
+    expect(shellOpenPath).toHaveBeenCalledWith('/tmp/DasWork/desktop-app/src/main/index.ts')
   })
 
   it('strips a matching workspace basename from relative paths', () => {
     expect(
       resolveLocalOpenPath({
-        path: 'dasCowork/desktop-app/src/main/index.ts',
-        cwd: '/tmp/dasCowork'
+        path: 'DasWork/desktop-app/src/main/index.ts',
+        cwd: '/tmp/DasWork'
       })
-    ).toBe('/tmp/dasCowork/desktop-app/src/main/index.ts')
+    ).toBe('/tmp/DasWork/desktop-app/src/main/index.ts')
   })
 
   it('supports Windows cwd and workspace-prefixed paths', () => {
     expect(
       resolveLocalOpenPath({
-        path: 'dasCowork\\desktop-app\\src\\main\\index.ts',
-        cwd: 'C:\\work\\dasCowork'
+        path: 'DasWork\\desktop-app\\src\\main\\index.ts',
+        cwd: 'C:\\work\\DasWork'
       })
-    ).toBe('C:\\work\\dasCowork\\desktop-app\\src\\main\\index.ts')
+    ).toBe('C:\\work\\DasWork\\desktop-app\\src\\main\\index.ts')
   })
 
   it('rejects relative paths that escape cwd', async () => {
@@ -71,7 +71,7 @@ describe('localPathOpen', () => {
     const handler = createOpenLocalPathHandler(shellOpenPath)
 
     await expect(
-      handler(undefined, { path: '../outside.md', cwd: '/tmp/dasCowork' })
+      handler(undefined, { path: '../outside.md', cwd: '/tmp/DasWork' })
     ).rejects.toThrow('relative path must stay inside cwd')
     expect(shellOpenPath).not.toHaveBeenCalled()
   })
@@ -85,7 +85,7 @@ describe('localPathOpen', () => {
     const shellOpenPath = vi.fn(async () => '')
     const handler = createOpenLocalPathHandler(shellOpenPath)
 
-    await expect(handler(undefined, { path, cwd: '/tmp/dasCowork' })).rejects.toThrow()
+    await expect(handler(undefined, { path, cwd: '/tmp/DasWork' })).rejects.toThrow()
     expect(shellOpenPath).not.toHaveBeenCalled()
   })
 

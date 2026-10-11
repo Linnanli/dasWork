@@ -6,9 +6,9 @@ import { afterEach, describe, expect, it } from 'vitest'
 
 import { DynamicAppToolRegistry, type DynamicAppToolDefinition } from './DynamicAppToolRegistry'
 import { DesktopThreadConfigSource } from './DesktopThreadConfigSource'
-import { CodexAppToolsNativePipeServer } from './nativePipeServer'
+import { DasWorkAppToolsNativePipeServer } from './nativePipeServer'
 
-const servers: CodexAppToolsNativePipeServer[] = []
+const servers: DasWorkAppToolsNativePipeServer[] = []
 const children: ChildProcessWithoutNullStreams[] = []
 const appRoot = resolve(import.meta.dirname, '../../..')
 
@@ -17,11 +17,11 @@ afterEach(async () => {
   await Promise.all(servers.splice(0).map((server) => server.shutdown()))
 })
 
-describe('bundled Codex App Tools compatibility', () => {
+describe('bundled DasWork App Tools compatibility', () => {
   it('uses the packaged launcher and MCP stdio server to call the main-owned Pipe', async () => {
     const registry = new DynamicAppToolRegistry()
     registry.register(echoTool)
-    const pipe = new CodexAppToolsNativePipeServer({ registry })
+    const pipe = new DasWorkAppToolsNativePipeServer({ registry })
     servers.push(pipe)
     const { pipePath } = await pipe.start()
 
@@ -29,7 +29,7 @@ describe('bundled Codex App Tools compatibility', () => {
     const config = new DesktopThreadConfigSource({ pipePath, pluginRoot }).snapshot()
     const server = mcpServerConfig(config)
     expect(server.env).toMatchObject({
-      CODEX_MCP_NODE_PATH: process.execPath,
+      DASWORK_MCP_NODE_PATH: process.execPath,
       ELECTRON_RUN_AS_NODE: '1'
     })
     await access(server.command)
@@ -47,7 +47,7 @@ describe('bundled Codex App Tools compatibility', () => {
     await client.request('initialize', {
       protocolVersion: '2025-03-26',
       capabilities: {},
-      clientInfo: { name: 'dascowork-test', version: '1.0.0' }
+      clientInfo: { name: 'daswork-test', version: '1.0.0' }
     })
     client.notify('notifications/initialized')
 
@@ -81,16 +81,16 @@ describe('bundled Codex App Tools compatibility', () => {
     const launcher = join(
       pluginRoot,
       'scripts',
-      process.platform === 'win32' ? 'launch_codex_app_tools_mcp.cmd' : 'launch_codex_app_tools_mcp'
+      process.platform === 'win32' ? 'launch_daswork_app_tools_mcp.cmd' : 'launch_daswork_app_tools_mcp'
     )
     const child = spawn(launcher, [join(pluginRoot, 'server.mjs')], {
       cwd: pluginRoot,
       env: {
         PATH: process.env.PATH ?? '',
-        HOME: '/nonexistent/dascowork-codex-app-tools',
-        USERPROFILE: 'C:\\nonexistent\\dascowork-codex-app-tools',
-        LOCALAPPDATA: 'C:\\nonexistent\\dascowork-codex-app-tools',
-        XDG_CACHE_HOME: '/nonexistent/dascowork-codex-app-tools'
+        HOME: '/nonexistent/daswork-daswork-app-tools',
+        USERPROFILE: 'C:\\nonexistent\\daswork-daswork-app-tools',
+        LOCALAPPDATA: 'C:\\nonexistent\\daswork-daswork-app-tools',
+        XDG_CACHE_HOME: '/nonexistent/daswork-daswork-app-tools'
       },
       shell: process.platform === 'win32'
     })
@@ -117,7 +117,7 @@ describe('bundled Codex App Tools compatibility', () => {
         })
       }
     })
-    const pipe = new CodexAppToolsNativePipeServer({ registry })
+    const pipe = new DasWorkAppToolsNativePipeServer({ registry })
     servers.push(pipe)
     const { pipePath } = await pipe.start()
     const client = await startBundledMcpClient(pipePath)
@@ -142,7 +142,7 @@ describe('bundled Codex App Tools compatibility', () => {
 })
 
 const echoTool: DynamicAppToolDefinition = {
-  namespace: 'codex_app',
+  namespace: 'daswork_app',
   name: 'echo',
   description: 'Echo the input through the desktop host.',
   inputSchema: { type: 'object' },
@@ -175,7 +175,7 @@ async function startBundledMcpClient(pipePath: string): Promise<McpStdioClient> 
   await client.request('initialize', {
     protocolVersion: '2025-03-26',
     capabilities: {},
-    clientInfo: { name: 'dascowork-test', version: '1.0.0' }
+    clientInfo: { name: 'daswork-test', version: '1.0.0' }
   })
   client.notify('notifications/initialized')
   return client
@@ -186,9 +186,9 @@ function bundledPluginRoot(): string {
     appRoot,
     'resources',
     'bundled-plugins',
-    'dascowork-bundled',
+    'daswork-bundled',
     'plugins',
-    'codex-app-tools'
+    'daswork-app-tools'
   )
 }
 
@@ -212,7 +212,7 @@ class McpStdioClient {
     child.once('exit', (code, signal) => {
       this.rejectPending(
         new Error(
-          `Bundled Codex App Tools server exited (${code ?? 'null'}/${signal ?? 'none'}): ${this.errorOutput}`
+          `Bundled DasWork App Tools server exited (${code ?? 'null'}/${signal ?? 'none'}): ${this.errorOutput}`
         )
       )
     })
@@ -289,8 +289,8 @@ function mcpServerConfig(config: Record<string, unknown>): {
   env: Record<string, string>
 } {
   const mcpServers = config.mcp_servers as Record<string, unknown>
-  expect(Object.keys(mcpServers)).toEqual(['codex_app'])
-  return mcpServers.codex_app as {
+  expect(Object.keys(mcpServers)).toEqual(['daswork_app'])
+  return mcpServers.daswork_app as {
     command: string
     args: string[]
     cwd: string

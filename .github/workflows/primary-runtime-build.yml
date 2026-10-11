@@ -318,7 +318,7 @@ jobs:
             exit 1
           fi
           printf 'image_version=%s\n' "$ImageVersion" >> "$GITHUB_OUTPUT"
-          printf 'DASCOWORK_PRIMARY_RUNTIME_BUILDER_IMAGE=github-hosted:${{ matrix.runner }}:%s\n' "$ImageVersion" >> "$GITHUB_ENV"
+          printf 'DASWORK_PRIMARY_RUNTIME_BUILDER_IMAGE=github-hosted:${{ matrix.runner }}:%s\n' "$ImageVersion" >> "$GITHUB_ENV"
 
       - name: Download independently reviewed P3b calibration
         if: env.PRIMARY_RUNTIME_MODE == 'final'
@@ -591,10 +591,10 @@ jobs:
           runtime_json="$target_root/runtime.json"
           version="$(node -e "process.stdout.write(require(process.argv[1]).bundleVersion)" "$runtime_json")"
           sha256="$(node -e "const { createHash } = require('node:crypto'); const { readFileSync } = require('node:fs'); process.stdout.write(createHash('sha256').update(readFileSync(process.argv[1])).digest('hex'))" "$archive")"
-          DASCOWORK_PRIMARY_RUNTIME_STRESS_ARCHIVE="$archive" \
-          DASCOWORK_PRIMARY_RUNTIME_STRESS_VERSION="$version" \
-          DASCOWORK_PRIMARY_RUNTIME_STRESS_SHA256="$sha256" \
-          DASCOWORK_PRIMARY_RUNTIME_STRESS_REPORT="$target_root/install-stress-memory.json" \
+          DASWORK_PRIMARY_RUNTIME_STRESS_ARCHIVE="$archive" \
+          DASWORK_PRIMARY_RUNTIME_STRESS_VERSION="$version" \
+          DASWORK_PRIMARY_RUNTIME_STRESS_SHA256="$sha256" \
+          DASWORK_PRIMARY_RUNTIME_STRESS_REPORT="$target_root/install-stress-memory.json" \
           npm --prefix desktop-app run test:primary-runtime:stress
 
       - name: Resolve the pinned verified v2 migration baseline
@@ -641,8 +641,8 @@ jobs:
           runtime_json="$target_root/runtime.json"
           version="$(node -e "process.stdout.write(require(process.argv[1]).bundleVersion)" "$runtime_json")"
           sha256="$(node -e "const { createHash } = require('node:crypto'); const { readFileSync } = require('node:fs'); process.stdout.write(createHash('sha256').update(readFileSync(process.argv[1])).digest('hex'))" "$archive")"
-          export DASCOWORK_PRIMARY_RUNTIME_E2E_BUILD_READY=1
-          export DASCOWORK_R07_VISUAL_ARTIFACT_DIRECTORY="$target_root/r07-visual"
+          export DASWORK_PRIMARY_RUNTIME_E2E_BUILD_READY=1
+          export DASWORK_R07_VISUAL_ARTIFACT_DIRECTORY="$target_root/r07-visual"
           if [[ "${{ matrix.target }}" == "linux-x64" ]]; then
             xvfb-run -a npm --prefix desktop-app run test:e2e:primary-runtime-calibration-feed -- \
               --target "${{ matrix.target }}" \
@@ -668,7 +668,7 @@ jobs:
         shell: bash
         run: |
           target_root="$RUNNER_TEMP/runtime-dist/${{ matrix.target }}"
-          export DASCOWORK_PRIMARY_RUNTIME_E2E_BUILD_READY=1
+          export DASWORK_PRIMARY_RUNTIME_E2E_BUILD_READY=1
           if [[ "${{ matrix.target }}" == "linux-x64" ]]; then
             xvfb-run -a npm --prefix desktop-app run test:e2e:primary-runtime-preview-comparison -- \
               --migration-report "$target_root/migration-matrix.json" \
@@ -866,8 +866,8 @@ jobs:
         shell: bash
         run: |
           keyring="$(cat "$RUNNER_TEMP/metadata/public-keyring.json")"
-          export DASCOWORK_PRIMARY_RUNTIME_CONFIG_PUBLIC_KEYS_JSON="$keyring"
-          export DASCOWORK_PRIMARY_RUNTIME_CONFIG_MANIFEST_PUBLIC_KEYS_JSON="$keyring"
+          export DASWORK_PRIMARY_RUNTIME_CONFIG_PUBLIC_KEYS_JSON="$keyring"
+          export DASWORK_PRIMARY_RUNTIME_CONFIG_MANIFEST_PUBLIC_KEYS_JSON="$keyring"
           npm --prefix services/primary-runtime-feed run assemble-release-staging -- \
             --output "$RUNNER_TEMP/feed-staging" \
             --metadata "$RUNNER_TEMP/metadata" \
@@ -880,7 +880,7 @@ jobs:
           npm --prefix services/primary-runtime-feed run publish-release -- \
             --repository-root "$RUNNER_TEMP/feed-repository" \
             --staged-root "$RUNNER_TEMP/feed-repository/staged"
-          node -e "const fs=require('node:fs'); const path=process.argv[1]; const targets=['darwin-x64','darwin-arm64','win32-x64','linux-x64']; fs.writeFileSync(path, JSON.stringify({schemaVersion:'dascowork-primary-runtime-four-target-summary.v1', engineeringOnly:true, productionTrust:false, publiclyDeployable:false, sourceRunId:process.env.GITHUB_RUN_ID, sourceCommit:process.env.GITHUB_SHA, targets}, null, 2)+'\\n')" "$RUNNER_TEMP/feed-repository/four-target-summary.json"
+          node -e "const fs=require('node:fs'); const path=process.argv[1]; const targets=['darwin-x64','darwin-arm64','win32-x64','linux-x64']; fs.writeFileSync(path, JSON.stringify({schemaVersion:'daswork-primary-runtime-four-target-summary.v1', engineeringOnly:true, productionTrust:false, publiclyDeployable:false, sourceRunId:process.env.GITHUB_RUN_ID, sourceCommit:process.env.GITHUB_SHA, targets}, null, 2)+'\\n')" "$RUNNER_TEMP/feed-repository/four-target-summary.json"
 
       - name: Install deterministic packaged R07 gate dependencies
         run: npm --prefix desktop-app ci
@@ -896,7 +896,7 @@ jobs:
           openssl req -x509 -newkey rsa:2048 -nodes -days 1 \
             -keyout "$tls/ca-key.pem" \
             -out "$tls/ca-cert.pem" \
-            -subj '/CN=DasCowork packaged R07 engineering test CA' \
+            -subj '/CN=DasWork packaged R07 engineering test CA' \
             -addext 'basicConstraints=critical,CA:TRUE' \
             -addext 'keyUsage=critical,keyCertSign,cRLSign'
           openssl req -newkey rsa:2048 -nodes \
@@ -917,19 +917,19 @@ jobs:
         run: |
           tls="$RUNNER_TEMP/packaged-r07-tls"
           keyring="$(cat "$RUNNER_TEMP/engineering-key/public-keyring.json")"
-          DASCOWORK_PRIMARY_RUNTIME_FEED_E2E=1 \
-          DASCOWORK_PRIMARY_RUNTIME_FEED_REPOSITORY_ROOT="$RUNNER_TEMP/feed-repository" \
-          DASCOWORK_PRIMARY_RUNTIME_FEED_STAGED_ROOT="$RUNNER_TEMP/feed-repository/staged" \
-          DASCOWORK_PRIMARY_RUNTIME_FEED_TLS_KEY="$tls/server-key.pem" \
-          DASCOWORK_PRIMARY_RUNTIME_FEED_TLS_CERT="$tls/server-cert.pem" \
-          DASCOWORK_PRIMARY_RUNTIME_FEED_TLS_CA="$tls/ca-cert.pem" \
-          DASCOWORK_PRIMARY_RUNTIME_FEED_HOST=127.0.0.1 \
-          DASCOWORK_PRIMARY_RUNTIME_FEED_PORT="${ENGINEERING_FEED_ORIGIN##*:}" \
-          DASCOWORK_PRIMARY_RUNTIME_CONFIG_PUBLIC_KEYS_JSON="$keyring" \
-          DASCOWORK_PRIMARY_RUNTIME_CONFIG_MANIFEST_PUBLIC_KEYS_JSON="$keyring" \
-          DASCOWORK_PRIMARY_RUNTIME_CONFIG_CHANNEL=engineering \
-          DASCOWORK_APP_TOOLS_LIVE_TRACE_REPORT="$RUNNER_TEMP/r07-dev-live-trace.json" \
-          DASCOWORK_R07_VISUAL_ARTIFACT_DIRECTORY="$RUNNER_TEMP/feed-repository/evidence/r07-visual-dev" \
+          DASWORK_PRIMARY_RUNTIME_FEED_E2E=1 \
+          DASWORK_PRIMARY_RUNTIME_FEED_REPOSITORY_ROOT="$RUNNER_TEMP/feed-repository" \
+          DASWORK_PRIMARY_RUNTIME_FEED_STAGED_ROOT="$RUNNER_TEMP/feed-repository/staged" \
+          DASWORK_PRIMARY_RUNTIME_FEED_TLS_KEY="$tls/server-key.pem" \
+          DASWORK_PRIMARY_RUNTIME_FEED_TLS_CERT="$tls/server-cert.pem" \
+          DASWORK_PRIMARY_RUNTIME_FEED_TLS_CA="$tls/ca-cert.pem" \
+          DASWORK_PRIMARY_RUNTIME_FEED_HOST=127.0.0.1 \
+          DASWORK_PRIMARY_RUNTIME_FEED_PORT="${ENGINEERING_FEED_ORIGIN##*:}" \
+          DASWORK_PRIMARY_RUNTIME_CONFIG_PUBLIC_KEYS_JSON="$keyring" \
+          DASWORK_PRIMARY_RUNTIME_CONFIG_MANIFEST_PUBLIC_KEYS_JSON="$keyring" \
+          DASWORK_PRIMARY_RUNTIME_CONFIG_CHANNEL=engineering \
+          DASWORK_APP_TOOLS_LIVE_TRACE_REPORT="$RUNNER_TEMP/r07-dev-live-trace.json" \
+          DASWORK_R07_VISUAL_ARTIFACT_DIRECTORY="$RUNNER_TEMP/feed-repository/evidence/r07-visual-dev" \
           xvfb-run -a npm --prefix desktop-app run test:e2e:primary-runtime-feed
 
       - name: Run packaged R07 from the same-run engineering feed and an empty cache
@@ -937,27 +937,27 @@ jobs:
         run: |
           tls="$RUNNER_TEMP/packaged-r07-tls"
           keyring="$(cat "$RUNNER_TEMP/engineering-key/public-keyring.json")"
-          DASCOWORK_PRIMARY_RUNTIME_FEED_E2E=1 \
-          DASCOWORK_PRIMARY_RUNTIME_FEED_REPOSITORY_ROOT="$RUNNER_TEMP/feed-repository" \
-          DASCOWORK_PRIMARY_RUNTIME_FEED_STAGED_ROOT="$RUNNER_TEMP/feed-repository/staged" \
-          DASCOWORK_PRIMARY_RUNTIME_FEED_TLS_KEY="$tls/server-key.pem" \
-          DASCOWORK_PRIMARY_RUNTIME_FEED_TLS_CERT="$tls/server-cert.pem" \
-          DASCOWORK_PRIMARY_RUNTIME_FEED_TLS_CA="$tls/ca-cert.pem" \
-          DASCOWORK_PRIMARY_RUNTIME_FEED_HOST=127.0.0.1 \
-          DASCOWORK_PRIMARY_RUNTIME_FEED_PORT="${ENGINEERING_FEED_ORIGIN##*:}" \
-          DASCOWORK_PRIMARY_RUNTIME_CONFIG_PUBLIC_KEYS_JSON="$keyring" \
-          DASCOWORK_PRIMARY_RUNTIME_CONFIG_MANIFEST_PUBLIC_KEYS_JSON="$keyring" \
-          DASCOWORK_PRIMARY_RUNTIME_CONFIG_CHANNEL=engineering \
-          DASCOWORK_APP_TOOLS_LIVE_TRACE_REPORT="$RUNNER_TEMP/r07-packaged-live-trace.json" \
-          DASCOWORK_R07_VISUAL_ARTIFACT_DIRECTORY="$RUNNER_TEMP/feed-repository/evidence/r07-visual-packaged" \
-          DASCOWORK_PRIMARY_RUNTIME_PACKAGED_ASSET_RECEIPT="$RUNNER_TEMP/feed-repository/evidence/app-tools-release/reports/packaged-app-assets.json" \
+          DASWORK_PRIMARY_RUNTIME_FEED_E2E=1 \
+          DASWORK_PRIMARY_RUNTIME_FEED_REPOSITORY_ROOT="$RUNNER_TEMP/feed-repository" \
+          DASWORK_PRIMARY_RUNTIME_FEED_STAGED_ROOT="$RUNNER_TEMP/feed-repository/staged" \
+          DASWORK_PRIMARY_RUNTIME_FEED_TLS_KEY="$tls/server-key.pem" \
+          DASWORK_PRIMARY_RUNTIME_FEED_TLS_CERT="$tls/server-cert.pem" \
+          DASWORK_PRIMARY_RUNTIME_FEED_TLS_CA="$tls/ca-cert.pem" \
+          DASWORK_PRIMARY_RUNTIME_FEED_HOST=127.0.0.1 \
+          DASWORK_PRIMARY_RUNTIME_FEED_PORT="${ENGINEERING_FEED_ORIGIN##*:}" \
+          DASWORK_PRIMARY_RUNTIME_CONFIG_PUBLIC_KEYS_JSON="$keyring" \
+          DASWORK_PRIMARY_RUNTIME_CONFIG_MANIFEST_PUBLIC_KEYS_JSON="$keyring" \
+          DASWORK_PRIMARY_RUNTIME_CONFIG_CHANNEL=engineering \
+          DASWORK_APP_TOOLS_LIVE_TRACE_REPORT="$RUNNER_TEMP/r07-packaged-live-trace.json" \
+          DASWORK_R07_VISUAL_ARTIFACT_DIRECTORY="$RUNNER_TEMP/feed-repository/evidence/r07-visual-packaged" \
+          DASWORK_PRIMARY_RUNTIME_PACKAGED_ASSET_RECEIPT="$RUNNER_TEMP/feed-repository/evidence/app-tools-release/reports/packaged-app-assets.json" \
           xvfb-run -a npm --prefix desktop-app run test:e2e:primary-runtime-feed:packaged
 
       - name: Produce and verify App Tools R07 release-gate evidence
         shell: bash
         run: |
           evidence="$RUNNER_TEMP/feed-repository/evidence/app-tools-release"
-          asset_sha="$(node -e "const fs=require('node:fs'); const receipt=JSON.parse(fs.readFileSync(process.argv[1], 'utf8')); const positive=(value)=>Number.isSafeInteger(value)&&value>0; if (receipt.schemaVersion !== 'dascowork-packaged-app-assets.v1' || !/^[a-f0-9]{64}$/.test(receipt.assetSha256) || !positive(receipt.entryCount) || !positive(receipt.fileCount) || receipt.entryCount < receipt.fileCount || !positive(receipt.totalBytes)) process.exit(1); process.stdout.write(receipt.assetSha256)" "$evidence/reports/packaged-app-assets.json")"
+          asset_sha="$(node -e "const fs=require('node:fs'); const receipt=JSON.parse(fs.readFileSync(process.argv[1], 'utf8')); const positive=(value)=>Number.isSafeInteger(value)&&value>0; if (receipt.schemaVersion !== 'daswork-packaged-app-assets.v1' || !/^[a-f0-9]{64}$/.test(receipt.assetSha256) || !positive(receipt.entryCount) || !positive(receipt.fileCount) || receipt.entryCount < receipt.fileCount || !positive(receipt.totalBytes)) process.exit(1); process.stdout.write(receipt.assetSha256)" "$evidence/reports/packaged-app-assets.json")"
           node desktop-app/scripts/write-app-tools-release-evidence.mjs \
             --gateId AT-E2E-01 \
             --producer primary-runtime-feed-e2e \

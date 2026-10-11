@@ -1,5 +1,5 @@
 {
-  "schemaVersion": "dascowork-primary-runtime-budgets.v1",
+  "schemaVersion": "daswork-primary-runtime-budgets.v1",
   "evidence": {
     "sourceRunId": "36512308682",
     "sourceCommit": "48e1a5ed1095a536e4c8b492065536dfcc5af47e",

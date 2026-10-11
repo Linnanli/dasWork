@@ -3,7 +3,7 @@ import {
   CodexRunEventNormalizer as CodexEventMapper,
   type CodexRunEvent,
   type ThreadItem
-} from '@dascowork/codex-app-server-client'
+} from '@daswork/codex-app-server-client'
 import { readUIMessageStream, type UIMessage, type UIMessageChunk } from 'ai'
 
 import { mapCodexThreadItemToUiPart } from '../../../main/conversations/CodexHistoryUiMessageMapper'

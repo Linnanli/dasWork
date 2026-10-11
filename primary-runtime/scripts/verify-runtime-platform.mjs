@@ -74,7 +74,7 @@ try {
   ]);
   const inputValidation = JSON.parse(await readFile(inputReceipt, "utf8"));
   const receipt = {
-    schemaVersion: "dascowork-primary-runtime-platform-validation.v1",
+    schemaVersion: "daswork-primary-runtime-platform-validation.v1",
     status: "verified",
     target,
     runner: process.env.RUNNER_IMAGE ?? inputValidation.runner,

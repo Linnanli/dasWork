@@ -1,7 +1,7 @@
 /* eslint-disable @typescript-eslint/no-require-imports -- Electron's IPC hook is CommonJS. */
 const { existsSync, readFileSync } = require('node:fs')
 
-const statusPath = process.env.DASCOWORK_E2E_WORKSPACE_RECOVERY_STATUS_PATH
+const statusPath = process.env.DASWORK_E2E_WORKSPACE_RECOVERY_STATUS_PATH
 
 if (statusPath) {
   const { ipcMain } = require('electron')

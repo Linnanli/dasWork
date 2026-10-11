@@ -12,7 +12,7 @@
 
 | 编号 | 已确认事实 | 来源 |
 | --- | --- | --- |
-| E1 | 原生 dynamicTools 与 Native Pipe 兼容入口复用 Main 的注册表；工具目录在新任务创建时发布 | [DesktopHostCapabilityRuntime.ts](/Users/nallylin/Documents/code/dasCowork/desktop-app/src/main/appTools/DesktopHostCapabilityRuntime.ts:66)、[nativePipeServer.ts](/Users/nallylin/Documents/code/dasCowork/desktop-app/src/main/appTools/nativePipeServer.ts:275)、[ADR](/Users/nallylin/Documents/code/dasCowork/docs/adr/2026-09-06-codex-app-tools-primary-runtime-parity.md:12) |
+| E1 | 原生 dynamicTools 与 Native Pipe 兼容入口复用 Main 的注册表；工具目录在新任务创建时发布 | [DesktopHostCapabilityRuntime.ts](/Users/nallylin/Documents/code/dasCowork/desktop-app/src/main/appTools/DesktopHostCapabilityRuntime.ts:66)、[nativePipeServer.ts](/Users/nallylin/Documents/code/dasCowork/desktop-app/src/main/appTools/nativePipeServer.ts:275)、[ADR](/Users/nallylin/Documents/code/dasCowork/docs/adr/2026-09-06-daswork-app-tools-primary-runtime-parity.md:12) |
 | E2 | 当前 Main 注册工具只有 read_thread_terminal 和 load_workspace_dependencies；后者返回依赖路径，OfficeCLI/Node/Python 的后续执行不是同一次注册表调用 | [注册处](/Users/nallylin/Documents/code/dasCowork/desktop-app/src/main/appTools/DesktopHostCapabilityRuntime.ts:66)、[执行入口](/Users/nallylin/Documents/code/dasCowork/desktop-app/src/main/appTools/DynamicAppToolRegistry.ts:120)、[Runtime 说明](/Users/nallylin/Documents/code/dasCowork/desktop-app/src/main/primaryRuntime/workspaceDependencyInstructions.ts:11) |
 | E3 | 原生 command/file-change/permission 等审批与宿主工具调用分别路由；现有审批协议没有通用的全量工具执行前请求 | [NativeCodexRunDriver.ts](/Users/nallylin/Documents/code/dasCowork/desktop-app/src/main/codexRun/NativeCodexRunDriver.ts:427)、[ServerRequest.ts](/Users/nallylin/Documents/code/dasCowork/desktop-app/vendors/codex-app-server-client/src/protocol/app-server-protocol/ServerRequest.ts:20) |
 | E4 | 默认 on-request + workspace-write，完全访问 never + danger-full-access；审批 Broker 只能处理实际收到的请求 | [approvalSettingsForMode](/Users/nallylin/Documents/code/dasCowork/desktop-app/src/main/codexChatRuntimeService.ts:2466) |
@@ -35,7 +35,7 @@
 2. **审批衔接**：复用现有 UI、上下文、超时处理；宿主工具增加治理业务审批类型，绑定参数摘要与策略版本。原生审批仍按 app-server 真实请求回应。[E3][E5][X4]
 3. **持久审计**：记录可信项目/任务/轮次/调用关联、策略版本、规则、决策、审批、执行结果；脱敏、串行持久写入、保留与导出。区分“允许”“开始执行”和“结果”，验证链只能检测其支持的篡改范围，不能宣称抵抗拥有本机文件权限的攻击者。[E9][X1][X3]
 4. **限额与停止**：先支持宿主工具频次和任务次数限制、停止新调用、复用 interrupt；再扩展累计 token 通知与估算费用。实际用量通知后的中止可能超出额度，不宣称零超额或已经撤销外部副作用。[E8][X3]
-5. **MCP/插件检查**：扫描可获取的工具名称、描述和 schema，记录版本变化与风险提示；作为辅助检测。第三方 MCP 目录与调用覆盖须独立验证，不把 codex_app 兼容入口当成全部 MCP 的代理。[E1][E3][X1][X2]
+5. **MCP/插件检查**：扫描可获取的工具名称、描述和 schema，记录版本变化与风险提示；作为辅助检测。第三方 MCP 目录与调用覆盖须独立验证，不把 daswork_app 兼容入口当成全部 MCP 的代理。[E1][E3][X1][X2]
 
 初期使用 Main 已知身份做归属关联。跨组织身份、mTLS、信任评分驱动授权、Agent Mesh、Saga 与完整合规管理放入后续企业需求；现有 sandbox 不由 AGT execution rings 替换。[X1][X3]
 

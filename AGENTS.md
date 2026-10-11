@@ -7,7 +7,7 @@
 
 ## 项目定位与职责
 
-本仓库是以 Codex app server 为执行基座的 Electron 协作应用。Main 通过项目自有、AI-free 的 `@dascowork/codex-app-server-client` 持有 app-server 连接；不内置 AI SDK provider 兼容包。
+本仓库是以 Codex app server 为执行基座的 Electron 协作应用。Main 通过项目自有、AI-free 的 `@daswork/codex-app-server-client` 持有 app-server 连接；不内置 AI SDK provider 兼容包。
 
 - `desktop-app/src/renderer/`：界面；只调用 preload 暴露的业务 API。
 - `desktop-app/src/preload/`、`shared/`：白名单桥接、共享类型、schema 和 IPC 合约。
@@ -39,8 +39,8 @@
 | --- | --- |
 | 分层定位、聊天/模型/工具排障、验证命令 | [开发链路与验证参考](docs/agent-development-guide.md) |
 | app-server 协议、thread/turn、恢复 | [官方接口说明](docs/codex-app-server-official-notes.md)、[原生运行时 ADR](docs/adr/2026-09-03-codex-native-app-server-runtime.md) |
-| App Tools、Primary Runtime、内置插件 | [Runtime ADR](docs/adr/2026-09-06-codex-app-tools-primary-runtime-parity.md) |
-| 本地 IPC、MCP/Native Pipe、安全或发布 | [IPC 安全 ADR](docs/adr/2026-09-07-app-tools-authenticated-local-ipc.md)、[Bridge 协议](docs/specs/codex-app-tools-bridge-protocol.md) |
+| App Tools、Primary Runtime、内置插件 | [Runtime ADR](docs/adr/2026-09-06-daswork-app-tools-primary-runtime-parity.md) |
+| 本地 IPC、MCP/Native Pipe、安全或发布 | [IPC 安全 ADR](docs/adr/2026-09-07-app-tools-authenticated-local-ipc.md)、[Bridge 协议](docs/specs/daswork-app-tools-bridge-protocol.md) |
 | 管理端 RuoYi-Vue-Plus 后端、React 页面及配套接口开发 | [管理项目边界](management/AGENTS.md)、[ruoyi-plus-ai-coding 技能](.agents/skills/ruoyi-plus-ai-coding/SKILL.md) |
 
 assistant-ui 组件接口不明确时，可使用可用的 assistant-ui MCP 获取文档和示例。

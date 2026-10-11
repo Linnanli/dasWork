@@ -1,8 +1,8 @@
 {
-  "name": "dascowork-management-web",
+  "name": "daswork-management-web",
   "version": "6.0.0",
   "private": true,
-  "description": "dasCowork enterprise management frontend based on official RuoYi React",
+  "description": "DasWork enterprise management frontend based on official RuoYi React",
   "type": "module",
   "packageManager": "pnpm@10.34.5",
   "scripts": {

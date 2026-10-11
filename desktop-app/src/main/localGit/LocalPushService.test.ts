@@ -163,7 +163,7 @@ describe('LocalPushService', () => {
   it('reports a non-fast-forward push as a failed push', async () => {
     const { repo, projectService } = await createGitFixture()
     const remote = await createBareRemote()
-    const otherParent = await mkdtemp(join(tmpdir(), 'dascowork-local-git-other-'))
+    const otherParent = await mkdtemp(join(tmpdir(), 'daswork-local-git-other-'))
     onTestFinished(() => rm(otherParent, { recursive: true, force: true }))
     const other = join(otherParent, 'repo')
     git(repo, ['remote', 'add', 'origin', remote])
@@ -413,7 +413,7 @@ function gitResult(
 }
 
 async function createBareRemote(): Promise<string> {
-  const parent = await mkdtemp(join(tmpdir(), 'dascowork-local-git-remote-'))
+  const parent = await mkdtemp(join(tmpdir(), 'daswork-local-git-remote-'))
   onTestFinished(() => rm(parent, { recursive: true, force: true }))
   const remote = join(parent, 'remote.git')
   execFileSync('git', ['init', '--bare', remote], { encoding: 'utf8' })

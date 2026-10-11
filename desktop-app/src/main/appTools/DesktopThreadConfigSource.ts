@@ -4,7 +4,7 @@ export type DesktopThreadConfig = Record<string, unknown>
 
 /**
  * Builds the one main-process-owned MCP configuration used to project desktop
- * tools into the bundled Codex App Tools server. It is deliberately separate
+ * tools into the bundled DasWork App Tools server. It is deliberately separate
  * from model-provider configuration so a model selection cannot replace host
  * capabilities.
  */
@@ -22,19 +22,19 @@ export class DesktopThreadConfigSource {
     const launcher = join(
       this.input.pluginRoot,
       'scripts',
-      platform === 'win32' ? 'launch_codex_app_tools_mcp.cmd' : 'launch_codex_app_tools_mcp'
+      platform === 'win32' ? 'launch_daswork_app_tools_mcp.cmd' : 'launch_daswork_app_tools_mcp'
     )
 
     return {
       mcp_servers: {
-        codex_app: {
+        daswork_app: {
           command: launcher,
           args: [join(this.input.pluginRoot, 'server.mjs')],
           cwd: this.input.pluginRoot,
           enabled: true,
           env: {
-            CODEX_APP_TOOLS_PIPE_PATH: this.input.pipePath,
-            CODEX_MCP_NODE_PATH: process.execPath,
+            DASWORK_APP_TOOLS_PIPE_PATH: this.input.pipePath,
+            DASWORK_MCP_NODE_PATH: process.execPath,
             ELECTRON_RUN_AS_NODE: '1'
           },
           startup_timeout_sec: 10,

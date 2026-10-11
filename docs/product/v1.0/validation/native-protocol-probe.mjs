@@ -8,7 +8,7 @@ import { fileURLToPath } from 'node:url'
 import { AppServerClient, StdioTransport } from '../../../../desktop-app/vendors/codex-app-server-client/dist/index.js'
 
 const root = resolve(fileURLToPath(new URL('../../../..', import.meta.url)))
-const home = await mkdtemp(join(tmpdir(), 'dascowork-prd-probe-'))
+const home = await mkdtemp(join(tmpdir(), 'daswork-prd-probe-'))
 const observed = { requests: [], events: [], toolCalls: [], checks: [] }
 const streams = new Set()
 let scenario = 'hold'
@@ -59,7 +59,7 @@ const check = (id, actual) => { assert.ok(actual, id); observed.checks.push({ id
 let error
 try {
   await client.connect()
-  await client.request('initialize', { clientInfo: { name: 'dascowork_prd_probe', version: '1' }, capabilities: { experimentalApi: true } })
+  await client.request('initialize', { clientInfo: { name: 'daswork_prd_probe', version: '1' }, capabilities: { experimentalApi: true } })
   await client.notification('initialized')
   for (const method of ['turn/started', 'turn/completed', 'error']) client.onNotification(method, p => observed.events.push({ method, params: p }))
   client.onRequest('item/tool/call', async p => {

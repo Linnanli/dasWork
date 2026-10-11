@@ -1,16 +1,16 @@
-import type { PluginInstalledResponse } from '@dascowork/codex-app-server-client/protocol/app-server-protocol/v2/PluginInstalledResponse'
-import type { PluginSummary } from '@dascowork/codex-app-server-client/protocol/app-server-protocol/v2/PluginSummary'
+import type { PluginInstalledResponse } from '@daswork/codex-app-server-client/protocol/app-server-protocol/v2/PluginInstalledResponse'
+import type { PluginSummary } from '@daswork/codex-app-server-client/protocol/app-server-protocol/v2/PluginSummary'
 import { describe, expect, it, vi } from 'vitest'
 
 import { BundledPluginManager, type BundledPluginCatalogClient } from './BundledPluginManager'
 import type { BundledPluginDescriptor } from './BundledPluginDescriptors'
 
 const descriptor: BundledPluginDescriptor = {
-  marketplaceName: 'dascowork-bundled',
-  marketplaceRoot: '/app/resources/plugins/dascowork-bundled',
-  marketplacePath: '/app/resources/plugins/dascowork-bundled/.agents/plugins/marketplace.json',
-  pluginRoot: '/app/resources/plugins/dascowork-bundled/plugins/codex-app-tools',
-  pluginName: 'codex-app-tools',
+  marketplaceName: 'daswork-bundled',
+  marketplaceRoot: '/app/resources/plugins/daswork-bundled',
+  marketplacePath: '/app/resources/plugins/daswork-bundled/.agents/plugins/marketplace.json',
+  pluginRoot: '/app/resources/plugins/daswork-bundled/plugins/daswork-app-tools',
+  pluginName: 'daswork-app-tools',
   version: '0.1.0',
   installWhenMissing: true,
   internal: true,
@@ -19,6 +19,28 @@ const descriptor: BundledPluginDescriptor = {
 }
 
 describe('BundledPluginManager', () => {
+  it('retires the exact old app plugin without disabling the official Codex plugin', async () => {
+    const client = catalogClient({
+      listInstalledPluginsForManagement: vi.fn(async () =>
+        installedResponse([plugin({ installed: true, enabled: true })])
+      )
+    })
+    const result = await new BundledPluginManager({
+      catalogClient: client,
+      descriptors: [descriptor],
+      retiredPluginIds: ['codex-app-tools@dascowork-bundled']
+    }).reconcile()
+    expect(result.status).toBe('ready')
+    expect(client.setPluginEnabled).toHaveBeenCalledExactlyOnceWith({
+      pluginId: 'codex-app-tools@dascowork-bundled',
+      enabled: false
+    })
+    expect(client.setPluginEnabled).not.toHaveBeenCalledWith(
+      expect.objectContaining({
+        pluginId: 'codex-app-tools@openai-bundled'
+      })
+    )
+  })
   it('installs a missing internal plugin and confirms the readback', async () => {
     const installed = [
       installedResponse([]),
@@ -37,7 +59,7 @@ describe('BundledPluginManager', () => {
 
     expect(result.status).toBe('ready')
     expect(result.reconciled).toMatchObject([
-      { action: 'installed', pluginId: 'codex-app-tools@dascowork-bundled' }
+      { action: 'installed', pluginId: 'daswork-app-tools@daswork-bundled' }
     ])
     expect(client.installPlugin).toHaveBeenCalledWith({
       marketplacePath: descriptor.marketplacePath,
@@ -57,6 +79,7 @@ describe('BundledPluginManager', () => {
         {
           ...plugin({ installed: true, enabled: true, localVersion: '0.1.4' }),
           id: 'codex-app-tools@openai-bundled',
+          name: 'codex-app-tools',
           source: {
             type: 'local',
             path: '/Users/test/.codex/.tmp/bundled-marketplaces/openai-bundled/plugins/codex-app-tools'
@@ -85,7 +108,7 @@ describe('BundledPluginManager', () => {
 
     expect(result.status).toBe('ready')
     expect(result.reconciled).toMatchObject([
-      { action: 'installed', pluginId: 'codex-app-tools@dascowork-bundled' }
+      { action: 'installed', pluginId: 'daswork-app-tools@daswork-bundled' }
     ])
     expect(client.installPlugin).toHaveBeenCalledWith({
       marketplacePath: descriptor.marketplacePath,
@@ -114,7 +137,7 @@ describe('BundledPluginManager', () => {
     expect(client.installPlugin).not.toHaveBeenCalled()
     expect(client.setPluginEnabled).toHaveBeenCalledWith({
       cwd: '/workspace',
-      pluginId: 'codex-app-tools@dascowork-bundled',
+      pluginId: 'daswork-app-tools@daswork-bundled',
       enabled: true
     })
   })
@@ -684,17 +707,17 @@ describe('BundledPluginManager', () => {
 
     expect(
       manager.internalPluginIds(installedResponse([plugin({ installed: true, enabled: true })]))
-    ).toEqual(['codex-app-tools@dascowork-bundled'])
+    ).toEqual(['daswork-app-tools@daswork-bundled'])
     expect(
       manager.isInternalPlugin({
-        id: 'codex-app-tools@dascowork-bundled',
-        marketplaceName: 'dascowork-bundled'
+        id: 'daswork-app-tools@daswork-bundled',
+        marketplaceName: 'daswork-bundled'
       })
     ).toBe(true)
     expect(
       manager.isInternalPlugin({
-        id: 'codex-app-tools@third-party',
-        name: 'codex-app-tools'
+        id: 'daswork-app-tools@third-party',
+        name: 'daswork-app-tools'
       })
     ).toBe(false)
   })
@@ -721,7 +744,7 @@ function installedResponse(
   return {
     marketplaces: [
       {
-        name: 'dascowork-bundled',
+        name: 'daswork-bundled',
         path: marketplacePath,
         interface: null,
         plugins
@@ -740,15 +763,15 @@ function plugin(
 ): PluginSummary {
   return {
     extensions: null,
-    id: 'codex-app-tools@dascowork-bundled',
+    id: 'daswork-app-tools@daswork-bundled',
     remotePluginId: null,
     version: '0.1.0',
     localVersion: overrides.localVersion ?? '0.1.0',
-    name: 'codex-app-tools',
+    name: 'daswork-app-tools',
     shareContext: null,
     source: {
       type: 'local',
-      path: '/app/resources/plugins/dascowork-bundled/plugins/codex-app-tools'
+      path: '/app/resources/plugins/daswork-bundled/plugins/daswork-app-tools'
     },
     installed: overrides.installed ?? true,
     installedAt: 1,

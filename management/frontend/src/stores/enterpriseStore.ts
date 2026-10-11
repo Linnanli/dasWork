@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 
-const tokenKey = 'dasCowork-enterprise-session';
+const tokenKey = 'DasWork-enterprise-session';
+const legacyTokenKey = 'dasCowork-enterprise-session';
 
 export type EnterpriseRole = 'ENTERPRISE_ADMIN' | 'DEPARTMENT_ADMIN' | 'EMPLOYEE';
 export type AccountStatus = 'PENDING' | 'ACTIVE' | 'DISABLED';
@@ -31,7 +32,18 @@ interface EnterpriseState {
 
 function readToken() {
   if (typeof window === 'undefined') return undefined;
-  return sessionStorage.getItem(tokenKey) || undefined;
+  const current = sessionStorage.getItem(tokenKey);
+  if (current) return current;
+  const legacy = sessionStorage.getItem(legacyTokenKey);
+  if (legacy) {
+    try {
+      sessionStorage.setItem(tokenKey, legacy);
+      sessionStorage.removeItem(legacyTokenKey);
+    } catch {
+      // Keep the existing session usable when storage cannot be rewritten.
+    }
+  }
+  return legacy || undefined;
 }
 
 export const useEnterpriseStore = create<EnterpriseState>(set => ({
@@ -47,6 +59,7 @@ export const useEnterpriseStore = create<EnterpriseState>(set => ({
   setIdentity: identity => set({ identity }),
   clearSession: () => {
     sessionStorage.removeItem(tokenKey);
+    sessionStorage.removeItem(legacyTokenKey);
     set(state => ({ token: undefined, identity: undefined, modules: undefined, generation: state.generation + 1 }));
   }
 }));

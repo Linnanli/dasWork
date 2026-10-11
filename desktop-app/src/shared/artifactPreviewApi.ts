@@ -37,7 +37,7 @@ export type ArtifactPresentationRenderRequest = z.infer<
 
 const artifactAttachmentUrlSchema = z
   .string()
-  .regex(/^dascowork-artifact:\/\/[A-Za-z0-9_-]{16,256}\/[A-Za-z0-9_-]{16,256}$/u)
+  .regex(/^(?:daswork|dascowork)-artifact:\/\/[A-Za-z0-9_-]{16,256}\/[A-Za-z0-9_-]{16,256}$/u)
 
 /**
  * This is an opaque, main-process-resolved URL. It is intentionally not a

@@ -8,13 +8,13 @@ export default defineConfig({
   // Runtime archive. Generic mock E2E must never turn that gate into a
   // fixture-based success.
   testIgnore: [
-    ...(process.env.DASCOWORK_PRIMARY_RUNTIME_FEED_E2E === '1'
+    ...(process.env.DASWORK_PRIMARY_RUNTIME_FEED_E2E === '1'
       ? []
       : ['primary-runtime-feed.e2e.ts']),
-    ...(process.env.DASCOWORK_PRIMARY_RUNTIME_SYNTHETIC_FEED_E2E === '1'
+    ...(process.env.DASWORK_PRIMARY_RUNTIME_SYNTHETIC_FEED_E2E === '1'
       ? []
       : ['primary-runtime-synthetic-feed.e2e.ts']),
-    ...(process.env.DASCOWORK_PRIMARY_RUNTIME_PREVIEW_COMPARISON_E2E === '1'
+    ...(process.env.DASWORK_PRIMARY_RUNTIME_PREVIEW_COMPARISON_E2E === '1'
       ? []
       : ['primary-runtime-preview-comparison.e2e.ts'])
   ],

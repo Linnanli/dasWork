@@ -2,7 +2,7 @@ import { readFile } from "node:fs/promises";
 
 import { supportedRuntimeTargets } from "./source-lock.mjs";
 
-export const runtimeHardLimitsSchema = "dascowork-primary-runtime-hard-limits.v1";
+export const runtimeHardLimitsSchema = "daswork-primary-runtime-hard-limits.v1";
 export const runtimeHardLimitFields = Object.freeze([
   "maxArchiveBytes",
   "maxUnpackedBytes",

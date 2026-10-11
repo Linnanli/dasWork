@@ -100,7 +100,7 @@ desktop-app/tests/e2e/
 
 1. 建立 support 目录并抽取无行为变化的 helper。
 
-   先新增 `desktop-app/tests/e2e/support/app.ts`，移动 `launchApp`、`closeApp`、`cleanupTempDirs`、`collectRendererLogs`、`attachDiagnostics`。保留当前环境变量，包括 `ADMIN_BACKEND_URL`、`CODEX_ASP_DEBUG_PACKETS`、`CODEX_APP_SERVER_DISABLE_MANAGED_CONFIG`、`CODEX_HOME`、`DASCOWORK_E2E_USER_DATA_DIR`，来源为 `desktop-app/tests/e2e/chat.e2e.ts:587` 到 `desktop-app/tests/e2e/chat.e2e.ts:596`。
+   先新增 `desktop-app/tests/e2e/support/app.ts`，移动 `launchApp`、`closeApp`、`cleanupTempDirs`、`collectRendererLogs`、`attachDiagnostics`。保留当前环境变量，包括 `ADMIN_BACKEND_URL`、`CODEX_ASP_DEBUG_PACKETS`、`CODEX_APP_SERVER_DISABLE_MANAGED_CONFIG`、`CODEX_HOME`、`DASWORK_E2E_USER_DATA_DIR`，来源为 `desktop-app/tests/e2e/chat.e2e.ts:587` 到 `desktop-app/tests/e2e/chat.e2e.ts:596`。
 
    再新增 `desktop-app/tests/e2e/support/chatActions.ts`，移动消息发送、项目选择和会话列表断言。该文件需要从 `@playwright/test` 导入 `expect`，因为 `sendMessage` 和 `expectConversationInAuthoritativeList` 直接使用 Playwright 断言。
 

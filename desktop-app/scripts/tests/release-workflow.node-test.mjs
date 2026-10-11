@@ -99,9 +99,9 @@ test('release workflows use the locked Codex CLI without remote script execution
     assert.match(workflow, /npm run verify:real-codex-app-server-contract/u)
     assert.doesNotMatch(workflow, /Run release LLM E2E/u)
     assert.doesNotMatch(workflow, /test:e2e:release-llm/u)
-    assert.doesNotMatch(workflow, /DASCOWORK_RELEASE_LLM_SMOKE/u)
-    assert.doesNotMatch(workflow, /DASCOWORK_RELEASE_ADMIN_BACKEND_/u)
-    assert.doesNotMatch(workflow, /DASCOWORK_PRIMARY_RUNTIME_CONFIG_[A-Z_]+: \$\{\{ secrets\./u)
+    assert.doesNotMatch(workflow, /DASWORK_RELEASE_LLM_SMOKE/u)
+    assert.doesNotMatch(workflow, /DASWORK_RELEASE_ADMIN_BACKEND_/u)
+    assert.doesNotMatch(workflow, /DASWORK_PRIMARY_RUNTIME_CONFIG_[A-Z_]+: \$\{\{ secrets\./u)
     assert.match(workflow, /Verify native Codex runtime boundaries/u)
     assert.match(workflow, /node scripts\/verify-codex-native-runtime-boundaries\.mjs/u)
     assert.match(workflow, /Upload native runtime boundary report/u)
@@ -210,8 +210,8 @@ test('Primary Runtime CI has only the reviewed engineering artifact path', async
   assert.match(buildWorkflow, /Configure locked Windows MSVC builder environment/u)
   assert.match(buildWorkflow, /ilammy\/msvc-dev-cmd@0b201ec74fa43914dc39ae48a89fd1d8cb592756/u)
   assert.match(buildWorkflow, /arch: x64/u)
-  assert.doesNotMatch(buildWorkflow, /DASCOWORK_PRIMARY_RUNTIME_MSYS_ROOT/u)
-  assert.match(buildWorkflow, /DASCOWORK_PRIMARY_RUNTIME_BUILDER_IMAGE/u)
+  assert.doesNotMatch(buildWorkflow, /DASWORK_PRIMARY_RUNTIME_MSYS_ROOT/u)
+  assert.match(buildWorkflow, /DASWORK_PRIMARY_RUNTIME_BUILDER_IMAGE/u)
   assert.match(buildWorkflow, /ImageVersion/u)
   assert.match(buildWorkflow, /npm --prefix primary-runtime run verify:inputs/u)
   assert.match(buildWorkflow, /npm --prefix primary-runtime run measure:unpack/u)
@@ -233,7 +233,7 @@ test('Primary Runtime CI has only the reviewed engineering artifact path', async
   )
   assert.match(buildWorkflow, /Capture observed GitHub-hosted builder image identity/u)
   assert.match(buildWorkflow, /RUNNER_ENVIRONMENT:-/u)
-  assert.match(buildWorkflow, /DASCOWORK_PRIMARY_RUNTIME_BUILDER_IMAGE=github-hosted:/u)
+  assert.match(buildWorkflow, /DASWORK_PRIMARY_RUNTIME_BUILDER_IMAGE=github-hosted:/u)
   assert.match(buildWorkflow, /"\$GITHUB_ENV"/u)
   assert.match(buildWorkflow, /Restore verified Windows Runtime inputs/u)
   assert.match(buildWorkflow, /Save verified Windows Runtime inputs/u)
@@ -251,7 +251,7 @@ test('Primary Runtime CI has only the reviewed engineering artifact path', async
     buildWorkflow,
     /Download the same-run target-native build artifact for P3 validation/u
   )
-  assert.match(buildWorkflow, /DASCOWORK_PRIMARY_RUNTIME_E2E_BUILD_READY=1/u)
+  assert.match(buildWorkflow, /DASWORK_PRIMARY_RUNTIME_E2E_BUILD_READY=1/u)
   assert.match(
     buildWorkflow,
     /validate-target:[\s\S]*?if: \$\{\{ !cancelled\(\) && needs\.build-target\.result != 'skipped'[\s\S]*?needs: build-target[\s\S]*?Download the same-run target-native build artifact for P3 validation[\s\S]*?name: primary-runtime-\$\{\{ matrix\.target \}\}-build-artifacts/u
@@ -296,7 +296,7 @@ test('Primary Runtime CI has only the reviewed engineering artifact path', async
     /Run dev R07 from the same-run engineering feed and record live evidence/u
   )
   assert.match(buildWorkflow, /test:e2e:primary-runtime-feed:packaged/u)
-  assert.match(buildWorkflow, /DASCOWORK_APP_TOOLS_LIVE_TRACE_REPORT/u)
+  assert.match(buildWorkflow, /DASWORK_APP_TOOLS_LIVE_TRACE_REPORT/u)
   assert.match(buildWorkflow, /r07-dev-live-trace\.json/u)
   assert.match(buildWorkflow, /r07-packaged-live-trace\.json/u)
   assert.match(buildWorkflow, /Produce and verify App Tools R07 release-gate evidence/u)
@@ -308,7 +308,7 @@ test('Primary Runtime CI has only the reviewed engineering artifact path', async
   assert.match(buildWorkflow, /--gateId AT-LIVE-01/u)
   assert.match(buildWorkflow, /--gateId AT-LIVE-PKG-01/u)
   assert.match(buildWorkflow, /--asset-sha256 "\$asset_sha"/u)
-  assert.match(buildWorkflow, /DASCOWORK_PRIMARY_RUNTIME_PACKAGED_ASSET_RECEIPT/u)
+  assert.match(buildWorkflow, /DASWORK_PRIMARY_RUNTIME_PACKAGED_ASSET_RECEIPT/u)
   assert.match(
     buildWorkflow,
     /feed-repository\/evidence\/app-tools-release\/reports\/packaged-app-assets\.json/u
@@ -371,7 +371,7 @@ test('Primary Runtime CI has only the reviewed engineering artifact path', async
   assert.match(buildWorkflow, /npm --prefix desktop-app run test:primary-runtime-real/u)
   assert.match(buildWorkflow, /P3a stress-install the downloaded archive/u)
   assert.match(buildWorkflow, /npm --prefix desktop-app run test:primary-runtime:stress/u)
-  assert.match(buildWorkflow, /DASCOWORK_PRIMARY_RUNTIME_STRESS_REPORT="\$target_root\/install-stress-memory\.json"/u)
+  assert.match(buildWorkflow, /DASWORK_PRIMARY_RUNTIME_STRESS_REPORT="\$target_root\/install-stress-memory\.json"/u)
   assert.match(buildWorkflow, /cp "\$target_root\/install-stress-memory\.json" "\$staging_root\/"/u)
   assert.ok(
     buildWorkflow.indexOf('Produce five P1a build and unpack measurements') <
@@ -408,7 +408,7 @@ test('Primary Runtime CI has only the reviewed engineering artifact path', async
       'P3b collect Main overlap performance and dev R07 through the signed local calibration feed'
     ) < buildWorkflow.indexOf('P3b measure ten cold installs and Main event-loop delay')
   )
-  assert.doesNotMatch(buildWorkflow, /DASCOWORK_REAL_PRIMARY_RUNTIME_ROOT/u)
+  assert.doesNotMatch(buildWorkflow, /DASWORK_REAL_PRIMARY_RUNTIME_ROOT/u)
   assert.match(buildWorkflow, /npm --prefix primary-runtime run verify:platform/u)
   assert.match(buildWorkflow, /Bind target staging provenance to platform validation/u)
   assert.match(buildWorkflow, /npm --prefix primary-runtime run bind:provenance/u)
@@ -484,17 +484,17 @@ test('optional real-model smoke stays independent from deterministic Runtime pre
   for (const workflow of [releaseWorkflow, testPlanWorkflow]) {
     assert.doesNotMatch(workflow, /Run release LLM E2E/u)
     assert.doesNotMatch(workflow, /test:e2e:release-llm/u)
-    assert.doesNotMatch(workflow, /DASCOWORK_RELEASE_LLM_SMOKE/u)
-    assert.doesNotMatch(workflow, /DASCOWORK_RELEASE_ADMIN_BACKEND_/u)
-    assert.doesNotMatch(workflow, /DASCOWORK_PRIMARY_RUNTIME_CONFIG_[A-Z_]+: \$\{\{ secrets\./u)
+    assert.doesNotMatch(workflow, /DASWORK_RELEASE_LLM_SMOKE/u)
+    assert.doesNotMatch(workflow, /DASWORK_RELEASE_ADMIN_BACKEND_/u)
+    assert.doesNotMatch(workflow, /DASWORK_PRIMARY_RUNTIME_CONFIG_[A-Z_]+: \$\{\{ secrets\./u)
   }
   for (const runner of [devRunner, releaseRunner]) {
     assert.match(runner, /delete env\.CODEX_APP_SERVER_BIN/u)
-    assert.doesNotMatch(runner, /DASCOWORK_PRIMARY_RUNTIME_CONFIG_/u)
+    assert.doesNotMatch(runner, /DASWORK_PRIMARY_RUNTIME_CONFIG_/u)
     assert.doesNotMatch(runner, /writePackagedProductConfig/u)
   }
-  assert.match(devRunner, /DASCOWORK_REAL_LLM_RUNTIME: 'development'/u)
-  assert.match(releaseRunner, /DASCOWORK_RELEASE_PACKAGED_APP_EXECUTABLE/u)
+  assert.match(devRunner, /DASWORK_REAL_LLM_RUNTIME: 'development'/u)
+  assert.match(releaseRunner, /DASWORK_RELEASE_PACKAGED_APP_EXECUTABLE/u)
   assert.match(releaseRunner, /tests\/e2e\/release-llm\.e2e\.ts/u)
   assert.match(releaseRunner, /The release LLM gate always runs the complete R01-R06 suite/u)
 })

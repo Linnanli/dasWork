@@ -2,7 +2,7 @@
 
 > 文中报告与截图为本地产物，生成与保留规则见 [验收目录说明](../../verification/README.md)。
 
-本目录只用于 `dascowork-enterprise` 独立部署。旧 `compose.yml`、`.env`、PostgreSQL 和 Redis 数据卷保持独立。首位企业管理员由 `/admin/setup` 网页创建，没有初始化口令。
+本目录只用于 `daswork-enterprise` 独立部署。旧 `compose.yml`、`.env`、PostgreSQL 和 Redis 数据卷保持独立。首位企业管理员由 `/admin/setup` 网页创建，没有初始化口令。
 
 ## 创建与启动
 
@@ -69,9 +69,9 @@ ENTERPRISE_JAVA_HOME=/path/to/jdk-21 python3 verification/run-enterprise-host.py
 Docker 源码构建不会自动生成宿主 `target/`。部署或升级后，先从明确的企业后端镜像或实际容器导出恢复 JAR：
 
 ```sh
-python3 scripts/export-enterprise-admin.py --container dascowork-enterprise-backend-1
+python3 scripts/export-enterprise-admin.py --container daswork-enterprise-backend-1
 # 尚未启动容器时也可以从明确的新企业镜像导出：
-python3 scripts/export-enterprise-admin.py --image dascowork-enterprise-backend:enterprise-root-20261009
+python3 scripts/export-enterprise-admin.py --image daswork-enterprise-backend:enterprise-root-20261009
 ```
 
 导出脚本拒绝旧模板镜像，检查 fat jar manifest、主入口、恢复入口，以及与 [恢复工具最小构建指纹](../../releases/recovery-identity.json) 中经过验证的类指纹是否一致。当前指纹对应 `enterprise-root-20261009` 的已验证构建；前一版本身份保存在 `releases/recovery-identity.user-entry-20261009.json`。指纹覆盖企业业务类、请求日志拦截器、主类，以及影响非 Web 恢复启动的 `SecurityConfig`、`AllUrlHandler` 两类。校验成功后才原子写入 `scripts/enterprise-admin.jar`，同时输出 `.sha256` 和 `.identity.json`。它不拷贝 `.env` 或其他部署凭据。导出二进制及身份附件已排除 Git；新版本必须更新可信发布身份文件，不能沿用旧版本的类指纹。历史版本可显式传入对应的 `--identity-file`，其类指纹仍必须完全匹配。
@@ -79,7 +79,7 @@ python3 scripts/export-enterprise-admin.py --image dascowork-enterprise-backend:
 部署包应安装宿主 Java 21、本脚本、导出的 JAR 及只允许获准运维人员执行的 sudo 规则。部署目录、脚本、配置和 JAR 必须限制写权限；恢复时在部署宿主的真实终端执行：
 
 ```sh
-sudo scripts/dascowork-admin recover-admin --account ADMIN_LOGIN
+sudo scripts/daswork-admin recover-admin --account ADMIN_LOGIN
 ```
 
 包装器查找 `management/scripts/enterprise-admin.jar`，不存在时使用 `backend/ruoyi-admin/target/ruoyi-admin.jar`。Java 从终端读取原因和账号确认，核验真实 Unix/sudo 身份；临时凭据只在终端返回一次。它只能恢复已经存在且未禁用的企业管理员，不创建新身份、不改角色或组织。不要通过容器 root 代替宿主运维人员身份。

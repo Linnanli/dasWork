@@ -29,19 +29,19 @@ describe('codex app-server launch resolution', () => {
     expect(
       resolveCodexAppServerLaunchOptions({
         env: {},
-        modelCatalogPath: '/tmp/dascowork/local-models.json'
+        modelCatalogPath: '/tmp/daswork/local-models.json'
       })
     ).toEqual({
       command: 'codex',
       args: [
         '-c',
-        'model_catalog_json="/tmp/dascowork/local-models.json"',
+        'model_catalog_json="/tmp/daswork/local-models.json"',
         'app-server',
         '--listen',
         'stdio://'
       ],
       displayBinary:
-        'codex -c model_catalog_json="/tmp/dascowork/local-models.json" app-server --listen stdio://',
+        'codex -c model_catalog_json="/tmp/daswork/local-models.json" app-server --listen stdio://',
       env: {}
     })
   })
@@ -50,7 +50,7 @@ describe('codex app-server launch resolution', () => {
     expect(
       resolveCodexAppServerLaunchOptions({
         env: { CODEX_APP_SERVER_BIN: '/custom/codex-app-server' },
-        modelCatalogPath: '/tmp/dascowork/local-models.json'
+        modelCatalogPath: '/tmp/daswork/local-models.json'
       })
     ).toEqual({
       command: '/custom/codex-app-server',

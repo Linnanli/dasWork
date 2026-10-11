@@ -18,7 +18,7 @@ const committedLimits = resolve(import.meta.dirname, "../runtime-hard-limits.jso
 
 test("hard limits are immutable, complete candidate ceilings", async () => {
   const limits = await readRuntimeHardLimits(committedLimits);
-  assert.equal(limits.schemaVersion, "dascowork-primary-runtime-hard-limits.v1");
+  assert.equal(limits.schemaVersion, "daswork-primary-runtime-hard-limits.v1");
   assert.deepEqual(Object.keys(limits.targets).sort(), [
     "darwin-arm64",
     "darwin-x64",

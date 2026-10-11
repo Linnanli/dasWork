@@ -139,7 +139,7 @@ A1–A9 全部验收完成。最新最终运行 [36518852520](https://github.com
 
 ### 4. 自有 OfficeCLI 技能与平滑退役
 
-- 在 Runtime 输入中新增项目自有 `officecli/SKILL.md`：给出三种格式的发现、只处理工作区文件、先读后改、副本写入、显式保存、验证及预览步骤；禁止自更新、联网安装、系统 PATH 回退和模型密钥访问。对当前 `dascowork-primary-runtime/presentation-skill` 使用 `replaceManagedSkills()` 整体替换受管目录；**不通过 `skillsToRemove` 提前移走当前受管技能，也不把用户可能自行安装的根目录 `presentation-skill` 列为待删除项**。现有受管目录替换见 `RuntimeOwnedSkillManager.ts:137-188`。
+- 在 Runtime 输入中新增项目自有 `officecli/SKILL.md`：给出三种格式的发现、只处理工作区文件、先读后改、副本写入、显式保存、验证及预览步骤；禁止自更新、联网安装、系统 PATH 回退和模型密钥访问。对当前 `daswork-primary-runtime/presentation-skill` 使用 `replaceManagedSkills()` 整体替换受管目录；**不通过 `skillsToRemove` 提前移走当前受管技能，也不把用户可能自行安装的根目录 `presentation-skill` 列为待删除项**。现有受管目录替换见 `RuntimeOwnedSkillManager.ts:137-188`。
 - 修正 `desktop-app/src/main/index.ts:273-305`：同步就绪依据应是**期望的 Runtime 插件集合与技能集合均已正确协调**，允许新 Runtime 只有独立技能而无 Runtime-owned plugin；不能靠“至少一个 Runtime 插件”判断健康。
 - 调整 `BundledPluginManager.ts:100-160` 的切换顺序：先确认新技能安装与 app-server reload，再退役旧插件；失败时恢复旧受管技能、旧插件及旧版本能力，加入故障注入测试。冷启动时也须从可信旧 Runtime 记录恢复待退役插件身份，不能仅依赖本进程先前的 descriptor。`skillsToRemove` 仅用于受管目录之外且可证明由本应用创建的历史路径；若确需使用，先在 `RuntimeOwnedSkillManager.ts:45-54,67-86` 中把新技能来源/哈希校验移到 legacy 移动之前，并给后续失败增加恢复测试。旧插件停用范围由 `retireOne()` 的 `sourceKind`/`internal` 条件限定，见 `BundledPluginManager.ts:243-262`。
 

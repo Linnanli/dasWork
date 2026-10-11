@@ -17,10 +17,10 @@ async function main() {
 
   return runPlaywright({
     ...sanitizedEnvironment(process.env),
-    DASCOWORK_PRIMARY_RUNTIME_PREVIEW_COMPARISON_E2E: '1',
-    DASCOWORK_PRIMARY_RUNTIME_PREVIEW_MIGRATION_REPORT: options.migrationReport,
-    DASCOWORK_R07_VISUAL_ARTIFACT_DIRECTORY: options.visualDirectory,
-    DASCOWORK_PRIMARY_RUNTIME_ROOT: baseline.legacyRuntimeRoot
+    DASWORK_PRIMARY_RUNTIME_PREVIEW_COMPARISON_E2E: '1',
+    DASWORK_PRIMARY_RUNTIME_PREVIEW_MIGRATION_REPORT: options.migrationReport,
+    DASWORK_R07_VISUAL_ARTIFACT_DIRECTORY: options.visualDirectory,
+    DASWORK_PRIMARY_RUNTIME_ROOT: baseline.legacyRuntimeRoot
   })
 }
 
@@ -85,15 +85,15 @@ function sanitizedEnvironment(env) {
   for (const key of Object.keys(next)) {
     if (
       key === 'CODEX_APP_SERVER_BIN' ||
-      key === 'DASCOWORK_APP_TOOLS_LIVE_TRACE_REPORT' ||
-      key === 'DASCOWORK_R07_VISUAL_ARTIFACT_DIRECTORY' ||
-      key === 'DASCOWORK_PRIMARY_RUNTIME_ROOT' ||
-      key === 'DASCOWORK_PRIMARY_RUNTIME_ARCHIVE_URL' ||
-      key === 'DASCOWORK_PRIMARY_RUNTIME_PREVIEW_COMPARISON_E2E' ||
-      key === 'DASCOWORK_PRIMARY_RUNTIME_PREVIEW_MIGRATION_REPORT' ||
-      key.startsWith('DASCOWORK_PRIMARY_RUNTIME_CONFIG_') ||
-      key.startsWith('DASCOWORK_PRIMARY_RUNTIME_FEED_') ||
-      key.startsWith('DASCOWORK_PRIMARY_RUNTIME_PACKAGED_')
+      key === 'DASWORK_APP_TOOLS_LIVE_TRACE_REPORT' ||
+      key === 'DASWORK_R07_VISUAL_ARTIFACT_DIRECTORY' ||
+      key === 'DASWORK_PRIMARY_RUNTIME_ROOT' ||
+      key === 'DASWORK_PRIMARY_RUNTIME_ARCHIVE_URL' ||
+      key === 'DASWORK_PRIMARY_RUNTIME_PREVIEW_COMPARISON_E2E' ||
+      key === 'DASWORK_PRIMARY_RUNTIME_PREVIEW_MIGRATION_REPORT' ||
+      key.startsWith('DASWORK_PRIMARY_RUNTIME_CONFIG_') ||
+      key.startsWith('DASWORK_PRIMARY_RUNTIME_FEED_') ||
+      key.startsWith('DASWORK_PRIMARY_RUNTIME_PACKAGED_')
     ) {
       delete next[key]
     }

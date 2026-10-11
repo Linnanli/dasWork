@@ -515,8 +515,8 @@ describe('PluginCenterPage', () => {
       id: 'plugin:primary-runtime',
       name: 'primary-runtime',
       displayName: 'Primary runtime',
-      marketplaceId: 'presentation-skill',
-      marketplaceName: 'presentation-skill'
+      marketplaceId: 'officecli',
+      marketplaceName: 'officecli'
     }
     const adminDisabled = {
       ...installedPlugin,

@@ -17,7 +17,7 @@
 +#if defined MACOSX
 +    OUString aNoIpc;
 +    if (rCmdLineArgs.IsHeadless()
-+        && rtl::Bootstrap::get(u"DASCOWORK_HEADLESS_NO_IPC"_ustr, aNoIpc)
++        && rtl::Bootstrap::get(u"DASWORK_HEADLESS_NO_IPC"_ustr, aNoIpc)
 +        && aNoIpc == u"1"_ustr)
 +    {
 +        bUseIpc = false;

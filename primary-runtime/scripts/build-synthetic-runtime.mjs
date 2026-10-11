@@ -15,14 +15,14 @@ export const syntheticRuntimeTargets = [
   "linux-x64",
 ];
 
-const schemaVersion = "dascowork-primary-runtime-synthetic-build.v1";
+const schemaVersion = "daswork-primary-runtime-synthetic-build.v1";
 const sourceLockSchemaVersion =
-  "dascowork-primary-runtime-synthetic-sources.v1";
-const provenanceSchemaVersion = "dascowork-primary-runtime-provenance.v1";
-const packageName = "@dascowork/test-artifact-tool";
+  "daswork-primary-runtime-synthetic-sources.v1";
+const provenanceSchemaVersion = "daswork-primary-runtime-provenance.v1";
+const packageName = "@daswork/test-artifact-tool";
 const packageVersion = "0.0.0-synthetic.1";
 const pluginBundleName = "primary-runtime-test-plugin-bundle";
-const launcherEnvName = "DASCOWORK_SYNTHETIC_RUNTIME_HOST_NODE";
+const launcherEnvName = "DASWORK_SYNTHETIC_RUNTIME_HOST_NODE";
 const defaultVersion = "0.0.0-synthetic.1";
 
 export async function buildSyntheticRuntime(options) {
@@ -71,7 +71,7 @@ export async function buildSyntheticRuntime(options) {
       ),
       syntheticInputs: sourceLock.inputs,
       zipWriter: {
-        name: "@dascowork/primary-runtime-builder/store-only-zip-writer",
+        name: "@daswork/primary-runtime-builder/store-only-zip-writer",
         version: "1.0.0",
         purpose: "synthetic-test-only",
       },
@@ -130,7 +130,7 @@ function syntheticRuntimeEntries({ target, version }) {
       {
         name: packageName,
         version: packageVersion,
-        path: "dependencies/node/node_modules/@dascowork/test-artifact-tool",
+        path: "dependencies/node/node_modules/@daswork/test-artifact-tool",
       },
     ],
     bundledPlugins: [
@@ -140,14 +140,14 @@ function syntheticRuntimeEntries({ target, version }) {
       },
     ],
     syntheticTestOnly: {
-      kind: "dascowork-primary-runtime-synthetic-test.v1",
+      kind: "daswork-primary-runtime-synthetic-test.v1",
       requiredNodePackage: packageName,
     },
   };
   const pluginManifest = {
     // Codex plugin identifiers are intentionally unscoped. This is a
     // repository-owned test marker, not an npm package name.
-    name: "dascowork-synthetic-presentations-plugin",
+    name: "daswork-synthetic-presentations-plugin",
     version: packageVersion,
     description:
       "Synthetic test-only Presentations plugin for Primary Runtime Feed E2E.",
@@ -162,7 +162,7 @@ function syntheticRuntimeEntries({ target, version }) {
           // The Codex plugin marketplace resolves local sources from its own
           // directory, so retain the explicit relative-path marker used by
           // the app-owned bundled marketplace.
-          path: "./plugins/dascowork-synthetic-presentations-plugin",
+          path: "./plugins/daswork-synthetic-presentations-plugin",
         },
       },
     ],
@@ -205,7 +205,7 @@ function syntheticRuntimeEntries({ target, version }) {
       data: syntheticNodeLauncher(),
     },
     textEntry(
-      "dependencies/node/node_modules/@dascowork/test-artifact-tool/package.json",
+      "dependencies/node/node_modules/@daswork/test-artifact-tool/package.json",
       {
         name: packageName,
         version: packageVersion,
@@ -219,7 +219,7 @@ function syntheticRuntimeEntries({ target, version }) {
       },
     ),
     {
-      path: "dependencies/node/node_modules/@dascowork/test-artifact-tool/index.js",
+      path: "dependencies/node/node_modules/@daswork/test-artifact-tool/index.js",
       data: [
         `export const syntheticTestOnly = true;`,
         `export const version = ${JSON.stringify(packageVersion)};`,
@@ -230,7 +230,7 @@ function syntheticRuntimeEntries({ target, version }) {
       ].join("\n"),
     },
     {
-      path: "dependencies/node/node_modules/@dascowork/test-artifact-tool/cli.js",
+      path: "dependencies/node/node_modules/@daswork/test-artifact-tool/cli.js",
       mode: 0o100755,
       data: [
         "#!/usr/bin/env node",
@@ -245,11 +245,11 @@ function syntheticRuntimeEntries({ target, version }) {
     ),
     textEntry(`plugins/${pluginBundleName}/bundle-lock.json`, bundleLock),
     textEntry(
-      `plugins/${pluginBundleName}/plugins/dascowork-synthetic-presentations-plugin/.codex-plugin/plugin.json`,
+      `plugins/${pluginBundleName}/plugins/daswork-synthetic-presentations-plugin/.codex-plugin/plugin.json`,
       pluginManifest,
     ),
     {
-      path: `plugins/${pluginBundleName}/plugins/dascowork-synthetic-presentations-plugin/skills/presentations/SKILL.md`,
+      path: `plugins/${pluginBundleName}/plugins/daswork-synthetic-presentations-plugin/skills/presentations/SKILL.md`,
       data: syntheticPluginSkill(),
     },
   ];
@@ -286,7 +286,7 @@ function syntheticSourceLock() {
 
 function syntheticSourceSha256(label) {
   return createHash("sha256")
-    .update(`dascowork:${label}:${packageVersion}:synthetic-test-only\n`)
+    .update(`daswork:${label}:${packageVersion}:synthetic-test-only\n`)
     .digest("hex");
 }
 

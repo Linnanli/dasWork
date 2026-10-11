@@ -1,5 +1,5 @@
 import type { ThreadTerminalReader } from '../terminal/readThreadTerminalTool'
-import type { CodexToolCallResult } from '@dascowork/codex-app-server-client'
+import type { CodexToolCallResult } from '@daswork/codex-app-server-client'
 import { isDeepStrictEqual } from 'node:util'
 import type { DesktopThreadConfig } from './DesktopThreadConfigSource'
 import {
@@ -35,7 +35,7 @@ export type DesktopCapabilitySnapshot = {
     | 'checking'
     | 'installing'
     | 'failed'
-  codexAppMcp: DesktopCapabilityState
+  dasWorkAppMcp: DesktopCapabilityState
   bundledPlugins: DesktopCapabilityState
   /** Runtime instructions are enabled once the Runtime itself is healthy. */
   workspaceInstructionsEnabled: boolean
@@ -49,8 +49,8 @@ export class DesktopHostCapabilityRuntime {
   readonly registry: DynamicAppToolRegistry
   private revision = 0
   private readonly workspaceDependencies: WorkspaceDependencyLoader | undefined
-  private codexAppMcp: DesktopCapabilityState = 'unavailable'
-  private codexAppMcpThreadConfig: DesktopThreadConfig | undefined
+  private dasWorkAppMcp: DesktopCapabilityState = 'unavailable'
+  private dasWorkAppMcpThreadConfig: DesktopThreadConfig | undefined
   private bundledPlugins: DesktopCapabilityState = 'unavailable'
   private readonly primaryRuntimeCapabilities: PrimaryRuntimeCapabilityPolicy
 
@@ -95,7 +95,7 @@ export class DesktopHostCapabilityRuntime {
       runtimeStatus?.status ??
       (availableToolNames.includes('load_workspace_dependencies') ? 'ready' : 'missing')
     const degraded =
-      this.codexAppMcp !== 'ready' ||
+      this.dasWorkAppMcp !== 'ready' ||
       this.bundledPlugins !== 'ready' ||
       primaryRuntime !== 'ready' ||
       dynamicTools.length === 0
@@ -105,12 +105,12 @@ export class DesktopHostCapabilityRuntime {
       hostId: 'local',
       dynamicTools,
       availableToolNames,
-      ...(this.codexAppMcpThreadConfig
-        ? { threadConfig: structuredClone(this.codexAppMcpThreadConfig) }
+      ...(this.dasWorkAppMcpThreadConfig
+        ? { threadConfig: structuredClone(this.dasWorkAppMcpThreadConfig) }
         : {}),
       nativeTools: dynamicTools.length === 0 ? 'unavailable' : degraded ? 'degraded' : 'ready',
       primaryRuntime,
-      codexAppMcp: this.codexAppMcp,
+      dasWorkAppMcp: this.dasWorkAppMcp,
       bundledPlugins: this.bundledPlugins,
       workspaceInstructionsEnabled:
         runtimeCapabilities.workspaceInstructionsEnabled && !diagnosticFailed,
@@ -136,7 +136,7 @@ export class DesktopHostCapabilityRuntime {
     this.revision += 1
   }
 
-  setCodexAppMcp(input: {
+  setDasWorkAppMcp(input: {
     status: DesktopCapabilityState
     threadConfig?: DesktopThreadConfig
   }): void {
@@ -145,13 +145,13 @@ export class DesktopHostCapabilityRuntime {
     }
     const threadConfig = input.status === 'ready' ? structuredClone(input.threadConfig) : undefined
     if (
-      this.codexAppMcp === input.status &&
-      isDeepStrictEqual(this.codexAppMcpThreadConfig, threadConfig)
+      this.dasWorkAppMcp === input.status &&
+      isDeepStrictEqual(this.dasWorkAppMcpThreadConfig, threadConfig)
     ) {
       return
     }
-    this.codexAppMcp = input.status
-    this.codexAppMcpThreadConfig = threadConfig
+    this.dasWorkAppMcp = input.status
+    this.dasWorkAppMcpThreadConfig = threadConfig
     this.refresh()
   }
 

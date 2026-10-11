@@ -17,7 +17,7 @@ import { vitestEvidenceSelection } from './lib/test-plan-vitest-selection.mjs'
 
 const scriptDir = dirname(fileURLToPath(import.meta.url))
 const desktopRoot = resolve(scriptDir, '..')
-const runDirectory = await mkdtemp(resolve(tmpdir(), 'dascowork-test-plan-'))
+const runDirectory = await mkdtemp(resolve(tmpdir(), 'daswork-test-plan-'))
 const runId = runDirectory.split('/').at(-1)
 const assertionEvidencePath = resolve(runDirectory, 'assertions.ndjson')
 const localGitIntegrationTestFiles = new Set([
@@ -222,9 +222,9 @@ function runOrThrow(command, args, cwd) {
 function testEnvironment() {
   return {
     ...process.env,
-    DASCOWORK_TEST_PLAN_RUN_ID: runId,
-    DASCOWORK_TEST_PLAN_ASSERTIONS_PATH: assertionEvidencePath,
-    DASCOWORK_TEST_PLAN_DESKTOP_ROOT: desktopRoot
+    DASWORK_TEST_PLAN_RUN_ID: runId,
+    DASWORK_TEST_PLAN_ASSERTIONS_PATH: assertionEvidencePath,
+    DASWORK_TEST_PLAN_DESKTOP_ROOT: desktopRoot
   }
 }
 

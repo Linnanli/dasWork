@@ -5,7 +5,7 @@ import { access, chmod, mkdir, mkdtemp, readFile, realpath, rm, writeFile } from
 import { tmpdir } from "node:os";
 import { basename, join, resolve, sep } from "node:path";
 
-export const officeCliExecAuditPosixSchemaVersion = "dascowork-officecli-exec-audit-posix.v1";
+export const officeCliExecAuditPosixSchemaVersion = "daswork-officecli-exec-audit-posix.v1";
 
 const defaultTimeoutMs = 45_000;
 const capturedOutputBytes = 64 * 1024;

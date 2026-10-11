@@ -15,7 +15,7 @@ export async function recover(deployment: Deployment, account: string, reason: s
   const image = await deployment.compose(['images', '-q', 'backend']);
   const jar = fileURLToPath(new URL('../../../backend/ruoyi-admin/target/ruoyi-admin.jar', import.meta.url));
   const args = ['docker', 'run', '--rm', '--interactive', '--tty', '--log-driver', 'none', '--user', '0:0', '--name', name,
-    '--label', 'com.dascowork.test-run=' + process.env.MANAGEMENT_TEST_RUN_ID, '--label', 'com.dascowork.test-client=true',
+    '--label', 'com.daswork.test-run=' + process.env.MANAGEMENT_TEST_RUN_ID, '--label', 'com.daswork.test-client=true',
     '--label', 'com.docker.compose.project=' + deployment.project, '--network', deployment.project + '_default',
     '--read-only', '--memory', '768m', '--tmpfs', '/tmp:rw,noexec,nosuid,size=64m', '--tmpfs', '/app/logs:rw,noexec,nosuid,size=32m',
     '--mount', 'type=bind,src=' + jar + ',dst=/app/final.jar,readonly', '--entrypoint', 'java'];

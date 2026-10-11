@@ -1,5 +1,5 @@
 {
-  "schemaVersion": "dascowork-app-tools-release-gates.v1",
+  "schemaVersion": "daswork-app-tools-release-gates.v1",
   "gates": [
     {
       "id": "AT-UNIT-01",

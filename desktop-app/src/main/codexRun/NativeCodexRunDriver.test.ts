@@ -199,7 +199,7 @@ describe('NativeCodexRunDriver dynamic tool publication', () => {
       dynamicTools: [
         {
           type: 'namespace',
-          name: 'codex_app',
+          name: 'daswork_app',
           description: 'Desktop tools',
           tools: []
         }
@@ -210,7 +210,7 @@ describe('NativeCodexRunDriver dynamic tool publication', () => {
     await run.session
 
     expect(threadStartParams?.dynamicTools).toEqual([
-      { type: 'namespace', name: 'codex_app', description: 'Desktop tools', tools: [] }
+      { type: 'namespace', name: 'daswork_app', description: 'Desktop tools', tools: [] }
     ])
     expect(threadStartParams?.historyMode).toBe('paginated')
     client.terminate(new Error('test complete'))
@@ -234,7 +234,7 @@ describe('NativeCodexRunDriver dynamic tool publication', () => {
       dynamicTools: [
         {
           type: 'namespace',
-          name: 'codex_app',
+          name: 'daswork_app',
           description: 'Desktop tools',
           tools: []
         }
@@ -265,9 +265,9 @@ describe('NativeCodexRunDriver dynamic tool publication', () => {
       modelId: 'test-model',
       threadConfig: {
         mcp_servers: {
-          codex_app: {
-            command: '/bundle/scripts/launch_codex_app_tools_mcp',
-            env: { CODEX_APP_TOOLS_PIPE_PATH: '/private/tmp/codex-app-tools.sock' }
+          daswork_app: {
+            command: '/bundle/scripts/launch_daswork_app_tools_mcp',
+            env: { DASWORK_APP_TOOLS_PIPE_PATH: '/private/tmp/daswork-app-tools.sock' }
           }
         }
       },
@@ -278,9 +278,9 @@ describe('NativeCodexRunDriver dynamic tool publication', () => {
 
     expect(threadStartParams?.config).toEqual({
       mcp_servers: {
-        codex_app: {
-          command: '/bundle/scripts/launch_codex_app_tools_mcp',
-          env: { CODEX_APP_TOOLS_PIPE_PATH: '/private/tmp/codex-app-tools.sock' }
+        daswork_app: {
+          command: '/bundle/scripts/launch_daswork_app_tools_mcp',
+          env: { DASWORK_APP_TOOLS_PIPE_PATH: '/private/tmp/daswork-app-tools.sock' }
         }
       }
     })
@@ -305,9 +305,9 @@ describe('NativeCodexRunDriver dynamic tool publication', () => {
       developerInstructions: 'Current desktop tools are available.',
       threadConfig: {
         mcp_servers: {
-          codex_app: {
-            command: '/bundle/scripts/launch_codex_app_tools_mcp',
-            env: { CODEX_APP_TOOLS_PIPE_PATH: '/private/tmp/codex-app-tools.sock' }
+          daswork_app: {
+            command: '/bundle/scripts/launch_daswork_app_tools_mcp',
+            env: { DASWORK_APP_TOOLS_PIPE_PATH: '/private/tmp/daswork-app-tools.sock' }
           }
         }
       },

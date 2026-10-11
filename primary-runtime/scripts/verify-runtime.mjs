@@ -78,7 +78,7 @@ function verifyProvenance({
   performanceReportBytes,
 }) {
   if (
-    provenance.schemaVersion !== "dascowork-primary-runtime-provenance.v1" ||
+    provenance.schemaVersion !== "daswork-primary-runtime-provenance.v1" ||
     provenance.target !== target ||
     provenance.archiveSha256 !== sha256(archive) ||
     provenance.archiveSizeBytes !== archive.byteLength ||
@@ -130,7 +130,7 @@ function verifyCandidateEvidence({ provenance, entryMap, target }) {
     provenance.componentSmokeSha256 !== sha256(
       requireEntry(entryMap, "provenance/component-smoke.json"),
     ) ||
-    componentSmoke.schemaVersion !== "dascowork-primary-runtime-input-validation.v1" ||
+    componentSmoke.schemaVersion !== "daswork-primary-runtime-input-validation.v1" ||
     componentSmoke.status !== "verified" ||
     componentSmoke.target !== target ||
     componentSmoke.inputManifestSha256 !== provenance.inputManifestSha256 ||

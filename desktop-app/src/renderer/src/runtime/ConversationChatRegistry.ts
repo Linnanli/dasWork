@@ -1,8 +1,8 @@
 import type { ChatStatus, UIMessage } from 'ai'
 
 import {
-  LOCAL_FILE_ATTACHMENT_MEDIA_TYPE,
-  LOCAL_FOLDER_ATTACHMENT_MEDIA_TYPE
+  isLocalFileAttachmentMediaType,
+  isLocalFolderAttachmentMediaType
 } from '../../../shared/composerContext'
 import type {
   DesktopCodexChatApi,
@@ -1064,8 +1064,8 @@ function hasLocalPathAttachments(messages: readonly ConversationTranscriptMessag
     message.parts.some(
       (part) =>
         part.type === 'file' &&
-        (part.mediaType === LOCAL_FILE_ATTACHMENT_MEDIA_TYPE ||
-          part.mediaType === LOCAL_FOLDER_ATTACHMENT_MEDIA_TYPE)
+        (isLocalFileAttachmentMediaType(part.mediaType) ||
+          isLocalFolderAttachmentMediaType(part.mediaType))
     )
   )
 }

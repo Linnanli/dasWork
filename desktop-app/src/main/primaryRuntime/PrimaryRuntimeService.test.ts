@@ -100,8 +100,8 @@ describe('PrimaryRuntime manifest parsing', () => {
       ],
       bundledPlugins: [
         {
-          marketplace: 'dascowork-presentation-skill',
-          path: 'plugins/dascowork-presentation-skill'
+          marketplace: 'daswork-presentation-skill',
+          path: 'plugins/daswork-presentation-skill'
         }
       ],
       sourceDigests: [
@@ -175,24 +175,24 @@ describe('PrimaryRuntime manifest parsing', () => {
         ...manifest(),
         nodePackages: [
           {
-            name: '@dascowork/test-artifact-tool',
+            name: '@daswork/test-artifact-tool',
             version: '0.0.0-synthetic',
-            path: 'node_modules/@dascowork/test-artifact-tool'
+            path: 'node_modules/@daswork/test-artifact-tool'
           }
         ],
         syntheticTestOnly: {
-          kind: 'dascowork-primary-runtime-synthetic-test.v1',
-          requiredNodePackage: '@dascowork/test-artifact-tool'
+          kind: 'daswork-primary-runtime-synthetic-test.v1',
+          requiredNodePackage: '@daswork/test-artifact-tool'
         }
       })
     ).toMatchObject({
-      syntheticTestOnly: { requiredNodePackage: '@dascowork/test-artifact-tool' }
+      syntheticTestOnly: { requiredNodePackage: '@daswork/test-artifact-tool' }
     })
     expect(() =>
       parsePrimaryRuntimeManifest({
         ...manifest(),
         syntheticTestOnly: {
-          kind: 'dascowork-primary-runtime-synthetic-test.v1',
+          kind: 'daswork-primary-runtime-synthetic-test.v1',
           requiredNodePackage: '@oai/artifact-tool'
         }
       })
@@ -207,7 +207,7 @@ describe('PrimaryRuntimeLocator', () => {
     const cachedRoot = await publishFixtureRuntime(cacheRoot, 'cached-runtime')
 
     const allowed = new PrimaryRuntimeLocator({
-      env: { DASCOWORK_PRIMARY_RUNTIME_ROOT: developmentRoot },
+      env: { DASWORK_PRIMARY_RUNTIME_ROOT: developmentRoot },
       allowDevelopmentRoot: true,
       appCacheRoot: cacheRoot
     })
@@ -217,7 +217,7 @@ describe('PrimaryRuntimeLocator', () => {
     })
 
     const disallowed = new PrimaryRuntimeLocator({
-      env: { DASCOWORK_PRIMARY_RUNTIME_ROOT: developmentRoot },
+      env: { DASWORK_PRIMARY_RUNTIME_ROOT: developmentRoot },
       allowDevelopmentRoot: false,
       appCacheRoot: cacheRoot
     })
@@ -541,7 +541,7 @@ describe('PrimaryRuntimeService', () => {
       JSON.stringify(
         manifest({
           bundledPlugins: [
-            { marketplace: 'dascowork-presentation-skill', path: 'plugins/presentation-skill' }
+            { marketplace: 'daswork-presentation-skill', path: 'plugins/presentation-skill' }
           ],
           sourceDigests: [{ path: 'THIRD_PARTY_NOTICES.md', sha256: 'a'.repeat(64) }]
         }),
@@ -570,7 +570,7 @@ describe('PrimaryRuntimeService', () => {
       JSON.stringify(
         manifest({
           bundledPlugins: [
-            { marketplace: 'dascowork-presentation-skill', path: 'plugins/presentation-skill' }
+            { marketplace: 'daswork-presentation-skill', path: 'plugins/presentation-skill' }
           ],
           sourceDigests: [{ path: 'THIRD_PARTY_NOTICES.md', sha256: receiptSha256 }]
         }),
@@ -601,7 +601,7 @@ describe('PrimaryRuntimeService', () => {
       JSON.stringify(
         manifest({
           bundledPlugins: [
-            { marketplace: 'dascowork-presentation-skill', path: 'plugins/presentation-skill' }
+            { marketplace: 'daswork-presentation-skill', path: 'plugins/presentation-skill' }
           ],
           bundledSkills: [
             {
@@ -633,28 +633,28 @@ describe('PrimaryRuntimeService', () => {
     const syntheticManifest = manifest({
       nodePackages: [
         {
-          name: '@dascowork/test-artifact-tool',
+          name: '@daswork/test-artifact-tool',
           version: '0.0.0-synthetic',
-          path: 'node_modules/@dascowork/test-artifact-tool'
+          path: 'node_modules/@daswork/test-artifact-tool'
         }
       ],
       syntheticTestOnly: {
-        kind: 'dascowork-primary-runtime-synthetic-test.v1',
-        requiredNodePackage: '@dascowork/test-artifact-tool'
+        kind: 'daswork-primary-runtime-synthetic-test.v1',
+        requiredNodePackage: '@daswork/test-artifact-tool'
       }
     })
     await rm(join(root, 'node_modules', 'pptxgenjs'), { recursive: true, force: true })
-    await mkdir(join(root, 'node_modules', '@dascowork', 'test-artifact-tool'), { recursive: true })
+    await mkdir(join(root, 'node_modules', '@daswork', 'test-artifact-tool'), { recursive: true })
     await writeFile(
-      join(root, 'node_modules', '@dascowork', 'test-artifact-tool', 'package.json'),
+      join(root, 'node_modules', '@daswork', 'test-artifact-tool', 'package.json'),
       JSON.stringify({
-        name: '@dascowork/test-artifact-tool',
+        name: '@daswork/test-artifact-tool',
         version: '0.0.0-synthetic',
         main: './index.js'
       })
     )
     await writeFile(
-      join(root, 'node_modules', '@dascowork', 'test-artifact-tool', 'index.js'),
+      join(root, 'node_modules', '@daswork', 'test-artifact-tool', 'index.js'),
       'export {}\n'
     )
     await writeFile(join(root, 'runtime.json'), JSON.stringify(syntheticManifest, null, 2))
@@ -1496,7 +1496,7 @@ function deferred(): {
 }
 
 async function fixtureDirectory(): Promise<string> {
-  const directory = await realpath(await mkdtemp(join(tmpdir(), 'dascowork-primary-runtime-')))
+  const directory = await realpath(await mkdtemp(join(tmpdir(), 'daswork-primary-runtime-')))
   directories.push(directory)
   return directory
 }

@@ -8,7 +8,7 @@
 - `desktop-app/src/preload/`：`contextBridge` 安全桥；统一暴露 `window.desktopApp`，其下按 `codex`、`chat`、`projects`、`conversations`、`followUps`、`composerContext`、`plugins`、`git`、`workspace` 等命名空间提供白名单 API。普通请求使用 `ipcRenderer.invoke`，聊天启动/重连使用 `ipcRenderer.postMessage` 与 `MessagePort`。
 - `desktop-app/src/shared/`：Renderer、Preload、Main 共用的业务类型、Zod schema 与 IPC channel contract；不承载任意 app-server JSON-RPC 透传。
 - `desktop-app/src/main/`：Electron Main；负责窗口和 IPC 校验、共享 app-server 连接、唯一 `initialize`/版本探测、thread/turn 与恢复、流式 journal/重连、模型目录与敏感 provider 配置、审批、项目/会话、follow-up、插件、本地 Git 和右侧工作区能力。
-- `desktop-app/src/main/appTools/`：Main-owned 的宿主工具能力层。`DynamicAppToolRegistry` 是唯一工具真相源，分别投影为新 thread 的原生 `dynamicTools` 和 `codex_app` MCP/Native Pipe 兼容入口；两条入口必须复用同一 handler。
+- `desktop-app/src/main/appTools/`：Main-owned 的宿主工具能力层。`DynamicAppToolRegistry` 是唯一工具真相源，分别投影为新 thread 的原生 `dynamicTools` 和 `daswork_app` MCP/Native Pipe 兼容入口；两条入口必须复用同一 handler。
 - `desktop-app/src/main/primaryRuntime/`：Primary Runtime 的发现、诊断、可信安装、更新/修复、原子激活和依赖路径输出。只有健康的本地 Runtime 才发布 `load_workspace_dependencies`。
 - `desktop-app/src/main/bundledPlugins/` 与 `desktop-app/resources/bundled-plugins/`：读取、校验并协调应用自带及 Primary Runtime 自带的 plugin marketplace；通过 app-server 的插件目录能力安装/升级/启用内部插件。
 - `desktop-app/vendors/codex-app-server-client/`：项目自有、AI-free 的 app-server transport、共享连接、协议类型、各业务 client、中性事件 normalizer 和 dynamic tool dispatcher；生成的 app-server TypeScript 协议只在这里维护。它不是 Codex CLI 附带的 JavaScript 库。
@@ -21,7 +21,7 @@
 - 模型列表：Renderer 调 `window.desktopApp.codex.listModels()` -> Preload `codex:list-models` -> Main `CodexChatRuntimeService.listModels()` -> app-server `model/list`（由本地 `local-models.json` 的 Codex 目录部分提供），并合并 Main 中带平台信息的本地模型记录。添加模型通过 `codex:add-local-model` 原子更新同一文件；Codex 目录部分由应用自动重建。
 - 聊天流：assistant-ui -> `ElectronIpcChatTransport` -> `window.desktopApp.chat.startChatStream()` -> Preload `codex-chat:start` + `MessagePort` -> Main Zod 校验 -> `CodexChatRuntimeService` -> 本次 `DesktopCapabilitySnapshot` -> `CodexRunDriver`/`NativeCodexRunDriver` -> `HostCodexConnection` -> AI-free client -> stdio JSON-RPC -> `codex app-server` -> 内建或本地配置的 custom model provider。app-server 中性事件经 `CodexRunEventNormalizer` 和 `CodexUiMessageAdapter` 转为 `UIMessageChunk`，由 Main journal 经 MessagePort 回到 Renderer；`codex-chat:attach` 只重连现有 run 和重放 journal，不创建新 turn。
 - 审批流：app-server 发出 command、file change、tool user input、permission 或 MCP elicitation server request -> `NativeCodexRunDriver` 穷举路由 -> `CodexChatRuntimeService`/`CodexApprovalBroker`（内部用 `ApprovalCoordinator` 保留上下文）-> Main 推送 `codex:approval-request` -> Renderer 审批面板 -> `codex:respond-approval` -> broker resolve -> app-server。`item/tool/call` 属于宿主动态工具调用，不得混进审批分支。
-- 宿主工具流：Main 在新 thread 创建前取得不可变 capability snapshot -> `thread/start.dynamicTools` -> app-server `item/tool/call` -> `DynamicAppToolRegistry` -> 具体桌面 handler -> app-server。恢复已有 thread 不重新发布 `dynamicTools`；原生工具声明的更新需创建新 thread，已发布工具的实际可用性和 Runtime 依赖仍在调用时检查。MCP/Pipe 的工具列表按查询上下文生成。`codex_app` MCP/Native Pipe 是同一注册表的兼容投影，不是原生工具主链的依赖或第二个工具真相源。
+- 宿主工具流：Main 在新 thread 创建前取得不可变 capability snapshot -> `thread/start.dynamicTools` -> app-server `item/tool/call` -> `DynamicAppToolRegistry` -> 具体桌面 handler -> app-server。恢复已有 thread 不重新发布 `dynamicTools`；原生工具声明的更新需创建新 thread，已发布工具的实际可用性和 Runtime 依赖仍在调用时检查。MCP/Pipe 的工具列表按查询上下文生成。`daswork_app` MCP/Native Pipe 是同一注册表的兼容投影，不是原生工具主链的依赖或第二个工具真相源。
 - app-server 启动：默认从应用进程的 `PATH` 执行 `codex app-server --listen stdio://`；`CODEX_APP_SERVER_BIN` 只用于测试替身。
 
 ## 排障与验证

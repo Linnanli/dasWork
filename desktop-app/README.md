@@ -1,4 +1,6 @@
-# desktop-app
+# DasWork
+
+改名后的插件隔离与已有数据升级见 [迁移说明](../docs/DasWork-migration.md)。
 
 An Electron application with React and TypeScript
 
@@ -68,7 +70,7 @@ local threads receive the loader when the product feature is enabled.
 
 Packaged applications trust only the signed, public
 `primary-runtime-product-config.json` resource. They ignore all
-`DASCOWORK_PRIMARY_RUNTIME_*` environment overrides, including custom development CAs.
+`DASWORK_PRIMARY_RUNTIME_*` environment overrides, including custom development CAs.
 Release CI writes the public config endpoint, allowed origins, channel, and separate
 config/manifest public keyrings before the installer is signed, then restores the
 checked-in disabled configuration. Private signing keys, archive credentials, Runtime
@@ -85,13 +87,13 @@ manifest overrides before launching Electron.
 
 `dev:local-feed` does not call `gh`, publish artifacts, start the Feed service, or
 hold private signing/TLS keys. It also uses the dedicated
-`DASCOWORK_DEV_LOCAL_FEED=1` so Main keeps local Feed downloads and trust state
+`DASWORK_DEV_LOCAL_FEED=1` so Main keeps local Feed downloads and trust state
 under the app user data directory in `primary-runtime-local-feed/`. Projects and
 other desktop data use the same user data directory as ordinary `npm run dev`.
-`DASCOWORK_DEV_LOCAL_FEED_RUNTIME_CACHE_DIR` can override only the Runtime location.
+`DASWORK_DEV_LOCAL_FEED_RUNTIME_CACHE_DIR` can override only the Runtime location.
 
 The deterministic Feed gate is separate from ordinary Mock E2E: set
-`DASCOWORK_PRIMARY_RUNTIME_FEED_E2E=1` and run
+`DASWORK_PRIMARY_RUNTIME_FEED_E2E=1` and run
 `npm run test:e2e:primary-runtime-feed` only after supplying the same signed staging
 tree, loopback TLS paths, channel, and public keyrings required by the development
 E2E helper. It starts the Feed, clears every direct Runtime override, and verifies the
@@ -118,6 +120,6 @@ to the management backend. Management integration requirements are tracked in th
 [v1.0 product documents](../docs/product/v1.0/prd.md).
 
 The desktop host uses the AI-free
-[`@dascowork/codex-app-server-client` API](../docs/codex-app-server-client-api.md)
+[`@daswork/codex-app-server-client` API](../docs/codex-app-server-client-api.md)
 for request lifecycle and transport handling. Architecture and validation commands
 are documented in the [development guide](../docs/agent-development-guide.md).

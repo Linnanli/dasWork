@@ -672,7 +672,7 @@ async function withPluginCenterServer(
   run: (input: PluginCenterRunInput) => Promise<void>,
   options: PluginCenterServerOptions = {}
 ): Promise<void> {
-  const serverStateDir = await mkdtemp(join(tmpdir(), 'dascowork-e2e-plugin-center-'))
+  const serverStateDir = await mkdtemp(join(tmpdir(), 'daswork-e2e-plugin-center-'))
   const rpcLogPath = join(serverStateDir, 'rpc.log')
   const statePath = join(serverStateDir, 'state.json')
   const backend = await startMockBackend({
@@ -690,13 +690,13 @@ async function withPluginCenterServer(
       },
       environment: {
         CODEX_APP_SERVER_BIN: join(appRoot, 'tests/e2e/support/plugin-center-app-server.mjs'),
-        DASCOWORK_E2E_PLUGIN_CENTER_RPC_LOG_PATH: rpcLogPath,
-        DASCOWORK_E2E_PLUGIN_CENTER_STATE_PATH: statePath,
-        DASCOWORK_E2E_PLUGIN_CENTER_APP_READ_UNSUPPORTED: options.appReadUnsupported ? '1' : '0',
-        DASCOWORK_E2E_PLUGIN_CENTER_LIST_DELAY_MS: String(options.pluginListDelayMs ?? 0),
-        DASCOWORK_E2E_PLUGIN_CENTER_EXTRA_PLUGIN_COUNT: String(options.extraPluginCount ?? 0),
-        DASCOWORK_E2E_PLUGIN_CENTER_MCP_WRITE_DELAY_MS: String(options.mcpWriteDelayMs ?? 0),
-        DASCOWORK_E2E_PLUGIN_CENTER_MCP_WRITE_FAILURES: String(options.mcpWriteFailures ?? 0)
+        DASWORK_E2E_PLUGIN_CENTER_RPC_LOG_PATH: rpcLogPath,
+        DASWORK_E2E_PLUGIN_CENTER_STATE_PATH: statePath,
+        DASWORK_E2E_PLUGIN_CENTER_APP_READ_UNSUPPORTED: options.appReadUnsupported ? '1' : '0',
+        DASWORK_E2E_PLUGIN_CENTER_LIST_DELAY_MS: String(options.pluginListDelayMs ?? 0),
+        DASWORK_E2E_PLUGIN_CENTER_EXTRA_PLUGIN_COUNT: String(options.extraPluginCount ?? 0),
+        DASWORK_E2E_PLUGIN_CENTER_MCP_WRITE_DELAY_MS: String(options.mcpWriteDelayMs ?? 0),
+        DASWORK_E2E_PLUGIN_CENTER_MCP_WRITE_FAILURES: String(options.mcpWriteFailures ?? 0)
       }
     })
     const page = await app.firstWindow()

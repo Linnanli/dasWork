@@ -1,15 +1,15 @@
-diff --git a/plugins/presentation-skill/.codex-plugin/DASCOWORK_RUNTIME_PLUGIN.json b/plugins/presentation-skill/.codex-plugin/DASCOWORK_RUNTIME_PLUGIN.json
+diff --git a/plugins/presentation-skill/.codex-plugin/DASWORK_RUNTIME_PLUGIN.json b/plugins/presentation-skill/.codex-plugin/DASWORK_RUNTIME_PLUGIN.json
 new file mode 100644
 index 0000000000000000000000000000000000000000..a6998ff8964965068621ac3e1ce5e28a69cbbfea
 --- /dev/null
-+++ b/plugins/presentation-skill/.codex-plugin/DASCOWORK_RUNTIME_PLUGIN.json
++++ b/plugins/presentation-skill/.codex-plugin/DASWORK_RUNTIME_PLUGIN.json
 @@ -0,0 +1,28 @@
 +{
 +  "name": "presentation-skill",
 +  "version": "0.8.0",
 +  "description": "Runtime-owned, offline PPTX creation with automated QA and workspace preview.",
 +  "author": {
-+    "name": "dasCowork Runtime"
++    "name": "DasWork Runtime"
 +  },
 +  "license": "MIT",
 +  "skills": "./skills/",
@@ -17,7 +17,7 @@ index 0000000000000000000000000000000000000000..a6998ff8964965068621ac3e1ce5e28a
 +    "displayName": "presentation-skill",
 +    "shortDescription": "Create a new PPTX, run offline QA, and preview the result.",
 +    "longDescription": "Creates a new PPTX from non-PPTX workspace inputs using only Runtime-owned dependencies. Existing-PPTX editing, online installs, network asset collection, and model API access are not available.",
-+    "developerName": "dasCowork Runtime",
++    "developerName": "DasWork Runtime",
 +    "category": "Productivity",
 +    "capabilities": [
 +      "Write",
@@ -32,13 +32,13 @@ index 0000000000000000000000000000000000000000..a6998ff8964965068621ac3e1ce5e28a
 +    "brandColor": "#2563EB"
 +  }
 +}
-diff --git a/plugins/presentation-skill/skills/presentation-skill/DASCOWORK_RUNTIME_POLICY.md b/plugins/presentation-skill/skills/presentation-skill/DASCOWORK_RUNTIME_POLICY.md
+diff --git a/plugins/presentation-skill/skills/presentation-skill/DASWORK_RUNTIME_POLICY.md b/plugins/presentation-skill/skills/presentation-skill/DASWORK_RUNTIME_POLICY.md
 new file mode 100644
 index 0000000000000000000000000000000000000000..4b467bd38d9b0412d0a5878ba84424962b602e79
 --- /dev/null
-+++ b/plugins/presentation-skill/skills/presentation-skill/DASCOWORK_RUNTIME_POLICY.md
++++ b/plugins/presentation-skill/skills/presentation-skill/DASWORK_RUNTIME_POLICY.md
 @@ -0,0 +1,29 @@
-+# dasCowork Runtime allowlist
++# DasWork Runtime allowlist
 +
 +The v0.8.0 upstream snapshot is a source input, not a blanket runtime payload.
 +The builder copies only the patched skill instructions and the generation/QA
@@ -67,11 +67,11 @@ index 0000000000000000000000000000000000000000..4b467bd38d9b0412d0a5878ba8442496
 +- setup, bootstrap, virtual-environment, npm, and pip installers.
 +- Existing PPTX inspection, editing, redesign, or round-trip workflows.
 +- React-icon slugs and the React/sharp icon renderer.
-diff --git a/plugins/presentation-skill/skills/presentation-skill/DASCOWORK_RUNTIME_SKILL.md b/plugins/presentation-skill/skills/presentation-skill/DASCOWORK_RUNTIME_SKILL.md
+diff --git a/plugins/presentation-skill/skills/presentation-skill/DASWORK_RUNTIME_SKILL.md b/plugins/presentation-skill/skills/presentation-skill/DASWORK_RUNTIME_SKILL.md
 new file mode 100644
 index 0000000000000000000000000000000000000000..9574fecb1b07f70c9dc75700fac345847d68cbc8
 --- /dev/null
-+++ b/plugins/presentation-skill/skills/presentation-skill/DASCOWORK_RUNTIME_SKILL.md
++++ b/plugins/presentation-skill/skills/presentation-skill/DASWORK_RUNTIME_SKILL.md
 @@ -0,0 +1,47 @@
 +---
 +name: presentation-skill
@@ -128,7 +128,7 @@ index b4761743210ef6ce4f1a6884bddaae423281111f..32ebd59693ea7efc60e59de6b5e8dec0
  description: "Presentation skill for Codex, ChatGPT agents, and OpenAI-style agents that build, edit, verify, or iterate polished PowerPoint `.pptx` presentations, slides, and slide decks from structured `outline.json` or saved workspaces. Use for editable deck generation, lab/clinical/scientific deck assembly, investor or board decks, editorial briefs, presentation design, source-backed assets, optional generated-image slides, alignment QA, overflow/overlap checks, layout validation, and reusable deck workspaces. Aliases: `powerpoint-deck-builder`, `pptx-skill`, PowerPoint skill, PPTX skill, slide-deck generator, slides generator, deck builder, presentation generator."
  ---
  
-+## dasCowork Runtime distribution policy
++## DasWork Runtime distribution policy
 +
 +This Runtime-owned distribution is restricted to creating a **new** PPTX, its
 +automated QA receipt, and a workspace preview. It never opens, edits, rebuilds,
@@ -219,7 +219,7 @@ index ffb73d91e3b592be9b5f373bd00b30d70ba4f9d7..12fcffa300c4a69c70cbdb5ee7153b1e
      font_heading: 'Helvetica Neue',
      font_body: 'Helvetica Neue',
    },
-+  dascowork_cjk_v1: {
++  daswork_cjk_v1: {
 +    font_heading: 'Noto Sans CJK SC',
 +    font_body: 'Noto Sans CJK SC',
 +  },

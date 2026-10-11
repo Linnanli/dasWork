@@ -397,9 +397,9 @@ describe('codex IPC schemas', () => {
         messages: [],
         projectAssignment: {
           projectKind: 'projectless',
-          cwd: '/tmp/dascowork/thread-1',
-          workspaceRoot: '/tmp/dascowork/thread-1',
-          outputDirectory: '/tmp/dascowork/thread-1/out'
+          cwd: '/tmp/daswork/thread-1',
+          workspaceRoot: '/tmp/daswork/thread-1',
+          outputDirectory: '/tmp/daswork/thread-1/out'
         }
       }).success
     ).toBe(true)

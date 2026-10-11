@@ -5,7 +5,7 @@ import { createReadStream } from 'node:fs'
 import { lstat, mkdir, readlink, readdir, writeFile } from 'node:fs/promises'
 import { dirname, join, resolve, sep } from 'node:path'
 
-const receiptSchema = 'dascowork-packaged-app-assets.v1'
+const receiptSchema = 'daswork-packaged-app-assets.v1'
 
 export async function writePackagedAppAssetReceipt({ root, output }) {
   const assetRoot = resolve(root)

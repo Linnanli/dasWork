@@ -1,4 +1,4 @@
-import { CodexAppServerConnection, StdioTransport } from '@dascowork/codex-app-server-client'
+import { CodexAppServerConnection, StdioTransport } from '@daswork/codex-app-server-client'
 
 import type { CodexAppServerLaunchOptions } from '../codexAppServerLaunch'
 

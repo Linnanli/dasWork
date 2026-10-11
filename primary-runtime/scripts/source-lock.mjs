@@ -3,7 +3,7 @@ import { readFile } from "node:fs/promises";
 import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
-export const sourceLockSchema = "dascowork-primary-runtime-sources.v2";
+export const sourceLockSchema = "daswork-primary-runtime-sources.v2";
 export const supportedRuntimeTargets = Object.freeze([
   "darwin-x64",
   "darwin-arm64",

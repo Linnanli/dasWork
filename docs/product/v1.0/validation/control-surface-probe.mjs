@@ -7,7 +7,7 @@ import {resolve,join} from 'node:path'
 import {fileURLToPath} from 'node:url'
 import {AppServerClient,StdioTransport} from '../../../../desktop-app/vendors/codex-app-server-client/dist/index.js'
 const root=resolve(fileURLToPath(new URL('../../../..',import.meta.url)))
-const home=await mkdtemp(join(tmpdir(),'dascowork-surface-'))
+const home=await mkdtemp(join(tmpdir(),'daswork-surface-'))
 const workspace=join(home,'workspace')
 let skill=join(workspace,'.agents/skills/prd-synthetic/SKILL.md')
 await mkdir(resolve(skill,'..'),{recursive:true})

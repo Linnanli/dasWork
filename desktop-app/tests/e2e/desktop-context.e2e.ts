@@ -85,7 +85,7 @@ function assertNormalDesktopContext(instructions: string): void {
 
 function assertRequiredDesktopContext(instructions: string): void {
   expect(instructions.match(/<app-context>/gu)).toHaveLength(1)
-  expect(instructions).toContain('# DasCowork desktop context')
+  expect(instructions).toContain('# DasWork desktop context')
   expect(instructions).toContain('### Inline Code Comments')
   expect(instructions).not.toContain('load_workspace_dependencies')
   expect(instructions).not.toContain('automation_update')

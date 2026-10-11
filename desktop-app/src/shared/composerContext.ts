@@ -3,8 +3,21 @@ import { z } from 'zod'
 import { projectSelectionSchema } from './projects/projectSchemas'
 
 export const COMPOSER_CONTEXT_CATALOG_VERSION = 1 as const
-export const LOCAL_FILE_ATTACHMENT_MEDIA_TYPE = 'application/vnd.dascowork.local-file'
-export const LOCAL_FOLDER_ATTACHMENT_MEDIA_TYPE = 'application/vnd.dascowork.local-folder'
+export const LOCAL_FILE_ATTACHMENT_MEDIA_TYPE = 'application/vnd.daswork.local-file'
+export const LOCAL_FOLDER_ATTACHMENT_MEDIA_TYPE = 'application/vnd.daswork.local-folder'
+
+export function isLocalFileAttachmentMediaType(value: unknown): boolean {
+  return (
+    value === LOCAL_FILE_ATTACHMENT_MEDIA_TYPE || value === 'application/vnd.dascowork.local-file'
+  )
+}
+
+export function isLocalFolderAttachmentMediaType(value: unknown): boolean {
+  return (
+    value === LOCAL_FOLDER_ATTACHMENT_MEDIA_TYPE ||
+    value === 'application/vnd.dascowork.local-folder'
+  )
+}
 
 export const composerContextSectionIdSchema = z.enum([
   'files',

@@ -1,10 +1,10 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 
 import { DynamicAppToolRegistry, type DynamicAppToolDefinition } from './DynamicAppToolRegistry'
 
 function definition(overrides: Partial<DynamicAppToolDefinition> = {}): DynamicAppToolDefinition {
   return {
-    namespace: 'codex_app',
+    namespace: 'daswork_app',
     name: 'echo',
     description: 'Echo the provided arguments.',
     inputSchema: { type: 'object' },
@@ -19,7 +19,20 @@ function definition(overrides: Partial<DynamicAppToolDefinition> = {}): DynamicA
 }
 
 describe('DynamicAppToolRegistry', () => {
-  it('projects a single codex_app namespace from the registered definitions', async () => {
+  it('never dispatches a Codex tool call to the DasWork handler', async () => {
+    const registry = new DynamicAppToolRegistry()
+    const execute = vi.fn(definition().execute)
+    registry.register(definition({ execute }))
+    await expect(
+      registry.dispatch({ namespace: 'codex_app', tool: 'echo', arguments: {} })
+    ).resolves.toMatchObject({ success: false })
+    expect(execute).not.toHaveBeenCalled()
+    await expect(
+      registry.dispatch({ namespace: 'daswork_app', tool: 'echo', arguments: {} })
+    ).resolves.toMatchObject({ success: true })
+    expect(execute).toHaveBeenCalledOnce()
+  })
+  it('projects a single daswork_app namespace from the registered definitions', async () => {
     const registry = new DynamicAppToolRegistry()
     registry.register(definition())
     registry.register(definition({ name: 'second', description: 'A second tool.' }))
@@ -27,8 +40,8 @@ describe('DynamicAppToolRegistry', () => {
     await expect(registry.nativeProjection({ hostId: 'local' })).resolves.toEqual([
       {
         type: 'namespace',
-        name: 'codex_app',
-        description: 'Desktop-hosted tools available in the local Codex application.',
+        name: 'daswork_app',
+        description: 'Desktop-hosted tools available in the local DasWork application.',
         tools: [
           {
             type: 'function',
@@ -46,8 +59,8 @@ describe('DynamicAppToolRegistry', () => {
       }
     ])
     await expect(registry.pipeProjection({ hostId: 'local' })).resolves.toEqual([
-      expect.objectContaining({ name: 'echo', namespace: 'codex_app' }),
-      expect.objectContaining({ name: 'second', namespace: 'codex_app' })
+      expect.objectContaining({ name: 'echo', namespace: 'daswork_app' }),
+      expect.objectContaining({ name: 'second', namespace: 'daswork_app' })
     ])
   })
 
@@ -55,7 +68,7 @@ describe('DynamicAppToolRegistry', () => {
     const registry = new DynamicAppToolRegistry()
     registry.register(definition())
 
-    expect(() => registry.register(definition())).toThrow('codex_app')
+    expect(() => registry.register(definition())).toThrow('daswork_app')
   })
 
   it('does not publish or execute unavailable definitions', async () => {
@@ -68,7 +81,7 @@ describe('DynamicAppToolRegistry', () => {
 
     await expect(registry.nativeProjection({ hostId: 'local' })).resolves.toEqual([])
     await expect(
-      registry.dispatch({ namespace: 'codex_app', tool: 'echo', arguments: {} })
+      registry.dispatch({ namespace: 'daswork_app', tool: 'echo', arguments: {} })
     ).resolves.toEqual({
       success: false,
       contentItems: [{ type: 'inputText', text: 'Runtime is unavailable.' }]
@@ -91,7 +104,7 @@ describe('DynamicAppToolRegistry', () => {
 
     await expect(
       registry.dispatch({
-        namespace: 'codex_app',
+        namespace: 'daswork_app',
         tool: 'echo',
         arguments: { answer: 42 },
         threadId: 'thread-1',
@@ -110,7 +123,7 @@ describe('DynamicAppToolRegistry', () => {
 
     await expect(
       registry.dispatch({
-        namespace: 'codex_app',
+        namespace: 'daswork_app',
         tool: 'echo',
         arguments: null
       })
@@ -130,7 +143,7 @@ describe('DynamicAppToolRegistry', () => {
       success: false
     })
     await expect(
-      registry.dispatch({ namespace: 'codex_app', tool: 'echo' }, controller.signal)
+      registry.dispatch({ namespace: 'daswork_app', tool: 'echo' }, controller.signal)
     ).resolves.toMatchObject({
       success: false,
       contentItems: [{ text: 'Dynamic tool call was cancelled.' }]

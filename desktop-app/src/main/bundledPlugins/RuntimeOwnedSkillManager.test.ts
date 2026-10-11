@@ -16,6 +16,32 @@ afterEach(async () => {
 })
 
 describe('RuntimeOwnedSkillManager', () => {
+  it('retires the marked old brand namespace and can restore it on rollback', async () => {
+    const fixture = await createFixture()
+    const legacy = join(fixture.codexHome, 'skills', 'dascowork-primary-runtime')
+    await mkdir(legacy, { recursive: true })
+    await writeFile(
+      join(legacy, '.dascowork-primary-runtime.json'),
+      JSON.stringify({
+        owner: 'dascowork-primary-runtime'
+      })
+    )
+    await writeFile(join(legacy, 'SKILL.md'), '# Original skill')
+    const transaction = await fixture.manager().reconcileWithRollback()
+    expect(transaction.result.legacySkillsMoved).toContain('dascowork-primary-runtime')
+    await expect(readdir(legacy)).rejects.toMatchObject({ code: 'ENOENT' })
+    await transaction.rollback()
+    expect(await readFile(join(legacy, 'SKILL.md'), 'utf8')).toBe('# Original skill')
+  })
+
+  it('preserves an unmarked user directory under the old brand name', async () => {
+    const fixture = await createFixture()
+    const legacy = join(fixture.codexHome, 'skills', 'dascowork-primary-runtime')
+    await mkdir(legacy, { recursive: true })
+    await writeFile(join(legacy, 'SKILL.md'), '# User skill')
+    await fixture.manager().reconcile()
+    expect(await readFile(join(legacy, 'SKILL.md'), 'utf8')).toBe('# User skill')
+  })
   it('moves manifest-declared legacy skills, then replaces only its owned skill namespace', async () => {
     const fixture = await createFixture()
     const legacyDirectory = join(fixture.codexHome, 'skills', 'legacy-presentation-skill')
@@ -35,7 +61,7 @@ describe('RuntimeOwnedSkillManager', () => {
         join(
           fixture.codexHome,
           'skills',
-          'dascowork-primary-runtime',
+          'daswork-primary-runtime',
           'presentation-skill',
           'SKILL.md'
         ),
@@ -50,7 +76,7 @@ describe('RuntimeOwnedSkillManager', () => {
 
   it('never replaces an unmarked user directory in the managed namespace', async () => {
     const fixture = await createFixture()
-    const userDirectory = join(fixture.codexHome, 'skills', 'dascowork-primary-runtime')
+    const userDirectory = join(fixture.codexHome, 'skills', 'daswork-primary-runtime')
     await mkdir(userDirectory, { recursive: true })
     await writeFile(join(userDirectory, 'SKILL.md'), '# User-owned')
 
@@ -67,7 +93,7 @@ describe('RuntimeOwnedSkillManager', () => {
     await fixture.manager({ bundledSkills: [] }).reconcile()
 
     await expect(
-      readdir(join(fixture.codexHome, 'skills', 'dascowork-primary-runtime'))
+      readdir(join(fixture.codexHome, 'skills', 'daswork-primary-runtime'))
     ).rejects.toMatchObject({ code: 'ENOENT' })
   })
 
@@ -77,7 +103,7 @@ describe('RuntimeOwnedSkillManager', () => {
     const originalSkillPath = join(
       fixture.codexHome,
       'skills',
-      'dascowork-primary-runtime',
+      'daswork-primary-runtime',
       'presentation-skill',
       'SKILL.md'
     )
@@ -94,7 +120,7 @@ describe('RuntimeOwnedSkillManager', () => {
     expect(transaction.result).toMatchObject({ copiedSkills: ['officecli'] })
     await expect(
       readFile(
-        join(fixture.codexHome, 'skills', 'dascowork-primary-runtime', 'officecli', 'SKILL.md'),
+        join(fixture.codexHome, 'skills', 'daswork-primary-runtime', 'officecli', 'SKILL.md'),
         'utf8'
       )
     ).resolves.toBe('# Runtime-owned OfficeCLI skill\n')
@@ -103,7 +129,7 @@ describe('RuntimeOwnedSkillManager', () => {
 
     await expect(readFile(originalSkillPath, 'utf8')).resolves.toBe(fixture.skill)
     await expect(
-      readdir(join(fixture.codexHome, 'skills', 'dascowork-primary-runtime', 'officecli'))
+      readdir(join(fixture.codexHome, 'skills', 'daswork-primary-runtime', 'officecli'))
     ).rejects.toMatchObject({ code: 'ENOENT' })
   })
 
@@ -118,14 +144,14 @@ describe('RuntimeOwnedSkillManager', () => {
     const result = await fixture
       .manager({
         bundledSkills: [replacement],
-        skillsToRemove: ['dascowork-primary-runtime/presentation-skill']
+        skillsToRemove: ['daswork-primary-runtime/presentation-skill']
       })
       .reconcile()
 
     expect(result).toEqual({ copiedSkills: ['officecli'], legacySkillsMoved: [] })
     await expect(
       readFile(
-        join(fixture.codexHome, 'skills', 'dascowork-primary-runtime', 'officecli', 'SKILL.md'),
+        join(fixture.codexHome, 'skills', 'daswork-primary-runtime', 'officecli', 'SKILL.md'),
         'utf8'
       )
     ).resolves.toBe('# Runtime-owned OfficeCLI skill\n')
@@ -133,7 +159,7 @@ describe('RuntimeOwnedSkillManager', () => {
 
   it('does not remove an unmarked user namespace when the active Runtime declares no skills', async () => {
     const fixture = await createFixture()
-    const userDirectory = join(fixture.codexHome, 'skills', 'dascowork-primary-runtime')
+    const userDirectory = join(fixture.codexHome, 'skills', 'daswork-primary-runtime')
     await mkdir(userDirectory, { recursive: true })
     await writeFile(join(userDirectory, 'SKILL.md'), '# User-owned')
 
@@ -161,7 +187,7 @@ async function createFixture(): Promise<{
     skillsToRemove?: string[]
   }): RuntimeOwnedSkillManager
 }> {
-  const root = await mkdtemp(join(tmpdir(), 'dascowork-runtime-owned-skills-'))
+  const root = await mkdtemp(join(tmpdir(), 'daswork-runtime-owned-skills-'))
   directories.push(root)
   const codexHome = join(root, 'codex-home')
   const runtimeRoot = join(root, 'runtime')

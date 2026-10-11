@@ -298,7 +298,7 @@ flowchart LR
 - desktop-app/tests/e2e/support/approval-modes-app-server.mjs
 - desktop-app/tests/e2e/approvals.e2e.ts
 - desktop-app/src/renderer/src/App.test.tsx:1198-1223,1718-1759
-- docs/dasCowork-architecture.md:215-229
+- docs/DasWork-architecture.md:215-229
 
 工作：
 

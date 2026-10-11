@@ -15,9 +15,9 @@ enterprise:
     validated: ${ENTERPRISE_IMPORT_VALIDATED:false}
 
 redisson:
-  keyPrefix: dascowork-enterprise
+  keyPrefix: daswork-enterprise
   singleServerConfig:
-    clientName: dascowork-enterprise
+    clientName: daswork-enterprise
 
 # The enterprise login endpoints implement their own contract and rate limits.
 captcha:

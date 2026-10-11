@@ -12,10 +12,10 @@ import { readPrimaryRuntimeBundledPluginDescriptors } from '../bundledPlugins'
 import { PrimaryRuntimeLocator } from './PrimaryRuntimeLocator'
 import { PrimaryRuntimeService } from './PrimaryRuntimeService'
 
-const candidateArchive = process.env.DASCOWORK_PRIMARY_RUNTIME_CANDIDATE_ARCHIVE?.trim()
-const candidateVersion = process.env.DASCOWORK_PRIMARY_RUNTIME_CANDIDATE_VERSION?.trim()
-const candidateSha256 = process.env.DASCOWORK_PRIMARY_RUNTIME_CANDIDATE_SHA256?.trim().toLowerCase()
-const realRuntimeSmokeEnabled = process.env.DASCOWORK_REAL_PRIMARY_RUNTIME_SMOKE === '1'
+const candidateArchive = process.env.DASWORK_PRIMARY_RUNTIME_CANDIDATE_ARCHIVE?.trim()
+const candidateVersion = process.env.DASWORK_PRIMARY_RUNTIME_CANDIDATE_VERSION?.trim()
+const candidateSha256 = process.env.DASWORK_PRIMARY_RUNTIME_CANDIDATE_SHA256?.trim().toLowerCase()
+const realRuntimeSmokeEnabled = process.env.DASWORK_REAL_PRIMARY_RUNTIME_SMOKE === '1'
 // P3a proves native installer correctness. P3b owns the cold-install timing
 // budget, so this collection ceiling must accommodate the slower fixed Intel
 // Mac runner without changing the reviewed product budget.
@@ -88,7 +88,7 @@ describe.skipIf(!realRuntimeSmokeEnabled)('Primary Runtime real integration', ()
     expect(snapshot.availableToolNames).toContain('load_workspace_dependencies')
 
     const result = await capabilities.dispatch({
-      namespace: 'codex_app',
+      namespace: 'daswork_app',
       tool: 'load_workspace_dependencies',
       arguments: {},
       threadId: 'primary-runtime-real-smoke'

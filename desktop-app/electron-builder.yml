@@ -1,5 +1,5 @@
-appId: com.electron.app
-productName: desktop-app
+appId: com.daswork.desktop
+productName: DasWork
 directories:
   buildResources: build
 files:
@@ -27,7 +27,7 @@ extraResources:
     filter:
       - '**/*'
 win:
-  executableName: desktop-app
+  executableName: daswork
 nsis:
   artifactName: ${name}-${version}-${arch}-setup.${ext}
   shortcutName: ${productName}

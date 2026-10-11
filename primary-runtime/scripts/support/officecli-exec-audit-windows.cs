@@ -10,7 +10,7 @@ using System.Text;
 using System.Threading;
 using System.Web.Script.Serialization;
 
-namespace Dascowork.OfficeCli
+namespace DasWork.OfficeCli
 {
     public static class WindowsExecAudit
     {
@@ -49,7 +49,7 @@ namespace Dascowork.OfficeCli
             {
                 var failed = new Dictionary<string, object>
                 {
-                    { "schemaVersion", "dascowork-officecli-exec-audit-windows.v1" },
+                    { "schemaVersion", "daswork-officecli-exec-audit-windows.v1" },
                     { "helperExitCode", 98 },
                     { "error", ex.GetType().FullName + ": " + ex.Message }
                 };
@@ -217,7 +217,7 @@ namespace Dascowork.OfficeCli
                 startedAt.Stop();
                 return new Dictionary<string, object>
                 {
-                    { "schemaVersion", "dascowork-officecli-exec-audit-windows.v1" },
+                    { "schemaVersion", "daswork-officecli-exec-audit-windows.v1" },
                     { "helperExitCode", 0 },
                     { "name", name },
                     { "policy", new Dictionary<string, object>

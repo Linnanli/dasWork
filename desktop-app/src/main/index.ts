@@ -18,13 +18,19 @@ import {
   createCodexContextCatalogClient,
   createCodexHistoryClient,
   type CodexContextCatalogClient
-} from '@dascowork/codex-app-server-client'
+} from '@daswork/codex-app-server-client'
 import icon from '../../resources/icon.png?asset'
 import { createBeforeQuitHandler } from './appShutdown'
+import {
+  appDataEncryptionName,
+  LEGACY_APP_DATA_NAMES,
+  LEGACY_ENCRYPTION_APP_NAME,
+  migrateAppData
+} from './appDataMigration'
 import { CodexChatRuntimeService } from './codexChatRuntimeService'
 import { DesktopHostCapabilityRuntime } from './appTools/DesktopHostCapabilityRuntime'
 import { DesktopThreadConfigSource } from './appTools/DesktopThreadConfigSource'
-import { CodexAppToolsNativePipeServer } from './appTools/nativePipeServer'
+import { DasWorkAppToolsNativePipeServer } from './appTools/nativePipeServer'
 import { HostCodexConnection } from './codexRun/HostCodexConnection'
 import { createCodexNativeSharedConnection } from './codexRun/codexNativeConnection'
 import { resolveCodexAppServerLaunchOptions } from './codexAppServerLaunch'
@@ -192,7 +198,7 @@ let gitHostRegistry: GitHostRegistry | undefined
 let codexHostConnectionRegistry: CodexHostConnectionRegistry | undefined
 let rightWorkspaceIpc: RightWorkspaceIpcRegistration | undefined
 let chatImageIpc: ReturnType<typeof registerChatImageIpc> | undefined
-let codexAppToolsPipe: CodexAppToolsNativePipeServer | undefined
+let dasWorkAppToolsPipe: DasWorkAppToolsNativePipeServer | undefined
 let primaryRuntimeService: PrimaryRuntimeService | undefined
 let primaryRuntimeUpdateCoordinator: PrimaryRuntimeUpdateCoordinator | undefined
 const localImageCapabilities = new LocalImageCapabilityStore()
@@ -201,15 +207,30 @@ const artifactPreviewCapabilities = new ArtifactPreviewCapabilityStore()
 const artifactComposerAttachments = new ArtifactComposerAttachmentStore()
 const convergingConversationThreadIds = new Set<string>()
 
-const e2eUserDataPath = process.env.DASCOWORK_E2E_USER_DATA_DIR?.trim()
-if (e2eUserDataPath) app.setPath('userData', e2eUserDataPath)
+const e2eUserDataPath = process.env.DASWORK_E2E_USER_DATA_DIR?.trim()
+const currentAppDataPath = join(app.getPath('appData'), 'DasWork')
+const userDataPath =
+  e2eUserDataPath ??
+  migrateAppData({
+    target: currentAppDataPath,
+    legacyPaths: LEGACY_APP_DATA_NAMES.map((name) => join(app.getPath('appData'), name)),
+    onError: (error) => console.warn('[daswork] application data migration deferred', error)
+  })
+// Electron captures the macOS/Linux encryption identity before ready. Keep it
+// for upgraded profiles, then expose the new application name after ready.
+const encryptionAppName =
+  appDataEncryptionName(userDataPath) ??
+  (!e2eUserDataPath && userDataPath !== currentAppDataPath ? LEGACY_ENCRYPTION_APP_NAME : 'DasWork')
+app.setName(encryptionAppName)
+app.setPath('userData', userDataPath)
+app.setPath('sessionData', userDataPath)
 const primaryRuntimeCacheRoot = resolvePrimaryRuntimeCacheRoot({
   userDataPath: app.getPath('userData'),
-  localFeedCachePath: process.env.DASCOWORK_DEV_LOCAL_FEED_RUNTIME_CACHE_DIR,
-  useLocalFeedCache: process.env.DASCOWORK_DEV_LOCAL_FEED === '1',
+  localFeedCachePath: process.env.DASWORK_DEV_LOCAL_FEED_RUNTIME_CACHE_DIR,
+  useLocalFeedCache: process.env.DASWORK_DEV_LOCAL_FEED === '1',
   isPackaged: app.isPackaged
 })
-const e2eDocumentsPath = process.env.DASCOWORK_E2E_DOCUMENTS_DIR?.trim()
+const e2eDocumentsPath = process.env.DASWORK_E2E_DOCUMENTS_DIR?.trim()
 if (e2eDocumentsPath) app.setPath('documents', e2eDocumentsPath)
 const artifactPreviewManifest = new ArtifactPreviewSourceManifest(
   join(app.getPath('userData'), 'artifact-preview-sources.json')
@@ -258,7 +279,7 @@ async function createCodexRuntime(
     // A repository-owned synthetic Runtime can exercise the signed Feed path
     // locally. Packaged builds always reject it, even if the environment leaks.
     allowSyntheticTestRuntime:
-      !app.isPackaged && process.env.DASCOWORK_PRIMARY_RUNTIME_ALLOW_SYNTHETIC_TEST_RUNTIME === '1',
+      !app.isPackaged && process.env.DASWORK_PRIMARY_RUNTIME_ALLOW_SYNTHETIC_TEST_RUNTIME === '1',
     ...(primaryRuntimeReleaseProvider ? { releaseProvider: primaryRuntimeReleaseProvider } : {})
   })
   primaryRuntimeService = primaryRuntime
@@ -325,7 +346,7 @@ async function createCodexRuntime(
   codexAppServerConnection = connection
   const hostConnection = new HostCodexConnection(launch, connection.connection)
   const historyClient = createCodexHistoryClient({
-    clientInfo: createCodexClientInfo('dascowork_desktop_sidebar', 'dasCowork Desktop Sidebar'),
+    clientInfo: createCodexClientInfo('daswork_desktop_sidebar', 'DasWork Desktop Sidebar'),
     experimentalApi: true,
     acquireClient: () => hostConnection.acquireLease()
   })
@@ -368,8 +389,8 @@ async function createCodexRuntime(
   })
   composerContextClient = createCodexContextCatalogClient({
     clientInfo: createCodexClientInfo(
-      'dascowork_desktop_composer_context',
-      'dasCowork Desktop Composer Context'
+      'daswork_desktop_composer_context',
+      'DasWork Desktop Composer Context'
     ),
     experimentalApi: true,
     connectionLifecycle: 'per-operation',
@@ -537,32 +558,32 @@ async function startDesktopToolBridge(
         ? { isPackaged: true, resourcesPath: process.resourcesPath }
         : { isPackaged: false, appPath: app.getAppPath() }
     )
-    const appTools = descriptors.find((descriptor) => descriptor.pluginName === 'codex-app-tools')
+    const appTools = descriptors.find((descriptor) => descriptor.pluginName === 'daswork-app-tools')
     if (!appTools) {
-      console.warn('[codex-app-tools] bundled codex-app-tools descriptor is missing')
+      console.warn('[daswork-app-tools] bundled daswork-app-tools descriptor is missing')
       return { descriptors }
     }
 
-    const pipe = new CodexAppToolsNativePipeServer({
+    const pipe = new DasWorkAppToolsNativePipeServer({
       registry: hostCapabilities.registry,
       onUnavailable: (error) => {
-        console.warn('[codex-app-tools] native Pipe became unavailable', error)
-        hostCapabilities.setCodexAppMcp({ status: 'unavailable' })
+        console.warn('[daswork-app-tools] native Pipe became unavailable', error)
+        hostCapabilities.setDasWorkAppMcp({ status: 'unavailable' })
       }
     })
     const { pipePath } = await pipe.start()
-    codexAppToolsPipe = pipe
+    dasWorkAppToolsPipe = pipe
     const threadConfig = new DesktopThreadConfigSource({
       pipePath,
       pluginRoot: appTools.pluginRoot
     }).snapshot()
-    hostCapabilities.setCodexAppMcp({ status: 'ready', threadConfig })
+    hostCapabilities.setDasWorkAppMcp({ status: 'ready', threadConfig })
     return { descriptors }
   } catch (error) {
-    console.warn('[codex-app-tools] desktop tool bridge is unavailable', error)
-    await codexAppToolsPipe?.shutdown().catch(() => undefined)
-    codexAppToolsPipe = undefined
-    hostCapabilities.setCodexAppMcp({ status: 'unavailable' })
+    console.warn('[daswork-app-tools] desktop tool bridge is unavailable', error)
+    await dasWorkAppToolsPipe?.shutdown().catch(() => undefined)
+    dasWorkAppToolsPipe = undefined
+    hostCapabilities.setDasWorkAppMcp({ status: 'unavailable' })
     return { descriptors }
   }
 }
@@ -616,9 +637,9 @@ function resolvePackagedLoopbackTestCaPath(
 ): string | undefined {
   if (!app.isPackaged) return undefined
 
-  const certificatePath = process.env.DASCOWORK_PRIMARY_RUNTIME_PACKAGED_E2E_LOCAL_CA_PATH?.trim()
+  const certificatePath = process.env.DASWORK_PRIMARY_RUNTIME_PACKAGED_E2E_LOCAL_CA_PATH?.trim()
   if (!certificatePath) return undefined
-  if (process.env.DASCOWORK_PRIMARY_RUNTIME_FEED_E2E !== '1') {
+  if (process.env.DASWORK_PRIMARY_RUNTIME_FEED_E2E !== '1') {
     throw new Error('Packaged Primary Runtime test CA requires the feed E2E opt-in.')
   }
   if (
@@ -694,6 +715,7 @@ async function reconcileBundledPlugins(input: {
     catalogClient: input.catalogClient,
     descriptors,
     retiredDescriptors,
+    retiredPluginIds: ['codex-app-tools@dascowork-bundled'],
     invalidateCaches: () => input.hostCapabilities.refresh(),
     syncRuntimeSkills: async () => {
       if (input.cleanupRuntimeSkills) {
@@ -1038,6 +1060,7 @@ function createWindow(runtime: CodexChatRuntimeService): void {
 }
 
 app.whenReady().then(async () => {
+  app.setName('DasWork')
   registerAppProtocol({
     protocol,
     session: session.defaultSession,
@@ -1102,7 +1125,7 @@ app.whenReady().then(async () => {
     terminalCommand: runtimeConfig.terminalCommand
   })
 
-  electronApp.setAppUserModelId('com.electron')
+  electronApp.setAppUserModelId('com.daswork.desktop')
   nativeTheme.themeSource = 'system'
 
   app.on('browser-window-created', (_, window) => optimizer.watchWindowShortcuts(window))
@@ -1562,7 +1585,7 @@ app.on(
           primaryRuntimeUpdateCoordinator?.stop()
         ])
         primaryRuntimeService?.dispose()
-        await codexAppToolsPipe?.shutdown()
+        await dasWorkAppToolsPipe?.shutdown()
         await codexAppServerConnection?.shutdown()
       }
     },

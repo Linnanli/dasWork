@@ -34,7 +34,7 @@ export function calibrateRuntimeBudgets(measurements) {
     }
   }
   return {
-    schemaVersion: "dascowork-primary-runtime-budget-candidate.v1",
+    schemaVersion: "daswork-primary-runtime-budget-candidate.v1",
     generatedFrom: normalized.schemaVersion,
     evidence: {
       ...normalized.evidence,
@@ -59,7 +59,7 @@ export function verifyRuntimeBudgets({
     throw new Error("Primary Runtime budgets file must be a JSON object.");
   }
   if (
-    budgets.schemaVersion !== "dascowork-primary-runtime-budgets.v1" ||
+    budgets.schemaVersion !== "daswork-primary-runtime-budgets.v1" ||
     !isPlainObject(budgets.targets) ||
     hasUnexpectedTarget(budgets.targets) ||
     !isReviewedBudgetEvidence(budgets.evidence)
@@ -128,7 +128,7 @@ export function normalizeMeasurements(measurements) {
   if (
     !isPlainObject(measurements) ||
     measurements.schemaVersion !==
-      "dascowork-primary-runtime-budget-measurements.v1" ||
+      "daswork-primary-runtime-budget-measurements.v1" ||
     !isPlainObject(measurements.targets) ||
     hasUnexpectedTarget(measurements.targets)
   ) {

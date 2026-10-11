@@ -23,10 +23,10 @@ const officeSmokePath = resolve(appRoot, 'scripts/run-office-runtime-smoke.mjs')
 test('signed Feed E2E requires an explicit real-Runtime opt-in', () => {
   assert.throws(
     () => requirePrimaryRuntimeFeedE2eEnvironment({}),
-    /DASCOWORK_PRIMARY_RUNTIME_FEED_E2E=1/u
+    /DASWORK_PRIMARY_RUNTIME_FEED_E2E=1/u
   )
   assert.doesNotThrow(() =>
-    requirePrimaryRuntimeFeedE2eEnvironment({ DASCOWORK_PRIMARY_RUNTIME_FEED_E2E: '1' })
+    requirePrimaryRuntimeFeedE2eEnvironment({ DASWORK_PRIMARY_RUNTIME_FEED_E2E: '1' })
   )
 })
 
@@ -79,23 +79,23 @@ test('signed Feed E2E stays outside fixture tests and runs only through its dedi
     packageJson.scripts['smoke:office-runtime'],
     'node scripts/run-office-runtime-smoke.mjs'
   )
-  assert.match(playwrightConfig, /DASCOWORK_PRIMARY_RUNTIME_FEED_E2E/u)
+  assert.match(playwrightConfig, /DASWORK_PRIMARY_RUNTIME_FEED_E2E/u)
   assert.match(playwrightConfig, /primary-runtime-feed\.e2e\.ts/u)
   assert.match(runnerSource, /startPrimaryRuntimeFeed/u)
   assert.match(runnerSource, /primaryRuntimeFeedChildEnvironment/u)
-  assert.doesNotMatch(runnerSource, /DASCOWORK_PRIMARY_RUNTIME_ROOT/u)
-  assert.doesNotMatch(runnerSource, /DASCOWORK_PRIMARY_RUNTIME_ARCHIVE_URL/u)
+  assert.doesNotMatch(runnerSource, /DASWORK_PRIMARY_RUNTIME_ROOT/u)
+  assert.doesNotMatch(runnerSource, /DASWORK_PRIMARY_RUNTIME_ARCHIVE_URL/u)
   assert.match(packagedRunnerSource, /packagedProductConfigFromEnvironment/u)
-  assert.match(packagedRunnerSource, /DASCOWORK_PRIMARY_RUNTIME_PACKAGED_E2E_LOCAL_CA_PATH/u)
+  assert.match(packagedRunnerSource, /DASWORK_PRIMARY_RUNTIME_PACKAGED_E2E_LOCAL_CA_PATH/u)
   assert.doesNotMatch(packagedRunnerSource, /engineeringTestLocalCaPath/u)
   assert.match(packagedRunnerSource, /build:unpack/u)
-  assert.match(packagedRunnerSource, /DASCOWORK_PRIMARY_RUNTIME_PACKAGED_APP_EXECUTABLE/u)
-  assert.match(packagedRunnerSource, /DASCOWORK_PRIMARY_RUNTIME_PACKAGED_ASSET_RECEIPT/u)
+  assert.match(packagedRunnerSource, /DASWORK_PRIMARY_RUNTIME_PACKAGED_APP_EXECUTABLE/u)
+  assert.match(packagedRunnerSource, /DASWORK_PRIMARY_RUNTIME_PACKAGED_ASSET_RECEIPT/u)
   assert.match(packagedRunnerSource, /writePackagedAppAssetReceipt/u)
-  assert.doesNotMatch(packagedRunnerSource, /DASCOWORK_PRIMARY_RUNTIME_ROOT/u)
-  assert.doesNotMatch(packagedRunnerSource, /DASCOWORK_PRIMARY_RUNTIME_ARCHIVE_URL/u)
+  assert.doesNotMatch(packagedRunnerSource, /DASWORK_PRIMARY_RUNTIME_ROOT/u)
+  assert.doesNotMatch(packagedRunnerSource, /DASWORK_PRIMARY_RUNTIME_ARCHIVE_URL/u)
   assert.doesNotMatch(e2eSource, /createRuntimeFixture/u)
-  assert.doesNotMatch(e2eSource, /DASCOWORK_PRIMARY_RUNTIME_ROOT/u)
+  assert.doesNotMatch(e2eSource, /DASWORK_PRIMARY_RUNTIME_ROOT/u)
   assert.doesNotMatch(e2eSource, /test\.skip/u)
   assert.match(e2eSource, /AT-E2E-01/u)
   assert.match(e2eSource, /load_workspace_dependencies/u)
@@ -128,8 +128,8 @@ test('signed Feed E2E stays outside fixture tests and runs only through its dedi
   assert.ok(skillLookupSource.includes('}, runtimeOfficeSkillSuffix)'))
   assert.doesNotMatch(skillLookupSource, /\.endsWith\(runtimeOfficeSkillSuffix\)/u)
   assert.match(e2eSource, /instructionsSha256/u)
-  assert.match(e2eSource, /DASCOWORK_APP_TOOLS_LIVE_TRACE_REPORT/u)
-  assert.match(e2eSource, /DASCOWORK_R07_VISUAL_ARTIFACT_DIRECTORY/u)
+  assert.match(e2eSource, /DASWORK_APP_TOOLS_LIVE_TRACE_REPORT/u)
+  assert.match(e2eSource, /DASWORK_R07_VISUAL_ARTIFACT_DIRECTORY/u)
   assert.match(e2eSource, /exportR07VisualArtifacts/u)
   assert.match(e2eSource, /r07-preview-render-receipt\.json/u)
   assert.match(e2eSource, /parseR07AppServerTrace/u)
@@ -144,7 +144,7 @@ test('signed Feed E2E stays outside fixture tests and runs only through its dedi
     /writeFile\(presentationPath,\s*await readFile\(presentationPath\)\)/u
   )
   assert.match(e2eSource, /data-workspace-tab-id/u)
-  assert.match(e2eSource, /dascowork-primary-runtime-r07-live-trace\.v2/u)
+  assert.match(e2eSource, /daswork-primary-runtime-r07-live-trace\.v2/u)
   assert.match(e2eSource, /createR07EvidenceRecorder/u)
   assert.match(e2eSource, /evidenceRecorder\.observe\('loader'\)/u)
   assert.match(e2eSource, /evidenceRecorder\.observe\('command'\)/u)
@@ -165,7 +165,7 @@ test('signed Feed E2E stays outside fixture tests and runs only through its dedi
     e2eSource,
     /renderReportSha256\s*=\s*sha256Text\(JSON\.stringify\(input\.renderQaReceipt\)\)/u
   )
-  assert.match(r07SupportSource, /dascowork-r07-render-qa\.v1/u)
+  assert.match(r07SupportSource, /daswork-r07-render-qa\.v1/u)
   assert.match(r07SupportSource, /nonWhiteRatio/u)
   assert.match(r07SupportSource, /colorBucketCount/u)
   assert.doesNotMatch(e2eSource, /nonWhiteRatio:\s*0\.2/u)
@@ -174,7 +174,7 @@ test('signed Feed E2E stays outside fixture tests and runs only through its dedi
   assert.match(e2eSource, /electron-host-preview/u)
   assert.doesNotMatch(e2eSource, /join\(process\.env\.CODEX_HOME/u)
   assert.doesNotMatch(e2eSource, /readFileSync\(join\(skillRoot, 'SKILL\.md'\)/u)
-  assert.match(e2eSource, /DASCOWORK_PRIMARY_RUNTIME_PACKAGED_APP_EXECUTABLE/u)
+  assert.match(e2eSource, /DASWORK_PRIMARY_RUNTIME_PACKAGED_APP_EXECUTABLE/u)
   assert.doesNotMatch(e2eSource, /Buffer\.from\(source, 'utf8'\)\.toString\('base64'\)/u)
   assert.match(e2eSource, /dependencies\.officecli/u)
   assert.match(e2eSource, /process\.platform === 'win32'/u)
@@ -183,12 +183,12 @@ test('signed Feed E2E stays outside fixture tests and runs only through its dedi
   assert.match(e2eSource, /officecli:created:6/u)
   assert.match(e2eSource, /officecli-svg/u)
   assert.match(officeSmokeSource, /run-primary-runtime-feed-e2e\.mjs/u)
-  assert.doesNotMatch(officeSmokeSource, /DASCOWORK_PRIMARY_RUNTIME_ROOT/u)
+  assert.doesNotMatch(officeSmokeSource, /DASWORK_PRIMARY_RUNTIME_ROOT/u)
   assert.doesNotMatch(officeSmokeSource, /spawnSync/u)
 })
 
 test('packaged asset receipts bind a sorted real file tree', async () => {
-  const directory = await mkdtemp(join(tmpdir(), 'dascowork-packaged-assets-'))
+  const directory = await mkdtemp(join(tmpdir(), 'daswork-packaged-assets-'))
   const root = join(directory, 'app')
   const output = join(directory, 'receipt.json')
   try {

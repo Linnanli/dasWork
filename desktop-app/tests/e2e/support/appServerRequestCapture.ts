@@ -18,8 +18,8 @@ export async function createAppServerRequestCapture(): Promise<AppServerRequestC
   return {
     environment: {
       CODEX_APP_SERVER_BIN: join(appRoot, 'tests/e2e/support/app-server-process-wrapper.mjs'),
-      DASCOWORK_E2E_APP_SERVER_PID_PATH: pidPath,
-      DASCOWORK_E2E_APP_SERVER_REQUEST_LOG_PATH: requestLogPath
+      DASWORK_E2E_APP_SERVER_PID_PATH: pidPath,
+      DASWORK_E2E_APP_SERVER_REQUEST_LOG_PATH: requestLogPath
     },
     requestParams: async (method) => {
       const requests = await readAppServerRequests(requestLogPath)

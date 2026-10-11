@@ -36,7 +36,7 @@ import {
 } from "./runtime-target.mjs";
 import { writeDeflatedZipArchive } from "./zip-writer.mjs";
 
-const builderName = "@dascowork/primary-runtime-builder";
+const builderName = "@daswork/primary-runtime-builder";
 const outputArchiveName = "primary-runtime.zip";
 
 const argumentsValue = parseArgs(process.argv.slice(2));
@@ -70,7 +70,7 @@ const { manifest: inputManifest } = await assertRuntimeInputsManifest({
   sourceLockPath: argumentsValue.lock,
   toolchainsLockPath: argumentsValue.toolchainsLock,
   expectedObservedBuilderImage:
-    process.env.DASCOWORK_PRIMARY_RUNTIME_BUILDER_IMAGE,
+    process.env.DASWORK_PRIMARY_RUNTIME_BUILDER_IMAGE,
 });
 const inputManifestBytes = await readFile(
   join(inputRoot, "runtime-inputs.manifest.json"),
@@ -159,7 +159,7 @@ if (
 }
 const runtimeManifestText = JSON.stringify(runtimeManifest, null, 2);
 const provenance = {
-  schemaVersion: "dascowork-primary-runtime-provenance.v1",
+  schemaVersion: "daswork-primary-runtime-provenance.v1",
   builder: builderName,
   builderVersion: lock.builderVersion,
   target,
@@ -184,7 +184,7 @@ const provenance = {
   ...(reviewedReleaseEvidence ?? {}),
 };
 const measurement = {
-  schemaVersion: "dascowork-primary-runtime-p1a-build-unpack-measurement.v1",
+  schemaVersion: "daswork-primary-runtime-p1a-build-unpack-measurement.v1",
   target,
   archiveSha256: provenance.archiveSha256,
   archiveBytes: archiveDetails.size,
@@ -415,7 +415,7 @@ async function sha256File(path) {
 
 function thirdPartyNotices(lock, toolchains = undefined) {
   return [
-    "dasCowork Primary Runtime third-party notices",
+    "DasWork Primary Runtime third-party notices",
     "",
     `Source candidate: ${lock.candidate.name} ${lock.candidate.tag} ${lock.candidate.license.spdx}`,
     "",
@@ -437,7 +437,7 @@ function thirdPartyNotices(lock, toolchains = undefined) {
 
 function sbom({ lock, toolchains, target, bundleVersion }) {
   return {
-    schemaVersion: "dascowork-primary-runtime-sbom.v1",
+    schemaVersion: "daswork-primary-runtime-sbom.v1",
     target,
     bundleVersion,
     candidate: lock.candidate,
@@ -549,7 +549,7 @@ async function readComponentSmoke({ path, target, inputManifestSha256 }) {
     );
   }
   if (
-    receipt.schemaVersion !== "dascowork-primary-runtime-input-validation.v1" ||
+    receipt.schemaVersion !== "daswork-primary-runtime-input-validation.v1" ||
     receipt.status !== "verified" ||
     receipt.target !== target ||
     receipt.inputManifestSha256 !== inputManifestSha256 ||

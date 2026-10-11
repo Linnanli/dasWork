@@ -5,7 +5,7 @@ import {
   type CodexTransport,
   type CodexTransportEventMap,
   type JsonRpcMessage
-} from '@dascowork/codex-app-server-client'
+} from '@daswork/codex-app-server-client'
 
 import { HostCodexConnection, redactAppServerDebugPacket } from './HostCodexConnection'
 

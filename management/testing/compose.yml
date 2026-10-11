@@ -1,6 +1,6 @@
 # Playwright creates a unique project and removes all its containers/volumes in fixture teardown.
 x-test-labels: &test-labels
-  com.dascowork.test-run: ${MANAGEMENT_TEST_RUN_ID:?Managed by Playwright}
+  com.daswork.test-run: ${MANAGEMENT_TEST_RUN_ID:?Managed by Playwright}
 services:
   postgres:
     labels: *test-labels

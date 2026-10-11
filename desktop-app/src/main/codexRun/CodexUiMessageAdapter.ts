@@ -1,7 +1,7 @@
 import type { SharedV3ProviderMetadata } from '@ai-sdk/provider'
 import type { UIMessageChunk } from 'ai'
 
-import { type CodexRunEvent, type CodexRunMetadata } from '@dascowork/codex-app-server-client'
+import { type CodexRunEvent, type CodexRunMetadata } from '@daswork/codex-app-server-client'
 import { codexMessageProviderMetadata } from '../../shared/codexMessageMetadata'
 
 /** Converts neutral app-server events to the existing assistant-ui wire format. */

@@ -91,7 +91,7 @@ test('migration launcher rejects archive bytes that differ from the recorded pro
     await writeFile(
       provenance,
       JSON.stringify({
-        schemaVersion: 'dascowork-primary-runtime-provenance.v1',
+        schemaVersion: 'daswork-primary-runtime-provenance.v1',
         target,
         bundleVersion: 'old',
         archiveSizeBytes: 15,
@@ -138,7 +138,7 @@ test('four-target CI retains real migration receipts and PNG visual artifacts', 
   )
   assert.match(workflow, /npm --prefix desktop-app run test:primary-runtime:migration/u)
   assert.match(workflow, /cp "\$target_root\/migration-matrix\.json" "\$staging_root\/"/u)
-  assert.match(workflow, /DASCOWORK_R07_VISUAL_ARTIFACT_DIRECTORY/u)
+  assert.match(workflow, /DASWORK_R07_VISUAL_ARTIFACT_DIRECTORY/u)
   const capture = workflow.indexOf('P3b collect Main overlap performance and dev R07')
   const comparison = workflow.indexOf('Compare six real legacy and OfficeCLI preview PNGs')
   const staging = workflow.indexOf('Stage declared P1a calibration evidence')

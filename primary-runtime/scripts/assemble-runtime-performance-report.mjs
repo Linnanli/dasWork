@@ -22,7 +22,7 @@ for (const target of runtimeBudgetTargets.slice(1)) {
   assertSameEvidence(evidence, reports[target].evidence, target);
 }
 const measurements = {
-  schemaVersion: "dascowork-primary-runtime-budget-measurements.v1",
+  schemaVersion: "daswork-primary-runtime-budget-measurements.v1",
   evidence: {
     sourceRunId: evidence.sourceRunId,
     sourceCommit: evidence.sourceCommit,
@@ -59,7 +59,7 @@ async function readTargetReport(target, path) {
   const report = JSON.parse(await readFile(path, "utf8"));
   if (
     report?.schemaVersion !==
-      "dascowork-primary-runtime-performance-target.v1" ||
+      "daswork-primary-runtime-performance-target.v1" ||
     report.target !== target ||
     typeof report.runner !== "string" ||
     report.runner.trim().length === 0 ||

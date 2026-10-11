@@ -71,7 +71,7 @@ async function execute(message) {
     return
   }
 
-  const crashControlFile = process.env.DASCOWORK_E2E_REMOTE_GIT_CRASH_ON_CONTROL_FILE
+  const crashControlFile = process.env.DASWORK_E2E_REMOTE_GIT_CRASH_ON_CONTROL_FILE
   if (crashControlFile && existsSync(crashControlFile)) {
     unlinkSync(crashControlFile)
     process.exit(0)
@@ -203,13 +203,13 @@ function emitTerminalOutput(processHandle, stream, chunk) {
 }
 
 function traceTerminalRequest(method, params) {
-  const tracePath = process.env.DASCOWORK_E2E_REMOTE_TERMINAL_TRACE
+  const tracePath = process.env.DASWORK_E2E_REMOTE_TERMINAL_TRACE
   if (!tracePath) return
   appendFileSync(tracePath, `${JSON.stringify({ method, params })}\n`, 'utf8')
 }
 
 function traceCommandRequest(method, params) {
-  const tracePath = process.env.DASCOWORK_E2E_REMOTE_COMMAND_TRACE
+  const tracePath = process.env.DASWORK_E2E_REMOTE_COMMAND_TRACE
   if (!tracePath) return
   appendFileSync(tracePath, `${JSON.stringify({ method, params })}\n`, 'utf8')
 }

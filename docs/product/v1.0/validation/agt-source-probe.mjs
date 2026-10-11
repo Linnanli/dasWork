@@ -12,7 +12,7 @@ if (!source) throw new Error('Usage: node agt-source-probe.mjs <official sparse 
 const commit = '5233029078c6d90ed2d9e4bc6875e87e504291dd'
 assert.equal(execFileSync('git', ['-C', source, 'rev-parse', 'HEAD'], {encoding:'utf8'}).trim(), commit)
 assert.equal(execFileSync('git', ['-C', source, 'status', '--porcelain'], {encoding:'utf8'}).trim(), '')
-const work = await mkdtemp(join(tmpdir(), 'dascowork-agt-probe-'))
+const work = await mkdtemp(join(tmpdir(), 'daswork-agt-probe-'))
 const require = createRequire(import.meta.url)
 const checks = [], hashes = {}
 const check = (id, f) => { f(); checks.push({id, passed:true}) }

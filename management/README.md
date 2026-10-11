@@ -1,4 +1,4 @@
-# dasCowork 企业管理项目
+# DasWork 企业管理项目
 
 采用官方 React 管理端、RuoYi-Vue-Plus Java 后端和 PostgreSQL。AI 网关后续单独调研，本次不加入模型调用服务或真实 Provider 凭据。
 

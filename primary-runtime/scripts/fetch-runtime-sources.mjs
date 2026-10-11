@@ -51,7 +51,7 @@ for (const artifact of artifacts) {
 }
 
 const receipt = {
-  schemaVersion: "dascowork-primary-runtime-source-fetch.v1",
+  schemaVersion: "daswork-primary-runtime-source-fetch.v1",
   target,
   cacheRoot: resolve(options.cacheRoot),
   sources: fetched,
@@ -89,7 +89,7 @@ async function downloadLockedArtifactAttempt({ cachePath, artifact }) {
     artifact,
   });
   const existingBytes = partial.bytes;
-  const headers = { "User-Agent": "dasCowork-primary-runtime-fetch/1.0" };
+  const headers = { "User-Agent": "DasWork-primary-runtime-fetch/1.0" };
   if (existingBytes > 0) headers.Range = `bytes=${existingBytes}-`;
   const response = await requestLockedObject({
     url: partial.url ?? artifact.url,
@@ -301,7 +301,7 @@ async function readPartialMetadata(path, artifact) {
     const value = JSON.parse(await readFile(path, "utf8"));
     if (
       !value ||
-      value.schemaVersion !== "dascowork-primary-runtime-partial-download.v1" ||
+      value.schemaVersion !== "daswork-primary-runtime-partial-download.v1" ||
       value.sha256 !== artifact.sha256 ||
       typeof value.url !== "string" ||
       (value.totalBytes !== undefined &&
@@ -322,7 +322,7 @@ async function writePartialMetadata({ path, artifact, url, totalBytes }) {
   await writeFile(
     path,
     `${JSON.stringify({
-      schemaVersion: "dascowork-primary-runtime-partial-download.v1",
+      schemaVersion: "daswork-primary-runtime-partial-download.v1",
       sha256: artifact.sha256,
       url,
       ...(totalBytes !== undefined ? { totalBytes } : {}),

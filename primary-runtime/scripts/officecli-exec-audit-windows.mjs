@@ -4,7 +4,7 @@ import { platform, tmpdir } from "node:os";
 import { dirname, resolve, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
-export const officeCliWindowsExecAuditSchemaVersion = "dascowork-officecli-exec-audit-windows.v1";
+export const officeCliWindowsExecAuditSchemaVersion = "daswork-officecli-exec-audit-windows.v1";
 
 const capturedOutputBytes = 16_384;
 const defaultTimeoutMs = 45_000;

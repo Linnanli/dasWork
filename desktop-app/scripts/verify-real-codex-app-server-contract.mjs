@@ -5,7 +5,7 @@ import { fileURLToPath } from 'node:url'
 
 /* eslint-disable @typescript-eslint/explicit-function-return-type -- Runtime validation makes JSDoc return annotations redundant in this executable verifier. */
 
-import { AppServerClient, StdioTransport } from '@dascowork/codex-app-server-client'
+import { AppServerClient, StdioTransport } from '@daswork/codex-app-server-client'
 
 import protocolManifest from '../vendors/codex-app-server-client/protocol-manifest.json' with { type: 'json' }
 
@@ -49,7 +49,7 @@ export async function verifyRealCodexAppServerContract({
   command = resolvePinnedCodexExecutable(root),
   createClient
 } = {}) {
-  const isolatedCodexHome = mkdtempSync(join(tmpdir(), 'dascowork-codex-contract-'))
+  const isolatedCodexHome = mkdtempSync(join(tmpdir(), 'daswork-codex-contract-'))
   const clientFactory =
     createClient ??
     ((settings) =>

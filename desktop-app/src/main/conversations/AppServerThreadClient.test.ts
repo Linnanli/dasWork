@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 
-import type { ThreadItem } from '@dascowork/codex-app-server-client'
+import type { ThreadItem } from '@daswork/codex-app-server-client'
 
 import { AppServerThreadClient, type AppServerHistoryClientLike } from './AppServerThreadClient'
 

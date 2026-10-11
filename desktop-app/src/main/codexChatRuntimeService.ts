@@ -8,7 +8,7 @@ import {
   type CodexHistoryClient,
   type CodexExistingTurnRecoveryState,
   type CollaborationMode
-} from '@dascowork/codex-app-server-client'
+} from '@daswork/codex-app-server-client'
 
 import { CodexApprovalBroker, type CodexApprovalRequestInput } from './codexApprovalBroker'
 import {

@@ -1,5 +1,5 @@
 {
-  "name": "@dascowork/primary-runtime-feed",
+  "name": "@daswork/primary-runtime-feed",
   "private": true,
   "type": "module",
   "engines": {

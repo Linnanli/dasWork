@@ -70,7 +70,7 @@ async function runCalibration(input) {
     input.output,
     `${JSON.stringify(
       {
-        schemaVersion: 'dascowork-primary-runtime-performance-target.v1',
+        schemaVersion: 'daswork-primary-runtime-performance-target.v1',
         target: input.target,
         evidence,
         runner: evidence.runner,
@@ -105,7 +105,7 @@ async function readP1aMeasurements(directory, target) {
 async function readP1aReceipt(path, target) {
   const value = JSON.parse(await readFile(path, 'utf8'))
   if (
-    value?.schemaVersion !== 'dascowork-primary-runtime-p1a-build-unpack-measurement.v1' ||
+    value?.schemaVersion !== 'daswork-primary-runtime-p1a-build-unpack-measurement.v1' ||
     value.target !== target ||
     !isSha256(value.archiveSha256) ||
     !positiveInteger(value.archiveBytes) ||
@@ -123,7 +123,7 @@ async function readP1aReceipt(path, target) {
 async function readMainOverlapReceipt(path, target, archiveSha256) {
   const value = JSON.parse(await readFile(path, 'utf8'))
   if (
-    value?.schemaVersion !== 'dascowork-primary-runtime-main-overlap-performance.v1' ||
+    value?.schemaVersion !== 'daswork-primary-runtime-main-overlap-performance.v1' ||
     value.target !== target ||
     value.candidateArchiveSha256 !== archiveSha256 ||
     !Array.isArray(value.installAttempts) ||
@@ -171,8 +171,8 @@ function parseOptions(argv, env) {
     index += 1
   }
   const reportPath =
-    values.get('--measurements') ?? env.DASCOWORK_PRIMARY_RUNTIME_PERFORMANCE_REPORT
-  const budgetPath = values.get('--budget') ?? env.DASCOWORK_PRIMARY_RUNTIME_REVIEWED_BUDGET
+    values.get('--measurements') ?? env.DASWORK_PRIMARY_RUNTIME_PERFORMANCE_REPORT
+  const budgetPath = values.get('--budget') ?? env.DASWORK_PRIMARY_RUNTIME_REVIEWED_BUDGET
   if (reportPath || budgetPath) {
     if (!reportPath || !budgetPath || values.size !== 2) {
       throw new Error(

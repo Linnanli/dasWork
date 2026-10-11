@@ -981,7 +981,7 @@ async function writeReleaseTree(
     await writeFile(
       join(directory, "provenance.json"),
       JSON.stringify({
-        schemaVersion: "dascowork-primary-runtime-provenance.v1",
+        schemaVersion: "daswork-primary-runtime-provenance.v1",
         target,
         bundleVersion: version,
         archiveSha256,

@@ -53,7 +53,7 @@ test('rejects empty release assets', async () => {
 })
 
 async function createAssetDirectory() {
-  const directory = await mkdtemp(join(tmpdir(), 'dascowork-release-assets-'))
+  const directory = await mkdtemp(join(tmpdir(), 'daswork-release-assets-'))
   await Promise.all(
     expectedReleaseAssetNames(version).map((name) => writeFile(join(directory, name), name))
   )

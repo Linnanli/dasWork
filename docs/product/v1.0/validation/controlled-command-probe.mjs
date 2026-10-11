@@ -8,7 +8,7 @@ import {resolve,join} from 'node:path'
 import {fileURLToPath} from 'node:url'
 import {AppServerClient,StdioTransport} from '../../../../desktop-app/vendors/codex-app-server-client/dist/index.js'
 const root=resolve(fileURLToPath(new URL('../../../..',import.meta.url)))
-const home=await realpath(await mkdtemp(join(tmpdir(),'dascowork-command-probe-')))
+const home=await realpath(await mkdtemp(join(tmpdir(),'daswork-command-probe-')))
 const workspace=join(home,'workspace');await mkdir(workspace)
 const marker=join(workspace,'executed.txt'),heartbeat=join(workspace,'heartbeat.json')
 const secret='SYNTHETIC_COMMAND_OUTPUT_ONLY'

@@ -27,7 +27,7 @@ public final class EnterpriseRecoveryCli {
 
     static int recover(String[] args) throws Exception {
         if (args.length != 2 || !"--account".equals(args[0])) {
-            throw new EnterpriseException("INVALID_ARGUMENTS", "用法: dascowork-admin recover-admin --account <登录账号>");
+            throw new EnterpriseException("INVALID_ARGUMENTS", "用法: daswork-admin recover-admin --account <登录账号>");
         }
         String account = EnterpriseAuthService.login(args[1]);
         Operator operator = operatingSystemOperator();

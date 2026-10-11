@@ -7,8 +7,8 @@ if [[ -e .env.enterprise ]]; then
 fi
 umask 077
 cat > .env.enterprise <<EOF
-ENTERPRISE_POSTGRES_DB=dascowork_enterprise
-ENTERPRISE_POSTGRES_USER=dascowork_enterprise
+ENTERPRISE_POSTGRES_DB=daswork_enterprise
+ENTERPRISE_POSTGRES_USER=daswork_enterprise
 ENTERPRISE_POSTGRES_PORT=15433
 ENTERPRISE_POSTGRES_PASSWORD=$(openssl rand -hex 24)
 ENTERPRISE_REDIS_PORT=16380

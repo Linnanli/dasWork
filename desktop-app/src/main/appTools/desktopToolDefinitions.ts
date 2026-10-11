@@ -1,4 +1,4 @@
-import type { CodexToolCallResult } from '@dascowork/codex-app-server-client'
+import type { CodexToolCallResult } from '@daswork/codex-app-server-client'
 
 import {
   readThreadTerminalToolResult,
@@ -60,7 +60,7 @@ export function createReadThreadTerminalTool(
   readThreadTerminal: ThreadTerminalReader | undefined
 ): DynamicAppToolDefinition {
   return {
-    namespace: 'codex_app',
+    namespace: 'daswork_app',
     name: 'read_thread_terminal',
     description: 'Read the sanitized output and state of the current task terminal.',
     inputSchema: emptyObjectSchema,
@@ -86,7 +86,7 @@ export function createLoadWorkspaceDependenciesTool(
   runtime: WorkspaceDependencyLoader | undefined
 ): DynamicAppToolDefinition {
   return {
-    namespace: 'codex_app',
+    namespace: 'daswork_app',
     name: 'load_workspace_dependencies',
     description: 'Load the verified local workspace runtime paths and bundled libraries.',
     inputSchema: emptyObjectSchema,

@@ -28,7 +28,7 @@ export async function createPrimaryRuntimeLocalTls(root) {
       'distinguished_name=subject',
       'x509_extensions=v3_ca',
       '[subject]',
-      'CN=DasCowork Primary Runtime P3b Test CA',
+      'CN=DasWork Primary Runtime P3b Test CA',
       '[v3_ca]',
       'basicConstraints=critical,CA:TRUE',
       'keyUsage=critical,keyCertSign,cRLSign',

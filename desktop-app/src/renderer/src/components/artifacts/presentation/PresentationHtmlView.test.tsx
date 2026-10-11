@@ -73,7 +73,7 @@ describe('PresentationHtmlView', () => {
     await act(async () => {
       child.open()
       child.write(frame.srcdoc)
-      const face = { family: 'Dascowork Preview CJK' }
+      const face = { family: 'DasWork Preview CJK' }
       Object.defineProperty(child, 'fonts', {
         value: {
           load: vi.fn().mockRejectedValue(new Error('bad font')),

@@ -1,15 +1,15 @@
-# Codex App Tools MCP Bridge Protocol
+# DasWork App Tools MCP Bridge Protocol
 
 Status: implementation specification  
-Owner: DasCowork desktop application  
+Owner: DasWork desktop application  
 Version: 1
 
 ## Scope and source boundary
 
 This document specifies the repository-owned stdio bridge used by the
-`codex-app-tools` bundled plugin. Its protocol contract is defined from:
+`daswork-app-tools` bundled plugin. Its protocol contract is defined from:
 
-- DasCowork's `nativePipeProtocol.ts` and `nativePipeServer.ts`;
+- DasWork's `nativePipeProtocol.ts` and `nativePipeServer.ts`;
 - the public MCP JSON-RPC tools protocol; and
 - black-box compatibility tests that exercise the desktop-owned registry.
 
@@ -31,7 +31,7 @@ contract, not a legal approval.
   UTF-8 JSON-RPC 2.0 message.
 - Native Pipe frames must be non-empty and no larger than 8 MiB. A malformed
   or oversized frame terminates the Pipe session.
-- `CODEX_APP_TOOLS_PIPE_PATH` is mandatory. The bridge must fail closed when
+- `DASWORK_APP_TOOLS_PIPE_PATH` is mandatory. The bridge must fail closed when
   it is missing or the endpoint disconnects.
 
 ## MCP lifecycle
@@ -41,7 +41,7 @@ contract, not a legal approval.
 | `initialize` | Returns protocol version `2025-03-26`, a tools capability, and the bridge server identity. |
 | `notifications/initialized` | Accepted as a notification; no response is written. |
 | `tools/list` | Projects the MCP metadata context to `tools/list` on the Native Pipe and projects each result to the public MCP `name`, optional `description`, and `inputSchema` fields. |
-| `tools/call` | Calls `tools/call` on the Native Pipe with namespace `codex_app`, tool name, arguments, and normalized OpenAI metadata context. |
+| `tools/call` | Calls `tools/call` on the Native Pipe with namespace `daswork_app`, tool name, arguments, and normalized OpenAI metadata context. |
 | `notifications/cancelled` | If its `requestId` maps to an active MCP tool call, sends `tools/cancel` for that Native Pipe request. No response is written. |
 | `shutdown` | Returns an empty result, closes the Pipe, and exits after stdout is flushed. |
 
@@ -66,7 +66,7 @@ For `tools/call`, the bridge sends:
   "id": "<bridge-generated-request-id>",
   "method": "tools/call",
   "params": {
-    "namespace": "codex_app",
+    "namespace": "daswork_app",
     "name": "<MCP tool name>",
     "arguments": {},
     "threadId": "<optional>",

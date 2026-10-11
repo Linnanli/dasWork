@@ -76,7 +76,7 @@ describe('GitManager withTempIndex integration', () => {
   it.each(cases)(
     'writes only to the temporary index for $name',
     async ({ createRoot, removeIndexBeforeRun, verifySetup }) => {
-      const parent = await mkdtemp(join(tmpdir(), 'dascowork-temp-index-'))
+      const parent = await mkdtemp(join(tmpdir(), 'daswork-temp-index-'))
       try {
         const root = await createRoot(parent)
         verifySetup?.(root)
@@ -114,7 +114,7 @@ describe('GitManager withTempIndex integration', () => {
   )
 
   it('removes the temporary index directory when the operation throws', async () => {
-    const parent = await mkdtemp(join(tmpdir(), 'dascowork-temp-index-cleanup-'))
+    const parent = await mkdtemp(join(tmpdir(), 'daswork-temp-index-cleanup-'))
     try {
       const root = await createCommittedRepo(join(parent, 'repo'))
       const host = new LocalGitHost()

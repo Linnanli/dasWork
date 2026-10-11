@@ -1,5 +1,5 @@
 {
-  "schemaVersion": "dascowork-primary-runtime-sources.v2",
+  "schemaVersion": "daswork-primary-runtime-sources.v2",
   "builderVersion": "1.3.0",
   "candidate": {
     "name": "iOfficeAI/OfficeCLI",

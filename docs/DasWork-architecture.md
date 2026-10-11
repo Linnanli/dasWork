@@ -1,10 +1,10 @@
-# dasCowork 当前架构
+# DasWork 当前架构
 
 本文描述桌面应用当前的生产架构。架构约束以仓库根目录的 `AGENTS.md` 为准；本文用于说明组件关系、数据流和修改入口。
 
 ## 1. 总览
 
-`dasCowork` 是以 Codex app server 为执行基座的 Electron 协作应用。桌面生产聊天不经过 AI SDK Provider：Electron Main 直接持有 app-server 连接，并通过项目自有、AI-free 的 `@dascowork/codex-app-server-client` 使用 app-server 协议。
+`DasWork` 是以 Codex app server 为执行基座的 Electron 协作应用。桌面生产聊天不经过 AI SDK Provider：Electron Main 直接持有 app-server 连接，并通过项目自有、AI-free 的 `@daswork/codex-app-server-client` 使用 app-server 协议。
 
 三类运行时必须分开理解：
 
@@ -39,7 +39,7 @@ flowchart LR
   MAIN --> CHAT[CodexChatRuntimeService]
   CHAT --> DRIVER[NativeCodexRunDriver]
   DRIVER --> HOST[HostCodexConnection]
-  HOST --> CLIENT[@dascowork/codex-app-server-client]
+  HOST --> CLIENT[@daswork/codex-app-server-client]
   CLIENT -->|stdio JSON-RPC| SERVER[codex app-server]
   SERVER --> MODEL[模型 provider]
   SERVER --> CORE[thread / turn / sandbox / MCP]
@@ -105,7 +105,7 @@ assistant-ui
   -> CodexChatRuntimeService
   -> NativeCodexRunDriver
   -> HostCodexConnection
-  -> @dascowork/codex-app-server-client
+  -> @daswork/codex-app-server-client
   -> codex app-server
 ```
 
@@ -139,7 +139,7 @@ Main 在创建新 thread 前生成不可变 `DesktopCapabilitySnapshot`，并通
 - 恢复已有 thread 时不重新发布 `dynamicTools`。
 - Runtime、plugin 或工具目录变化只影响新 thread。
 - `PrimaryRuntimeCapabilityPolicy` 只缓存已观察到的 Runtime 与 plugin/skill 同步状态；它不阻塞 thread 创建，也不参与 Runtime 指针事务。
-- `codex_app` MCP/Native Pipe 是同一注册表的兼容投影，不是第二套工具实现。
+- `daswork_app` MCP/Native Pipe 是同一注册表的兼容投影，不是第二套工具实现。
 - Native Pipe/MCP 失败时关闭该兼容能力，保留原生聊天和 dynamic tools。
 - 只有本机产品功能、app-server feature gate 和 Runtime 健康状态同时满足时，才向新 thread 发布 `load_workspace_dependencies`；Runtime missing、installing 或 broken 时由 Plugin Center 返回 Main 生成的结构化诊断与恢复建议，不暴露 Runtime root，也不允许模型自行安装替代依赖。
 - 恢复已有 thread 不补发或伪造 `dynamicTools`；符合产品、app-server 与 Runtime 健康门禁的本地 thread 从创建时就具备 loader。

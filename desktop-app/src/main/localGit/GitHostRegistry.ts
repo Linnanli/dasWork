@@ -7,7 +7,7 @@ import {
   CodexCommandClient,
   type CodexCommandExecOptions,
   type CodexCommandExecResult
-} from '@dascowork/codex-app-server-client'
+} from '@daswork/codex-app-server-client'
 
 import type { GitBytesResult, GitHost, GitRunOptions, GitRunResult } from './GitManager'
 import { createCodexClientInfo } from '../codexClientInfo'
@@ -488,7 +488,7 @@ function createSshCommandClient(hostId: string, remoteCodexCommand: string): Cod
   return new CodexCommandClient({
     transport: createSshCodexAppServerTransport(hostId, remoteCodexCommand),
     experimentalApi: true,
-    clientInfo: createCodexClientInfo('dascowork_git', 'dasCowork Git')
+    clientInfo: createCodexClientInfo('daswork_git', 'DasWork Git')
   })
 }
 

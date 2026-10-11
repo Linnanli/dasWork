@@ -23,7 +23,7 @@ async function main() {
   }
 
   const releaseEnvironment = {
-    DASCOWORK_RELEASE_PACKAGED_APP_EXECUTABLE: executable
+    DASWORK_RELEASE_PACKAGED_APP_EXECUTABLE: executable
   }
   const firstAttemptStatus = runReleaseSuite(1, releaseEnvironment)
   if (firstAttemptStatus === 0) return 0
@@ -31,7 +31,7 @@ async function main() {
   // An operator may classify the first failure as an external-service outage.
   // The retry is deliberately whole-suite and capped at one, so R01-R06 cannot
   // become green through per-test retries or an unbounded retry loop.
-  if (process.env.DASCOWORK_RELEASE_EXTERNAL_RETRY !== '1') return firstAttemptStatus
+  if (process.env.DASWORK_RELEASE_EXTERNAL_RETRY !== '1') return firstAttemptStatus
 
   console.error(
     'Release LLM suite failed after an externally classified outage; rerunning the complete R01-R06 suite once.'
@@ -41,11 +41,11 @@ async function main() {
 
 // eslint-disable-next-line @typescript-eslint/explicit-function-return-type
 function requireReleaseEnvironment() {
-  if (process.env.DASCOWORK_RELEASE_LLM_SMOKE !== '1') {
-    throw new Error('Set DASCOWORK_RELEASE_LLM_SMOKE=1 to run the release LLM smoke test.')
+  if (process.env.DASWORK_RELEASE_LLM_SMOKE !== '1') {
+    throw new Error('Set DASWORK_RELEASE_LLM_SMOKE=1 to run the release LLM smoke test.')
   }
-  if (!process.env.DASCOWORK_RELEASE_ADMIN_BACKEND_URL?.trim()) {
-    throw new Error('DASCOWORK_RELEASE_ADMIN_BACKEND_URL is required.')
+  if (!process.env.DASWORK_RELEASE_ADMIN_BACKEND_URL?.trim()) {
+    throw new Error('DASWORK_RELEASE_ADMIN_BACKEND_URL is required.')
   }
 }
 
@@ -80,8 +80,8 @@ function run(command, args, extraEnv = {}) {
 
 // eslint-disable-next-line @typescript-eslint/explicit-function-return-type
 function packagedExecutable(distRoot) {
-  if (process.platform === 'win32') return join(distRoot, 'win-unpacked', 'desktop-app.exe')
-  if (process.platform === 'linux') return join(distRoot, 'linux-unpacked', 'desktop-app')
+  if (process.platform === 'win32') return join(distRoot, 'win-unpacked', 'daswork.exe')
+  if (process.platform === 'linux') return join(distRoot, 'linux-unpacked', 'daswork')
 
   const macDirectory = readdirSync(distRoot, { withFileTypes: true })
     .filter((entry) => entry.isDirectory() && entry.name.startsWith('mac'))
@@ -91,6 +91,6 @@ function packagedExecutable(distRoot) {
       return Number(right === preferred) - Number(left === preferred)
     })[0]
   return macDirectory
-    ? join(distRoot, macDirectory, 'desktop-app.app', 'Contents', 'MacOS', 'desktop-app')
+    ? join(distRoot, macDirectory, 'DasWork.app', 'Contents', 'MacOS', 'DasWork')
     : undefined
 }

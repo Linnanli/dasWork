@@ -12,7 +12,7 @@ import { createLocalProject, sendComposerMessage } from './support/chatActions'
 import { assistantMessageResponse } from './support/mockBackend'
 import { startMockBackend, type MockBackend } from './support/mockBackend'
 
-const packagedExecutable = process.env.DASCOWORK_PACKAGED_APP_EXECUTABLE
+const packagedExecutable = process.env.DASWORK_PACKAGED_APP_EXECUTABLE
 const execFile = promisify(execFileCallback)
 
 test.describe('packaged local media smoke', () => {
@@ -34,7 +34,7 @@ test.describe('packaged local media smoke', () => {
         assistantMessageResponse('packaged-terminal-thread', 'packaged-terminal-message', 'Ready')
       ]
     })
-    tempDir = await mkdtemp(join(tmpdir(), 'dascowork-packaged-media-'))
+    tempDir = await mkdtemp(join(tmpdir(), 'daswork-packaged-media-'))
     const projectRoot = join(tempDir, 'project')
     await mkdir(projectRoot, { recursive: true })
     await writeFile(join(projectRoot, 'README.md'), '# Packaged terminal smoke\n', 'utf8')
@@ -104,7 +104,7 @@ test.describe('packaged local media smoke', () => {
     backend = await startMockBackend({
       responses: [assistantMessageResponse('packaged-pdf-thread', 'packaged-pdf-message', 'Ready')]
     })
-    tempDir = await mkdtemp(join(tmpdir(), 'dascowork-packaged-pdf-review-'))
+    tempDir = await mkdtemp(join(tmpdir(), 'daswork-packaged-pdf-review-'))
     const projectRoot = join(tempDir, 'project')
     await mkdir(projectRoot, { recursive: true })
     await execFile('git', ['init'], { cwd: projectRoot })
@@ -141,7 +141,7 @@ test.describe('packaged local media smoke', () => {
         assistantMessageResponse('packaged-diff-thread', 'packaged-diff-message', 'Ready')
       ]
     })
-    tempDir = await mkdtemp(join(tmpdir(), 'dascowork-packaged-diff-review-'))
+    tempDir = await mkdtemp(join(tmpdir(), 'daswork-packaged-diff-review-'))
     const projectRoot = join(tempDir, 'project')
     await mkdir(projectRoot, { recursive: true })
     await execFile('git', ['init'], { cwd: projectRoot })

@@ -12,7 +12,7 @@ export type ConversationStreamPerformanceEvent =
   | 'scroll-restore-cleanup'
 
 declare global {
-  var __DASCOWORK_CONVERSATION_PERF__: boolean | undefined
+  var __DASWORK_CONVERSATION_PERF__: boolean | undefined
 }
 
 export type ConversationStreamPerformanceCounter =
@@ -29,7 +29,7 @@ export type ConversationStreamPerformanceCounter =
   | 'scrollRestoreCleanupCount'
 
 export function isConversationStreamPerformanceEnabled(): boolean {
-  return globalThis.__DASCOWORK_CONVERSATION_PERF__ === true
+  return globalThis.__DASWORK_CONVERSATION_PERF__ === true
 }
 
 function markName(
@@ -57,11 +57,11 @@ export function countConversationStreamPerformance(
 ): void {
   if (!isConversationStreamPerformanceEnabled()) return
   const target = globalThis as typeof globalThis & {
-    __DASCOWORK_CONVERSATION_PERF_COUNTS__?: Partial<
+    __DASWORK_CONVERSATION_PERF_COUNTS__?: Partial<
       Record<ConversationStreamPerformanceCounter, number>
     >
   }
-  const counts = (target.__DASCOWORK_CONVERSATION_PERF_COUNTS__ ??= {})
+  const counts = (target.__DASWORK_CONVERSATION_PERF_COUNTS__ ??= {})
   counts[counter] = (counts[counter] ?? 0) + 1
 }
 
@@ -106,11 +106,11 @@ export function scheduleConversationStreamNextFrame(controllerId: string, versio
 export function clearConversationStreamPerformance(): void {
   if (typeof performance === 'undefined') return
   const target = globalThis as typeof globalThis & {
-    __DASCOWORK_CONVERSATION_PERF_COUNTS__?: Partial<
+    __DASWORK_CONVERSATION_PERF_COUNTS__?: Partial<
       Record<ConversationStreamPerformanceCounter, number>
     >
   }
-  target.__DASCOWORK_CONVERSATION_PERF_COUNTS__ = {}
+  target.__DASWORK_CONVERSATION_PERF_COUNTS__ = {}
   for (const entry of performance.getEntriesByType('mark')) {
     if (entry.name.startsWith('conversation-stream:')) performance.clearMarks(entry.name)
   }

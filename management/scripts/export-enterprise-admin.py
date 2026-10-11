@@ -42,7 +42,7 @@ def docker(*args):
 
 
 def is_enterprise_image(reference):
-    return bool(re.fullmatch(r"(?:[A-Za-z0-9._:-]+/)*dascowork-enterprise-backend"
+    return bool(re.fullmatch(r"(?:[A-Za-z0-9._:-]+/)*daswork-enterprise-backend"
                              r"(?::[A-Za-z0-9_.-]+|@sha256:[0-9a-f]{64})?", reference))
 
 
@@ -80,8 +80,8 @@ def jar_identity(path):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     group = parser.add_mutually_exclusive_group()
-    group.add_argument("--image", help="Explicit dascowork-enterprise-backend image reference.")
-    group.add_argument("--container", default=None, help="Deployed enterprise backend container (default: dascowork-enterprise-backend-1).")
+    group.add_argument("--image", help="Explicit daswork-enterprise-backend image reference.")
+    group.add_argument("--container", default=None, help="Deployed enterprise backend container (default: daswork-enterprise-backend-1).")
     parser.add_argument("--identity-file", type=Path, default=ROOT / "releases/recovery-identity.json",
                         help="Trusted release identity produced after verify and the source image build.")
     args = parser.parse_args()
@@ -98,21 +98,21 @@ def main():
         if not is_enterprise_image(args.image):
             fail("Only an explicit enterprise backend image can be exported; template images are rejected.")
         image_id = docker("image", "inspect", args.image, "--format", "{{.Id}}")
-        temporary_container = "dascowork-enterprise-export-" + uuid.uuid4().hex
+        temporary_container = "daswork-enterprise-export-" + uuid.uuid4().hex
         container = docker("create", "--name", temporary_container, "--network", "none", args.image)
         source = {"type": "IMAGE", "reference": args.image, "imageId": image_id}
     else:
-        container = args.container or "dascowork-enterprise-backend-1"
+        container = args.container or "daswork-enterprise-backend-1"
         inspected = json.loads(docker("container", "inspect", container))[0]
         labels = inspected.get("Config", {}).get("Labels", {}) or {}
         reference = inspected.get("Config", {}).get("Image", "")
-        if not is_enterprise_image(reference) or labels.get("com.docker.compose.project") != "dascowork-enterprise" or labels.get("com.docker.compose.service") != "backend":
+        if not is_enterprise_image(reference) or labels.get("com.docker.compose.project") != "daswork-enterprise" or labels.get("com.docker.compose.service") != "backend":
             fail("Container is not the explicit enterprise Compose backend; no jar was exported.")
         source = {"type": "CONTAINER", "reference": container, "imageReference": reference,
                   "imageId": inspected.get("Image"), "containerId": inspected.get("Id")}
 
     try:
-        with tempfile.TemporaryDirectory(prefix="dascowork-enterprise-export-") as directory:
+        with tempfile.TemporaryDirectory(prefix="daswork-enterprise-export-") as directory:
             candidate = Path(directory) / "enterprise-admin.jar"
             docker("cp", container + ":/app/app.jar", str(candidate))
             try:

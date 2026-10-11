@@ -28,7 +28,7 @@ class MemoryStorage {
   }
 }
 
-const storageKey = 'das-cowork.transcript-recovery.v1'
+const storageKey = 'daswork.transcript-recovery.v1'
 
 const serverUser = {
   id: 'user-1',

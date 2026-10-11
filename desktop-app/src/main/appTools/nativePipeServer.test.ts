@@ -10,7 +10,7 @@ import {
   type DynamicAppToolDefinition,
   type DesktopToolContext
 } from './DynamicAppToolRegistry'
-import { assertNativePipePlatformSecure, CodexAppToolsNativePipeServer } from './nativePipeServer'
+import { assertNativePipePlatformSecure, DasWorkAppToolsNativePipeServer } from './nativePipeServer'
 import {
   encodeNativePipeFrame,
   NativePipeFrameDecoder,
@@ -24,14 +24,14 @@ afterEach(async () => {
   await Promise.all(tempRoots.splice(0).map((root) => rm(root, { recursive: true, force: true })))
 })
 
-describe('CodexAppToolsNativePipeServer', () => {
+describe('DasWorkAppToolsNativePipeServer', () => {
   it('fails closed on Windows until named-pipe ACL enforcement exists', () => {
     expect(() => assertNativePipePlatformSecure('win32')).toThrow('ACL-protected')
   })
 
   it('handles fragmented and coalesced little-endian frames', async () => {
     const registry = createRegistry()
-    const server = new CodexAppToolsNativePipeServer({ registry })
+    const server = new DasWorkAppToolsNativePipeServer({ registry })
     const { pipePath, socketRoot } = await server.start()
     tempRoots.push(socketRoot)
 
@@ -69,7 +69,7 @@ describe('CodexAppToolsNativePipeServer', () => {
                   name: 'echo',
                   description: 'Echo input.',
                   inputSchema: { type: 'object' },
-                  namespace: 'codex_app'
+                  namespace: 'daswork_app'
                 }
               ]
             }
@@ -103,7 +103,7 @@ describe('CodexAppToolsNativePipeServer', () => {
   it('rejects invalid JSON frames without invoking tools', async () => {
     const calls: unknown[] = []
     const registry = createRegistry({ onExecute: (value) => calls.push(value) })
-    const server = new CodexAppToolsNativePipeServer({ registry })
+    const server = new DasWorkAppToolsNativePipeServer({ registry })
     const { pipePath, socketRoot } = await server.start()
     tempRoots.push(socketRoot)
 
@@ -127,7 +127,7 @@ describe('CodexAppToolsNativePipeServer', () => {
   it('rejects overlimit frames without invoking tools', async () => {
     const calls: unknown[] = []
     const registry = createRegistry({ onExecute: (value) => calls.push(value) })
-    const server = new CodexAppToolsNativePipeServer({ registry })
+    const server = new DasWorkAppToolsNativePipeServer({ registry })
     const { pipePath, socketRoot } = await server.start()
     tempRoots.push(socketRoot)
 
@@ -159,7 +159,7 @@ describe('CodexAppToolsNativePipeServer', () => {
     tempRoots.push(root)
     await chmod(root, 0o755)
 
-    const server = new CodexAppToolsNativePipeServer({
+    const server = new DasWorkAppToolsNativePipeServer({
       registry: createRegistry(),
       socketRoot: root
     })
@@ -184,7 +184,7 @@ describe('CodexAppToolsNativePipeServer', () => {
         return value
       }
     })
-    const server = new CodexAppToolsNativePipeServer({ registry })
+    const server = new DasWorkAppToolsNativePipeServer({ registry })
     const { pipePath, socketRoot } = await server.start()
     tempRoots.push(socketRoot)
 
@@ -236,7 +236,7 @@ describe('CodexAppToolsNativePipeServer', () => {
           })
         })
     })
-    const server = new CodexAppToolsNativePipeServer({ registry })
+    const server = new DasWorkAppToolsNativePipeServer({ registry })
     const { pipePath, socketRoot } = await server.start()
     tempRoots.push(socketRoot)
     const client = await connect(pipePath)
@@ -287,7 +287,7 @@ describe('CodexAppToolsNativePipeServer', () => {
         return value
       }
     })
-    const server = new CodexAppToolsNativePipeServer({ registry })
+    const server = new DasWorkAppToolsNativePipeServer({ registry })
     const { pipePath, socketRoot } = await server.start()
     tempRoots.push(socketRoot)
 
@@ -371,7 +371,7 @@ function createRegistry(
 ): DynamicAppToolRegistry {
   const registry = new DynamicAppToolRegistry({ timeoutMs: 1000 })
   const definition: DynamicAppToolDefinition = {
-    namespace: 'codex_app',
+    namespace: 'daswork_app',
     name: 'echo',
     description: 'Echo input.',
     inputSchema: { type: 'object' },

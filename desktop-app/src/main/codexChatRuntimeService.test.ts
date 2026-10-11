@@ -476,7 +476,7 @@ describe('CodexChatRuntimeService', () => {
     const modelInput = recordedRunInput(streamText)
     expect(modelInput?.request.body?.system).toContain('Preserve these existing instructions.')
     expect(modelInput?.request.body?.system).toContain('<app-context>')
-    expect(modelInput?.request.body?.system).toContain('# DasCowork desktop context')
+    expect(modelInput?.request.body?.system).toContain('# DasWork desktop context')
     expect(modelInput?.request.body?.system).toContain('### Inline Code Comments')
     expect(modelInput?.request.body?.system).not.toContain('### Projectless Chat')
     expect(modelInput?.request.body?.system).not.toContain('automation_update')
@@ -488,9 +488,9 @@ describe('CodexChatRuntimeService', () => {
     const runDriver = runDriverWithStartedThread('thread-capability-snapshot')
     const hostCapabilities = new DesktopHostCapabilityRuntime({})
     const threadConfig = {
-      mcp_servers: { codex_app: { command: '/runtime/launch_codex_app_tools_mcp' } }
+      mcp_servers: { daswork_app: { command: '/runtime/launch_daswork_app_tools_mcp' } }
     }
-    hostCapabilities.setCodexAppMcp({ status: 'ready', threadConfig })
+    hostCapabilities.setDasWorkAppMcp({ status: 'ready', threadConfig })
     const service = new CodexChatRuntimeService({
       cwd: '/repo',
       hostCapabilities,
@@ -613,14 +613,14 @@ describe('CodexChatRuntimeService', () => {
     const projectService = {
       resolveNewThreadTarget: vi.fn().mockResolvedValue({
         hostId: 'local',
-        cwd: '/tmp/dascowork/projectless/task-1',
-        workspaceRoots: ['/tmp/dascowork/projectless/task-1'],
+        cwd: '/tmp/daswork/projectless/task-1',
+        workspaceRoots: ['/tmp/daswork/projectless/task-1'],
         workspaceKind: 'projectless',
         projectAssignment: {
           projectKind: 'projectless',
-          cwd: '/tmp/dascowork/projectless/task-1',
-          workspaceRoot: '/tmp/dascowork/projectless/task-1',
-          outputDirectory: '/tmp/dascowork/projectless/task-1/out'
+          cwd: '/tmp/daswork/projectless/task-1',
+          workspaceRoot: '/tmp/daswork/projectless/task-1',
+          outputDirectory: '/tmp/daswork/projectless/task-1/out'
         }
       }),
       resolveExistingThreadTarget: vi.fn()
@@ -644,9 +644,9 @@ describe('CodexChatRuntimeService', () => {
 
     const instructions = recordedRunInput(streamText)?.request.body?.system
     expect(instructions).toContain('### Projectless Chat')
-    expect(instructions).toContain('Workspace root: /tmp/dascowork/projectless/task-1.')
-    expect(instructions).toContain('Working directory: /tmp/dascowork/projectless/task-1.')
-    expect(instructions).toContain('deliverables directory: /tmp/dascowork/projectless/task-1/out.')
+    expect(instructions).toContain('Workspace root: /tmp/daswork/projectless/task-1.')
+    expect(instructions).toContain('Working directory: /tmp/daswork/projectless/task-1.')
+    expect(instructions).toContain('deliverables directory: /tmp/daswork/projectless/task-1/out.')
   })
 
   it('maps approval mode kinds into provider approval and sandbox settings', () => {
@@ -1444,9 +1444,9 @@ describe('CodexChatRuntimeService', () => {
             parts: [
               {
                 type: 'file',
-                mediaType: 'application/vnd.dascowork.local-file',
+                mediaType: 'application/vnd.daswork.local-file',
                 filename: 'missing.txt',
-                url: 'file:///definitely-missing-dascowork-runtime.txt'
+                url: 'file:///definitely-missing-daswork-runtime.txt'
               }
             ]
           }

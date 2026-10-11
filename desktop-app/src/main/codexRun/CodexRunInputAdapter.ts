@@ -1,3 +1,7 @@
+import {
+  isLocalFileAttachmentMediaType,
+  isLocalFolderAttachmentMediaType
+} from '../../shared/composerContext'
 import { randomUUID } from 'node:crypto'
 import { unlink, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
@@ -15,10 +19,10 @@ import {
   type CodexTurnInputText,
   type LocalContextReference,
   type ReferencedTaskContext
-} from '@dascowork/codex-app-server-client'
+} from '@daswork/codex-app-server-client'
 
-export const LOCAL_FILE_ATTACHMENT_MEDIA_TYPE = 'application/vnd.dascowork.local-file'
-export const LOCAL_FOLDER_ATTACHMENT_MEDIA_TYPE = 'application/vnd.dascowork.local-folder'
+export const LOCAL_FILE_ATTACHMENT_MEDIA_TYPE = 'application/vnd.daswork.local-file'
+export const LOCAL_FOLDER_ATTACHMENT_MEDIA_TYPE = 'application/vnd.daswork.local-folder'
 
 export type CodexRunInput = {
   input: CodexTurnInputItem[]
@@ -185,7 +189,7 @@ export class CodexRunInputAdapter {
 
   private async writeInlineAttachment(data: string, mediaType: string): Promise<URL> {
     const extension = extensionForMediaType(mediaType)
-    const path = join(tmpdir(), `dascowork-codex-${randomUUID()}${extension}`)
+    const path = join(tmpdir(), `daswork-codex-${randomUUID()}${extension}`)
     const payload = data.includes(';base64,')
       ? data.slice(data.indexOf(';base64,') + ';base64,'.length)
       : data
@@ -207,8 +211,8 @@ function textInput(text: string): CodexTurnInputText {
 function localReferenceForFilePart(
   part: Extract<UIMessage['parts'][number], { type: 'file' }>
 ): LocalContextReference | null {
-  const type = part.mediaType === LOCAL_FOLDER_ATTACHMENT_MEDIA_TYPE ? 'folder' : 'file'
-  if (type === 'file' && part.mediaType !== LOCAL_FILE_ATTACHMENT_MEDIA_TYPE) return null
+  const type = isLocalFolderAttachmentMediaType(part.mediaType) ? 'folder' : 'file'
+  if (type === 'file' && !isLocalFileAttachmentMediaType(part.mediaType)) return null
   const url = tryUrl(part.url)
   if (!url || url.protocol !== 'file:') return null
   const path = fileURLToPath(url)

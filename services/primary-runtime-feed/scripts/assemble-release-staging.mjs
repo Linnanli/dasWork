@@ -268,11 +268,11 @@ if (resolve(process.argv[1] ?? "") === fileURLToPath(import.meta.url)) {
   const output = await assembleReleaseStaging({
     ...parseArgs(process.argv.slice(2)),
     configPublicKeys: requiredPublicKeyring(
-      "DASCOWORK_PRIMARY_RUNTIME_CONFIG_PUBLIC_KEYS_JSON",
+      "DASWORK_PRIMARY_RUNTIME_CONFIG_PUBLIC_KEYS_JSON",
       "config",
     ),
     manifestPublicKeys: requiredPublicKeyring(
-      "DASCOWORK_PRIMARY_RUNTIME_CONFIG_MANIFEST_PUBLIC_KEYS_JSON",
+      "DASWORK_PRIMARY_RUNTIME_CONFIG_MANIFEST_PUBLIC_KEYS_JSON",
       "manifest",
     ),
   });

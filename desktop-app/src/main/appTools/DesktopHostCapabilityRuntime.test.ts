@@ -25,7 +25,7 @@ describe('DesktopHostCapabilityRuntime', () => {
     expect(diagnoseCount).toBe(1)
     expect(missing.primaryRuntime).toBe('missing')
     expect(missing.nativeTools).toBe('degraded')
-    expect(missing.codexAppMcp).toBe('unavailable')
+    expect(missing.dasWorkAppMcp).toBe('unavailable')
     expect(missing.bundledPlugins).toBe('unavailable')
     expect(missing.workspaceInstructionsEnabled).toBe(false)
     expect(missing.presentationsEligible).toBe(false)
@@ -40,7 +40,7 @@ describe('DesktopHostCapabilityRuntime', () => {
     })
     await expect(
       runtime.dispatch({
-        namespace: 'codex_app',
+        namespace: 'daswork_app',
         tool: 'load_workspace_dependencies',
         arguments: {}
       })
@@ -75,13 +75,13 @@ describe('DesktopHostCapabilityRuntime', () => {
       }
     })
 
-    const threadConfig = { mcp_servers: { codex_app: { command: '/runtime/launcher' } } }
-    runtime.setCodexAppMcp({ status: 'ready', threadConfig })
+    const threadConfig = { mcp_servers: { daswork_app: { command: '/runtime/launcher' } } }
+    runtime.setDasWorkAppMcp({ status: 'ready', threadConfig })
     runtime.setBundledPluginsStatus('ready')
     const ready = await runtime.snapshot()
 
     expect(ready).toMatchObject({
-      codexAppMcp: 'ready',
+      dasWorkAppMcp: 'ready',
       bundledPlugins: 'ready',
       primaryRuntime: 'ready',
       nativeTools: 'ready',
@@ -93,17 +93,17 @@ describe('DesktopHostCapabilityRuntime', () => {
 
   it('clears the MCP thread configuration in the same revision that marks it unavailable', async () => {
     const runtime = new DesktopHostCapabilityRuntime({})
-    runtime.setCodexAppMcp({
+    runtime.setDasWorkAppMcp({
       status: 'ready',
-      threadConfig: { mcp_servers: { codex_app: { command: '/runtime/launcher' } } }
+      threadConfig: { mcp_servers: { daswork_app: { command: '/runtime/launcher' } } }
     })
     const ready = await runtime.snapshot()
 
-    runtime.setCodexAppMcp({ status: 'unavailable' })
+    runtime.setDasWorkAppMcp({ status: 'unavailable' })
     const unavailable = await runtime.snapshot()
 
     expect(unavailable.revision).not.toBe(ready.revision)
-    expect(unavailable.codexAppMcp).toBe('unavailable')
+    expect(unavailable.dasWorkAppMcp).toBe('unavailable')
     expect(unavailable.threadConfig).toBeUndefined()
   })
 

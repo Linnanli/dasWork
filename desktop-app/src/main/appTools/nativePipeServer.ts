@@ -43,12 +43,12 @@ type NativePipeClientSession = {
   callsByCallId: Map<string, ActiveToolCall>
 }
 
-export type CodexAppToolsNativePipeServerStartResult = {
+export type DasWorkAppToolsNativePipeServerStartResult = {
   pipePath: string
   socketRoot: string
 }
 
-export class CodexAppToolsNativePipeServer {
+export class DasWorkAppToolsNativePipeServer {
   private server: Server | undefined
   private pipePath: string | undefined
   private socketRoot: string | undefined
@@ -62,7 +62,7 @@ export class CodexAppToolsNativePipeServer {
     this.context = options.context ?? { hostId: 'local' }
   }
 
-  async start(): Promise<CodexAppToolsNativePipeServerStartResult> {
+  async start(): Promise<DasWorkAppToolsNativePipeServerStartResult> {
     if (this.server && this.pipePath && this.socketRoot) {
       return { pipePath: this.pipePath, socketRoot: this.socketRoot }
     }
@@ -146,7 +146,7 @@ export class CodexAppToolsNativePipeServer {
     }
 
     if (process.platform === 'win32') {
-      const root = `dascowork-codex-app-tools-${process.pid}-${Date.now()}`
+      const root = `daswork-daswork-app-tools-${process.pid}-${Date.now()}`
       this.ownsSocketRoot = false
       return root
     }
@@ -346,18 +346,18 @@ async function closeServer(server: Server): Promise<void> {
 export function assertNativePipePlatformSecure(platform = process.platform): void {
   if (platform === 'win32') {
     throw new Error(
-      'Codex App Tools Pipe is unavailable on Windows until an ACL-protected named-pipe transport is available.'
+      'DasWork App Tools Pipe is unavailable on Windows until an ACL-protected named-pipe transport is available.'
     )
   }
 }
 
 function toolCallFromParams(params: unknown): DynamicToolCall {
   if (!isRecord(params)) {
-    return { namespace: 'codex_app' }
+    return { namespace: 'daswork_app' }
   }
 
   return {
-    namespace: typeof params.namespace === 'string' ? params.namespace : 'codex_app',
+    namespace: typeof params.namespace === 'string' ? params.namespace : 'daswork_app',
     tool:
       typeof params.tool === 'string'
         ? params.tool

@@ -3,11 +3,12 @@
  * Codex App Server. The legacy provider key remains readable while persisted
  * conversation history migrates. New producers write only the stable key.
  */
-export const CODEX_MESSAGE_METADATA_KEY = 'dascowork.codex'
+export const CODEX_MESSAGE_METADATA_KEY = 'daswork.codex'
 export const LEGACY_CODEX_MESSAGE_METADATA_KEY = '@janole/ai-sdk-provider-codex-asp'
 
 export const CODEX_MESSAGE_METADATA_KEYS = [
   CODEX_MESSAGE_METADATA_KEY,
+  'dascowork.codex',
   LEGACY_CODEX_MESSAGE_METADATA_KEY
 ] as const
 

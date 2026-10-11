@@ -8,7 +8,7 @@ import type {
   ArtifactPreviewFileIdentity
 } from '../../shared/artifactPreviewApi'
 
-const attachmentProtocol = 'dascowork-artifact:'
+const attachmentProtocol = 'daswork-artifact:'
 const defaultTtlMs = 6 * 60 * 60 * 1000
 
 type AttachmentRecord = {
@@ -92,7 +92,7 @@ export class ArtifactComposerAttachmentStore {
 }
 
 function isArtifactAttachmentUrl(value: string): boolean {
-  return value.startsWith(`${attachmentProtocol}//`)
+  return value.startsWith(`${attachmentProtocol}//`) || value.startsWith('dascowork-artifact://')
 }
 
 function parseArtifactAttachmentUrl(
@@ -100,7 +100,7 @@ function parseArtifactAttachmentUrl(
 ): { sourceId: string; attachmentId: string } | undefined {
   try {
     const url = new URL(value)
-    if (url.protocol !== attachmentProtocol) return undefined
+    if (url.protocol !== attachmentProtocol && url.protocol !== 'dascowork-artifact:') return undefined
     const sourceId = url.hostname
     const attachmentId = url.pathname.slice(1)
     if (

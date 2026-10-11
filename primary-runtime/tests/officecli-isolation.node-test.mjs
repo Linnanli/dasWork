@@ -133,7 +133,7 @@ test("OfficeCLI isolation plans kernel-level network denial wrappers", () => {
     executable: "C:\\runtime\\bin\\officecli.exe",
     args: ["validate", "doc.docx"],
     env,
-    firewallRuleName: "dascowork-officecli-test",
+    firewallRuleName: "daswork-officecli-test",
   });
   assert.equal(windows.command, "C:\\runtime\\bin\\officecli.exe");
   assert.deepEqual(windows.firewallRule.add, [
@@ -141,7 +141,7 @@ test("OfficeCLI isolation plans kernel-level network denial wrappers", () => {
     "firewall",
     "add",
     "rule",
-    "name=dascowork-officecli-test",
+    "name=daswork-officecli-test",
     "dir=out",
     "action=block",
     "program=C:\\runtime\\bin\\officecli.exe",
@@ -154,7 +154,7 @@ test("OfficeCLI isolation plans kernel-level network denial wrappers", () => {
     "firewall",
     "show",
     "rule",
-    "name=dascowork-officecli-test",
+    "name=daswork-officecli-test",
     "verbose",
   ]);
   assert.deepEqual(windows.firewallRule.delete, [
@@ -162,7 +162,7 @@ test("OfficeCLI isolation plans kernel-level network denial wrappers", () => {
     "firewall",
     "delete",
     "rule",
-    "name=dascowork-officecli-test",
+    "name=daswork-officecli-test",
   ]);
 });
 

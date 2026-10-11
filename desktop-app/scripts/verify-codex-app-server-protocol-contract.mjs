@@ -148,7 +148,7 @@ export function verifyProtocolContract({ coreRoot = defaultCoreRoot, regenerate 
   const runtimeVersion = verifyRuntimeEvidence(manifest, command)
   let generatedTreeHash
   if (regenerate) {
-    const tempRoot = mkdtempSync(join(tmpdir(), 'dascowork-codex-protocol-'))
+    const tempRoot = mkdtempSync(join(tmpdir(), 'daswork-codex-protocol-'))
     try {
       const generatedTree = resolve(tempRoot, 'generated')
       run(command, [...manifest.schemaGenerator.command, '-o', generatedTree], { cwd: coreRoot })

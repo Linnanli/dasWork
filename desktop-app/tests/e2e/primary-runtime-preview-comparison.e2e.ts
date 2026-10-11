@@ -53,9 +53,9 @@ type R07VisualArtifactReceipt = {
 }
 
 const migrationReportPath =
-  process.env['DASCOWORK_PRIMARY_RUNTIME_PREVIEW_MIGRATION_REPORT']?.trim()
-const visualDirectory = process.env['DASCOWORK_R07_VISUAL_ARTIFACT_DIRECTORY']?.trim()
-const legacyRuntimeRoot = process.env['DASCOWORK_PRIMARY_RUNTIME_ROOT']?.trim()
+  process.env['DASWORK_PRIMARY_RUNTIME_PREVIEW_MIGRATION_REPORT']?.trim()
+const visualDirectory = process.env['DASWORK_R07_VISUAL_ARTIFACT_DIRECTORY']?.trim()
+const legacyRuntimeRoot = process.env['DASWORK_PRIMARY_RUNTIME_ROOT']?.trim()
 const comparisonTimeoutMs = 300_000
 
 test('OFFICECLI-RUNTIME compares legacy v2 preview PNGs against OfficeCLI preview artifacts', async ({
@@ -65,7 +65,7 @@ test('OFFICECLI-RUNTIME compares legacy v2 preview PNGs against OfficeCLI previe
   expect(browserName).toBe('chromium')
   if (!migrationReportPath || !visualDirectory || !legacyRuntimeRoot) {
     throw new Error(
-      'Preview comparison requires DASCOWORK_PRIMARY_RUNTIME_PREVIEW_MIGRATION_REPORT, DASCOWORK_R07_VISUAL_ARTIFACT_DIRECTORY, and DASCOWORK_PRIMARY_RUNTIME_ROOT.'
+      'Preview comparison requires DASWORK_PRIMARY_RUNTIME_PREVIEW_MIGRATION_REPORT, DASWORK_R07_VISUAL_ARTIFACT_DIRECTORY, and DASWORK_PRIMARY_RUNTIME_ROOT.'
     )
   }
 
@@ -98,7 +98,7 @@ test('OFFICECLI-RUNTIME compares legacy v2 preview PNGs against OfficeCLI previe
       environment: primaryRuntimePreviewComparisonEnvironment(legacyRuntimeRoot)
     })
     const launchedRuntimeRoot = await app.evaluate(
-      () => process.env['DASCOWORK_PRIMARY_RUNTIME_ROOT'] ?? null
+      () => process.env['DASWORK_PRIMARY_RUNTIME_ROOT'] ?? null
     )
     expect(launchedRuntimeRoot).toBe(legacyRuntimeRoot)
     const page = await app.firstWindow()
@@ -127,7 +127,7 @@ test('OFFICECLI-RUNTIME compares legacy v2 preview PNGs against OfficeCLI previe
       join(visualDirectory, 'r07-preview-comparison-report.json'),
       `${JSON.stringify(
         {
-          schemaVersion: 'dascowork-r07-preview-comparison.v1',
+          schemaVersion: 'daswork-r07-preview-comparison.v1',
           migrationReport: {
             path: migrationReportPath,
             previewBaseline: baseline
@@ -176,9 +176,9 @@ async function validateCurrentVisualArtifacts(input: {
   visualDirectory: string
 }): Promise<R07RenderedSlideMetric[]> {
   if (
-    input.receipt.schemaVersion !== 'dascowork-r07-visual-artifacts.v1' ||
+    input.receipt.schemaVersion !== 'daswork-r07-visual-artifacts.v1' ||
     input.receipt.previewTrace?.checksum !== input.sourceDeckSha256 ||
-    input.receipt.renderReport?.schemaVersion !== 'dascowork-r07-render-qa.v1'
+    input.receipt.renderReport?.schemaVersion !== 'daswork-r07-render-qa.v1'
   ) {
     throw new Error('R07 visual artifact receipt is not bound to the current deck.')
   }
@@ -249,23 +249,23 @@ function currentNativeTarget(): string {
 function primaryRuntimePreviewComparisonEnvironment(root: string): NodeJS.ProcessEnv {
   return {
     CODEX_APP_SERVER_BIN: undefined,
-    DASCOWORK_APP_TOOLS_LIVE_TRACE_REPORT: undefined,
-    DASCOWORK_PRIMARY_RUNTIME_ARCHIVE_URL: undefined,
-    DASCOWORK_PRIMARY_RUNTIME_CONFIG_CHANNEL: undefined,
-    DASCOWORK_PRIMARY_RUNTIME_CONFIG_LOCAL_TEST_CA_PATH: undefined,
-    DASCOWORK_PRIMARY_RUNTIME_CONFIG_MANIFEST_PUBLIC_KEYS_JSON: undefined,
-    DASCOWORK_PRIMARY_RUNTIME_CONFIG_PUBLIC_KEYS_JSON: undefined,
-    DASCOWORK_PRIMARY_RUNTIME_FEED_E2E: undefined,
-    DASCOWORK_PRIMARY_RUNTIME_FEED_HOST: undefined,
-    DASCOWORK_PRIMARY_RUNTIME_FEED_PORT: undefined,
-    DASCOWORK_PRIMARY_RUNTIME_FEED_STAGED_ROOT: undefined,
-    DASCOWORK_PRIMARY_RUNTIME_FEED_TLS_CA: undefined,
-    DASCOWORK_PRIMARY_RUNTIME_FEED_TLS_CERT: undefined,
-    DASCOWORK_PRIMARY_RUNTIME_FEED_TLS_KEY: undefined,
-    DASCOWORK_PRIMARY_RUNTIME_PACKAGED_APP_EXECUTABLE: undefined,
-    DASCOWORK_PRIMARY_RUNTIME_PACKAGED_ASSET_RECEIPT: undefined,
-    DASCOWORK_PRIMARY_RUNTIME_PACKAGED_E2E_LOCAL_CA_PATH: undefined,
-    DASCOWORK_PRIMARY_RUNTIME_ROOT: root
+    DASWORK_APP_TOOLS_LIVE_TRACE_REPORT: undefined,
+    DASWORK_PRIMARY_RUNTIME_ARCHIVE_URL: undefined,
+    DASWORK_PRIMARY_RUNTIME_CONFIG_CHANNEL: undefined,
+    DASWORK_PRIMARY_RUNTIME_CONFIG_LOCAL_TEST_CA_PATH: undefined,
+    DASWORK_PRIMARY_RUNTIME_CONFIG_MANIFEST_PUBLIC_KEYS_JSON: undefined,
+    DASWORK_PRIMARY_RUNTIME_CONFIG_PUBLIC_KEYS_JSON: undefined,
+    DASWORK_PRIMARY_RUNTIME_FEED_E2E: undefined,
+    DASWORK_PRIMARY_RUNTIME_FEED_HOST: undefined,
+    DASWORK_PRIMARY_RUNTIME_FEED_PORT: undefined,
+    DASWORK_PRIMARY_RUNTIME_FEED_STAGED_ROOT: undefined,
+    DASWORK_PRIMARY_RUNTIME_FEED_TLS_CA: undefined,
+    DASWORK_PRIMARY_RUNTIME_FEED_TLS_CERT: undefined,
+    DASWORK_PRIMARY_RUNTIME_FEED_TLS_KEY: undefined,
+    DASWORK_PRIMARY_RUNTIME_PACKAGED_APP_EXECUTABLE: undefined,
+    DASWORK_PRIMARY_RUNTIME_PACKAGED_ASSET_RECEIPT: undefined,
+    DASWORK_PRIMARY_RUNTIME_PACKAGED_E2E_LOCAL_CA_PATH: undefined,
+    DASWORK_PRIMARY_RUNTIME_ROOT: root
   }
 }
 

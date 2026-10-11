@@ -3,7 +3,7 @@ using System.ComponentModel;
 using System.Runtime.InteropServices;
 using System.Text;
 
-namespace Dascowork.OfficeCli
+namespace DasWork.OfficeCli
 {
     public static class WindowsChildProcessProbe
     {

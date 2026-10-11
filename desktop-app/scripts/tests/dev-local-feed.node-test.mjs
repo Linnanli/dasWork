@@ -86,7 +86,7 @@ test('local Feed client profile schema accepts only public connection material',
 })
 
 test('local Feed launcher verifies CA file and Feed reachability before starting Electron', async () => {
-  const temporaryRoot = await mkdtemp(join(tmpdir(), 'dascowork-local-feed-profile-'))
+  const temporaryRoot = await mkdtemp(join(tmpdir(), 'daswork-local-feed-profile-'))
   const caPath = join(temporaryRoot, 'ca.pem')
   await writeFile(caPath, 'test ca')
   const profile = validateLocalFeedClientProfile(validProfile({ caPath }))
@@ -102,27 +102,27 @@ test('local Feed launcher verifies CA file and Feed reachability before starting
 test('local Feed child environment strips direct Runtime overrides and isolates only its cache', () => {
   const profile = validateLocalFeedClientProfile(validProfile())
   const environment = localFeedChildEnvironment(profile, {
-    DASCOWORK_PRIMARY_RUNTIME_ROOT: '/private/tmp/forbidden-root',
-    DASCOWORK_PRIMARY_RUNTIME_VERSION: 'forbidden-direct-release',
-    DASCOWORK_PRIMARY_RUNTIME_MANIFEST_URL: 'https://forbidden.example.test/manifest.json',
-    DASCOWORK_DEV_LOCAL_FEED_USER_DATA_DIR: '/old-profile',
-    DASCOWORK_E2E_USER_DATA_DIR: '/test-profile'
+    DASWORK_PRIMARY_RUNTIME_ROOT: '/private/tmp/forbidden-root',
+    DASWORK_PRIMARY_RUNTIME_VERSION: 'forbidden-direct-release',
+    DASWORK_PRIMARY_RUNTIME_MANIFEST_URL: 'https://forbidden.example.test/manifest.json',
+    DASWORK_DEV_LOCAL_FEED_USER_DATA_DIR: '/old-profile',
+    DASWORK_E2E_USER_DATA_DIR: '/test-profile'
   })
 
-  assert.equal(environment.DASCOWORK_PRIMARY_RUNTIME_ROOT, undefined)
-  assert.equal(environment.DASCOWORK_PRIMARY_RUNTIME_VERSION, undefined)
-  assert.equal(environment.DASCOWORK_PRIMARY_RUNTIME_MANIFEST_URL, undefined)
-  assert.equal(environment.DASCOWORK_DEV_LOCAL_FEED_USER_DATA_DIR, undefined)
-  assert.equal(environment.DASCOWORK_E2E_USER_DATA_DIR, undefined)
-  assert.equal(environment.DASCOWORK_DEV_LOCAL_FEED, '1')
+  assert.equal(environment.DASWORK_PRIMARY_RUNTIME_ROOT, undefined)
+  assert.equal(environment.DASWORK_PRIMARY_RUNTIME_VERSION, undefined)
+  assert.equal(environment.DASWORK_PRIMARY_RUNTIME_MANIFEST_URL, undefined)
+  assert.equal(environment.DASWORK_DEV_LOCAL_FEED_USER_DATA_DIR, undefined)
+  assert.equal(environment.DASWORK_E2E_USER_DATA_DIR, undefined)
+  assert.equal(environment.DASWORK_DEV_LOCAL_FEED, '1')
   assert.equal(environment[localFeedRuntimeCacheEnvironmentVariable], undefined)
   assert.equal(
-    environment.DASCOWORK_PRIMARY_RUNTIME_CONFIG_URL,
+    environment.DASWORK_PRIMARY_RUNTIME_CONFIG_URL,
     'https://127.0.0.1:9443/v1/runtime/config.json'
   )
-  assert.equal(environment.DASCOWORK_PRIMARY_RUNTIME_CONFIG_ALLOWED_ORIGINS, profile.origin)
-  assert.equal(environment.DASCOWORK_PRIMARY_RUNTIME_CONFIG_CHANNEL, 'development')
-  assert.equal(environment.DASCOWORK_PRIMARY_RUNTIME_CONFIG_LOCAL_TEST_CA_PATH, profile.caPath)
+  assert.equal(environment.DASWORK_PRIMARY_RUNTIME_CONFIG_ALLOWED_ORIGINS, profile.origin)
+  assert.equal(environment.DASWORK_PRIMARY_RUNTIME_CONFIG_CHANNEL, 'development')
+  assert.equal(environment.DASWORK_PRIMARY_RUNTIME_CONFIG_LOCAL_TEST_CA_PATH, profile.caPath)
   assert.throws(
     () =>
       localFeedChildEnvironment(profile, {
@@ -139,7 +139,7 @@ test('local Feed child environment strips direct Runtime overrides and isolates 
 })
 
 test('local Feed launcher creates the dedicated Runtime cache directory on cold start', async () => {
-  const temporaryRoot = await mkdtemp(join(tmpdir(), 'dascowork-local-feed-cache-'))
+  const temporaryRoot = await mkdtemp(join(tmpdir(), 'daswork-local-feed-cache-'))
   const cachePath = join(temporaryRoot, 'cold-start-cache')
   await prepareLocalFeedRuntimeCacheDirectory(cachePath)
 
@@ -149,7 +149,7 @@ test('local Feed launcher creates the dedicated Runtime cache directory on cold 
 })
 
 test('local Feed launcher rejects a non-directory Runtime cache path', async () => {
-  const temporaryRoot = await mkdtemp(join(tmpdir(), 'dascowork-local-feed-cache-'))
+  const temporaryRoot = await mkdtemp(join(tmpdir(), 'daswork-local-feed-cache-'))
   const cachePath = join(temporaryRoot, 'not-a-directory')
   await writeFile(cachePath, 'file')
   await assert.rejects(() => prepareLocalFeedRuntimeCacheDirectory(cachePath), /directory/u)

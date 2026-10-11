@@ -103,7 +103,7 @@ if (!(await stat(soffice)).isFile()) throw new Error(`Missing built soffice: ${s
 await cp(app, join(output, "LibreOffice.app"), { recursive: true });
 const builtSoffice = join(output, "LibreOffice.app", "Contents", "MacOS", "soffice");
 const report = {
-  schemaVersion: "dascowork-libreoffice-source-build.v1",
+  schemaVersion: "daswork-libreoffice-source-build.v1",
   target: args.target,
   source: lock.source,
   patch: lock.patch,

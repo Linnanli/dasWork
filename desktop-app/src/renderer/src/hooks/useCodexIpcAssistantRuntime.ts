@@ -72,7 +72,7 @@ export type CodexIpcAssistantRuntimeOptions = {
   projectSelection?: ProjectSelection
 }
 
-const activeConversationStorageKey = 'das-cowork.active-conversation.v1'
+const activeConversationStorageKey = 'daswork.active-conversation.v1'
 
 function persistActiveConversationId(conversationId: string): void {
   try {

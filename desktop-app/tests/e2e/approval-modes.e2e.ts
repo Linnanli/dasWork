@@ -125,9 +125,9 @@ test('restores approval settings after reload and app relaunch', async ({
 }, testInfo) => {
   test.skip(browserName !== 'chromium', 'Electron E2E runs through Chromium')
 
-  const serverStateDir = await mkdtemp(join(tmpdir(), 'dascowork-e2e-approval-relaunch-server-'))
-  const userDataDir = await mkdtemp(join(tmpdir(), 'dascowork-e2e-approval-relaunch-user-data-'))
-  const codexHomeDir = await mkdtemp(join(tmpdir(), 'dascowork-e2e-approval-relaunch-codex-home-'))
+  const serverStateDir = await mkdtemp(join(tmpdir(), 'daswork-e2e-approval-relaunch-server-'))
+  const userDataDir = await mkdtemp(join(tmpdir(), 'daswork-e2e-approval-relaunch-user-data-'))
+  const codexHomeDir = await mkdtemp(join(tmpdir(), 'daswork-e2e-approval-relaunch-codex-home-'))
   const rpcLogPath = join(serverStateDir, 'approval-rpc.jsonl')
   const backend = await startMockBackend({ responses: [] })
   const logs: string[] = []
@@ -137,7 +137,7 @@ test('restores approval settings after reload and app relaunch', async ({
     preserveDataDirectories: true,
     environment: {
       CODEX_APP_SERVER_BIN: join(appRoot, 'tests/e2e/support/approval-modes-app-server.mjs'),
-      DASCOWORK_E2E_APPROVAL_RPC_LOG_PATH: rpcLogPath
+      DASWORK_E2E_APPROVAL_RPC_LOG_PATH: rpcLogPath
     }
   }
   let app: ElectronApplication | undefined
@@ -197,7 +197,7 @@ async function withApprovalModeScenario(
     rpcLogPath: string
   }) => Promise<void>
 ): Promise<void> {
-  const serverStateDir = await mkdtemp(join(tmpdir(), 'dascowork-e2e-approval-modes-'))
+  const serverStateDir = await mkdtemp(join(tmpdir(), 'daswork-e2e-approval-modes-'))
   const rpcLogPath = join(serverStateDir, 'approval-rpc.jsonl')
   const backend = await startMockBackend({ responses: [] })
   const logs: string[] = []
@@ -207,7 +207,7 @@ async function withApprovalModeScenario(
     app = await launchApp(backend, logs, {
       environment: {
         CODEX_APP_SERVER_BIN: join(appRoot, 'tests/e2e/support/approval-modes-app-server.mjs'),
-        DASCOWORK_E2E_APPROVAL_RPC_LOG_PATH: rpcLogPath
+        DASWORK_E2E_APPROVAL_RPC_LOG_PATH: rpcLogPath
       }
     })
     const page = await app.firstWindow()

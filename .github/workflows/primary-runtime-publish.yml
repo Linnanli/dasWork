@@ -103,8 +103,8 @@ jobs:
         shell: bash
         run: |
           keyring="$(cat "$RUNNER_TEMP/metadata/public-keyring.json")"
-          export DASCOWORK_PRIMARY_RUNTIME_CONFIG_PUBLIC_KEYS_JSON="$keyring"
-          export DASCOWORK_PRIMARY_RUNTIME_CONFIG_MANIFEST_PUBLIC_KEYS_JSON="$keyring"
+          export DASWORK_PRIMARY_RUNTIME_CONFIG_PUBLIC_KEYS_JSON="$keyring"
+          export DASWORK_PRIMARY_RUNTIME_CONFIG_MANIFEST_PUBLIC_KEYS_JSON="$keyring"
           npm --prefix services/primary-runtime-feed run assemble-release-staging -- \
             --output "$RUNNER_TEMP/feed-staging" \
             --metadata "$RUNNER_TEMP/metadata" \

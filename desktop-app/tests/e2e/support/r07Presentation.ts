@@ -67,7 +67,7 @@ export type R07RenderedSlideMetric = {
 }
 
 export type R07RenderQaReceipt = {
-  schemaVersion: 'dascowork-r07-render-qa.v1'
+  schemaVersion: 'daswork-r07-render-qa.v1'
   slides: R07RenderedSlideMetric[]
 }
 
@@ -105,7 +105,7 @@ export async function readR07PresentationFixture(): Promise<R07PresentationFixtu
     await readFile(expectedPath, 'utf8')
   ) as Partial<R07PresentationFixture> & { schemaVersion?: unknown }
   if (
-    expected.schemaVersion !== 'dascowork-r07-presentations-expected.v2' ||
+    expected.schemaVersion !== 'daswork-r07-presentations-expected.v2' ||
     typeof expected.inputFile !== 'string' ||
     !/^[a-z0-9][a-z0-9.-]*\.html$/u.test(expected.inputFile) ||
     typeof expected.outputFile !== 'string' ||
@@ -165,7 +165,7 @@ export async function verifyR07Presentation(path: string): Promise<void> {
         hasChineseFont?: boolean
       }
     }
-    expect(report.schemaVersion).toBe('dascowork-live-presentation-artifact-report.v1')
+    expect(report.schemaVersion).toBe('daswork-live-presentation-artifact-report.v1')
     expect(report.status).toBe('passed')
     expect(report.artifact?.sha256).toMatch(/^[a-f0-9]{64}$/u)
     expect(report.slides?.count).toBeGreaterThanOrEqual(6)
@@ -220,7 +220,7 @@ export async function verifyR07RenderedSlides(
     }
   }
   return {
-    schemaVersion: 'dascowork-r07-render-qa.v1',
+    schemaVersion: 'daswork-r07-render-qa.v1',
     slides: metrics
   }
 }

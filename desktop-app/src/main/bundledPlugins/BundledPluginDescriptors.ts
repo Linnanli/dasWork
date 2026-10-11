@@ -2,7 +2,7 @@ import { readdir, readFile, realpath } from 'node:fs/promises'
 import { dirname, isAbsolute, join, relative, resolve } from 'node:path'
 
 import { z } from 'zod'
-import type { PluginInstalledResponse } from '@dascowork/codex-app-server-client/protocol/app-server-protocol/v2/PluginInstalledResponse'
+import type { PluginInstalledResponse } from '@daswork/codex-app-server-client/protocol/app-server-protocol/v2/PluginInstalledResponse'
 
 import type { PrimaryRuntimeDiagnostic, PrimaryRuntimeManifest } from '../primaryRuntime'
 import {
@@ -238,8 +238,8 @@ export async function readAppBundledPluginDescriptors(
   options: { isPackaged: false; appPath: string } | { isPackaged: true; resourcesPath: string }
 ): Promise<BundledPluginDescriptor[]> {
   const marketplacePath = options.isPackaged
-    ? join(options.resourcesPath, 'plugins', 'dascowork-bundled')
-    : join(options.appPath, 'resources', 'bundled-plugins', 'dascowork-bundled')
+    ? join(options.resourcesPath, 'plugins', 'daswork-bundled')
+    : join(options.appPath, 'resources', 'bundled-plugins', 'daswork-bundled')
   return readBundledPluginDescriptorsFromMarketplaceRoot(marketplacePath, 'app-resource')
 }
 

@@ -24,15 +24,15 @@ import {
   startMockBackend
 } from './support/mockBackend'
 
-const transcriptRecoveryStorageKey = 'das-cowork.transcript-recovery.v1'
+const transcriptRecoveryStorageKey = 'daswork.transcript-recovery.v1'
 
 test('restores per-thread drafts after restart but keeps scroll restoration session-only', async ({
   browserName
 }, testInfo) => {
   test.skip(browserName !== 'chromium', 'Electron E2E runs through Chromium')
 
-  const userDataDir = await mkdtemp(join(tmpdir(), 'dascowork-e2e-persistent-user-data-'))
-  const codexHomeDir = await mkdtemp(join(tmpdir(), 'dascowork-e2e-persistent-codex-home-'))
+  const userDataDir = await mkdtemp(join(tmpdir(), 'daswork-e2e-persistent-user-data-'))
+  const codexHomeDir = await mkdtemp(join(tmpdir(), 'daswork-e2e-persistent-codex-home-'))
   const runId = Date.now().toString(36)
   const firstPrompt = `state-first-${runId}`
   const secondPrompt = `state-second-${runId}`
@@ -152,8 +152,8 @@ test('M09/E12/F16 @recovery restores app-server history and delivers a queued fo
   test.skip(browserName !== 'chromium', 'Electron E2E runs through Chromium')
   test.setTimeout(120_000)
 
-  const userDataDir = await mkdtemp(join(tmpdir(), 'dascowork-e2e-recovery-user-data-'))
-  const codexHomeDir = await mkdtemp(join(tmpdir(), 'dascowork-e2e-recovery-codex-home-'))
+  const userDataDir = await mkdtemp(join(tmpdir(), 'daswork-e2e-recovery-user-data-'))
+  const codexHomeDir = await mkdtemp(join(tmpdir(), 'daswork-e2e-recovery-codex-home-'))
   const releaseFailure = deferred()
   const prompt = `recovery-turn-${Date.now().toString(36)}`
   const queuedText = `recovery-queued-${Date.now().toString(36)}`

@@ -10,8 +10,8 @@ if (process.argv.includes('--version')) {
   process.exit(0)
 }
 
-const scenario = process.env.DASCOWORK_E2E_APPROVAL_SCENARIO
-const responsePath = process.env.DASCOWORK_E2E_APPROVAL_RESPONSE_PATH
+const scenario = process.env.DASWORK_E2E_APPROVAL_SCENARIO
+const responsePath = process.env.DASWORK_E2E_APPROVAL_RESPONSE_PATH
 const threadId = 'e2e-approval-thread'
 const turnId = 'e2e-approval-turn'
 const approvalRequestId = 9_001

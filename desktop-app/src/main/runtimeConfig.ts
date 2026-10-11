@@ -32,11 +32,11 @@ export type DesktopRuntimeConfig = {
 }
 
 export function loadDesktopRuntimeConfig(env: NodeJS.ProcessEnv): DesktopRuntimeConfig {
-  const remoteCodexCommand = parseRemoteCodexCommand(env['DASCOWORK_REMOTE_CODEX_COMMAND'])
-  const terminalCommand = parseTerminalCommand(env['DASCOWORK_TERMINAL_COMMAND'])
+  const remoteCodexCommand = parseRemoteCodexCommand(env['DASWORK_REMOTE_CODEX_COMMAND'])
+  const terminalCommand = parseTerminalCommand(env['DASWORK_TERMINAL_COMMAND'])
   const workspaceDependenciesFeatureEnabled = parseOptionalBoolean(
-    env['DASCOWORK_WORKSPACE_DEPENDENCIES_ENABLED'],
-    'DASCOWORK_WORKSPACE_DEPENDENCIES_ENABLED'
+    env['DASWORK_WORKSPACE_DEPENDENCIES_ENABLED'],
+    'DASWORK_WORKSPACE_DEPENDENCIES_ENABLED'
   )
   const primaryRuntimeRelease = parsePrimaryRuntimeRelease(env)
   const primaryRuntimeManifest = parsePrimaryRuntimeManifest(env)
@@ -65,15 +65,15 @@ export function loadDesktopRuntimeConfig(env: NodeJS.ProcessEnv): DesktopRuntime
 function parsePrimaryRuntimeProductConfig(
   env: NodeJS.ProcessEnv
 ): DesktopRuntimeConfig['primaryRuntimeProductConfig'] {
-  const configUrl = env['DASCOWORK_PRIMARY_RUNTIME_CONFIG_URL']?.trim()
-  const allowedConfigOrigins = env['DASCOWORK_PRIMARY_RUNTIME_CONFIG_ALLOWED_ORIGINS']?.trim()
+  const configUrl = env['DASWORK_PRIMARY_RUNTIME_CONFIG_URL']?.trim()
+  const allowedConfigOrigins = env['DASWORK_PRIMARY_RUNTIME_CONFIG_ALLOWED_ORIGINS']?.trim()
   const allowedManifestOrigins =
-    env['DASCOWORK_PRIMARY_RUNTIME_CONFIG_MANIFEST_ALLOWED_ORIGINS']?.trim()
-  const channel = env['DASCOWORK_PRIMARY_RUNTIME_CONFIG_CHANNEL']?.trim()
-  const configPublicKeys = env['DASCOWORK_PRIMARY_RUNTIME_CONFIG_PUBLIC_KEYS_JSON']?.trim()
+    env['DASWORK_PRIMARY_RUNTIME_CONFIG_MANIFEST_ALLOWED_ORIGINS']?.trim()
+  const channel = env['DASWORK_PRIMARY_RUNTIME_CONFIG_CHANNEL']?.trim()
+  const configPublicKeys = env['DASWORK_PRIMARY_RUNTIME_CONFIG_PUBLIC_KEYS_JSON']?.trim()
   const manifestPublicKeys =
-    env['DASCOWORK_PRIMARY_RUNTIME_CONFIG_MANIFEST_PUBLIC_KEYS_JSON']?.trim()
-  const localTestCaPath = env['DASCOWORK_PRIMARY_RUNTIME_CONFIG_LOCAL_TEST_CA_PATH']?.trim()
+    env['DASWORK_PRIMARY_RUNTIME_CONFIG_MANIFEST_PUBLIC_KEYS_JSON']?.trim()
+  const localTestCaPath = env['DASWORK_PRIMARY_RUNTIME_CONFIG_LOCAL_TEST_CA_PATH']?.trim()
   const configured = [
     configUrl,
     allowedConfigOrigins,
@@ -102,12 +102,12 @@ function parsePrimaryRuntimeProductConfig(
     )
   }
   if (!/^[a-z0-9][a-z0-9._-]{0,63}$/u.test(channel)) {
-    throw new Error('DASCOWORK_PRIMARY_RUNTIME_CONFIG_CHANNEL is invalid.')
+    throw new Error('DASWORK_PRIMARY_RUNTIME_CONFIG_CHANNEL is invalid.')
   }
   const url = new URL(configUrl)
   if (url.protocol !== 'https:' || url.username || url.password || url.hash) {
     throw new Error(
-      'DASCOWORK_PRIMARY_RUNTIME_CONFIG_URL must be an HTTPS URL without credentials or fragment.'
+      'DASWORK_PRIMARY_RUNTIME_CONFIG_URL must be an HTTPS URL without credentials or fragment.'
     )
   }
   const configOrigins = parseAllowedHttpsOrigins(allowedConfigOrigins)
@@ -115,13 +115,13 @@ function parsePrimaryRuntimeProductConfig(
     throw new Error('Primary Runtime config URL origin is not in the configured allowlist.')
   }
   const pollIntervalMs = parsePositiveInteger(
-    env['DASCOWORK_PRIMARY_RUNTIME_CONFIG_POLL_INTERVAL_MS']
+    env['DASWORK_PRIMARY_RUNTIME_CONFIG_POLL_INTERVAL_MS']
   )
   if (pollIntervalMs !== undefined && pollIntervalMs < 30_000) {
-    throw new Error('DASCOWORK_PRIMARY_RUNTIME_CONFIG_POLL_INTERVAL_MS must be at least 30000.')
+    throw new Error('DASWORK_PRIMARY_RUNTIME_CONFIG_POLL_INTERVAL_MS must be at least 30000.')
   }
   if (localTestCaPath && !isAbsolute(localTestCaPath)) {
-    throw new Error('DASCOWORK_PRIMARY_RUNTIME_CONFIG_LOCAL_TEST_CA_PATH must be absolute.')
+    throw new Error('DASWORK_PRIMARY_RUNTIME_CONFIG_LOCAL_TEST_CA_PATH must be absolute.')
   }
   return {
     configUrl: url.toString(),
@@ -130,11 +130,11 @@ function parsePrimaryRuntimeProductConfig(
     channel,
     configPublicKeys: parseRuntimePublicKeyring(
       configPublicKeys,
-      'DASCOWORK_PRIMARY_RUNTIME_CONFIG_PUBLIC_KEYS_JSON'
+      'DASWORK_PRIMARY_RUNTIME_CONFIG_PUBLIC_KEYS_JSON'
     ),
     manifestPublicKeys: parseRuntimePublicKeyring(
       manifestPublicKeys,
-      'DASCOWORK_PRIMARY_RUNTIME_CONFIG_MANIFEST_PUBLIC_KEYS_JSON'
+      'DASWORK_PRIMARY_RUNTIME_CONFIG_MANIFEST_PUBLIC_KEYS_JSON'
     ),
     ...(pollIntervalMs ? { pollIntervalMs } : {}),
     ...(localTestCaPath ? { localTestCaPath } : {})
@@ -173,9 +173,9 @@ function parseRuntimePublicKeyring(
 function parsePrimaryRuntimeManifest(
   env: NodeJS.ProcessEnv
 ): DesktopRuntimeConfig['primaryRuntimeManifest'] {
-  const manifestUrl = env['DASCOWORK_PRIMARY_RUNTIME_MANIFEST_URL']?.trim()
-  const allowedOriginsValue = env['DASCOWORK_PRIMARY_RUNTIME_MANIFEST_ALLOWED_ORIGINS']?.trim()
-  const channel = env['DASCOWORK_PRIMARY_RUNTIME_MANIFEST_CHANNEL']?.trim()
+  const manifestUrl = env['DASWORK_PRIMARY_RUNTIME_MANIFEST_URL']?.trim()
+  const allowedOriginsValue = env['DASWORK_PRIMARY_RUNTIME_MANIFEST_ALLOWED_ORIGINS']?.trim()
+  const channel = env['DASWORK_PRIMARY_RUNTIME_MANIFEST_CHANNEL']?.trim()
   const configured = [manifestUrl, allowedOriginsValue, channel].filter(
     (value) => value !== undefined && value !== ''
   ).length
@@ -186,12 +186,12 @@ function parsePrimaryRuntimeManifest(
     )
   }
   if (!/^[a-z0-9][a-z0-9._-]{0,63}$/u.test(channel)) {
-    throw new Error('DASCOWORK_PRIMARY_RUNTIME_MANIFEST_CHANNEL is invalid.')
+    throw new Error('DASWORK_PRIMARY_RUNTIME_MANIFEST_CHANNEL is invalid.')
   }
   const url = new URL(manifestUrl)
   if (url.protocol !== 'https:' || url.username || url.password || url.hash) {
     throw new Error(
-      'DASCOWORK_PRIMARY_RUNTIME_MANIFEST_URL must be an HTTPS URL without credentials or fragment.'
+      'DASWORK_PRIMARY_RUNTIME_MANIFEST_URL must be an HTTPS URL without credentials or fragment.'
     )
   }
   const allowedOrigins = parseAllowedHttpsOrigins(allowedOriginsValue)
@@ -218,21 +218,21 @@ function parseOptionalBoolean(value: string | undefined, name: string): boolean 
 }
 
 function parseRemoteCodexCommand(value: string | undefined): string | undefined {
-  return parseExecutableCommand(value, 'DASCOWORK_REMOTE_CODEX_COMMAND')
+  return parseExecutableCommand(value, 'DASWORK_REMOTE_CODEX_COMMAND')
 }
 
 function parseTerminalCommand(value: string | undefined): string | undefined {
-  return parseExecutableCommand(value, 'DASCOWORK_TERMINAL_COMMAND')
+  return parseExecutableCommand(value, 'DASWORK_TERMINAL_COMMAND')
 }
 
 function parsePrimaryRuntimeRelease(
   env: NodeJS.ProcessEnv
 ): DesktopRuntimeConfig['primaryRuntimeRelease'] {
-  const version = env['DASCOWORK_PRIMARY_RUNTIME_VERSION']?.trim()
-  const archiveUrl = env['DASCOWORK_PRIMARY_RUNTIME_ARCHIVE_URL']?.trim()
-  const archiveSha256 = env['DASCOWORK_PRIMARY_RUNTIME_ARCHIVE_SHA256']?.trim().toLowerCase()
-  const archiveSizeBytes = parsePositiveInteger(env['DASCOWORK_PRIMARY_RUNTIME_ARCHIVE_SIZE_BYTES'])
-  const allowedOriginsValue = env['DASCOWORK_PRIMARY_RUNTIME_ALLOWED_ORIGINS']?.trim()
+  const version = env['DASWORK_PRIMARY_RUNTIME_VERSION']?.trim()
+  const archiveUrl = env['DASWORK_PRIMARY_RUNTIME_ARCHIVE_URL']?.trim()
+  const archiveSha256 = env['DASWORK_PRIMARY_RUNTIME_ARCHIVE_SHA256']?.trim().toLowerCase()
+  const archiveSizeBytes = parsePositiveInteger(env['DASWORK_PRIMARY_RUNTIME_ARCHIVE_SIZE_BYTES'])
+  const allowedOriginsValue = env['DASWORK_PRIMARY_RUNTIME_ALLOWED_ORIGINS']?.trim()
   const configured = [
     version,
     archiveUrl,
@@ -256,12 +256,12 @@ function parsePrimaryRuntimeRelease(
   const url = new URL(archiveUrl)
   if (url.protocol !== 'https:' || url.username || url.password || url.hash) {
     throw new Error(
-      'DASCOWORK_PRIMARY_RUNTIME_ARCHIVE_URL must be an HTTPS URL without credentials or fragment.'
+      'DASWORK_PRIMARY_RUNTIME_ARCHIVE_URL must be an HTTPS URL without credentials or fragment.'
     )
   }
   if (!/^[a-f0-9]{64}$/u.test(archiveSha256)) {
     throw new Error(
-      'DASCOWORK_PRIMARY_RUNTIME_ARCHIVE_SHA256 must be a lowercase SHA-256 hex digest.'
+      'DASWORK_PRIMARY_RUNTIME_ARCHIVE_SHA256 must be a lowercase SHA-256 hex digest.'
     )
   }
   const allowedOrigins = parseAllowedHttpsOrigins(allowedOriginsValue)
@@ -287,13 +287,13 @@ function parseAllowedHttpsOrigins(value: string): string[] {
         url.hash
       ) {
         throw new Error(
-          'DASCOWORK_PRIMARY_RUNTIME_ALLOWED_ORIGINS must contain HTTPS origins only.'
+          'DASWORK_PRIMARY_RUNTIME_ALLOWED_ORIGINS must contain HTTPS origins only.'
         )
       }
       return url.origin
     })
   if (origins.length === 0) {
-    throw new Error('DASCOWORK_PRIMARY_RUNTIME_ALLOWED_ORIGINS must not be empty.')
+    throw new Error('DASWORK_PRIMARY_RUNTIME_ALLOWED_ORIGINS must not be empty.')
   }
   return [...new Set(origins)]
 }

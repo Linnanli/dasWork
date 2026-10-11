@@ -159,7 +159,7 @@ export function sanitizePresentationHtml(html: string, styles: readonly string[]
     style.textContent = css
     output.head.append(style)
   }
-  output.documentElement.className = 'dascowork-presentation-preview'
+  output.documentElement.className = 'daswork-presentation-preview'
   output.body.dataset.previewReady = 'false'
   return `<!DOCTYPE html>\n${output.documentElement.outerHTML}`
 }
@@ -198,7 +198,7 @@ function applyCjkFont(slide: HTMLElement): void {
   for (const parent of parents) {
     const previous =
       document.defaultView?.getComputedStyle(parent).fontFamily ?? parent.style.fontFamily
-    parent.style.fontFamily = `'Dascowork Preview CJK'${previous ? `, ${previous}` : ''}`
+    parent.style.fontFamily = `'DasWork Preview CJK'${previous ? `, ${previous}` : ''}`
   }
 }
 
@@ -223,7 +223,7 @@ function cloneThumbnailSlide(slide: HTMLElement, index: number): HTMLElement {
     if (!originalId) continue
     let nextId: string
     do {
-      nextId = `dascowork-thumbnail-${index}-${suffix++}`
+      nextId = `daswork-thumbnail-${index}-${suffix++}`
     } while (slide.ownerDocument.getElementById(nextId))
     if (!idMap.has(originalId)) idMap.set(originalId, nextId)
     element.id = nextId
@@ -436,12 +436,12 @@ export function createPresentationHtmlController(
     const fonts = document.fonts
     if (!fonts) return
     const hasPrivateFace = Array.from(fonts).some(
-      (face) => face.family.replace(/["']/g, '') === 'Dascowork Preview CJK'
+      (face) => face.family.replace(/["']/g, '') === 'DasWork Preview CJK'
     )
     if (hasPrivateFace) {
       let loaded: FontFace[]
       try {
-        loaded = await fonts.load('16px "Dascowork Preview CJK"', '中文')
+        loaded = await fonts.load('16px "DasWork Preview CJK"', '中文')
       } catch {
         throw new Error('演示文稿预览的中文字体无法加载。')
       }

@@ -873,7 +873,7 @@ async function writeEvidence(
   await writeFile(
     join(directory, filename),
     `${JSON.stringify({
-      schemaVersion: 'dascowork-app-tools-evidence.v1',
+      schemaVersion: 'daswork-app-tools-evidence.v1',
       gateId,
       producer,
       commit,
@@ -939,9 +939,9 @@ function runtimeBinding(includeLive = false) {
             threadId: 'thread-1',
             turnId: 'turn-1',
             skill: {
-              id: '/tmp/skills/dascowork-primary-runtime/officecli/SKILL.md',
+              id: '/tmp/skills/daswork-primary-runtime/officecli/SKILL.md',
               name: 'officecli',
-              localPath: '/tmp/skills/dascowork-primary-runtime/officecli/SKILL.md',
+              localPath: '/tmp/skills/daswork-primary-runtime/officecli/SKILL.md',
               instructionsSha256: '5'.repeat(64)
             },
             modelEvidence: deterministicModelEvidence(),
@@ -1011,7 +1011,7 @@ async function writeAppToolsProducerFixture(directory) {
     }
   }
   const sourceLockObject = {
-    schemaVersion: 'dascowork-primary-runtime-sources.v2',
+    schemaVersion: 'daswork-primary-runtime-sources.v2',
     builderVersion: '1.3.0',
     candidate: sourceLockCandidate,
     rejectedCandidates: [],
@@ -1054,7 +1054,7 @@ async function writeAppToolsProducerFixture(directory) {
     maxMainEventLoopDelayMaxMs: 120
   }
   const budgetText = `${JSON.stringify({
-    schemaVersion: 'dascowork-primary-runtime-budgets.v1',
+    schemaVersion: 'daswork-primary-runtime-budgets.v1',
     evidence: {
       reviewed: true,
       sourceRunId: '123',
@@ -1083,14 +1083,14 @@ async function writeAppToolsProducerFixture(directory) {
   }
   const renderReport = await writeR07VisualArtifactFixture(visualArtifactDirectory, previewSource)
   const liveTrace = {
-    schemaVersion: 'dascowork-primary-runtime-r07-live-trace.v2',
+    schemaVersion: 'daswork-primary-runtime-r07-live-trace.v2',
     capturedAt: new Date(now).toISOString(),
     threadId: 'thread-1',
     turnId: 'turn-1',
     skill: {
-      id: '/tmp/skills/dascowork-primary-runtime/officecli/SKILL.md',
+      id: '/tmp/skills/daswork-primary-runtime/officecli/SKILL.md',
       name: 'officecli',
-      localPath: '/tmp/skills/dascowork-primary-runtime/officecli/SKILL.md',
+      localPath: '/tmp/skills/daswork-primary-runtime/officecli/SKILL.md',
       instructionsSha256: '5'.repeat(64)
     },
     modelEvidence: deterministicModelEvidence(),
@@ -1132,7 +1132,7 @@ async function writeAppToolsProducerFixture(directory) {
   await writeFile(
     join(visualArtifactDirectory, 'r07-preview-render-receipt.json'),
     `${JSON.stringify({
-      schemaVersion: 'dascowork-r07-visual-artifacts.v1',
+      schemaVersion: 'daswork-r07-visual-artifacts.v1',
       previewTrace: {
         sourceId: previewSource.artifactSourceId,
         receiptId: previewSource.receiptId,
@@ -1148,7 +1148,7 @@ async function writeAppToolsProducerFixture(directory) {
     writeFile(
       join(targetRoot, 'provenance.json'),
       `${JSON.stringify({
-        schemaVersion: 'dascowork-primary-runtime-provenance.v1',
+        schemaVersion: 'daswork-primary-runtime-provenance.v1',
         target,
         bundleVersion: activeVersion,
         archiveSha256: sha256Text(archiveText),
@@ -1239,7 +1239,7 @@ async function writeR07VisualArtifactFixture(directory, previewSource) {
     })
   }
   return {
-    schemaVersion: 'dascowork-r07-render-qa.v1',
+    schemaVersion: 'daswork-r07-render-qa.v1',
     slides
   }
 }
@@ -1285,7 +1285,7 @@ async function writeVisualArtifactReceipt(directory, liveTrace, renderReport) {
   await writeFile(
     join(directory, 'r07-preview-render-receipt.json'),
     `${JSON.stringify({
-      schemaVersion: 'dascowork-r07-visual-artifacts.v1',
+      schemaVersion: 'daswork-r07-visual-artifacts.v1',
       previewTrace: {
         sourceId: liveTrace.artifact.artifactSourceId,
         receiptId: liveTrace.preview.receiptId,

@@ -1,4 +1,4 @@
-# Codex App Tools、Primary Runtime 与 Presentations 完整复刻计划（重构后修订版）
+# DasWork App Tools、Primary Runtime 与 Presentations 完整复刻计划（重构后修订版）
 
 日期：2026-09-06
 模式：`$plan` direct
@@ -12,9 +12,9 @@
 完整复刻必须同时覆盖五条闭环：
 
 1. **原生动态工具闭环**：Electron main 在新 thread 创建时把宿主工具通过 `thread/start.dynamicTools` 交给 app-server；app-server 用 `item/tool/call` 把调用交回 main；宿主返回协议结果。
-2. **Codex App Tools 兼容闭环**：固定版本的 `codex-app-tools` 作为 `codex_app` stdio MCP server 启动，经 Native Pipe 调用同一套宿主工具注册表，并支持 list/call/cancel。
+2. **DasWork App Tools 兼容闭环**：固定版本的 `daswork-app-tools` 作为 `daswork_app` stdio MCP server 启动，经 Native Pipe 调用同一套宿主工具注册表，并支持 list/call/cancel。
 3. **Primary Runtime 闭环**：能发现、诊断、安装、校验、更新、修复、取消和回滚 Runtime；`load_workspace_dependencies` 只返回健康 Runtime 的路径。
-4. **Bundled Plugin 闭环**：自动协调 `openai-bundled/codex-app-tools` 与 Runtime 中的 `openai-primary-runtime` marketplace，内部插件可安装、升级、恢复、隐藏和诊断。
+4. **Bundled Plugin 闭环**：自动协调 `daswork-bundled/daswork-app-tools` 与 Runtime 中的 `openai-primary-runtime` marketplace，内部插件可安装、升级、恢复、隐藏和诊断。
 5. **Presentations 产物闭环**：新 thread 能发现 Presentations skill，调用 `load_workspace_dependencies`，使用 Runtime 自带 Node 和 `@oai/artifact-tool` 生成、渲染并验证 `.pptx`。
 
 “完整”不等于把所有能力强制串成一条链。参考项目存在两条工具入口；本项目必须都实现，但它们必须投影自同一个注册表、共享同一个 handler，不能互相依赖或产生两个同名工具实例。
@@ -52,7 +52,7 @@
 ### 2.1 必须遵守
 
 - **不修改 Codex app-server**：禁止修改 `codex/codex-rs/app-server/**` 和 `codex/codex-rs/core/**`。
-- **不把生产聊天接回 provider**：桌面生产链继续由 Electron main 持有 `HostCodexConnection`、`CodexRunDriver`、`NativeCodexRunDriver` 和 AI-free `@dascowork/codex-app-server-client`。`ai-sdk-provider-codex-asp` 只保留仓库外兼容测试。
+- **不把生产聊天接回 provider**：桌面生产链继续由 Electron main 持有 `HostCodexConnection`、`CodexRunDriver`、`NativeCodexRunDriver` 和 AI-free `@daswork/codex-app-server-client`。`ai-sdk-provider-codex-asp` 只保留仓库外兼容测试。
 - **一个 app-server 协议所有者**：app-server 生成协议只属于 `desktop-app/vendors/codex-app-server-client`；main 不维护第二份手写 app-server 模型。Native Pipe 是独立、窄范围的宿主协议，可在 `appTools/` 下定义 frame 和 Zod schema。
 - **一个工具真相源**：原生 `dynamicTools` 与 Native Pipe 的 `tools/list/tools/call` 都从 `DynamicAppToolRegistry` 派生。
 - **只在新 thread 发布目录**：当前协议只有 `ThreadStartParams` 支持 `dynamicTools`；Runtime 或插件变化默认提示“新任务生效”，不伪装成 resume/下一 turn 热更新。
@@ -61,7 +61,7 @@
 
 ### 2.2 完整复刻而不回退旧架构
 
-初版通过 provider 的 `mcpServers` 接缝注入 `codex_app`，与当前已接受的原生运行时 ADR 冲突。修订版改为：
+初版通过 provider 的 `mcpServers` 接缝注入 `daswork_app`，与当前已接受的原生运行时 ADR 冲突。修订版改为：
 
 ```text
 Renderer / assistant-ui
@@ -102,7 +102,7 @@ Renderer / assistant-ui
 - `codex-app-tools/server.mjs` 把 stdio MCP list/call/cancel 转发到 Native Pipe：[server.mjs:28024](/Users/nallylin/Documents/code/dasCowork/reference-projects/codex-electron-26.818.21641-beautified/external/plugins/openai-bundled/plugins/codex-app-tools/server.mjs:28024)。
 - bundled descriptor 把插件标记为 `installWhenMissing`：[src-PzwkD6WC.js:15436](/Users/nallylin/Documents/code/dasCowork/reference-projects/codex-electron-26.818.21641-beautified/.vite/build/src-PzwkD6WC.js:15436)。
 
-静态证据的限制也必须进入计划：随包 `.mcp.json` 的 `enabled` 初始为 `false`，见 [.mcp.json:7](/Users/nallylin/Documents/code/dasCowork/reference-projects/codex-electron-26.818.21641-beautified/external/plugins/openai-bundled/plugins/codex-app-tools/.mcp.json:7)；当前提取物中 `setDynamicAppToolsPipePath` 的函数体为空，见 [main-Cwjv9Ibf.js:113108](/Users/nallylin/Documents/code/dasCowork/reference-projects/codex-electron-26.818.21641-beautified/.vite/build/main-Cwjv9Ibf.js:113108)。因此“参考项目如何最终激活 MCP 配置”不能仅凭静态包认定。实施必须先做定向运行证据，再选择唯一激活源，禁止同时由插件和 main 注入两个 `codex_app`。
+静态证据的限制也必须进入计划：随包 `.mcp.json` 的 `enabled` 初始为 `false`，见 [.mcp.json:7](/Users/nallylin/Documents/code/dasCowork/reference-projects/codex-electron-26.818.21641-beautified/external/plugins/openai-bundled/plugins/codex-app-tools/.mcp.json:7)；当前提取物中 `setDynamicAppToolsPipePath` 的函数体为空，见 [main-Cwjv9Ibf.js:113108](/Users/nallylin/Documents/code/dasCowork/reference-projects/codex-electron-26.818.21641-beautified/.vite/build/main-Cwjv9Ibf.js:113108)。因此“参考项目如何最终激活 MCP 配置”不能仅凭静态包认定。实施必须先做定向运行证据，再选择唯一激活源，禁止同时由插件和 main 注入两个 `daswork_app`。
 
 ### 3.4 Primary Runtime、提示词和插件
 
@@ -157,8 +157,8 @@ DesktopHostCapabilityRuntime
   │    ├─ NativeDynamicToolProjection       → thread/start.dynamicTools
   │    └─ NativePipeToolProjection          → tools/list/tools/call/tools/cancel
   ├─ AI-free DynamicToolsDispatcher adapter  ← 复用现有中性协议执行器
-  ├─ CodexAppToolsNativePipeServer
-  ├─ CodexAppToolsMcpBridge
+  ├─ DasWorkAppToolsNativePipeServer
+  ├─ DasWorkAppToolsMcpBridge
   ├─ BundledPluginManager
   └─ DesktopCapabilityService
 ```
@@ -167,7 +167,7 @@ DesktopHostCapabilityRuntime
 
 ```ts
 type DynamicAppToolDefinition = {
-  namespace: 'codex_app'
+  namespace: 'daswork_app'
   name: string
   description: string
   inputSchema: Record<string, unknown>
@@ -213,9 +213,9 @@ DesktopCapabilitySnapshot
 
 ```text
 codex app-server / MCP client
-  → codex_app stdio MCP server.mjs
-  → CODEX_APP_TOOLS_PIPE_PATH
-  → CodexAppToolsNativePipeServer
+  → daswork_app stdio MCP server.mjs
+  → DASWORK_APP_TOOLS_PIPE_PATH
+  → DasWorkAppToolsNativePipeServer
   → NativePipeToolProjection / AI-free DynamicToolsDispatcher
   → 同一 tool handler
 ```
@@ -232,11 +232,11 @@ Native Pipe 要求：
 MCP 激活采用证据驱动的唯一来源：
 
 1. 先在定向运行测试中安装参考 bundled plugin，读取 `plugin/installed`、`config/read`、`mcpServerStatus/list`，确认 app-server 是否会把初始 `enabled:false` 转成活动 server。
-2. 如果插件生命周期已产生唯一活动 `codex_app`，沿用该路径，main 只提供受控 Pipe/Runtime 环境。
-3. 如果参考私有 setter 的激活机制在本项目不可用，则由 main 在 `NativeCodexRunDriver` 的 thread config 中合并唯一 `mcp_servers.codex_app`；这是明确记录的等价适配，不经过 provider。
-4. 两种来源不能同时启用；启动时和测试中断言 `codex_app` 实例数恰好为 1。
+2. 如果插件生命周期已产生唯一活动 `daswork_app`，沿用该路径，main 只提供受控 Pipe/Runtime 环境。
+3. 如果参考私有 setter 的激活机制在本项目不可用，则由 main 在 `NativeCodexRunDriver` 的 thread config 中合并唯一 `mcp_servers.daswork_app`；这是明确记录的等价适配，不经过 provider。
+4. 两种来源不能同时启用；启动时和测试中断言 `daswork_app` 实例数恰好为 1。
 
-若采用 main-owned config fallback，新增独立的 `DesktopThreadConfigSource`；它只允许合并受控 `mcp_servers.codex_app`，与 `customModelConfig()` 的 `model_providers` 做深层无覆盖合并。renderer 和请求 body 无权传入该配置。
+若采用 main-owned config fallback，新增独立的 `DesktopThreadConfigSource`；它只允许合并受控 `mcp_servers.daswork_app`，与 `customModelConfig()` 的 `model_providers` 做深层无覆盖合并。renderer 和请求 body 无权传入该配置。
 
 ### 5.4 Primary Runtime
 
@@ -252,7 +252,7 @@ MCP 激活采用证据驱动的唯一来源：
 
 路径优先级：
 
-1. 只在开发/测试允许的 `DASCOWORK_PRIMARY_RUNTIME_ROOT` 绝对路径；
+1. 只在开发/测试允许的 `DASWORK_PRIMARY_RUNTIME_ROOT` 绝对路径；
 2. 应用管理的 cache active root；
 3. 将来若携带 bootstrap Runtime，则使用 `process.resourcesPath` 下只读 root。
 
@@ -272,7 +272,7 @@ MCP 激活采用证据驱动的唯一来源：
 
 新增 `desktop-app/src/main/bundledPlugins/`，以数据驱动 descriptor 管理：
 
-- `openai-bundled/codex-app-tools`：`installWhenMissing=true`、内部隐藏、参与 Pipe/MCP 兼容能力。
+- `daswork-bundled/daswork-app-tools`：`installWhenMissing=true`、内部隐藏、参与 Pipe/MCP 兼容能力。
 - `openai-primary-runtime/*`：从健康 Runtime 的 `runtime.json.bundledPlugins` 发现；Presentations、Documents、PDF、Spreadsheets 使用同一 reconcile 流程。
 
 必须复用 AI-free [context-catalog-client.ts](/Users/nallylin/Documents/code/dasCowork/desktop-app/vendors/codex-app-server-client/src/context-catalog-client.ts:555) 和共享 `HostCodexConnection` lease，不在 main 手写 plugin cache，不调用 provider fork。
@@ -290,7 +290,7 @@ type DesktopCapabilitySnapshot = {
   dynamicTools: readonly DynamicToolSpec[]
   availableToolNames: readonly string[]
   nativeTools: 'ready' | 'degraded' | 'unavailable'
-  codexAppMcp: 'ready' | 'degraded' | 'unavailable'
+  dasWorkAppMcp: 'ready' | 'degraded' | 'unavailable'
   primaryRuntime: 'ready' | 'missing' | 'broken' | 'unsupported'
   bundledPlugins: 'ready' | 'degraded' | 'unavailable'
 }
@@ -324,7 +324,7 @@ type DesktopCapabilitySnapshot = {
 1. 把本计划对应 ADR 写入 `docs/adr/`，记录双投影、唯一 registry、Native driver 主路径和 provider 禁入决定。
 2. 为 `DynamicToolCallParams.tool`、`ThreadStartParams.dynamicTools`、`ThreadResumeParams` 无 dynamicTools 写协议契约测试。
 3. 扩展 native boundary verifier，禁止 main 重新引入 provider 或创建第二套 app-server client。
-4. 建立定向参考运行/本地等价实验：安装 `codex-app-tools` 后读取 config、plugin installed、MCP status，确定唯一 MCP 激活源；保存脱敏证据。
+4. 建立定向参考运行/本地等价实验：安装 `daswork-app-tools` 后读取 config、plugin installed、MCP status，确定唯一 MCP 激活源；保存脱敏证据。
 5. 记录静态证据不能证明的部分，不把 `setDynamicAppToolsPipePath` 空实现推断成真实执行机制。
 
 **Phase 0 完成条件**：协议字段、生产所有者和 MCP 唯一激活源均有自动化证据；不存在“实施时再决定由 provider 还是 Native driver 接线”的开放分支。
@@ -360,14 +360,14 @@ type DesktopCapabilitySnapshot = {
 
 **Phase 3 完成条件**：从可信 fixture release 可安装并激活；旧健康版在新版本诊断通过前始终可用；无网络时仍选择最后健康版本。
 
-### Phase 4：固定 Codex App Tools 资源并建立 bundled plugin manager
+### Phase 4：固定 DasWork App Tools 资源并建立 bundled plugin manager
 
-1. 只复制参考 `codex-app-tools` 所需文件到 `desktop-app/resources/bundled-plugins/openai-bundled/`，不复制整个 `external/`。
+1. 只复制参考 `daswork-app-tools` 所需文件到 `desktop-app/resources/bundled-plugins/daswork-bundled/`，不复制整个 `external/`。
 2. `bundle-lock.json` 记录参考版本、来源相对路径、文件 SHA、插件版本和复制日期；同步脚本只接受显式 `--source`。
 3. build/CI 验证 allowlist、SHA、多余/缺失文件、launcher 权限和 packaged layout。
 4. `electron-builder.yml` 用 `extraResources` 放到 `process.resourcesPath/plugins/**`，不依赖 `reference-projects`。
 5. 实现 `BundledPluginManager`，通过 AI-free catalog client 完成 installWhenMissing、版本比较、恢复启用、回读和缓存失效。
-6. 保持 `codex-app-tools` 内部隐藏；公开发布工作流验证 proprietary 分发授权。
+6. 保持 `daswork-app-tools` 内部隐藏；公开发布工作流验证 proprietary 分发授权。
 
 **Phase 4 完成条件**：空测试 `CODEX_HOME` 启动后插件被幂等安装/恢复且不出现在普通 UI；打包产物中只有 allowlist 文件且 SHA 正确。
 
@@ -380,7 +380,7 @@ type DesktopCapabilitySnapshot = {
 5. 用同一参数分别走原生链和 Pipe/MCP 链，归一化后结果完全一致。
 6. 增加 macOS peer authorizer/Windows ACL 发布门禁和私有 socket 清理。
 
-**里程碑 B 完成条件**：真实 `server.mjs` 经 Pipe 调用同一 handler；并发、取消、8MiB 限制和退出清理通过；app-server 观察到恰好一个 `codex_app`。
+**里程碑 B 完成条件**：真实 `server.mjs` 经 Pipe 调用同一 handler；并发、取消、8MiB 限制和退出清理通过；app-server 观察到恰好一个 `daswork_app`。
 
 ### Phase 6：能力快照、提示词和降级一致性
 
@@ -440,7 +440,7 @@ type DesktopCapabilitySnapshot = {
 - **AC-06**：同名 namespace/tool 重复注册在启动时失败；原生和 Pipe 描述来自同一 definition。
 - **AC-07**：同一调用经原生链和 MCP/Pipe 链的归一化结果、错误码和取消语义一致。
 - **AC-08**：第二个 fixture 工具无需修改 Native driver、Pipe server 或 AI-free dispatcher 核心逻辑即可被两条链发现和调用；代码检查不存在第二个动态工具 handler Map。
-- **AC-09**：任意时刻活动 `codex_app` MCP server 数量为 0 或 1，永不为 2；ready 状态下必须恰好为 1。
+- **AC-09**：任意时刻活动 `daswork_app` MCP server 数量为 0 或 1，永不为 2；ready 状态下必须恰好为 1。
 
 ### 8.3 Bundle、MCP 与 Pipe
 
@@ -456,7 +456,7 @@ type DesktopCapabilitySnapshot = {
 - **AC-16**：健康 fixture 返回 installed/ready 和全部绝对路径；缺 artifact-tool、错误 arch、逃逸 symlink 或不可执行 Node 时 broken。
 - **AC-17**：SHA 错误、截断、路径穿越、取消和崩溃不会替换 active Runtime，也不残留可选 staging。
 - **AC-18**：Runtime 升级在新版本全量诊断通过后才原子切换；失败继续使用最后健康版。
-- **AC-19**：空测试 `CODEX_HOME` 自动安装 `codex-app-tools`；二次启动幂等；内部插件不能从普通 UI 卸载。
+- **AC-19**：空测试 `CODEX_HOME` 自动安装 `daswork-app-tools`；二次启动幂等；内部插件不能从普通 UI 卸载。
 - **AC-20**：Runtime marketplace 同步后 skills list 发现 Presentations；来源路径属于 active Runtime。
 - **AC-21**：新增第二个 runtime plugin descriptor 无需修改 installer 或 UI service。
 
@@ -464,7 +464,7 @@ type DesktopCapabilitySnapshot = {
 
 - **AC-22**：feature、工具发布、handler 可用性任一不满足时，不注入 Workspace Dependencies 提示。
 - **AC-23**：能力可用时提示 section 只出现一次；retry/resume 不重复，Runtime 路径不写入提示词。
-- **AC-24**：真实聊天记录出现原生 `load_workspace_dependencies` 调用；兼容链测试另行证明同一工具可经 `codex_app` MCP 调用。
+- **AC-24**：真实聊天记录出现原生 `load_workspace_dependencies` 调用；兼容链测试另行证明同一工具可经 `daswork_app` MCP 调用。
 - **AC-25**：生成命令使用 active Runtime Node 和 `@oai/artifact-tool`，测试拒绝所有禁止 fallback。
 - **AC-26**：最终 PPTX 结构、渲染和 overflow test 全部通过，文件位于宿主允许目录。
 
@@ -506,9 +506,9 @@ npm --prefix desktop-app run typecheck
 npm --prefix desktop-app run test:unit
 # 待 E2E 文件交付后启用：npm --prefix desktop-app run test:e2e -- tests/e2e/app-tools-host.e2e.ts --reporter=line
 npm --prefix desktop-app run build:unpack
-DASCOWORK_PACKAGED_APP_TOOLS_SMOKE=1 DASCOWORK_PACKAGED_RESOURCES_PATH=/absolute/resources/path DASCOWORK_PACKAGED_EXECUTABLE=/absolute/electron/path npm --prefix desktop-app run smoke:packaged-app-tools
-DASCOWORK_REAL_PRIMARY_RUNTIME_ROOT=/absolute/runtime/path npm --prefix desktop-app run test:primary-runtime-real
-DASCOWORK_PRESENTATIONS_RUNTIME_SMOKE=1 DASCOWORK_PRIMARY_RUNTIME_ROOT=/absolute/runtime/path DASCOWORK_PRESENTATIONS_RUNTIME_SMOKE_OUTPUT_DIR=/absolute/evidence/path npm --prefix desktop-app run smoke:presentations-runtime
+DASWORK_PACKAGED_APP_TOOLS_SMOKE=1 DASWORK_PACKAGED_RESOURCES_PATH=/absolute/resources/path DASWORK_PACKAGED_EXECUTABLE=/absolute/electron/path npm --prefix desktop-app run smoke:packaged-app-tools
+DASWORK_REAL_PRIMARY_RUNTIME_ROOT=/absolute/runtime/path npm --prefix desktop-app run test:primary-runtime-real
+DASWORK_PRESENTATIONS_RUNTIME_SMOKE=1 DASWORK_PRIMARY_RUNTIME_ROOT=/absolute/runtime/path DASWORK_PRESENTATIONS_RUNTIME_SMOKE_OUTPUT_DIR=/absolute/evidence/path npm --prefix desktop-app run smoke:presentations-runtime
 ```
 
 Deterministic Runtime smoke 与 Live Presentations smoke 必须分开命名、分开验收。前者保存 Runtime、skill、artifact-tool、PPTX 结构、渲染和 overflow 证据；后者必须另外保存脱敏的真实聊天 tool-call、command item 和最终 artifact 事件证据。前者和普通单元测试都不能代替后者。
@@ -517,9 +517,9 @@ Deterministic Runtime smoke 与 Live Presentations smoke 必须分开命名、�
 
 ### 10.1 新增
 
-- `docs/adr/2026-09-06-codex-app-tools-primary-runtime-parity.md`
-- `desktop-app/resources/bundled-plugins/openai-bundled/**`
-- `desktop-app/scripts/sync-codex-app-tools-bundle.mjs`
+- `docs/adr/2026-09-06-daswork-app-tools-primary-runtime-parity.md`
+- `desktop-app/resources/bundled-plugins/daswork-bundled/**`
+- `desktop-app/scripts/sync-daswork-app-tools-bundle.mjs`
 - `desktop-app/scripts/verify-bundled-plugins.mjs`
 - `desktop-app/scripts/run-packaged-app-tools-smoke.mjs`
 - `desktop-app/scripts/run-presentations-runtime-smoke.mjs`
@@ -578,9 +578,9 @@ Deterministic Runtime smoke 与 Live Presentations smoke 必须分开命名、�
 3. `feat: add host tool registry and native projection`
 4. `feat: implement workspace dependency tool and runtime diagnostics`
 5. `feat: manage primary runtime lifecycle`
-6. `chore: pin codex-app-tools bundled artifact`
+6. `chore: pin daswork-app-tools bundled artifact`
 7. `feat: reconcile bundled plugins with ai-free client`
-8. `feat: add native pipe and codex_app mcp projection`
+8. `feat: add native pipe and daswork_app mcp projection`
 9. `feat: derive desktop instructions from capability revisions`
 10. `feat: sync primary runtime skills and plugins`
 11. `test: prove presentations generation and packaged parity`
@@ -598,7 +598,7 @@ Deterministic Runtime smoke 与 Live Presentations smoke 必须分开命名、�
 - 真实 Presentations skill 使用 `load_workspace_dependencies + @oai/artifact-tool` 生成、渲染并验证 PPTX。
 - packaged app 能定位资源、Runtime 和 Pipe，退出无残留。
 - native boundary、协议、真实 app-server、unit、E2E、packaged smoke 全部通过。
-- 没有修改 Codex app-server，没有把生产聊天接回 provider，没有重复 `codex_app`。
+- 没有修改 Codex app-server，没有把生产聊天接回 provider，没有重复 `daswork_app`。
 - 差异审计没有未解释的行为或安全差异。
 - bundle 授权、peer authorization、可信 Runtime feed 和目标平台 smoke 全部通过后，才标记“可发布完整复刻”；否则仅标记“内部工程复刻完成”。
 

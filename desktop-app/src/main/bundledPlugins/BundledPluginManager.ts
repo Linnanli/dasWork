@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto'
 
-import type { PluginInstalledResponse } from '@dascowork/codex-app-server-client/protocol/app-server-protocol/v2/PluginInstalledResponse'
-import type { PluginSummary } from '@dascowork/codex-app-server-client/protocol/app-server-protocol/v2/PluginSummary'
+import type { PluginInstalledResponse } from '@daswork/codex-app-server-client/protocol/app-server-protocol/v2/PluginInstalledResponse'
+import type { PluginSummary } from '@daswork/codex-app-server-client/protocol/app-server-protocol/v2/PluginSummary'
 
 import type { BundledPluginDescriptor } from './BundledPluginDescriptors'
 
@@ -71,6 +71,8 @@ export class BundledPluginManager {
       descriptors: readonly BundledPluginDescriptor[]
       /** Previously committed Runtime-owned descriptors to retire after a successful desired set. */
       retiredDescriptors?: readonly BundledPluginDescriptor[]
+      /** Exact former app-owned identities; never includes official or user plugins. */
+      retiredPluginIds?: readonly string[]
       cwd?: string
       invalidateCaches?: () => Promise<void> | void
       installAttempts?: number
@@ -103,6 +105,19 @@ export class BundledPluginManager {
     let catalogReadFailures = 0
     let rollbackRuntimeSkills: (() => Promise<void>) | undefined
     const retiredDuringReconcile: BundledPluginDescriptor[] = []
+
+    for (const pluginId of this.input.retiredPluginIds ?? []) {
+      try {
+        await this.input.catalogClient.setPluginEnabled({
+          ...(this.input.cwd ? { cwd: this.input.cwd } : {}),
+          pluginId,
+          enabled: false
+        })
+        await this.invalidateCaches()
+      } catch (error) {
+        failures.push({ stage: 'sync_plugins', message: messageFor(error) })
+      }
+    }
 
     for (const descriptor of this.descriptors) {
       if (!descriptor.installWhenMissing) continue

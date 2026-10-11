@@ -10,8 +10,8 @@ postgres_password=$(openssl rand -hex 24)
 redis_password=$(openssl rand -hex 24)
 jwt_secret=$(openssl rand -hex 32)
 cat > .env <<EOF
-POSTGRES_DB=dascowork
-POSTGRES_USER=dascowork
+POSTGRES_DB=daswork
+POSTGRES_USER=daswork
 POSTGRES_HOST=127.0.0.1
 POSTGRES_PORT=15432
 POSTGRES_PASSWORD=${postgres_password}

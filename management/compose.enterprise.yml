@@ -1,11 +1,11 @@
-name: dascowork-enterprise
+name: daswork-enterprise
 
 services:
   postgres:
     image: postgres:17-alpine
     environment:
-      POSTGRES_DB: ${ENTERPRISE_POSTGRES_DB:-dascowork_enterprise}
-      POSTGRES_USER: ${ENTERPRISE_POSTGRES_USER:-dascowork_enterprise}
+      POSTGRES_DB: ${ENTERPRISE_POSTGRES_DB:-daswork_enterprise}
+      POSTGRES_USER: ${ENTERPRISE_POSTGRES_USER:-daswork_enterprise}
       POSTGRES_PASSWORD: ${ENTERPRISE_POSTGRES_PASSWORD:?Run scripts/init-enterprise-env.sh first}
       TZ: Asia/Shanghai
     ports:
@@ -51,7 +51,7 @@ services:
       retries: 20
 
   backend:
-    image: dascowork-enterprise-backend:${ENTERPRISE_IMAGE_TAG:-local}
+    image: daswork-enterprise-backend:${ENTERPRISE_IMAGE_TAG:-local}
     build:
       context: ./backend
       dockerfile: Dockerfile.management
@@ -60,8 +60,8 @@ services:
       ENTERPRISE_TRUSTED_PROXY_HOSTS: frontend
       POSTGRES_HOST: postgres
       POSTGRES_PORT: 5432
-      POSTGRES_DB: ${ENTERPRISE_POSTGRES_DB:-dascowork_enterprise}
-      POSTGRES_USER: ${ENTERPRISE_POSTGRES_USER:-dascowork_enterprise}
+      POSTGRES_DB: ${ENTERPRISE_POSTGRES_DB:-daswork_enterprise}
+      POSTGRES_USER: ${ENTERPRISE_POSTGRES_USER:-daswork_enterprise}
       POSTGRES_PASSWORD: ${ENTERPRISE_POSTGRES_PASSWORD:?Run scripts/init-enterprise-env.sh first}
       REDIS_HOST: redis
       REDIS_PORT: 6379
@@ -86,7 +86,7 @@ services:
         condition: service_healthy
 
   frontend:
-    image: dascowork-enterprise-frontend:${ENTERPRISE_FRONTEND_IMAGE_TAG:-${ENTERPRISE_IMAGE_TAG:-local}}
+    image: daswork-enterprise-frontend:${ENTERPRISE_FRONTEND_IMAGE_TAG:-${ENTERPRISE_IMAGE_TAG:-local}}
     build: ./frontend
     ports:
       - "127.0.0.1:${ENTERPRISE_WEB_PORT:-8002}:80"
@@ -95,4 +95,6 @@ services:
 
 volumes:
   enterprise-postgres-data:
+    name: ${ENTERPRISE_POSTGRES_VOLUME:-daswork-enterprise_enterprise-postgres-data}
   enterprise-redis-data:
+    name: ${ENTERPRISE_REDIS_VOLUME:-daswork-enterprise_enterprise-redis-data}

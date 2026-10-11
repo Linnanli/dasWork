@@ -2,7 +2,7 @@
 
 日期：2026-08-24  
 模式：`$plan` direct（本轮只输出实施计划，不修改业务源码）  
-目标：在不修改 Codex app server 的前提下，为 dasCowork 补齐参考项目的插件中心浏览、技能浏览、统一管理、MCP 管理和“添加插件市场”真实功能闭环，并按 5 张截图还原深色 UI。
+目标：在不修改 Codex app server 的前提下，为 DasWork 补齐参考项目的插件中心浏览、技能浏览、统一管理、MCP 管理和“添加插件市场”真实功能闭环，并按 5 张截图还原深色 UI。
 
 ## 1. 结论先行
 
@@ -257,7 +257,7 @@ provider/main 内部新增以下明确 helper；共享 API 不暴露 key path、
 5. 若返回 `ConfigVersionConflict`，重新读取并提示“配置已变化，请重试”，不盲目覆盖并发修改。版本冲突语义见 `codex/codex-rs/app-server/src/config_manager_service.rs:229-235`。
 6. 写入成功后执行表中对应 reload/readback；只有回读满足成功条件才提交最终 UI 状态。
 
-参考项目会先解析 `configWriteTarget.filePath`，没有可写目标时显示 “MCP server settings are unavailable”：`reference-projects/codex-electron-26.818.21641-beautified/webview/assets/plugins-page-CzyEBf5y.js:5164-5171,5241-5256`。dasCowork 保留这一“只允许可写来源编辑”的产品行为，但不把 file path 交给 renderer；结合当前 app-server 只允许 user config 写入的约束，project/system/managed 来源统一显示为只读。
+参考项目会先解析 `configWriteTarget.filePath`，没有可写目标时显示 “MCP server settings are unavailable”：`reference-projects/codex-electron-26.818.21641-beautified/webview/assets/plugins-page-CzyEBf5y.js:5164-5171,5241-5256`。DasWork 保留这一“只允许可写来源编辑”的产品行为，但不把 file path 交给 renderer；结合当前 app-server 只允许 user config 写入的约束，project/system/managed 来源统一显示为只读。
 
 `Config` 的生成 TS 类型是开放 JSON map，不足以直接作为可信管理 DTO：`codex/codex-rs/app-server-protocol/schema/typescript/v2/Config.ts:19-23`。provider/main 必须对 `plugins/apps/mcp_servers` 做窄化解析，未知字段只在 main 内原样保留，绝不透传整份 config 给 renderer。
 

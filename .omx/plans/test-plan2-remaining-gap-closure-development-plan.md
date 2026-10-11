@@ -250,8 +250,8 @@ git diff --name-only HEAD -- codex/codex-rs/app-server
 前置条件：可用 admin backend、真实模型凭据、当前平台 packaged app-server binary。
 
 ```bash
-DASCOWORK_RELEASE_LLM_SMOKE=1 \
-DASCOWORK_RELEASE_ADMIN_BACKEND_URL=<url> \
+DASWORK_RELEASE_LLM_SMOKE=1 \
+DASWORK_RELEASE_ADMIN_BACKEND_URL=<url> \
 npm --prefix desktop-app run test:e2e:release-llm
 ```
 
@@ -259,7 +259,7 @@ npm --prefix desktop-app run test:e2e:release-llm
 
 1. 使用 `desktop-app/scripts/run-release-llm-smoke.mjs:8-17` 从当前 revision 构建 unpacked artifact 并启动其真实 executable。
 2. 确认 `desktop-app/scripts/run-release-llm-smoke.mjs:69-80` 清除开发态 app-server override，禁止 cargo fallback。
-3. 完整执行 R01–R06，不使用 `--grep` 过滤单项。外部服务故障时设置 `DASCOWORK_RELEASE_EXTERNAL_RETRY=1` 只允许整套重跑一次。
+3. 完整执行 R01–R06，不使用 `--grep` 过滤单项。外部服务故障时设置 `DASWORK_RELEASE_EXTERNAL_RETRY=1` 只允许整套重跑一次。
 4. 保留每次 `release-llm-attempt-*` 脱敏诊断，并在文档记录 artifact、revision、执行次数和六项结果。
 5. 只有六项同批全通过后，才把 `desktop-app/tests/test-plan-coverage.json:3998-4164` 的 R01–R06 统一改为 `covered`，再运行 `npm --prefix desktop-app run test:plan-coverage`。
 

@@ -4,21 +4,21 @@ import { basename, win32 } from 'node:path'
 import type { UIMessage } from 'ai'
 import type { SharedV3ProviderMetadata } from '@ai-sdk/provider'
 
-import type { Thread, ThreadItem, Turn } from '@dascowork/codex-app-server-client'
+import type { Thread, ThreadItem, Turn } from '@daswork/codex-app-server-client'
 import {
   type CodexRenderableThreadItem,
   type CodexThreadItemToolInvocation,
   reasoningTextForItem,
   toolInvocationForItem,
   userInputText
-} from '@dascowork/codex-app-server-client'
+} from '@daswork/codex-app-server-client'
 import {
   fileChangeDiffBatchesForOrderedItems,
   turnDiffItem,
   unifiedDiffForFileChangeBatches
-} from '@dascowork/codex-app-server-client'
-import type { CodexTurnInputItem } from '@dascowork/codex-app-server-client'
-import { normalizedFailedTurnError, stripUndefined } from '@dascowork/codex-app-server-client'
+} from '@daswork/codex-app-server-client'
+import type { CodexTurnInputItem } from '@daswork/codex-app-server-client'
+import { normalizedFailedTurnError, stripUndefined } from '@daswork/codex-app-server-client'
 import { codexMessageProviderMetadata } from '../../shared/codexMessageMetadata'
 import { mediaTypeForPath } from '../localMediaProtocol'
 

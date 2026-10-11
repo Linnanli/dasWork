@@ -8,9 +8,9 @@ import {
 } from "./source-lock.mjs";
 
 export const runtimeToolchainsSchema =
-  "dascowork-primary-runtime-toolchains.v2";
+  "daswork-primary-runtime-toolchains.v2";
 export const runtimeInputsManifestSchema =
-  "dascowork-primary-runtime-inputs.v1";
+  "daswork-primary-runtime-inputs.v1";
 
 const targetSet = new Set(supportedRuntimeTargets);
 const targetKeys = new Set([

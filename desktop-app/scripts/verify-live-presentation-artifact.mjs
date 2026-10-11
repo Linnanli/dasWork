@@ -7,8 +7,8 @@ import { fileURLToPath } from 'node:url'
 
 import JSZip from 'jszip'
 
-const expectedSchema = 'dascowork-r07-presentations-expected.v2'
-const reportSchema = 'dascowork-live-presentation-artifact-report.v1'
+const expectedSchema = 'daswork-r07-presentations-expected.v2'
+const reportSchema = 'daswork-live-presentation-artifact-report.v1'
 const requiredParts = [
   '[Content_Types].xml',
   'ppt/presentation.xml',

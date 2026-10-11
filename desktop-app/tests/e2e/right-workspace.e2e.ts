@@ -24,7 +24,7 @@ test('RW-E2E-01 opens the four workspace surfaces from a real local conversation
 }, testInfo) => {
   test.skip(browserName !== 'chromium', 'Electron E2E runs through Chromium')
 
-  const projectRoot = await mkdtemp(join(tmpdir(), 'dascowork-e2e-right-workspace-'))
+  const projectRoot = await mkdtemp(join(tmpdir(), 'daswork-e2e-right-workspace-'))
   const backend = await startMockBackend({
     responses: [
       assistantMessageResponse('right-workspace-thread', 'right-workspace-message', 'Thread ready')
@@ -123,7 +123,7 @@ test('RW-E2E-03 keeps a terminal session alive when its tab moves between panels
 }, testInfo) => {
   test.skip(browserName !== 'chromium', 'Electron E2E runs through Chromium')
 
-  const projectRoot = await mkdtemp(join(tmpdir(), 'dascowork-e2e-terminal-panels-'))
+  const projectRoot = await mkdtemp(join(tmpdir(), 'daswork-e2e-terminal-panels-'))
   const backend = await startMockBackend({
     responses: [
       assistantMessageResponse('terminal-panels-thread', 'terminal-panels-message', 'Ready')
@@ -182,7 +182,7 @@ test('RW-E2E-06 restores the same terminal session and tail after renderer reloa
 }, testInfo) => {
   test.skip(browserName !== 'chromium', 'Electron E2E runs through Chromium')
 
-  const projectRoot = await mkdtemp(join(tmpdir(), 'dascowork-e2e-terminal-reload-'))
+  const projectRoot = await mkdtemp(join(tmpdir(), 'daswork-e2e-terminal-reload-'))
   const backend = await startMockBackend({
     responses: [
       assistantMessageResponse('terminal-reload-thread', 'terminal-reload-message', 'Ready')
@@ -238,7 +238,7 @@ test('RW-E2E-07 keeps task A terminal output continuous after switching A to B a
 }, testInfo) => {
   test.skip(browserName !== 'chromium', 'Electron E2E runs through Chromium')
 
-  const projectRoot = await mkdtemp(join(tmpdir(), 'dascowork-e2e-terminal-task-switch-'))
+  const projectRoot = await mkdtemp(join(tmpdir(), 'daswork-e2e-terminal-task-switch-'))
   const backend = await startMockBackend({
     responses: [
       assistantMessageResponse('terminal-task-a-thread', 'terminal-task-a-message', 'Task A ready'),
@@ -310,7 +310,7 @@ test('RW-E2E-08 isolates output between multiple terminal sessions', async ({
 }, testInfo) => {
   test.skip(browserName !== 'chromium', 'Electron E2E runs through Chromium')
 
-  const projectRoot = await mkdtemp(join(tmpdir(), 'dascowork-e2e-terminal-isolation-'))
+  const projectRoot = await mkdtemp(join(tmpdir(), 'daswork-e2e-terminal-isolation-'))
   const backend = await startMockBackend({
     responses: [
       assistantMessageResponse('terminal-isolation-thread', 'terminal-isolation-message', 'Ready')
@@ -366,7 +366,7 @@ test('RW-E2E-04 replaces the empty Files tab, then reuses preview file tabs', as
 }, testInfo) => {
   test.skip(browserName !== 'chromium', 'Electron E2E runs through Chromium')
 
-  const projectRoot = await mkdtemp(join(tmpdir(), 'dascowork-e2e-workspace-preview-'))
+  const projectRoot = await mkdtemp(join(tmpdir(), 'daswork-e2e-workspace-preview-'))
   const backend = await startMockBackend({
     responses: [
       assistantMessageResponse('workspace-preview-thread', 'workspace-preview-message', 'Ready')
@@ -427,7 +427,7 @@ test('ARTIFACT-E2E-01 opens a workspace PPTX in its own Artifact tab and adds an
   test.skip(browserName !== 'chromium', 'Electron E2E runs through Chromium')
   test.setTimeout(180_000)
 
-  const projectRoot = await mkdtemp(join(tmpdir(), 'dascowork-e2e-artifact-pptx-'))
+  const projectRoot = await mkdtemp(join(tmpdir(), 'daswork-e2e-artifact-pptx-'))
   const backend = await startMockBackend({
     responses: [assistantMessageResponse('artifact-pptx-thread', 'artifact-pptx-message', 'Ready')]
   })
@@ -437,7 +437,7 @@ test('ARTIFACT-E2E-01 opens a workspace PPTX in its own Artifact tab and adds an
   try {
     await initializeProject(projectRoot)
     // Optional real R07 deck covers Chinese text, tables, charts and pictures through public IPC.
-    const htmlPresentationFixture = process.env.DASCOWORK_HTML_PRESENTATION_FIXTURE?.trim()
+    const htmlPresentationFixture = process.env.DASWORK_HTML_PRESENTATION_FIXTURE?.trim()
     const expectedSlideCount = htmlPresentationFixture ? 6 : 1
     if (htmlPresentationFixture)
       await copyFile(htmlPresentationFixture, join(projectRoot, 'deck.pptx'))
@@ -461,7 +461,7 @@ test('ARTIFACT-E2E-01 opens a workspace PPTX in its own Artifact tab and adds an
     const slideImage = rightPanel.locator('.presentation-stage-image')
     const htmlFrame = rightPanel.locator('iframe.presentation-html-frame')
     const runtimeUnavailable = rightPanel.getByText('Primary Runtime is not installed.')
-    if (process.env.DASCOWORK_PRIMARY_RUNTIME_ROOT) {
+    if (process.env.DASWORK_PRIMARY_RUNTIME_ROOT) {
       await expect(rightPanel.locator('[data-slot="presentation-panel"]')).toContainText(
         `1 / ${expectedSlideCount}`,
         { timeout: 120_000 }
@@ -537,7 +537,7 @@ test('ARTIFACT-E2E-01 opens a workspace PPTX in its own Artifact tab and adds an
     await expect(page.locator('[data-attachment-name="deck.pptx"]')).toBeVisible()
     await captureWorkspaceScreenshot(page, testInfo, 'RW-09-artifact-pptx')
 
-    if (htmlPresentationFixture && process.env.DASCOWORK_PRIMARY_RUNTIME_ROOT) {
+    if (htmlPresentationFixture && process.env.DASWORK_PRIMARY_RUNTIME_ROOT) {
       const artifact = rightPanel.locator('[data-slot="artifact-tab-content"]')
       const initialGeneration = await artifact.getAttribute('data-artifact-preview-generation')
       const sourceId = await artifact.getAttribute('data-artifact-source-id')
@@ -589,7 +589,7 @@ test('RW-E2E-05 asks before closing a running terminal from its tab close contro
 }, testInfo) => {
   test.skip(browserName !== 'chromium', 'Electron E2E runs through Chromium')
 
-  const projectRoot = await mkdtemp(join(tmpdir(), 'dascowork-e2e-terminal-close-'))
+  const projectRoot = await mkdtemp(join(tmpdir(), 'daswork-e2e-terminal-close-'))
   const backend = await startMockBackend({
     responses: [
       assistantMessageResponse(

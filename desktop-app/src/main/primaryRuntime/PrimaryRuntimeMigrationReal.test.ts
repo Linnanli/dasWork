@@ -20,9 +20,9 @@ import {
   AppServerClient,
   createCodexContextCatalogClient,
   StdioTransport
-} from '@dascowork/codex-app-server-client'
-import type { ThreadStartResponse } from '@dascowork/codex-app-server-client/protocol/app-server-protocol/v2/ThreadStartResponse'
-import type { TurnCompletedNotification } from '@dascowork/codex-app-server-client/protocol/app-server-protocol/v2/TurnCompletedNotification'
+} from '@daswork/codex-app-server-client'
+import type { ThreadStartResponse } from '@daswork/codex-app-server-client/protocol/app-server-protocol/v2/ThreadStartResponse'
+import type { TurnCompletedNotification } from '@daswork/codex-app-server-client/protocol/app-server-protocol/v2/TurnCompletedNotification'
 import { describe, expect, it } from 'vitest'
 
 import { assistantMessageResponse, startMockBackend } from '../../../tests/e2e/support/mockBackend'
@@ -68,7 +68,7 @@ type Options = Record<
 > & { 'retain-cache'?: string }
 type Version = 'v2' | 'v3'
 type Fault = 'none' | 'sync_skills' | 'reload_skills' | 'retire_plugin'
-const enabled = process.env.DASCOWORK_PRIMARY_RUNTIME_MIGRATION === '1'
+const enabled = process.env.DASWORK_PRIMARY_RUNTIME_MIGRATION === '1'
 const timeout = 30 * 60_000
 
 describe.skipIf(!enabled)('native signed-Feed Runtime migration', () => {
@@ -76,7 +76,7 @@ describe.skipIf(!enabled)('native signed-Feed Runtime migration', () => {
     'restores pointer, managed skills and real app-server plugins across the migration matrix',
     async () => {
       const options = JSON.parse(
-        process.env.DASCOWORK_PRIMARY_RUNTIME_MIGRATION_OPTIONS!
+        process.env.DASWORK_PRIMARY_RUNTIME_MIGRATION_OPTIONS!
       ) as Options
       expect(options.target).toBe(`${process.platform}-${process.arch}`)
       // Retained v2 previews include LibreOffice's deeply nested Python files.
@@ -130,8 +130,8 @@ describe.skipIf(!enabled)('native signed-Feed Runtime migration', () => {
       const expiresAt = new Date(Date.now() + 60 * 60_000).toISOString()
       const feed = createServer(
         {
-          key: await readFile(process.env.DASCOWORK_PRIMARY_RUNTIME_MIGRATION_KEY!),
-          cert: await readFile(process.env.DASCOWORK_PRIMARY_RUNTIME_MIGRATION_CERT!)
+          key: await readFile(process.env.DASWORK_PRIMARY_RUNTIME_MIGRATION_KEY!),
+          cert: await readFile(process.env.DASWORK_PRIMARY_RUNTIME_MIGRATION_CERT!)
         },
         (request, response) => {
           if (feedOffline) {
@@ -207,7 +207,7 @@ describe.skipIf(!enabled)('native signed-Feed Runtime migration', () => {
         origin = `https://127.0.0.1:${address.port}`
         const tls = await PrimaryRuntimeTlsPolicy.create({
           production: false,
-          localTestCaPath: process.env.DASCOWORK_PRIMARY_RUNTIME_MIGRATION_CA!,
+          localTestCaPath: process.env.DASWORK_PRIMARY_RUNTIME_MIGRATION_CA!,
           allowedOrigins: [origin]
         })
         const httpClient = new PrimaryRuntimeHttpClient({
@@ -259,7 +259,7 @@ describe.skipIf(!enabled)('native signed-Feed Runtime migration', () => {
           )
           await client.connect()
           await client.request('initialize', {
-            clientInfo: { name: 'dascowork_runtime_migration', version: '1.0.0' },
+            clientInfo: { name: 'daswork_runtime_migration', version: '1.0.0' },
             capabilities: { experimentalApi: true }
           })
           await client.notification('initialized')
@@ -445,9 +445,9 @@ describe.skipIf(!enabled)('native signed-Feed Runtime migration', () => {
           expect(diagnostic.manifest!.bundleFormatVersion).toBe(expected === 'v2' ? 2 : 3)
           const active = await pointer.read()
           expect(active!.archiveSha256).toBe(archives[expected].sha256)
-          const managedRoot = join(codexHome, 'skills', 'dascowork-primary-runtime')
+          const managedRoot = join(codexHome, 'skills', 'daswork-primary-runtime')
           const marker = JSON.parse(
-            await readFile(join(managedRoot, '.dascowork-primary-runtime.json'), 'utf8')
+            await readFile(join(managedRoot, '.daswork-primary-runtime.json'), 'utf8')
           ) as { bundleVersion: string }
           expect(marker.bundleVersion).toBe(archives[expected].version)
           const names = (await readdir(managedRoot)).filter((name) => !name.startsWith('.')).sort()
@@ -541,7 +541,7 @@ describe.skipIf(!enabled)('native signed-Feed Runtime migration', () => {
           options.output,
           `${JSON.stringify(
             {
-              schemaVersion: 'dascowork-primary-runtime-migration.v1',
+              schemaVersion: 'daswork-primary-runtime-migration.v1',
               target: options.target,
               status: 'passed',
               realAppServer: true,
@@ -568,7 +568,7 @@ describe.skipIf(!enabled)('native signed-Feed Runtime migration', () => {
         succeeded = true
       } catch (error) {
         const failure = {
-          schemaVersion: 'dascowork-primary-runtime-migration.v1',
+          schemaVersion: 'daswork-primary-runtime-migration.v1',
           target: options.target,
           status: 'failed',
           phase,

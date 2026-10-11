@@ -144,8 +144,8 @@ async function runCompletedToolAndAcceptedSteerRecoveryScenario(
   focus: 'completed-tool' | 'accepted-steer',
   evidence: PlanAssertionEvidence[]
 ): Promise<void> {
-  const userDataDir = await mkdtemp(join(tmpdir(), `dascowork-e2e-${focus}-recovery-user-data-`))
-  const codexHomeDir = await mkdtemp(join(tmpdir(), `dascowork-e2e-${focus}-recovery-codex-home-`))
+  const userDataDir = await mkdtemp(join(tmpdir(), `daswork-e2e-${focus}-recovery-user-data-`))
+  const codexHomeDir = await mkdtemp(join(tmpdir(), `daswork-e2e-${focus}-recovery-codex-home-`))
   const releaseInitialResponse = deferred()
   const prompt = 'Start a turn and wait for a follow-up.'
   const followUp = 'Use one read-only tool, then explain its result.'

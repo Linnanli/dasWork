@@ -51,7 +51,7 @@ const manifest = {
   releases,
 };
 const evidence = {
-  schemaVersion: "dascowork-primary-runtime-engineering-metadata.v1",
+  schemaVersion: "daswork-primary-runtime-engineering-metadata.v1",
   releaseClass: "engineering",
   productionTrust: false,
   publiclyDeployable: false,

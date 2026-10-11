@@ -1,5 +1,5 @@
 {
-  "schemaVersion": "dascowork-primary-runtime-toolchains.v2",
+  "schemaVersion": "daswork-primary-runtime-toolchains.v2",
   "materializerVersion": "1.4.0",
   "targets": {
     "darwin-x64": {

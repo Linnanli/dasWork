@@ -21,8 +21,8 @@ const defaultToolchainsLock = resolve(
   'primary-runtime/runtime-toolchains.lock.json'
 )
 const defaultHardLimits = resolve(repositoryRoot, 'primary-runtime/runtime-hard-limits.json')
-const evidenceSchema = 'dascowork-app-tools-evidence.v1'
-const liveTraceSchema = 'dascowork-primary-runtime-r07-live-trace.v2'
+const evidenceSchema = 'daswork-app-tools-evidence.v1'
+const liveTraceSchema = 'daswork-primary-runtime-r07-live-trace.v2'
 
 export async function writeAppToolsReleaseEvidence(options) {
   const input = normalizeOptions(options)
@@ -245,7 +245,7 @@ async function assertLiveTrace(value, visualArtifactDirectoryOption) {
   if (!isRecord(value.skill)) invalid('skill')
   if (
     typeof value.skill.localPath !== 'string' ||
-    !value.skill.localPath.endsWith('/skills/dascowork-primary-runtime/officecli/SKILL.md')
+    !value.skill.localPath.endsWith('/skills/daswork-primary-runtime/officecli/SKILL.md')
   )
     invalid('skill.localPath')
   if (typeof value.skill.id !== 'string' || value.skill.id.length === 0) invalid('skill.id')
@@ -265,7 +265,7 @@ async function assertLiveTrace(value, visualArtifactDirectoryOption) {
 function isRenderReport(value, source) {
   return (
     isRecord(value) &&
-    value.schemaVersion === 'dascowork-r07-render-qa.v1' &&
+    value.schemaVersion === 'daswork-r07-render-qa.v1' &&
     Array.isArray(value.slides) &&
     value.slides.length === 6 &&
     value.slides.every(
@@ -297,7 +297,7 @@ async function assertVisualArtifacts(directory, liveTrace, invalid) {
   })
   if (
     !isRecord(receipt) ||
-    receipt.schemaVersion !== 'dascowork-r07-visual-artifacts.v1' ||
+    receipt.schemaVersion !== 'daswork-r07-visual-artifacts.v1' ||
     !isRecord(receipt.previewTrace) ||
     receipt.previewTrace.sourceId !== liveTrace.artifact.artifactSourceId ||
     receipt.previewTrace.receiptId !== liveTrace.preview.receiptId ||
@@ -406,7 +406,7 @@ function assertRuntimeInputs({
   const selectedOfficeCliAsset = selectOfficeCliNativeAsset(sourceLock, target)
   if (
     !isRecord(provenance) ||
-    provenance.schemaVersion !== 'dascowork-primary-runtime-provenance.v1' ||
+    provenance.schemaVersion !== 'daswork-primary-runtime-provenance.v1' ||
     provenance.target !== target ||
     provenance.archiveSha256 !== archiveSha256 ||
     provenance.reviewedBudgetSha256 !== budgetSha256 ||
@@ -419,7 +419,7 @@ function assertRuntimeInputs({
     !isRecord(runtimeManifest) ||
     runtimeManifest.bundleVersion !== liveTrace.activation.activeVersion ||
     !isRecord(runtimeBudgets) ||
-    runtimeBudgets.schemaVersion !== 'dascowork-primary-runtime-budgets.v1' ||
+    runtimeBudgets.schemaVersion !== 'daswork-primary-runtime-budgets.v1' ||
     !isRecord(runtimeBudgets.evidence) ||
     runtimeBudgets.evidence.reviewed !== true ||
     runtimeBudgets.evidence.sourceLockSha256 !== sourceLockSha256 ||
@@ -458,7 +458,7 @@ function officecliSourceBinding(sourceLock, sourceLockSha256, target) {
 function isOfficeCliSourceLock(value) {
   return (
     isRecord(value) &&
-    value.schemaVersion === 'dascowork-primary-runtime-sources.v2' &&
+    value.schemaVersion === 'daswork-primary-runtime-sources.v2' &&
     isRecord(value.candidate) &&
     value.candidate.name === 'iOfficeAI/OfficeCLI' &&
     value.candidate.repository === 'https://github.com/iOfficeAI/OfficeCLI' &&

@@ -61,7 +61,7 @@ describe('desktop tool definitions', () => {
 
     await expect(
       registry.dispatch({
-        namespace: 'codex_app',
+        namespace: 'daswork_app',
         tool: 'load_workspace_dependencies',
         arguments: null,
         input: {}
@@ -93,11 +93,11 @@ describe('desktop tool definitions', () => {
       'load_workspace_dependencies'
     )
     await expect(registry.pipeProjection({ hostId: 'local' })).resolves.toMatchObject([
-      { namespace: 'codex_app', name: 'load_workspace_dependencies' }
+      { namespace: 'daswork_app', name: 'load_workspace_dependencies' }
     ])
     await expect(
       registry.dispatch({
-        namespace: 'codex_app',
+        namespace: 'daswork_app',
         tool: 'load_workspace_dependencies',
         arguments: {}
       })

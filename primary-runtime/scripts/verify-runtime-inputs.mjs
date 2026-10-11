@@ -19,7 +19,7 @@ import {
 } from "./officecli-isolation.mjs";
 
 const defaultCommandTimeoutMs = positiveIntegerEnv(
-  "DASCOWORK_PRIMARY_RUNTIME_VERIFY_COMMAND_TIMEOUT_MS",
+  "DASWORK_PRIMARY_RUNTIME_VERIFY_COMMAND_TIMEOUT_MS",
   5 * 60 * 1000,
 );
 const capturedCommandOutputBytes = 1024 * 1024;
@@ -36,7 +36,7 @@ const { manifest } = await assertRuntimeInputsManifest({
   sourceLockPath: options.sourceLock,
   toolchainsLockPath: options.toolchainsLock,
   expectedObservedBuilderImage:
-    process.env.DASCOWORK_PRIMARY_RUNTIME_BUILDER_IMAGE,
+    process.env.DASWORK_PRIMARY_RUNTIME_BUILDER_IMAGE,
 });
 const commands = [];
 const nativeExecutableExtension = target.startsWith("win32") ? ".exe" : "";
@@ -118,7 +118,7 @@ try {
   commands.push(...render.commands);
 
   const receipt = {
-    schemaVersion: "dascowork-primary-runtime-input-validation.v1",
+    schemaVersion: "daswork-primary-runtime-input-validation.v1",
     status: "verified",
     target,
     runner: process.env.RUNNER_IMAGE ?? manifest.builder.runner,

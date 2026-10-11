@@ -5,7 +5,7 @@ import {
   type CodexAppServerConnectionDiagnostics,
   type InitializeCapabilities,
   type TransportContext
-} from '@dascowork/codex-app-server-client'
+} from '@daswork/codex-app-server-client'
 
 import type { CodexAppServerLaunchOptions } from '../codexAppServerLaunch'
 import { createCodexClientInfo } from '../codexClientInfo'
@@ -136,7 +136,7 @@ export class HostCodexConnection {
     try {
       await client.connect()
       await client.request('initialize', {
-        clientInfo: createCodexClientInfo('dascowork_desktop', 'dasCowork Desktop'),
+        clientInfo: createCodexClientInfo('daswork_desktop', 'DasWork Desktop'),
         capabilities: CANONICAL_CAPABILITIES
       })
       await client.notification('initialized')

@@ -79,7 +79,7 @@ function assertExistingBindings({
   target,
 }) {
   const failures = [
-    provenance.schemaVersion !== "dascowork-primary-runtime-provenance.v1" &&
+    provenance.schemaVersion !== "daswork-primary-runtime-provenance.v1" &&
       "schema",
     provenance.target !== target && "target",
     provenance.archiveSha256 !== sha256(files.archive) && "archive",
@@ -101,7 +101,7 @@ function assertExistingBindings({
     (!provenance.builderIdentity ||
       typeof provenance.builderIdentity.runner !== "string") && "builder-identity",
     platformValidation.schemaVersion !==
-      "dascowork-primary-runtime-platform-validation.v1" && "platform-schema",
+      "daswork-primary-runtime-platform-validation.v1" && "platform-schema",
     platformValidation.status !== "verified" && "platform-status",
     platformValidation.target !== target && "platform-target",
     platformValidation.archiveSha256 !== sha256(files.archive) &&

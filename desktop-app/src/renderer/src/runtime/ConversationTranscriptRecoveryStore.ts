@@ -1,11 +1,14 @@
+import { readMigratedStorageValue } from './storageMigration'
 import type { DynamicToolUIPart, UIMessage } from 'ai'
 
 import {
+  isLocalFileAttachmentMediaType,
+  isLocalFolderAttachmentMediaType,
   LOCAL_FILE_ATTACHMENT_MEDIA_TYPE,
   LOCAL_FOLDER_ATTACHMENT_MEDIA_TYPE
 } from '../../../shared/composerContext'
 
-const recoveryStorageKey = 'das-cowork.transcript-recovery.v1'
+const recoveryStorageKey = 'daswork.transcript-recovery.v1'
 const recoveryStorageVersion = 8
 const ACTIVE_TEXT_PERSIST_INTERVAL_MS = 250
 export const TRANSCRIPT_RECOVERY_MAX_CONVERSATIONS = 100
@@ -503,7 +506,7 @@ function readRecoveries(
 ): Record<string, RecoveryRecord> {
   if (!storage) return {}
   try {
-    const raw = storage.getItem(recoveryStorageKey)
+    const raw = readMigratedStorageValue(storage, recoveryStorageKey)
     if (!raw) return {}
     const parsed = JSON.parse(raw) as unknown
     if (isRecoveryPayload(parsed)) return pruneRecoveries(parsed.recoveries, now())
@@ -625,8 +628,8 @@ function isLocalAttachmentOverlay(value: unknown): value is LocalAttachmentOverl
   const attachment = value as Partial<LocalAttachmentOverlay>
   return (
     attachment.type === 'file' &&
-    (attachment.mediaType === LOCAL_FILE_ATTACHMENT_MEDIA_TYPE ||
-      attachment.mediaType === LOCAL_FOLDER_ATTACHMENT_MEDIA_TYPE) &&
+    (isLocalFileAttachmentMediaType(attachment.mediaType) ||
+      isLocalFolderAttachmentMediaType(attachment.mediaType)) &&
     typeof attachment.url === 'string' &&
     (attachment.filename === undefined || typeof attachment.filename === 'string')
   )
@@ -857,8 +860,8 @@ function toLocalAttachmentOverlay(part: unknown): LocalAttachmentOverlay[] {
   const candidate = part as Partial<LocalAttachmentOverlay>
   if (
     candidate.type !== 'file' ||
-    (candidate.mediaType !== LOCAL_FILE_ATTACHMENT_MEDIA_TYPE &&
-      candidate.mediaType !== LOCAL_FOLDER_ATTACHMENT_MEDIA_TYPE) ||
+    (!isLocalFileAttachmentMediaType(candidate.mediaType) &&
+      !isLocalFolderAttachmentMediaType(candidate.mediaType)) ||
     typeof candidate.url !== 'string' ||
     (candidate.filename !== undefined && typeof candidate.filename !== 'string')
   ) {
@@ -867,7 +870,9 @@ function toLocalAttachmentOverlay(part: unknown): LocalAttachmentOverlay[] {
   return [
     {
       type: 'file',
-      mediaType: candidate.mediaType,
+      mediaType: isLocalFolderAttachmentMediaType(candidate.mediaType)
+        ? LOCAL_FOLDER_ATTACHMENT_MEDIA_TYPE
+        : LOCAL_FILE_ATTACHMENT_MEDIA_TYPE,
       ...(candidate.filename === undefined ? {} : { filename: candidate.filename }),
       url: candidate.url
     }

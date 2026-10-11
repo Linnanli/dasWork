@@ -29,7 +29,7 @@
 | --- | --- | --- |
 | 本项目 macOS 使用官方 26.2.6 DMG | `primary-runtime/runtime-sources.lock.json:108`、`:109` | 同一沙箱内两份 PPTX 都 SIGABRT |
 | 当前 macOS 直接复制 app bundle | `primary-runtime/runtime-toolchains.lock.json:85`、`:284`；`primary-runtime/scripts/materialize-runtime-inputs.mjs:846` | 没有无头兼容源码补丁 |
-| 官方 26.8.0.3 Intel 包 | `/private/tmp/dascowork-lo-26.8-verify/RESULT.md` | 沙箱内退出 1，无 PDF；沙箱外同一输入成功，10 页 |
+| 官方 26.8.0.3 Intel 包 | `/private/tmp/daswork-lo-26.8-verify/RESULT.md` | 沙箱内退出 1，无 PDF；沙箱外同一输入成功，10 页 |
 | 本地通信限制 | 同目录 `sandbox-denials.txt` | `network-bind /private/tmp/OSL_PIPE_501_SingleOfficeIPC_*` 被拒绝 |
 | Codex 定制版本 | `~/.cache/codex-runtimes/codex-primary-runtime/dependencies/native/libreoffice-headless/manifest.json` | 有 sourceRef、patchSha256；沙箱内同一 PPTX 成功，10 页 |
 | Codex 包装脚本 | `~/.cache/codex-runtimes/codex-primary-runtime/dependencies/bin/override/soffice:4` | 提供独立用户目录，没有放宽沙箱 |
@@ -56,13 +56,13 @@
 
 采用仅用于本项目转换进程的**显式关闭实例通信开关**，保持普通 LibreOffice 默认行为。
 
-建议开关：`-env:DASCOWORK_HEADLESS_NO_IPC=1`，用 LibreOffice 已有 bootstrap 变量机制读取；读取 API 和 `IsHeadless()` 名称必须在固定源码中确认后实现。
+建议开关：`-env:DASWORK_HEADLESS_NO_IPC=1`，用 LibreOffice 已有 bootstrap 变量机制读取；读取 API 和 `IsHeadless()` 名称必须在固定源码中确认后实现。
 
 预期逻辑（伪代码，不能原样粘贴当已编译代码）：
 
 ```text
 仅在 macOS 编译目标：
-    optIn = bootstrap("DASCOWORK_HEADLESS_NO_IPC") == "1"
+    optIn = bootstrap("DASWORK_HEADLESS_NO_IPC") == "1"
     disableIpc = optIn && commandLine.isHeadless()
 其他平台：
     disableIpc = false
@@ -225,7 +225,7 @@ npm --prefix desktop-app run smoke:presentation-skill-runtime
 
 | 阶段 | 状态 | 证据路径/运行编号 | 未完成原因 |
 | --- | --- | --- | --- |
-| P0 基线 | 通过 | `docs/verification/libreoffice-macos-sandbox.md`；`/private/tmp/dascowork-lo-26.8-verify/`；`/private/tmp/dascowork-lo-worktree-status-20260927.txt` | 历史结果仅为 Codex 工具沙箱，不是 app-server 受限 E2E |
+| P0 基线 | 通过 | `docs/verification/libreoffice-macos-sandbox.md`；`/private/tmp/daswork-lo-26.8-verify/`；`/private/tmp/daswork-lo-worktree-status-20260927.txt` | 历史结果仅为 Codex 工具沙箱，不是 app-server 受限 E2E |
 | P1 最小补丁 | 通过 | `primary-runtime/patches/libreoffice-macos-headless-no-ipc.patch`；`primary-runtime/libreoffice-build.lock.json`；`docs/verification/libreoffice-macos-sandbox.md`；固定源码上 `git apply --check` 通过 | 编译与三种行为实验属于 P2，尚未运行 |
 | P2 单架构实验 | 进行中 | `primary-runtime/scripts/build-libreoffice-headless.mjs`、`verify-libreoffice-sandbox.mjs`；`.github/workflows/libreoffice-headless-build.yml`；`docs/verification/libreoffice-macos-sandbox.md` 记录 CI 及官方包受限对照；本机 Xcode preflight 失败 | 本机只有 Command Line Tools；远端尚无成功构建产物，候选包受限转换未运行 |
 | P3 统一入口 | 未开始 | | |

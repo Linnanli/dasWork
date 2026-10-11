@@ -14,8 +14,9 @@ import { basename, dirname, isAbsolute, join, relative, resolve } from 'node:pat
 
 import type { PrimaryRuntimeManifest } from '../primaryRuntime'
 
-const MANAGED_SKILLS_DIRECTORY = 'dascowork-primary-runtime'
-const OWNER_MARKER = '.dascowork-primary-runtime.json'
+const MANAGED_SKILLS_DIRECTORY = 'daswork-primary-runtime'
+const OWNER_MARKER = '.daswork-primary-runtime.json'
+const LEGACY_SKILLS_DIRECTORY = 'dascowork-primary-runtime'
 
 type RuntimeSkillSource = {
   path: string
@@ -98,7 +99,16 @@ export class RuntimeOwnedSkillManager {
 
   private async moveLegacySkills(skillsRoot: string): Promise<LegacySkillMove[]> {
     const moved: LegacySkillMove[] = []
-    for (const requestedPath of this.input.manifest.skillsToRemove ?? []) {
+    const requestedPaths = [...(this.input.manifest.skillsToRemove ?? [])]
+    const legacyRoot = pathInside(skillsRoot, LEGACY_SKILLS_DIRECTORY, 'legacy managed skills')
+    const legacyDetails = await lstat(legacyRoot).catch(() => null)
+    if (legacyDetails?.isDirectory() && !legacyDetails.isSymbolicLink()) {
+      const marker = await readFile(join(legacyRoot, '.dascowork-primary-runtime.json'), 'utf8')
+        .then((text) => JSON.parse(text) as { owner?: unknown })
+        .catch(() => null)
+      if (marker?.owner === LEGACY_SKILLS_DIRECTORY) requestedPaths.push(LEGACY_SKILLS_DIRECTORY)
+    }
+    for (const requestedPath of new Set(requestedPaths)) {
       const target = pathInside(skillsRoot, requestedPath, 'legacy skill')
       const managedDistance = relative(
         pathInside(skillsRoot, MANAGED_SKILLS_DIRECTORY, 'managed skills'),

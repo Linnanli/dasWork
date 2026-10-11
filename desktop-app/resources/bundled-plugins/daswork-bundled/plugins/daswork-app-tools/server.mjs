@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Repository-owned MCP stdio bridge. See docs/specs/codex-app-tools-bridge-protocol.md.
+// Repository-owned MCP stdio bridge. See docs/specs/daswork-app-tools-bridge-protocol.md.
 import { createConnection } from 'node:net'
 
 const MCP_PROTOCOL_VERSION = '2025-03-26'
@@ -28,7 +28,7 @@ class McpBridge {
         : success(request.id, {
             protocolVersion: MCP_PROTOCOL_VERSION,
             capabilities: { tools: { listChanged: false } },
-            serverInfo: { name: 'dascowork-codex-app-tools', version: '0.2.0' }
+            serverInfo: { name: 'daswork-app-tools', version: '0.2.0' }
           })
     }
 
@@ -323,7 +323,7 @@ function toolCallFromMcpParams(params) {
   }
   const context = contextFromMcpParams(params)
   return {
-    namespace: 'codex_app',
+    namespace: 'daswork_app',
     name: params.name,
     arguments: Object.hasOwn(params, 'arguments') ? params.arguments : {},
     ...context
@@ -452,9 +452,9 @@ class McpProtocolError extends Error {
 }
 
 function main() {
-  const pipePath = process.env.CODEX_APP_TOOLS_PIPE_PATH
+  const pipePath = process.env.DASWORK_APP_TOOLS_PIPE_PATH
   if (!pipePath) {
-    process.stderr.write('CODEX_APP_TOOLS_PIPE_PATH is required.\n')
+    process.stderr.write('DASWORK_APP_TOOLS_PIPE_PATH is required.\n')
     process.exitCode = 1
     return
   }

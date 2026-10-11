@@ -18,7 +18,7 @@ const probe = await probeUnixSocket(join(runDir, "socket-probe"));
 const binary = resolve(options.binary);
 const input = resolve(options.input);
 const args = [
-  ...(options.mode === "default" ? [] : ["-env:DASCOWORK_HEADLESS_NO_IPC=1"]),
+  ...(options.mode === "default" ? [] : ["-env:DASWORK_HEADLESS_NO_IPC=1"]),
   ...(options.mode === "switch-only" ? [] : ["--headless"]),
   "--nologo", "--norestore",
   `-env:UserInstallation=${pathToFileURL(join(runDir, "profile")).href}`,
@@ -58,7 +58,7 @@ const passed = probe.denied && conversion.exitCode === 0 && !conversion.timedOut
   && pdf.pdfinfoExitCode === 0 && pdf.pdftotextExitCode === 0
   && pdf.renderExitCode === 0 && pdf.renderedPages === options.expectedPages;
 const report = {
-  schemaVersion: "dascowork-libreoffice-sandbox.v1",
+  schemaVersion: "daswork-libreoffice-sandbox.v1",
   label: options.label, environmentClass: options.environmentClass,
   host: { platform: platform(), architecture: arch(), release: release() },
   sandbox: { unixSocketBindDenied: probe.denied, error: probe.error, elevated: false },

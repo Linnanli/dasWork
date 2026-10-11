@@ -299,7 +299,7 @@ test("Windows OfficeCLI exec audit preserves helper stage diagnostics on target 
 
 test("Windows OfficeCLI exec audit refuses non-Windows hosts", async () => {
   if (platform() === "win32") {
-    assert.equal(officeCliWindowsExecAuditSchemaVersion, "dascowork-officecli-exec-audit-windows.v1");
+    assert.equal(officeCliWindowsExecAuditSchemaVersion, "daswork-officecli-exec-audit-windows.v1");
     return;
   }
   await assert.rejects(

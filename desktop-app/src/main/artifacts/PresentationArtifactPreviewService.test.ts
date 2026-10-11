@@ -44,7 +44,7 @@ describe('PresentationArtifactPreviewService', () => {
       if (!('html' in result)) throw new Error('Expected HTML preview')
       expect(result.html).toContain('.slide{width:1920px}')
       expect(result.html).toContain('<div class="slide">中文</div>')
-      expect(result.html.match(/data-dascowork-preview-font/gu)).toHaveLength(1)
+      expect(result.html.match(/data-daswork-preview-font/gu)).toHaveLength(1)
       expect(result.html).toContain(`data:font/otf;base64,${fontBytes.toString('base64')}`)
       expect(result.html.indexOf('@font-face')).toBeLessThan(result.html.indexOf('</head>'))
       expect(runProcess).toHaveBeenCalledTimes(2)
@@ -251,7 +251,7 @@ describe('PresentationArtifactPreviewService', () => {
 })
 
 async function tempDirectory(): Promise<string> {
-  const directory = await mkdtemp(join(tmpdir(), 'dascowork-presentation-preview-test-'))
+  const directory = await mkdtemp(join(tmpdir(), 'daswork-presentation-preview-test-'))
   tempDirectories.push(directory)
   return directory
 }

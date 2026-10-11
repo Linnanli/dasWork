@@ -19,18 +19,18 @@ import { createLocalProject, sendComposerMessage } from './support/chatActions'
 const realModelRuntime = resolveRealModelRuntime()
 const isReleaseRuntime = realModelRuntime === 'release'
 const realModelSmokeEnabled = isReleaseRuntime
-  ? process.env['DASCOWORK_RELEASE_LLM_SMOKE'] === '1'
-  : process.env['DASCOWORK_DEV_LLM_SMOKE'] === '1'
+  ? process.env['DASWORK_RELEASE_LLM_SMOKE'] === '1'
+  : process.env['DASWORK_DEV_LLM_SMOKE'] === '1'
 const modelBaseUrl = isReleaseRuntime
-  ? process.env['DASCOWORK_RELEASE_MODEL_BASE_URL']?.trim()
-  : process.env['DASCOWORK_DEV_MODEL_BASE_URL']?.trim()
+  ? process.env['DASWORK_RELEASE_MODEL_BASE_URL']?.trim()
+  : process.env['DASWORK_DEV_MODEL_BASE_URL']?.trim()
 const modelApiKey = isReleaseRuntime
-  ? process.env['DASCOWORK_RELEASE_MODEL_API_KEY']?.trim()
-  : process.env['DASCOWORK_DEV_MODEL_API_KEY']?.trim()
+  ? process.env['DASWORK_RELEASE_MODEL_API_KEY']?.trim()
+  : process.env['DASWORK_DEV_MODEL_API_KEY']?.trim()
 const modelId = isReleaseRuntime
-  ? process.env['DASCOWORK_RELEASE_MODEL_ID']?.trim()
-  : process.env['DASCOWORK_DEV_MODEL_ID']?.trim()
-const packagedExecutable = process.env['DASCOWORK_RELEASE_PACKAGED_APP_EXECUTABLE']
+  ? process.env['DASWORK_RELEASE_MODEL_ID']?.trim()
+  : process.env['DASWORK_DEV_MODEL_ID']?.trim()
+const packagedExecutable = process.env['DASWORK_RELEASE_PACKAGED_APP_EXECUTABLE']
 const realModelAssertionTimeoutMs = 120_000
 const realModelTestTimeoutMs = 180_000
 const execFile = promisify(execFileCallback)
@@ -221,8 +221,8 @@ async function withReleaseApp(
   if (!modelBaseUrl || !modelApiKey || !modelId) {
     throw new Error(
       isReleaseRuntime
-        ? 'DASCOWORK_RELEASE_MODEL_BASE_URL, MODEL_API_KEY and MODEL_ID are required'
-        : 'DASCOWORK_DEV_MODEL_BASE_URL, MODEL_API_KEY and MODEL_ID are required'
+        ? 'DASWORK_RELEASE_MODEL_BASE_URL, MODEL_API_KEY and MODEL_ID are required'
+        : 'DASWORK_DEV_MODEL_BASE_URL, MODEL_API_KEY and MODEL_ID are required'
     )
   }
   if (isReleaseRuntime && !packagedExecutable) throw new Error('A packaged executable is required')
@@ -250,7 +250,7 @@ async function withReleaseApp(
         environment: {
           CODEX_APP_SERVER_BIN: undefined,
           ...withoutDirectPrimaryRuntimeOverrides(),
-          CODEX_ASP_DEBUG_PACKETS: process.env.DASCOWORK_RELEASE_LLM_DEBUG === '1' ? '1' : undefined
+          CODEX_ASP_DEBUG_PACKETS: process.env.DASWORK_RELEASE_LLM_DEBUG === '1' ? '1' : undefined
         },
         executablePath: isReleaseRuntime ? packagedExecutable : undefined,
         args: isReleaseRuntime ? [] : undefined
@@ -304,7 +304,7 @@ async function sendReleaseMessage(page: Page, message: string): Promise<void> {
 async function withDisposableReadOnlyWorkspace(
   run: (workspace: { root: string; filename: string; marker: string }) => Promise<void>
 ): Promise<void> {
-  const root = await mkdtemp(join(tmpdir(), 'dascowork-release-readonly-'))
+  const root = await mkdtemp(join(tmpdir(), 'daswork-release-readonly-'))
   const filename = 'release-readonly-fixture.txt'
   const marker = `RELEASE_READONLY_${Date.now().toString(36)}`
   try {
@@ -426,15 +426,15 @@ async function expectReleaseRuntime(page: Page, runtime: RuntimeExpectation): Pr
 
 function withoutDirectPrimaryRuntimeOverrides(): NodeJS.ProcessEnv {
   return {
-    DASCOWORK_PRIMARY_RUNTIME_ROOT: undefined,
-    DASCOWORK_PRIMARY_RUNTIME_VERSION: undefined,
-    DASCOWORK_PRIMARY_RUNTIME_ARCHIVE_URL: undefined,
-    DASCOWORK_PRIMARY_RUNTIME_ARCHIVE_SHA256: undefined,
-    DASCOWORK_PRIMARY_RUNTIME_ARCHIVE_SIZE_BYTES: undefined,
-    DASCOWORK_PRIMARY_RUNTIME_ALLOWED_ORIGINS: undefined,
-    DASCOWORK_PRIMARY_RUNTIME_MANIFEST_URL: undefined,
-    DASCOWORK_PRIMARY_RUNTIME_MANIFEST_ALLOWED_ORIGINS: undefined,
-    DASCOWORK_PRIMARY_RUNTIME_MANIFEST_CHANNEL: undefined
+    DASWORK_PRIMARY_RUNTIME_ROOT: undefined,
+    DASWORK_PRIMARY_RUNTIME_VERSION: undefined,
+    DASWORK_PRIMARY_RUNTIME_ARCHIVE_URL: undefined,
+    DASWORK_PRIMARY_RUNTIME_ARCHIVE_SHA256: undefined,
+    DASWORK_PRIMARY_RUNTIME_ARCHIVE_SIZE_BYTES: undefined,
+    DASWORK_PRIMARY_RUNTIME_ALLOWED_ORIGINS: undefined,
+    DASWORK_PRIMARY_RUNTIME_MANIFEST_URL: undefined,
+    DASWORK_PRIMARY_RUNTIME_MANIFEST_ALLOWED_ORIGINS: undefined,
+    DASWORK_PRIMARY_RUNTIME_MANIFEST_CHANNEL: undefined
   }
 }
 
@@ -457,7 +457,7 @@ async function expectNoBundledAppServerResources(resourcesPath: string): Promise
 }
 
 function resolveRealModelRuntime(): 'development' | 'release' {
-  const requestedRuntime = process.env['DASCOWORK_REAL_LLM_RUNTIME']
+  const requestedRuntime = process.env['DASWORK_REAL_LLM_RUNTIME']
   if (requestedRuntime === 'development' || requestedRuntime === 'release') {
     return requestedRuntime
   }

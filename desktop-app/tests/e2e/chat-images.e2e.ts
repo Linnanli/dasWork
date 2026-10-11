@@ -15,7 +15,7 @@ import {
   type Page,
   type TestInfo
 } from '@playwright/test'
-import { CodexHistoryClient } from '@dascowork/codex-app-server-client'
+import { CodexHistoryClient } from '@daswork/codex-app-server-client'
 import {
   attachDiagnostics,
   closeApp,

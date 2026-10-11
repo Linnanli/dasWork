@@ -23,13 +23,13 @@ import {
   startMockBackend
 } from './support/mockBackend'
 
-const realCodexCommand = process.env.DASCOWORK_E2E_REAL_CODEX_BIN || 'codex'
+const realCodexCommand = process.env.DASWORK_E2E_REAL_CODEX_BIN || 'codex'
 
 test('P002-E2E-01 restores the local conversation when reload precedes thread binding', async ({
   browserName
 }, testInfo) => {
   test.skip(browserName !== 'chromium', 'Electron E2E runs through Chromium')
-  const wrapperDirectory = await mkdtemp(join(tmpdir(), 'dascowork-e2e-held-thread-start-'))
+  const wrapperDirectory = await mkdtemp(join(tmpdir(), 'daswork-e2e-held-thread-start-'))
   const pidPath = join(wrapperDirectory, 'app-server.pid')
   const heldThreadStartPath = join(wrapperDirectory, 'thread-start-held')
   const releaseThreadStartPath = join(wrapperDirectory, 'thread-start-release')
@@ -60,10 +60,10 @@ test('P002-E2E-01 restores the local conversation when reload precedes thread bi
     app = await launchApp(backend, logs, {
       environment: {
         CODEX_APP_SERVER_BIN: join(appRoot, 'tests/e2e/support/app-server-process-wrapper.mjs'),
-        DASCOWORK_E2E_APP_SERVER_PID_PATH: pidPath,
-        DASCOWORK_E2E_HELD_THREAD_START_PATH: heldThreadStartPath,
-        DASCOWORK_E2E_REAL_CODEX_BIN: realCodexCommand,
-        DASCOWORK_E2E_RELEASE_THREAD_START_PATH: releaseThreadStartPath
+        DASWORK_E2E_APP_SERVER_PID_PATH: pidPath,
+        DASWORK_E2E_HELD_THREAD_START_PATH: heldThreadStartPath,
+        DASWORK_E2E_REAL_CODEX_BIN: realCodexCommand,
+        DASWORK_E2E_RELEASE_THREAD_START_PATH: releaseThreadStartPath
       }
     })
     const page = await app.firstWindow()
@@ -74,11 +74,11 @@ test('P002-E2E-01 restores the local conversation when reload precedes thread bi
       .toBe('thread/start\n')
     await expect
       .poll(() =>
-        page.evaluate(() => window.sessionStorage.getItem('das-cowork.active-conversation.v1'))
+        page.evaluate(() => window.sessionStorage.getItem('daswork.active-conversation.v1'))
       )
       .not.toBeNull()
     const activeConversationId = await page.evaluate(() =>
-      window.sessionStorage.getItem('das-cowork.active-conversation.v1')
+      window.sessionStorage.getItem('daswork.active-conversation.v1')
     )
     expect(activeConversationId).not.toBeNull()
     const recoverySnapshot = await page.evaluate(
@@ -164,7 +164,7 @@ test('C22/G11 @terminal-failure keeps the canonical turn alive when a renderer r
     await sendMessage(page, 'Reload after partial output without cancelling the canonical turn.')
     await expect(page.getByText(partialText, { exact: true })).toBeVisible()
     const activeConversation = await page.evaluate(async () => {
-      const selectedIdentity = window.sessionStorage.getItem('das-cowork.active-conversation.v1')
+      const selectedIdentity = window.sessionStorage.getItem('daswork.active-conversation.v1')
       const conversations = await window.desktopApp.conversations.getConversationList()
       return { selectedIdentity, conversations: conversations.conversations }
     })
@@ -451,7 +451,7 @@ test('P002-E2E-03 reattaches after a transient MessagePort failure without reloa
 }, testInfo) => {
   test.skip(browserName !== 'chromium', 'Electron E2E runs through Chromium')
 
-  const faultDirectory = await mkdtemp(join(tmpdir(), 'dascowork-e2e-message-port-fault-'))
+  const faultDirectory = await mkdtemp(join(tmpdir(), 'daswork-e2e-message-port-fault-'))
   const faultPath = join(faultDirectory, 'trigger-messageerror')
   const injectedPath = `${faultPath}.injected`
   const releaseCompletion = deferred()
@@ -499,7 +499,7 @@ test('P002-E2E-03 reattaches after a transient MessagePort failure without reloa
     app = await launchApp(backend, logs, {
       args: [join(appRoot, 'tests/e2e/support/e2e-main-bootstrap.cjs')],
       environment: {
-        DASCOWORK_E2E_MESSAGE_PORT_FAULT_PATH: faultPath
+        DASWORK_E2E_MESSAGE_PORT_FAULT_PATH: faultPath
       }
     })
     const page = await app.firstWindow()
@@ -537,7 +537,7 @@ test('P002-E2E-04 repairs a recoverable sequence gap without duplicating the tra
 }, testInfo) => {
   test.skip(browserName !== 'chromium', 'Electron E2E runs through Chromium')
 
-  const faultDirectory = await mkdtemp(join(tmpdir(), 'dascowork-e2e-sequence-gap-'))
+  const faultDirectory = await mkdtemp(join(tmpdir(), 'daswork-e2e-sequence-gap-'))
   const faultPath = join(faultDirectory, 'trigger-sequence-gap')
   const injectedPath = `${faultPath}.injected`
   const releaseCompletion = deferred()
@@ -585,8 +585,8 @@ test('P002-E2E-04 repairs a recoverable sequence gap without duplicating the tra
     app = await launchApp(backend, logs, {
       args: [join(appRoot, 'tests/e2e/support/e2e-main-bootstrap.cjs')],
       environment: {
-        DASCOWORK_E2E_MESSAGE_PORT_FAULT_PATH: faultPath,
-        DASCOWORK_E2E_MESSAGE_PORT_FAULT_MODE: 'sequence-gap'
+        DASWORK_E2E_MESSAGE_PORT_FAULT_PATH: faultPath,
+        DASWORK_E2E_MESSAGE_PORT_FAULT_MODE: 'sequence-gap'
       }
     })
     const page = await app.firstWindow()
@@ -723,7 +723,7 @@ test('P002-E2E-07 redacts an unexpected recovery IPC failure while preserving re
   ] as const
 
   for (const [index, scenario] of scenarios.entries()) {
-    const faultDirectory = await mkdtemp(join(tmpdir(), `dascowork-e2e-recovery-${index}-`))
+    const faultDirectory = await mkdtemp(join(tmpdir(), `daswork-e2e-recovery-${index}-`))
     const errorPath = join(faultDirectory, 'get-active-run-error')
     const releaseCompletion = deferred()
     const partialText = `Partial history survives recovery diagnostic ${index}.`
@@ -756,7 +756,7 @@ test('P002-E2E-07 redacts an unexpected recovery IPC failure while preserving re
     try {
       app = await launchApp(backend, logs, {
         args: [join(appRoot, 'tests/e2e/support/e2e-main-bootstrap.cjs')],
-        environment: { DASCOWORK_E2E_RECOVERY_ERROR_PATH: errorPath }
+        environment: { DASWORK_E2E_RECOVERY_ERROR_PATH: errorPath }
       })
       const page = await app.firstWindow()
       collectRendererLogs(page, logs)
@@ -835,7 +835,7 @@ test('P002-E2E-10 renders only the workspace recovery actions permitted by main 
 
   for (const [index, scenario] of scenarios.entries()) {
     const fixtureDirectory = await mkdtemp(
-      join(tmpdir(), `dascowork-e2e-workspace-recovery-${index}-`)
+      join(tmpdir(), `daswork-e2e-workspace-recovery-${index}-`)
     )
     const statusPath = join(fixtureDirectory, 'workspace-recovery-status.json')
     await writeFile(statusPath, JSON.stringify(scenario), 'utf8')
@@ -865,7 +865,7 @@ test('P002-E2E-10 renders only the workspace recovery actions permitted by main 
     try {
       app = await launchApp(backend, logs, {
         args: [join(appRoot, 'tests/e2e/support/e2e-main-bootstrap.cjs')],
-        environment: { DASCOWORK_E2E_WORKSPACE_RECOVERY_STATUS_PATH: statusPath }
+        environment: { DASWORK_E2E_WORKSPACE_RECOVERY_STATUS_PATH: statusPath }
       })
       const page = await app.firstWindow()
       collectRendererLogs(page, logs)
@@ -904,7 +904,7 @@ test('C23 @terminal-failure crashes the active Desktop shared app-server transpo
 }, testInfo) => {
   test.skip(browserName !== 'chromium', 'Electron E2E runs through Chromium')
 
-  const pidDirectory = await mkdtemp(join(tmpdir(), 'dascowork-e2e-app-server-pid-'))
+  const pidDirectory = await mkdtemp(join(tmpdir(), 'daswork-e2e-app-server-pid-'))
   const pidPath = join(pidDirectory, 'app-server.pid')
   const partialText = 'Visible output remains after the app-server process exits.'
   const backend = await startMockBackend({
@@ -952,8 +952,8 @@ test('C23 @terminal-failure crashes the active Desktop shared app-server transpo
     app = await launchApp(backend, logs, {
       environment: {
         CODEX_APP_SERVER_BIN: join(appRoot, 'tests/e2e/support/app-server-process-wrapper.mjs'),
-        DASCOWORK_E2E_APP_SERVER_PID_PATH: pidPath,
-        DASCOWORK_E2E_REAL_CODEX_BIN: realCodexCommand
+        DASWORK_E2E_APP_SERVER_PID_PATH: pidPath,
+        DASWORK_E2E_REAL_CODEX_BIN: realCodexCommand
       }
     })
     const page = await app.firstWindow()
@@ -1021,7 +1021,7 @@ test('P002-E2E-06A reattaches the same active turn after only the desktop-facing
 }, testInfo) => {
   test.skip(browserName !== 'chromium', 'Electron E2E runs through Chromium')
 
-  const relayDirectory = await mkdtemp(join(tmpdir(), 'dascowork-p002-relay-'))
+  const relayDirectory = await mkdtemp(join(tmpdir(), 'daswork-p002-relay-'))
   const proxyPidPath = join(relayDirectory, 'proxy.pid')
   const relayPidPath = join(relayDirectory, 'relay.pid')
   const relayReadyPath = join(relayDirectory, 'relay.ready')
@@ -1071,11 +1071,11 @@ test('P002-E2E-06A reattaches the same active turn after only the desktop-facing
     app = await launchApp(backend, logs, {
       environment: {
         CODEX_APP_SERVER_BIN: join(appRoot, 'tests/e2e/support/persistent-app-server-proxy.mjs'),
-        DASCOWORK_E2E_APP_SERVER_PID_PATH: proxyPidPath,
-        DASCOWORK_E2E_PERSISTENT_RELAY_SOCKET: relaySocketPath,
-        DASCOWORK_E2E_RELAY_READY_PATH: relayReadyPath,
-        DASCOWORK_E2E_RELAY_PID_PATH: relayPidPath,
-        DASCOWORK_E2E_REAL_CODEX_BIN: realCodexCommand
+        DASWORK_E2E_APP_SERVER_PID_PATH: proxyPidPath,
+        DASWORK_E2E_PERSISTENT_RELAY_SOCKET: relaySocketPath,
+        DASWORK_E2E_RELAY_READY_PATH: relayReadyPath,
+        DASWORK_E2E_RELAY_PID_PATH: relayPidPath,
+        DASWORK_E2E_REAL_CODEX_BIN: realCodexCommand
       }
     })
     const page = await app.firstWindow()
@@ -1116,7 +1116,7 @@ test('P002-E2E-06B settles as interrupted when the restarted app-server has no a
 }, testInfo) => {
   test.skip(browserName !== 'chromium', 'Electron E2E runs through Chromium')
 
-  const relayDirectory = await mkdtemp(join(tmpdir(), 'dascowork-p002-restart-'))
+  const relayDirectory = await mkdtemp(join(tmpdir(), 'daswork-p002-restart-'))
   const proxyPidPath = join(relayDirectory, 'proxy.pid')
   const relayPidPath = join(relayDirectory, 'relay.pid')
   const relayReadyPath = join(relayDirectory, 'relay.ready')
@@ -1153,12 +1153,12 @@ test('P002-E2E-06B settles as interrupted when the restarted app-server has no a
     app = await launchApp(backend, logs, {
       environment: {
         CODEX_APP_SERVER_BIN: join(appRoot, 'tests/e2e/support/persistent-app-server-proxy.mjs'),
-        DASCOWORK_E2E_APP_SERVER_PID_PATH: proxyPidPath,
-        DASCOWORK_E2E_PERSISTENT_RELAY_SOCKET: relaySocketPath,
-        DASCOWORK_E2E_RELAY_READY_PATH: relayReadyPath,
-        DASCOWORK_E2E_RELAY_PID_PATH: relayPidPath,
-        DASCOWORK_E2E_RELAY_RESTART_PATH: relayRestartPath,
-        DASCOWORK_E2E_REAL_CODEX_BIN: realCodexCommand
+        DASWORK_E2E_APP_SERVER_PID_PATH: proxyPidPath,
+        DASWORK_E2E_PERSISTENT_RELAY_SOCKET: relaySocketPath,
+        DASWORK_E2E_RELAY_READY_PATH: relayReadyPath,
+        DASWORK_E2E_RELAY_PID_PATH: relayPidPath,
+        DASWORK_E2E_RELAY_RESTART_PATH: relayRestartPath,
+        DASWORK_E2E_REAL_CODEX_BIN: realCodexCommand
       }
     })
     const page = await app.firstWindow()
