@@ -1,0 +1,120 @@
+#!/usr/bin/env python3
+"""Verify the installed native runtime; this does not grant currency, adoption or license qualification."""
+import argparse
+import hashlib
+import importlib
+import importlib.metadata as metadata
+import json
+import platform
+from pathlib import Path
+import re
+import sys
+import tomllib
+
+
+def require(condition, message):
+    if not condition:
+        raise RuntimeError(message)
+
+
+def sha(path):
+    return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+def canonical(value):
+    return json.dumps(value, sort_keys=True, separators=(',', ':')).encode()
+
+
+def collect(directory, inputs=None):
+    lock = json.loads((directory / 'runtime-lock.json').read_text())
+    patch = json.loads((directory / 'runtime-patch-manifest.json').read_text())
+    require(sha(directory / 'rust-toolchain-artifacts.json') == lock['rustArtifactsSha256'], 'Rust artifact identity mismatch')
+    rust_artifacts = json.loads((directory / 'rust-toolchain-artifacts.json').read_text())
+    require(rust_artifacts['channel'] == lock['rustToolchain'], 'Rust artifact release mismatch')
+    selection = (directory / 'runtime-patch.txt').read_text().strip()
+    require(selection in ('none', patch['patchId']), 'Unknown runtime patch identity')
+    require(lock['sourceCommit'] == patch['sourceCommit'], 'Runtime and patch source mismatch')
+    require('.'.join(platform.python_version_tuple()[:2]) == lock['pythonMinor'], 'Unexpected Python version')
+    compiler = (directory / 'rustc-version.txt').read_text().strip()
+    require(compiler.startswith('rustc ' + lock['rustToolchain'] + ' '), 'Unexpected Rust compiler')
+    if inputs:
+        for item in lock['files']:
+            require(sha(inputs / item['path']) == item['sha256'], 'Source input mismatch: ' + item['path'])
+    uv_lock = tomllib.loads((directory / 'uv.lock').read_text())
+    require(sha(directory / 'uv.lock') == next(x['sha256'] for x in lock['files'] if x['path'] == 'uv.lock'), 'Python lock content mismatch')
+    normalized = lambda name: re.sub(r'[-_.]+', '-', name).lower()
+    locked = {(normalized(x['name']), x['version']) for x in uv_lock['package'] if 'version' in x}
+    inventory = sorted((normalized(d.metadata['Name']), d.version) for d in metadata.distributions())
+    require(all(pair in locked for pair in inventory), 'Installed distribution outside the frozen dependency lock')
+    installed = dict(inventory)
+    for name, version in lock['packages'].items():
+        require(installed.get(name) == version, 'Package version mismatch: ' + name)
+    package_root = Path('/app/.venv').resolve()
+    modules = {}
+    for name in ('litellm', 'litellm_enterprise', 'litellm_proxy_extras'):
+        module = importlib.import_module(name)
+        path = Path(module.__file__).resolve()
+        require(path.is_relative_to(package_root), 'Module is not loaded from the installed runtime: ' + name)
+        modules[name] = str(path)
+    router = Path(importlib.import_module('litellm.router').__file__).resolve()
+    router_hash = patch['files'][0]['sourceSha256' if selection == 'none' else 'patchedSha256']
+    require(sha(router) == router_hash, 'Installed Router does not match the selected patch identity')
+    from litellm.rust_bridge import get_native_bridge
+    bridge = get_native_bridge()
+    require(bridge is not None, 'Compiled Rust bridge unavailable')
+    binary = Path(bridge.__file__).resolve()
+    require(binary.is_relative_to(package_root) and binary.read_bytes()[:4] == b'\x7fELF', 'Rust bridge is not the packaged Linux binary')
+    exports = ['TokenCounter', 'aresponses', 'responses', 'NativeCacheHandle', 'RustBridgeDeclined', 'acompletion', 'completion']
+    require(all(hasattr(bridge, name) for name in exports), 'Required Rust bridge exports unavailable')
+    from litellm.litellm_core_utils.get_model_cost_map import GetModelCostMap, get_model_cost_map_source_info
+    catalog_hash = hashlib.sha256(GetModelCostMap.read_local_model_cost_map_bytes()).hexdigest()
+    require(catalog_hash == next(x['sha256'] for x in lock['files'] if x['path'].endswith('model_prices_and_context_window_backup.json')), 'Packaged catalog content mismatch')
+    source = get_model_cost_map_source_info()
+    require(source['source'] == 'local' and source['is_env_forced'] is True and source['fallback_reason'] is None, 'Catalog is not explicitly local')
+    schema = Path('/app/schema.prisma')
+    require(sha(schema) == next(x['sha256'] for x in lock['files'] if x['path'] == 'schema.prisma'), 'Runtime schema content mismatch')
+    from prisma.client import BINARY_PATHS
+    engines = list(BINARY_PATHS.query_engine.values())
+    require(bool(engines) and all(Path(p).is_file() and str(p).startswith('/opt/prisma/') for p in engines), 'Generated Prisma engines unavailable at the fixed runtime path')
+    return dict(schemaVersion=1, profileId=lock['profileId'], sourceCommit=lock['sourceCommit'], runtimePatch=selection,
+        packages=lock['packages'], python=platform.python_version(), architecture=platform.machine(), rustc=compiler,
+        rustToolchainArtifactsSha256=lock['rustArtifactsSha256'], rustOfficialManifestSha256=rust_artifacts['officialManifestSha256'],
+        uvLockSha256=sha(directory / 'uv.lock'), cargoLockSha256=next(x['sha256'] for x in lock['files'] if x['path'] == 'litellm-rust/Cargo.lock'),
+        routerSha256=sha(router), nativeBridgeSha256=sha(binary), nativeBridgeExports=exports,
+        catalogSha256=catalog_hash, catalogRevision=source['source_revision'], schemaSha256=sha(schema),
+        installedDistributionCount=len(inventory), installedDistributionDigest=hashlib.sha256(canonical(inventory)).hexdigest(),
+        installedDistributions=[list(pair) for pair in inventory], modules=modules,
+        currencyEvidence='UNVERIFIED', freezeState='UNVERIFIED', formalLicensedEnterpriseAcceptance=False)
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--directory', type=Path, default=Path(__file__).resolve().parent)
+    parser.add_argument('--inputs', type=Path)
+    parser.add_argument('--expect', type=Path)
+    parser.add_argument('--write', type=Path)
+    args = parser.parse_args()
+    facts = collect(args.directory, args.inputs)
+    require(json.loads(canonical(facts)) == facts, 'Runtime facts must retain their types after a JSON round trip')
+    expected = args.expect or (args.directory / 'runtime-manifest.json')
+    if args.expect or not args.write:
+        previous = json.loads(expected.read_text())
+        require(isinstance(previous, dict), 'Invalid baked verification manifest')
+        changed = {}
+        for key in sorted(previous.keys() | facts.keys()):
+            before, after = previous.get(key), facts.get(key)
+            if before != after:
+                summarize = lambda value: ({'sha256': hashlib.sha256(canonical(value)).hexdigest()} if isinstance(value, (dict, list)) else value)
+                changed[key] = {'expected': summarize(before), 'actual': summarize(after)}
+        require(previous == facts, 'Runtime no longer matches the baked verification manifest: ' + json.dumps(changed, sort_keys=True))
+    if args.write:
+        args.write.write_text(json.dumps(facts, sort_keys=True, indent=2) + '\n')
+    print(json.dumps({k: facts[k] for k in ('profileId', 'sourceCommit', 'runtimePatch', 'packages', 'python', 'rustc', 'installedDistributionCount')} | {'status': 'PASS'}))
+
+
+if __name__ == '__main__':
+    try:
+        main()
+    except (RuntimeError, OSError, KeyError, ValueError) as error:
+        print(str(error), file=sys.stderr)
+        raise SystemExit(1)

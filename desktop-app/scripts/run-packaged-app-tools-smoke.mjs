@@ -6,33 +6,35 @@ import { access, mkdtemp, realpath, rm, stat } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 
-if (process.env.DASCOWORK_PACKAGED_APP_TOOLS_SMOKE !== '1') {
-  throw new Error('Set DASCOWORK_PACKAGED_APP_TOOLS_SMOKE=1 to run the packaged app-tools gate.')
+if (process.env.DASWORK_PACKAGED_APP_TOOLS_SMOKE !== '1') {
+  throw new Error('Set DASWORK_PACKAGED_APP_TOOLS_SMOKE=1 to run the packaged app-tools gate.')
 }
 
-const tempRoot = await mkdtemp(join(tmpdir(), 'dascowork-app-tools-smoke-'))
+const tempRoot = await mkdtemp(join(tmpdir(), 'daswork-app-tools-smoke-'))
 
 async function main() {
-  const configuredResourcesPath = process.env.DASCOWORK_PACKAGED_RESOURCES_PATH?.trim()
-  const configuredExecutable = process.env.DASCOWORK_PACKAGED_EXECUTABLE?.trim()
+  const configuredResourcesPath = process.env.DASWORK_PACKAGED_RESOURCES_PATH?.trim()
+  const configuredExecutable = process.env.DASWORK_PACKAGED_EXECUTABLE?.trim()
   assert(
     configuredResourcesPath && configuredExecutable,
-    'Packaged smoke requires DASCOWORK_PACKAGED_RESOURCES_PATH and DASCOWORK_PACKAGED_EXECUTABLE.'
+    'Packaged smoke requires DASWORK_PACKAGED_RESOURCES_PATH and DASWORK_PACKAGED_EXECUTABLE.'
   )
   const resourcesPath = await realpath(resolve(configuredResourcesPath))
   const packagedExecutable = await realpath(resolve(configuredExecutable))
-  const marketplaceRoot = join(resourcesPath, 'plugins', 'openai-bundled')
+  const marketplaceRoot = join(resourcesPath, 'plugins', 'daswork-bundled')
   const marketplacePath = join(marketplaceRoot, '.agents', 'plugins', 'marketplace.json')
-  const pluginRoot = join(marketplaceRoot, 'plugins', 'codex-app-tools')
+  const pluginRoot = join(marketplaceRoot, 'plugins', 'daswork-app-tools')
   const launcher = join(
     pluginRoot,
     'scripts',
-    process.platform === 'win32' ? 'launch_codex_app_tools_mcp.cmd' : 'launch_codex_app_tools_mcp'
+    process.platform === 'win32'
+      ? 'launch_daswork_app_tools_mcp.cmd'
+      : 'launch_daswork_app_tools_mcp'
   )
   const serverPath = join(pluginRoot, 'server.mjs')
-  await assertFile(marketplacePath, 'openai-bundled marketplace manifest')
-  await assertFile(launcher, 'codex-app-tools launcher')
-  await assertFile(serverPath, 'codex-app-tools MCP server')
+  await assertFile(marketplacePath, 'daswork-bundled marketplace manifest')
+  await assertFile(launcher, 'daswork-app-tools launcher')
+  await assertFile(serverPath, 'daswork-app-tools MCP server')
   await assertFile(packagedExecutable, 'packaged Electron executable')
 
   await assertLauncherNeedsExplicitRuntime(launcher, serverPath, pluginRoot)
@@ -45,8 +47,8 @@ async function main() {
   const child = spawn(launcher, [serverPath], {
     cwd: pluginRoot,
     env: {
-      CODEX_APP_TOOLS_PIPE_PATH: pipePath,
-      CODEX_MCP_NODE_PATH: packagedExecutable,
+      DASWORK_APP_TOOLS_PIPE_PATH: pipePath,
+      DASWORK_MCP_NODE_PATH: packagedExecutable,
       ELECTRON_RUN_AS_NODE: '1',
       PATH: ''
     },
@@ -58,7 +60,7 @@ async function main() {
     await client.request('initialize', {
       protocolVersion: '2025-03-26',
       capabilities: {},
-      clientInfo: { name: 'dascowork-packaged-app-tools-smoke', version: '1.0.0' }
+      clientInfo: { name: 'daswork-packaged-app-tools-smoke', version: '1.0.0' }
     })
     client.notify('notifications/initialized')
     const listed = await client.request('tools/list', {})
@@ -151,7 +153,7 @@ function responseFor(request) {
         tools: [
           {
             type: 'function',
-            namespace: 'codex_app',
+            namespace: 'daswork_app',
             name: 'echo',
             description: 'Echo smoke-test arguments.',
             inputSchema: { type: 'object' }

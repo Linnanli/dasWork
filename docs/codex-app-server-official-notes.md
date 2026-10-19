@@ -557,7 +557,7 @@ turn 失败时，server 会发送 error 事件，并让 turn 以 `failed` 状态
 - 显式非空数组：列表完全权威，只能展示和返回其中的 decision；
 - 显式空数组：表示没有可用 decision，不能生成批准动作。
 
-dasCowork 对显式空数组、未知 decision 或畸形 amendment 均 fail closed：不向 Renderer
+DasWork 对显式空数组、未知 decision 或畸形 amendment 均 fail closed：不向 Renderer
 发布审批卡，直接返回 `cancel`。`decline` 表示拒绝后继续 turn，`cancel` 表示拒绝并立即
 中断 turn，两者不能合并为同一个响应。
 
@@ -724,7 +724,7 @@ renderer assistant-ui
   -> preload IPC
   -> Electron main CodexChatRuntimeService
   -> NativeCodexRunDriver
-  -> @dascowork/codex-app-server-client
+  -> @daswork/codex-app-server-client
   -> codex-app-server --listen stdio://
   -> Codex runtime / provider / tools / approvals
 ```
@@ -745,4 +745,4 @@ renderer assistant-ui
 - 协议 RPC 基础结构：`codex/codex-rs/app-server-protocol/src/rpc.rs`
 - 协议 common definitions：`codex/codex-rs/app-server-protocol/src/protocol/common.rs`
 - 生成 schema：`codex/codex-rs/app-server-protocol/schema/`
-- 本项目架构说明：`docs/dasCowork-architecture.md`
+- 本项目架构说明：`docs/DasWork-architecture.md`

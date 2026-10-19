@@ -190,7 +190,6 @@ test('renders web search and exploration render units through the real desktop c
   const query = 'render unit parity e2e'
   const backend = await startMockBackend({
     modelApiBasePath: '/api/codex',
-    modelProvider: 'OpenAI',
     responses: [
       webSearchResponse('resp-web-search-tool', 'web-run-1', query),
       shellCommandResponse('resp-exploration-tool', 'call-read-package', {
@@ -263,7 +262,7 @@ test('renders live turn status and a completed turn-diff card through the deskto
 }, testInfo) => {
   test.skip(browserName !== 'chromium', 'Electron E2E runs through Chromium')
 
-  const projectRoot = await mkdtemp(join(tmpdir(), 'dascowork-e2e-turn-diff-'))
+  const projectRoot = await mkdtemp(join(tmpdir(), 'daswork-e2e-turn-diff-'))
   await writeFile(join(projectRoot, 'notes.txt'), 'before\n', 'utf8')
 
   const patch = `*** Begin Patch

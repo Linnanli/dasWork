@@ -1,0 +1,16 @@
+.env
+.env.enterprise
+.env.*.local
+.pnpm-store/
+logs/
+# Generated acceptance reports, screenshots, and logs stay local.
+verification/*.json
+verification/*.png
+verification/*.jpg
+verification/*.log
+scripts/enterprise-admin.jar
+scripts/enterprise-admin.jar.sha256
+scripts/enterprise-admin.jar.identity.json
+__pycache__/
+frontend/test-results/
+frontend/playwright-report/

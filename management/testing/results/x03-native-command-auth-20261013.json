@@ -1,0 +1,1055 @@
+{
+  "schemaVersion": 1,
+  "generatedAt": "2026-10-13T02:05:00.658177+00:00",
+  "status": "PINNED_NATIVE_COMMAND_AUTH_PROTOCOL_AND_DESKTOP_BASELINE_PASSED_ENTERPRISE_CHAIN_IN_PROGRESS",
+  "scope": "Pinned native protocol qualification inputs only; synthetic model and credential broker.",
+  "goalStatusObserved": "active",
+  "overallGoalComplete": false,
+  "x01AcceptanceComplete": false,
+  "x03AcceptanceComplete": false,
+  "g01Qualified": false,
+  "g02Qualified": false,
+  "g03Qualified": false,
+  "runtimeQualified": false,
+  "dispatchPermitGranted": false,
+  "budgetEnforcementReady": false,
+  "paidProviderCalls": 0,
+  "paidProviderCost": "0.00",
+  "currency": "CNY",
+  "userAuthorizedCumulativeLimit": "1.00",
+  "providerCredentialRead": false,
+  "sources": [
+    {
+      "path": "desktop-app/scripts/verify-native-provider-key-refresh.mjs",
+      "sha256": "4e793fe78660b4b9babe5a68b2bc4d20d5aabaf30509b104c3d6e4f580ffbbed",
+      "bytes": 21141
+    },
+    {
+      "path": "desktop-app/vendors/codex-app-server-client/protocol-manifest.json",
+      "sha256": "67520e247164dbc908bf347251e2b1ae5350f53e24ff4dd7424564c496154462",
+      "bytes": 1258
+    },
+    {
+      "path": "desktop-app/vendors/codex-app-server-client/src/client/transport-stdio.ts",
+      "sha256": "b6cd1a1512dfc5166c75b2626b2b731d81d4b8e9e181d2e73b7ec1f521c45f6b",
+      "bytes": 6610
+    },
+    {
+      "path": "desktop-app/vendors/codex-app-server-client/src/client/app-server-client.ts",
+      "sha256": "51cd7e0fe30f94d114456005beba313c34fe602e1b68e9b03ca291c98c536b2c",
+      "bytes": 18013
+    },
+    {
+      "path": "desktop-app/src/main/codexRun/NativeCodexRunDriver.ts",
+      "sha256": "81976317993bbf1b16e721b784a42dacec99ca32cfbc9bbdf6a6953c9cde470d",
+      "bytes": 25937
+    },
+    {
+      "path": "desktop-app/package.json",
+      "sha256": "9ef200e98070f7326ad116d560cf37b52a9fa832451d68e6aa33dc5241f480b7",
+      "bytes": 8972
+    },
+    {
+      "path": "docs/specs/litellm-integration-architecture.md",
+      "sha256": "354eaecd4e4b2fb495155ec9557ddcfa1aa58334138857a1383d4fa70c8bf91d",
+      "bytes": 80536
+    },
+    {
+      "path": "docs/specs/litellm-x01-implementation-record.md",
+      "sha256": "a1efbd30b0ea9b3271bf4dacf20e2802893866931e69f694cf3e88a52af44843",
+      "bytes": 39441
+    }
+  ],
+  "runs": [
+    {
+      "label": "first",
+      "exitCode": 0,
+      "rawReport": {
+        "path": "/private/tmp/dascowork-native-key-refresh-first-20261013.json",
+        "sha256": "2f3843120d7ee76f69684f9420cfba0559fa9202db6fb1c0b76d03cb4bd8b9b1",
+        "bytes": 2359
+      },
+      "rawLog": {
+        "path": "/private/tmp/dascowork-native-key-refresh-first-20261013.log",
+        "sha256": "5019bfeb0e1f7ad614020f42bba8d1de36d8b80980bded8bfaa3efab0fe7ccd9",
+        "bytes": 121
+      },
+      "executedSource": {
+        "path": "/private/tmp/dascowork-native-key-refresh-first-source-20261013.mjs",
+        "sha256": "eeae312807c656f009852c3bf9c8b9633ee91027a90ac6446dd9d0efb7019e65",
+        "bytes": 11825
+      },
+      "result": {
+        "schemaVersion": 1,
+        "generatedAt": "2026-10-13T01:30:07.944Z",
+        "scope": "pinned-native-command-auth-tool-continuation-probe",
+        "runtimeVersion": "codex-cli 0.158.0-alpha.2.1",
+        "binarySha256": "2499f139b9ef437f3733d41cd1bf35ceee40eb26e9b7d38e04fd27ab9364720e",
+        "verifierSha256": "eeae312807c656f009852c3bf9c8b9633ee91027a90ac6446dd9d0efb7019e65",
+        "nativeModelExchanges": [
+          {
+            "sequence": 1,
+            "fingerprint": "ef3653efc0f8079029a3b4470b270e2b74cbb758f3dad19ae80c049212b1bcd3",
+            "expectedFingerprint": "ef3653efc0f8079029a3b4470b270e2b74cbb758f3dad19ae80c049212b1bcd3",
+            "bodyHash": "f6902d8248acf37a248b070a39abc33b1ce8ac1087befadad05fc9f4c6d1660d",
+            "threadId": "01a132e1-a062-74b1-893b-cbb972348801",
+            "turnId": "01a132e1-a0a1-70d3-a9d9-ba395ca181e6",
+            "bindingId": "7f778337-117f-4e6c-baaa-5fe618501c9c",
+            "functionOutputs": 0
+          },
+          {
+            "sequence": 2,
+            "fingerprint": "3dcf9c122056948b713f61a85e7ba4ceb152e54ad9523cc1c30ff053f23a3412",
+            "expectedFingerprint": "3dcf9c122056948b713f61a85e7ba4ceb152e54ad9523cc1c30ff053f23a3412",
+            "bodyHash": "a92f240a27be4de48bce912a57c96dc54938e6d2ecdb0360ff5f5ce671899b9f",
+            "threadId": "01a132e1-a062-74b1-893b-cbb972348801",
+            "turnId": "01a132e1-a0a1-70d3-a9d9-ba395ca181e6",
+            "bindingId": "7f778337-117f-4e6c-baaa-5fe618501c9c",
+            "functionOutputs": 1
+          }
+        ],
+        "authCommandReads": [
+          {
+            "at": "2026-10-13T01:30:10.139Z",
+            "fingerprint": "671952fdc2ca89312e6f7f846c69e0ae190072cfc7cd1afd02f5fe7a85d2dc0b"
+          },
+          {
+            "at": "2026-10-13T01:30:11.561Z",
+            "fingerprint": "754e2745044541bfef01cb4699672df80f5957d2eeb0c9f1b46ce4940ccd0cc3"
+          }
+        ],
+        "paidProviderCalls": 0,
+        "paidProviderCost": "0.00",
+        "currency": "CNY",
+        "userCredentialRead": false,
+        "g01Qualified": false,
+        "g02Qualified": false,
+        "g03Qualified": false,
+        "limitations": [
+          "Synthetic in-memory token broker and counted local Responses fixture; no actual Main, enterprise owner, gateway, LiteLLM Key or Provider bill.",
+          "Fast cache expiry tests supported native refresh behavior; it does not prove actual five-minute Key expiry, all request entrances, compaction, concurrent tasks or recovery."
+        ],
+        "status": "PINNED_COMMAND_AUTH_ACTIVE_TURN_REFRESH_PROBE_PASSED",
+        "isolatedRuntimeAndFilesClosed": true
+      }
+    },
+    {
+      "label": "expanded",
+      "exitCode": 0,
+      "rawReport": {
+        "path": "/private/tmp/dascowork-native-key-refresh-expanded-20261013.json",
+        "sha256": "dd3aa2b083bd1019412533fa9d023774ddeddbed69fd7ae63840b21e0dd21131",
+        "bytes": 6530
+      },
+      "rawLog": {
+        "path": "/private/tmp/dascowork-native-key-refresh-expanded-20261013.log",
+        "sha256": "ee96c83d8f96856a5de5ba82cff2b54411dc29389e186ac2e4db7f95ebd02f78",
+        "bytes": 121
+      },
+      "executedSource": {
+        "path": "/private/tmp/dascowork-native-key-refresh-expanded-source-20261013.mjs",
+        "sha256": "6ec1a822964f3806c5e50fffa5c5c62070696c40f76500803349e7073861399f",
+        "bytes": 17881
+      },
+      "result": {
+        "schemaVersion": 1,
+        "generatedAt": "2026-10-13T01:36:26.720Z",
+        "scope": "pinned-native-command-auth-continuation-compaction-concurrency-resume-probe",
+        "runtimeVersion": "codex-cli 0.158.0-alpha.2.1",
+        "binarySha256": "2499f139b9ef437f3733d41cd1bf35ceee40eb26e9b7d38e04fd27ab9364720e",
+        "verifierSha256": "6ec1a822964f3806c5e50fffa5c5c62070696c40f76500803349e7073861399f",
+        "holdMs": 1200,
+        "nativeModelExchanges": [
+          {
+            "owner": "8d283dab-2920-4df6-b66b-c3740e68cf64",
+            "sequence": 1,
+            "fingerprint": "52093b79e18982825abdf1bc37545cca0988cc5600eae3f9aa5886ace1a3b785",
+            "expectedFingerprint": "52093b79e18982825abdf1bc37545cca0988cc5600eae3f9aa5886ace1a3b785",
+            "authenticated": true,
+            "bodyHash": "71ab12dd2088de51a80bff9810188d0f71e64e20b92419fd710673a63f501272",
+            "threadId": "01a132e7-63c3-77c0-a569-5b122dcf751d",
+            "turnId": "01a132e7-63fc-7790-b7ef-603648fc31c1",
+            "bindingId": "80450124-034b-4441-8776-e3676142a109",
+            "functionOutputs": 0
+          },
+          {
+            "owner": "fc378f45-d547-4221-a2b1-f2114d0696d1",
+            "sequence": 1,
+            "fingerprint": "3cbcb1402e0f438725ac539c827d67d99ffec92dbcb5614cafb3eaabea459780",
+            "expectedFingerprint": "3cbcb1402e0f438725ac539c827d67d99ffec92dbcb5614cafb3eaabea459780",
+            "authenticated": true,
+            "bodyHash": "dd2ee01cccdbaad8bb55fcb026a50945b7046c420a3f9c1112ce25f564415c18",
+            "threadId": "01a132e7-64cd-7911-9eae-aeac40b8b494",
+            "turnId": "01a132e7-64f1-7f10-a9b6-a1b6c1d817ef",
+            "bindingId": "57113446-1598-4041-b311-e3d5dfe9594f",
+            "functionOutputs": 0
+          },
+          {
+            "owner": "fc378f45-d547-4221-a2b1-f2114d0696d1",
+            "sequence": 2,
+            "fingerprint": "1cb4b64dc08445edca9d63548417e515fdd04d0d913f8e0d72a95e9334f62ae0",
+            "expectedFingerprint": "1cb4b64dc08445edca9d63548417e515fdd04d0d913f8e0d72a95e9334f62ae0",
+            "authenticated": true,
+            "bodyHash": "a87ec9123776a4c6c85369f888edc8b1422389547b4da4b3fe2c7c6f1c3369ec",
+            "threadId": "01a132e7-64cd-7911-9eae-aeac40b8b494",
+            "turnId": "01a132e7-64f1-7f10-a9b6-a1b6c1d817ef",
+            "bindingId": "57113446-1598-4041-b311-e3d5dfe9594f",
+            "functionOutputs": 1
+          },
+          {
+            "owner": "8d283dab-2920-4df6-b66b-c3740e68cf64",
+            "sequence": 2,
+            "fingerprint": "f29f4f7bdcf89e75c255c24cdd5c143c40d46ed4b0a8a95fc18b17abb0b9f88a",
+            "expectedFingerprint": "f29f4f7bdcf89e75c255c24cdd5c143c40d46ed4b0a8a95fc18b17abb0b9f88a",
+            "authenticated": true,
+            "bodyHash": "f9c1e0eedf5a1221fe9954ff0ab8660d6d6e45fa4cad8c9dad88c3926852be15",
+            "threadId": "01a132e7-63c3-77c0-a569-5b122dcf751d",
+            "turnId": "01a132e7-63fc-7790-b7ef-603648fc31c1",
+            "bindingId": "80450124-034b-4441-8776-e3676142a109",
+            "functionOutputs": 1
+          },
+          {
+            "owner": "8d283dab-2920-4df6-b66b-c3740e68cf64",
+            "sequence": 3,
+            "fingerprint": "e75bd7b4c75841cf5e500cb537cf35f368963572c71e97144bc1268092d28ec9",
+            "expectedFingerprint": "e75bd7b4c75841cf5e500cb537cf35f368963572c71e97144bc1268092d28ec9",
+            "authenticated": true,
+            "bodyHash": "eda638c71c1524751a437c30dc8327ad668b48e1f7045b9fb85b2e80e7eff91d",
+            "threadId": "01a132e7-63c3-77c0-a569-5b122dcf751d",
+            "turnId": "01a132e7-7008-72a1-8bb1-6eac3dc22493",
+            "functionOutputs": 1
+          },
+          {
+            "owner": "8d283dab-2920-4df6-b66b-c3740e68cf64",
+            "sequence": 4,
+            "fingerprint": "c7b7a0d4a305a26fdf20240eb79e8dc1facadcac6fd902fa4e05135fc3619a26",
+            "expectedFingerprint": "c7b7a0d4a305a26fdf20240eb79e8dc1facadcac6fd902fa4e05135fc3619a26",
+            "authenticated": true,
+            "bodyHash": "8151d6c5c6d40eb266eae2957a7b0a1a57cf6fd6b2e2d1d07ae8d9db0bb2ba9a",
+            "threadId": "01a132e7-63c3-77c0-a569-5b122dcf751d",
+            "turnId": "01a132e7-72b7-7660-8089-48881137f215",
+            "bindingId": "65d821a2-99bf-4d8e-8fb4-ad0c1af9610c",
+            "functionOutputs": 0
+          }
+        ],
+        "authCommandReads": [
+          {
+            "at": "2026-10-13T01:36:27.801Z",
+            "owner": "8d283dab-2920-4df6-b66b-c3740e68cf64",
+            "fingerprint": "3516840a4f88b3b272e321cc1a44ff7315cc37a91904c475cb06747e71714cd2"
+          },
+          {
+            "at": "2026-10-13T01:36:28.052Z",
+            "owner": "fc378f45-d547-4221-a2b1-f2114d0696d1",
+            "fingerprint": "b1b5f3ead2230184f6fb78f2b6938cf1cb3fc90cb7a0f0bf8281ee2d2f661988"
+          },
+          {
+            "at": "2026-10-13T01:36:29.492Z",
+            "owner": "fc378f45-d547-4221-a2b1-f2114d0696d1",
+            "fingerprint": "0e4a8bfa43a1fe9f6636573c9d1489e004ac00212b2a6e7e2d906d8acfc15c08"
+          },
+          {
+            "at": "2026-10-13T01:36:29.495Z",
+            "owner": "8d283dab-2920-4df6-b66b-c3740e68cf64",
+            "fingerprint": "b504dc640692f9c349d611d857d6d29b93d825215c0227e4fa34e4e6216209c7"
+          },
+          {
+            "at": "2026-10-13T01:36:31.010Z",
+            "owner": "8d283dab-2920-4df6-b66b-c3740e68cf64",
+            "fingerprint": "08537a2b0cd55436c7ac5ed9d373ed0265a6899165f0f3543937251d01452b7d"
+          },
+          {
+            "at": "2026-10-13T01:36:31.592Z",
+            "owner": "8d283dab-2920-4df6-b66b-c3740e68cf64",
+            "fingerprint": "b286400b9cd5b611e3da3254087f74d8d02ec1e20b0084f0a9642f7448eadfc3"
+          }
+        ],
+        "checks": [
+          {
+            "name": "same-active-turn-key-refresh-with-tool-result",
+            "passed": true,
+            "heldMs": 1452,
+            "actualFiveMinuteSyntheticExpiry": false
+          },
+          {
+            "name": "concurrent-threads-on-one-native-connection-isolate-provider-credentials",
+            "passed": true
+          },
+          {
+            "name": "manual-local-compaction-adopts-current-command-credential",
+            "passed": true
+          },
+          {
+            "name": "durable-thread-resume-after-native-process-restart-uses-fresh-key",
+            "passed": true
+          },
+          {
+            "name": "controlled-native-home-files-contain-no-plaintext-fixture-key",
+            "passed": true
+          }
+        ],
+        "paidProviderCalls": 0,
+        "paidProviderCost": "0.00",
+        "currency": "CNY",
+        "userCredentialRead": false,
+        "g01Qualified": false,
+        "g02Qualified": false,
+        "g03Qualified": false,
+        "limitations": [
+          "Synthetic in-memory token broker and counted local Responses fixture; no actual Main, enterprise owner, gateway, LiteLLM Key or Provider bill.",
+          "Local protocol probes do not qualify the actual enterprise chain, remote compaction, automatic compaction, auxiliary/subagent/realtime/model-list entrances or OS execution identity."
+        ],
+        "persistenceScan": {
+          "fileCount": 88,
+          "totalBytes": 5648808,
+          "anyFixtureKeyFound": false
+        },
+        "status": "PINNED_COMMAND_AUTH_ACTIVE_TURN_REFRESH_PROBE_PASSED",
+        "isolatedRuntimeAndFilesClosed": true
+      }
+    },
+    {
+      "label": "long",
+      "exitCode": 0,
+      "rawReport": {
+        "path": "/private/tmp/dascowork-native-key-refresh-long-20261013.json",
+        "sha256": "b499772fd480848d1359855b1ededc0eaf79db02e587f2c7514ccf8026d66de8",
+        "bytes": 6534
+      },
+      "rawLog": {
+        "path": "/private/tmp/dascowork-native-key-refresh-long-20261013.log",
+        "sha256": "ee96c83d8f96856a5de5ba82cff2b54411dc29389e186ac2e4db7f95ebd02f78",
+        "bytes": 121
+      },
+      "executedSource": {
+        "path": "/private/tmp/dascowork-native-key-refresh-expanded-source-20261013.mjs",
+        "sha256": "6ec1a822964f3806c5e50fffa5c5c62070696c40f76500803349e7073861399f",
+        "bytes": 17881
+      },
+      "result": {
+        "schemaVersion": 1,
+        "generatedAt": "2026-10-13T01:40:17.905Z",
+        "scope": "pinned-native-command-auth-continuation-compaction-concurrency-resume-probe",
+        "runtimeVersion": "codex-cli 0.158.0-alpha.2.1",
+        "binarySha256": "2499f139b9ef437f3733d41cd1bf35ceee40eb26e9b7d38e04fd27ab9364720e",
+        "verifierSha256": "6ec1a822964f3806c5e50fffa5c5c62070696c40f76500803349e7073861399f",
+        "holdMs": 301000,
+        "nativeModelExchanges": [
+          {
+            "owner": "3f109b4a-a064-41c3-ae8c-451e385c2124",
+            "sequence": 1,
+            "fingerprint": "fe7a66bddc6831330515f6b229dbca8be825960b1e5c070cbaa443f5e3a90f75",
+            "expectedFingerprint": "fe7a66bddc6831330515f6b229dbca8be825960b1e5c070cbaa443f5e3a90f75",
+            "authenticated": true,
+            "bodyHash": "32f0e568d5ec6f745b7a1634b2e4aa9b314b120afe8e8ac641bbce0c0be02b9a",
+            "threadId": "01a132ea-eb06-7823-a54d-bd66651da44d",
+            "turnId": "01a132ea-eb81-79a2-8367-005129f5b7c3",
+            "bindingId": "6a98b290-792a-48f3-81aa-835da4995a13",
+            "functionOutputs": 0
+          },
+          {
+            "owner": "41826b8b-080f-49d3-bb32-a650a6930810",
+            "sequence": 1,
+            "fingerprint": "1ea4eac4c6d07fd1b7229bf7f6f935880db81fc454f685162b5716de078e8068",
+            "expectedFingerprint": "1ea4eac4c6d07fd1b7229bf7f6f935880db81fc454f685162b5716de078e8068",
+            "authenticated": true,
+            "bodyHash": "23255841b5aeeae167569e91ff751b8c3f91231393f08831bd8db6925ad2f643",
+            "threadId": "01a132ea-ed4a-7fd1-beab-e9f1f5e47a73",
+            "turnId": "01a132ea-ed85-7510-be01-b0335c7352c6",
+            "bindingId": "93590aed-13ec-4c88-a4eb-661be0ed633f",
+            "functionOutputs": 0
+          },
+          {
+            "owner": "3f109b4a-a064-41c3-ae8c-451e385c2124",
+            "sequence": 2,
+            "fingerprint": "f58c7a47c6aeecebc6c334b465ea856bac616976f5debe29ee2916e463ebf6ba",
+            "expectedFingerprint": "f58c7a47c6aeecebc6c334b465ea856bac616976f5debe29ee2916e463ebf6ba",
+            "authenticated": true,
+            "bodyHash": "0d563b0d1226209cb4f3d65d33ed580bad64f660c16128276c89852e8712b8cc",
+            "threadId": "01a132ea-eb06-7823-a54d-bd66651da44d",
+            "turnId": "01a132ea-eb81-79a2-8367-005129f5b7c3",
+            "bindingId": "6a98b290-792a-48f3-81aa-835da4995a13",
+            "functionOutputs": 1
+          },
+          {
+            "owner": "41826b8b-080f-49d3-bb32-a650a6930810",
+            "sequence": 2,
+            "fingerprint": "277f9b3606939ebb02821bec8cdcd5cdd69ca56a6a3dee51bbde9fe8fdb21790",
+            "expectedFingerprint": "277f9b3606939ebb02821bec8cdcd5cdd69ca56a6a3dee51bbde9fe8fdb21790",
+            "authenticated": true,
+            "bodyHash": "5b63785d7f25cca4789e6ea83dfecb0899a24d68b3b544572069222003fa4532",
+            "threadId": "01a132ea-ed4a-7fd1-beab-e9f1f5e47a73",
+            "turnId": "01a132ea-ed85-7510-be01-b0335c7352c6",
+            "bindingId": "93590aed-13ec-4c88-a4eb-661be0ed633f",
+            "functionOutputs": 1
+          },
+          {
+            "owner": "3f109b4a-a064-41c3-ae8c-451e385c2124",
+            "sequence": 3,
+            "fingerprint": "0feb68b64e60dc849f8b32c280aa8c9f884a5a375c5b1859e94cd80e74868e9c",
+            "expectedFingerprint": "0feb68b64e60dc849f8b32c280aa8c9f884a5a375c5b1859e94cd80e74868e9c",
+            "authenticated": true,
+            "bodyHash": "93063cb864a8d7715d6f05d9d42648cbc815b537d8477384ca81b2fbdffdcee5",
+            "threadId": "01a132ea-eb06-7823-a54d-bd66651da44d",
+            "turnId": "01a132ef-952d-7822-a4d4-3bbe79805b56",
+            "functionOutputs": 1
+          },
+          {
+            "owner": "3f109b4a-a064-41c3-ae8c-451e385c2124",
+            "sequence": 4,
+            "fingerprint": "d363dc387bf21bc17c0b37b54978c8b5dd14a8e87efa304a8697a85c55dba7e1",
+            "expectedFingerprint": "d363dc387bf21bc17c0b37b54978c8b5dd14a8e87efa304a8697a85c55dba7e1",
+            "authenticated": true,
+            "bodyHash": "3238cfccecbe88f5926ac0ffbb8bf9d9c67526f81640886679ad5e4e8a151b61",
+            "threadId": "01a132ea-eb06-7823-a54d-bd66651da44d",
+            "turnId": "01a132ef-9832-72d1-a387-21664e88aeb9",
+            "bindingId": "8348005b-f528-477f-a7a0-75e082671eae",
+            "functionOutputs": 0
+          }
+        ],
+        "authCommandReads": [
+          {
+            "at": "2026-10-13T01:40:19.339Z",
+            "owner": "3f109b4a-a064-41c3-ae8c-451e385c2124",
+            "fingerprint": "2ff325446a31816846dacc93764c990759bfece9fd8e7cf588efe5e292128224"
+          },
+          {
+            "at": "2026-10-13T01:40:19.693Z",
+            "owner": "41826b8b-080f-49d3-bb32-a650a6930810",
+            "fingerprint": "d74179cb1efe8234a37e05e576e139c2cef6f23dbb71fef5c77b3b652482eb8c"
+          },
+          {
+            "at": "2026-10-13T01:45:23.269Z",
+            "owner": "41826b8b-080f-49d3-bb32-a650a6930810",
+            "fingerprint": "9439006578e3121f790893e06749e8c2651789506889e8ea3c99292f5d43c998"
+          },
+          {
+            "at": "2026-10-13T01:45:23.274Z",
+            "owner": "3f109b4a-a064-41c3-ae8c-451e385c2124",
+            "fingerprint": "bb52df9d62130871d4ffb3b934aadac62884d4f1b49da191db13b0af22d06aa1"
+          },
+          {
+            "at": "2026-10-13T01:45:24.966Z",
+            "owner": "3f109b4a-a064-41c3-ae8c-451e385c2124",
+            "fingerprint": "6b57ae01e351f7b56706273d1bc9bac5ce135d9deaeb2d33fbe0e2741682d862"
+          },
+          {
+            "at": "2026-10-13T01:45:30.287Z",
+            "owner": "3f109b4a-a064-41c3-ae8c-451e385c2124",
+            "fingerprint": "a7b48cf690898d09d090c3ef33436ec7bc287bfc694e33db768ec1931f8dbec4"
+          }
+        ],
+        "checks": [
+          {
+            "name": "same-active-turn-key-refresh-with-tool-result",
+            "passed": true,
+            "heldMs": 303599,
+            "actualFiveMinuteSyntheticExpiry": true
+          },
+          {
+            "name": "concurrent-threads-on-one-native-connection-isolate-provider-credentials",
+            "passed": true
+          },
+          {
+            "name": "manual-local-compaction-adopts-current-command-credential",
+            "passed": true
+          },
+          {
+            "name": "durable-thread-resume-after-native-process-restart-uses-fresh-key",
+            "passed": true
+          },
+          {
+            "name": "controlled-native-home-files-contain-no-plaintext-fixture-key",
+            "passed": true
+          }
+        ],
+        "paidProviderCalls": 0,
+        "paidProviderCost": "0.00",
+        "currency": "CNY",
+        "userCredentialRead": false,
+        "g01Qualified": false,
+        "g02Qualified": false,
+        "g03Qualified": false,
+        "limitations": [
+          "Synthetic in-memory token broker and counted local Responses fixture; no actual Main, enterprise owner, gateway, LiteLLM Key or Provider bill.",
+          "Local protocol probes do not qualify the actual enterprise chain, remote compaction, automatic compaction, auxiliary/subagent/realtime/model-list entrances or OS execution identity."
+        ],
+        "persistenceScan": {
+          "fileCount": 105,
+          "totalBytes": 8960327,
+          "anyFixtureKeyFound": false
+        },
+        "status": "PINNED_COMMAND_AUTH_ACTIVE_TURN_REFRESH_PROBE_PASSED",
+        "isolatedRuntimeAndFilesClosed": true
+      }
+    },
+    {
+      "label": "cleanup",
+      "exitCode": 0,
+      "rawReport": {
+        "path": "/private/tmp/dascowork-native-key-refresh-cleanup-20261013.json",
+        "sha256": "789f72cfe0a12d565db944e91ccae9fe94b41757f22897e63a4531cd275a6cab",
+        "bytes": 6866
+      },
+      "rawLog": {
+        "path": "/private/tmp/dascowork-native-key-refresh-cleanup-20261013.log",
+        "sha256": "ee96c83d8f96856a5de5ba82cff2b54411dc29389e186ac2e4db7f95ebd02f78",
+        "bytes": 121
+      },
+      "executedSource": {
+        "path": "/private/tmp/dascowork-native-key-refresh-cleanup-source-20261013.mjs",
+        "sha256": "3038e360873eabda83934a45712dda2289fbac0627da85ee0907841e6bbd423f",
+        "bytes": 18915
+      },
+      "result": {
+        "schemaVersion": 1,
+        "generatedAt": "2026-10-13T01:50:32.131Z",
+        "scope": "pinned-native-command-auth-continuation-compaction-concurrency-resume-probe",
+        "runtimeVersion": "codex-cli 0.158.0-alpha.2.1",
+        "binarySha256": "2499f139b9ef437f3733d41cd1bf35ceee40eb26e9b7d38e04fd27ab9364720e",
+        "verifierSha256": "3038e360873eabda83934a45712dda2289fbac0627da85ee0907841e6bbd423f",
+        "holdMs": 1200,
+        "nativeModelExchanges": [
+          {
+            "owner": "1008afe3-e2ba-4dd8-a32a-4743885582e6",
+            "sequence": 1,
+            "fingerprint": "febb080ac59f2b0331147ce00eb94fb1a6e3d54322e5ededfa68dec4ded68ede",
+            "expectedFingerprint": "febb080ac59f2b0331147ce00eb94fb1a6e3d54322e5ededfa68dec4ded68ede",
+            "authenticated": true,
+            "bodyHash": "e63831f87ccfd317f26787ae8860bbb1f2ee4840d7051db585bf56fde1efb1e8",
+            "threadId": "01a132f4-4a3b-7de3-9737-f2c7ebf6aa37",
+            "turnId": "01a132f4-4a7f-7522-babd-7ee4ca5fda10",
+            "bindingId": "ebdde3b9-cd31-4cec-bae1-88501a67d899",
+            "functionOutputs": 0
+          },
+          {
+            "owner": "bba3a5ce-de1b-475b-ac2f-c58d6c51341b",
+            "sequence": 1,
+            "fingerprint": "12857d6382cab38ea4fedd2e869df05087c8900475dac0d1e6958a907bc63f4f",
+            "expectedFingerprint": "12857d6382cab38ea4fedd2e869df05087c8900475dac0d1e6958a907bc63f4f",
+            "authenticated": true,
+            "bodyHash": "173d9c3aa8d7943ffa511e166847699d21eb652a295d7d131e2ad3676bb3b390",
+            "threadId": "01a132f4-4b3c-7043-b163-a73733c4de86",
+            "turnId": "01a132f4-4b55-7a22-b501-81f6f4a34d93",
+            "bindingId": "13c84c92-1bd7-4ab6-baa2-9710081277a1",
+            "functionOutputs": 0
+          },
+          {
+            "owner": "bba3a5ce-de1b-475b-ac2f-c58d6c51341b",
+            "sequence": 2,
+            "fingerprint": "aaa2a446a29dc4bce94d88f96976c8f233e341adc6339b6feea78d93686dac24",
+            "expectedFingerprint": "aaa2a446a29dc4bce94d88f96976c8f233e341adc6339b6feea78d93686dac24",
+            "authenticated": true,
+            "bodyHash": "74e64fe07df866da26a6e08c7ff92e8dded79b9d1bf151fb07b8bf6ecd14c486",
+            "threadId": "01a132f4-4b3c-7043-b163-a73733c4de86",
+            "turnId": "01a132f4-4b55-7a22-b501-81f6f4a34d93",
+            "bindingId": "13c84c92-1bd7-4ab6-baa2-9710081277a1",
+            "functionOutputs": 1
+          },
+          {
+            "owner": "1008afe3-e2ba-4dd8-a32a-4743885582e6",
+            "sequence": 2,
+            "fingerprint": "5be3376963b887d7dc7806c3a52dd96e994fb0fb19a3a34150f6c1d777006817",
+            "expectedFingerprint": "5be3376963b887d7dc7806c3a52dd96e994fb0fb19a3a34150f6c1d777006817",
+            "authenticated": true,
+            "bodyHash": "8c90e6eeddb9ccf48a6d82e3a3f96d952a8eb4559923d7c53000f42cb7bea277",
+            "threadId": "01a132f4-4a3b-7de3-9737-f2c7ebf6aa37",
+            "turnId": "01a132f4-4a7f-7522-babd-7ee4ca5fda10",
+            "bindingId": "ebdde3b9-cd31-4cec-bae1-88501a67d899",
+            "functionOutputs": 1
+          },
+          {
+            "owner": "1008afe3-e2ba-4dd8-a32a-4743885582e6",
+            "sequence": 3,
+            "fingerprint": "430daa3006a67100d7655974998b283548879e0a050dfd07af0cb1f08dcf3c84",
+            "expectedFingerprint": "430daa3006a67100d7655974998b283548879e0a050dfd07af0cb1f08dcf3c84",
+            "authenticated": true,
+            "bodyHash": "198f5bed2f78a98c33b39f053df7aaecdfbf866d86cb05c5dbf6181028946be4",
+            "threadId": "01a132f4-4a3b-7de3-9737-f2c7ebf6aa37",
+            "turnId": "01a132f4-563f-7d72-bad9-50a6cb999aff",
+            "functionOutputs": 1
+          },
+          {
+            "owner": "1008afe3-e2ba-4dd8-a32a-4743885582e6",
+            "sequence": 4,
+            "fingerprint": "97f3142b2ecc9e3327e4b3ced6d4b9c39f7c6b96dfa7c35129cdeaab98038ada",
+            "expectedFingerprint": "97f3142b2ecc9e3327e4b3ced6d4b9c39f7c6b96dfa7c35129cdeaab98038ada",
+            "authenticated": true,
+            "bodyHash": "030bde215ffae7d309035ce1e0561c836ed45d4b9d72636941dead87e8549acd",
+            "threadId": "01a132f4-4a3b-7de3-9737-f2c7ebf6aa37",
+            "turnId": "01a132f4-57f6-7951-9aa7-f7b7303d80d0",
+            "bindingId": "1deb2293-dd01-4cc1-bd93-1ecceec5bfb6",
+            "functionOutputs": 0
+          }
+        ],
+        "authCommandReads": [
+          {
+            "at": "2026-10-13T01:50:33.226Z",
+            "owner": "1008afe3-e2ba-4dd8-a32a-4743885582e6",
+            "fingerprint": "0ad1a2da96317deccd3eec1581c0d13aaceada6a463a4d86a4c1d493c4172963"
+          },
+          {
+            "at": "2026-10-13T01:50:33.461Z",
+            "owner": "bba3a5ce-de1b-475b-ac2f-c58d6c51341b",
+            "fingerprint": "8ebb663d25220444658fdf19a852bf8b145b90c6a1aedaa677d229f958d93365"
+          },
+          {
+            "at": "2026-10-13T01:50:34.922Z",
+            "owner": "bba3a5ce-de1b-475b-ac2f-c58d6c51341b",
+            "fingerprint": "ddf0038fa04fa4b24a907b455eb720707e1e3fa6396928ffe9a0b0df4b93f783"
+          },
+          {
+            "at": "2026-10-13T01:50:34.926Z",
+            "owner": "1008afe3-e2ba-4dd8-a32a-4743885582e6",
+            "fingerprint": "8c9c300e5b38e3818df3034979233c95cc60ac67ded42abd9417a29066c21ba9"
+          },
+          {
+            "at": "2026-10-13T01:50:36.264Z",
+            "owner": "1008afe3-e2ba-4dd8-a32a-4743885582e6",
+            "fingerprint": "0db0f3c41faa6992bac752dffd1c70b036239bd30c6a9cd0b8c2f5d575f14542"
+          },
+          {
+            "at": "2026-10-13T01:50:36.679Z",
+            "owner": "1008afe3-e2ba-4dd8-a32a-4743885582e6",
+            "fingerprint": "eaab7ce1c04ba0b13aaffd523e97c6df72f733f69cecc6ddf3fb8048a4d83a2c"
+          }
+        ],
+        "nativeProcessCloseEvents": [
+          {
+            "ordinal": 1,
+            "code": 0,
+            "signal": null,
+            "at": "2026-10-13T01:50:36.320Z"
+          },
+          {
+            "ordinal": 2,
+            "code": 0,
+            "signal": null,
+            "at": "2026-10-13T01:50:36.751Z"
+          }
+        ],
+        "checks": [
+          {
+            "name": "same-active-turn-key-refresh-with-tool-result",
+            "passed": true,
+            "heldMs": 1461,
+            "actualFiveMinuteSyntheticExpiry": false
+          },
+          {
+            "name": "concurrent-threads-on-one-native-connection-isolate-provider-credentials",
+            "passed": true
+          },
+          {
+            "name": "manual-local-compaction-adopts-current-command-credential",
+            "passed": true
+          },
+          {
+            "name": "durable-thread-resume-after-native-process-restart-uses-fresh-key",
+            "passed": true
+          },
+          {
+            "name": "controlled-native-home-files-contain-no-plaintext-fixture-key",
+            "passed": true
+          }
+        ],
+        "paidProviderCalls": 0,
+        "paidProviderCost": "0.00",
+        "currency": "CNY",
+        "userCredentialRead": false,
+        "g01Qualified": false,
+        "g02Qualified": false,
+        "g03Qualified": false,
+        "limitations": [
+          "Synthetic in-memory token broker and counted local Responses fixture; no actual Main, enterprise owner, gateway, LiteLLM Key or Provider bill.",
+          "Local protocol probes do not qualify the actual enterprise chain, remote compaction, automatic compaction, auxiliary/subagent/realtime/model-list entrances or OS execution identity."
+        ],
+        "persistenceScan": {
+          "fileCount": 88,
+          "totalBytes": 5640567,
+          "anyFixtureKeyFound": false
+        },
+        "status": "PINNED_COMMAND_AUTH_ACTIVE_TURN_REFRESH_PROBE_PASSED",
+        "localFixtureConnectionsClosed": true,
+        "nativeProcessExitVerified": true,
+        "isolatedRuntimeAndFilesClosed": true
+      }
+    },
+    {
+      "label": "final",
+      "exitCode": 0,
+      "rawReport": {
+        "path": "/private/tmp/dascowork-native-key-refresh-final-20261013.json",
+        "sha256": "dc69d68149455665955dd28ac98f278afbbe594110d74eed7ecafa33cd599dcb",
+        "bytes": 7063
+      },
+      "rawLog": {
+        "path": "/private/tmp/dascowork-native-key-refresh-final-20261013.log",
+        "sha256": "a719a7541e341a4507c770c04935ad7b8e46a86140264c7f4d0514e1240c6cd7",
+        "bytes": 121
+      },
+      "executedSource": {
+        "path": "desktop-app/scripts/verify-native-provider-key-refresh.mjs",
+        "sha256": "4e793fe78660b4b9babe5a68b2bc4d20d5aabaf30509b104c3d6e4f580ffbbed",
+        "bytes": 21141
+      },
+      "result": {
+        "schemaVersion": 1,
+        "generatedAt": "2026-10-13T01:57:26.811Z",
+        "scope": "pinned-native-command-auth-continuation-compaction-concurrency-resume-probe",
+        "runtimeVersion": "codex-cli 0.158.0-alpha.2.1",
+        "binarySha256": "2499f139b9ef437f3733d41cd1bf35ceee40eb26e9b7d38e04fd27ab9364720e",
+        "verifierSha256": "4e793fe78660b4b9babe5a68b2bc4d20d5aabaf30509b104c3d6e4f580ffbbed",
+        "holdMs": 1200,
+        "nativeModelExchanges": [
+          {
+            "owner": "3a3d172a-13e2-44c2-bd23-b68cbf36b1eb",
+            "sequence": 1,
+            "fingerprint": "44230e8ef7f6943850b5a6308e08b6673ee3197558bac2330a92a76df21e2f06",
+            "expectedFingerprint": "44230e8ef7f6943850b5a6308e08b6673ee3197558bac2330a92a76df21e2f06",
+            "authenticated": true,
+            "bodyHash": "94f76e783c56f43cd164cca3334fd8212aad45ea6503a43120984cb342a7f345",
+            "threadId": "01a132fa-9ea1-7291-a544-18790afb88e8",
+            "turnId": "01a132fa-9ee3-78e3-bf32-6b28e441c099",
+            "bindingId": "14989eb7-a099-429c-9837-635620dd5fea",
+            "functionOutputs": 0
+          },
+          {
+            "owner": "4931d3f5-b90a-4846-9cb5-17b2b9b4b6fc",
+            "sequence": 1,
+            "fingerprint": "4a323e44bbaa986b1eca070b48fb1842533d41b045b10fa953709e755ee3c340",
+            "expectedFingerprint": "4a323e44bbaa986b1eca070b48fb1842533d41b045b10fa953709e755ee3c340",
+            "authenticated": true,
+            "bodyHash": "367231c4c431da29a9db2830c22710cdf18ceca08afa8b840c41b70ef16a309f",
+            "threadId": "01a132fa-a755-7023-a5c9-a160aa483d97",
+            "turnId": "01a132fa-a7a3-7291-95cc-75a98c8a59d7",
+            "bindingId": "118b87f0-3bda-4470-9e17-bd1f98e72e32",
+            "functionOutputs": 0
+          },
+          {
+            "owner": "4931d3f5-b90a-4846-9cb5-17b2b9b4b6fc",
+            "sequence": 2,
+            "fingerprint": "41d40b4339f644b96e81bcc2663a0fd94f29140fc0b1e49572749d4260cf2136",
+            "expectedFingerprint": "41d40b4339f644b96e81bcc2663a0fd94f29140fc0b1e49572749d4260cf2136",
+            "authenticated": true,
+            "bodyHash": "848d7129f29507187c75144a98614410dc2476f85025fb545bc740810c6685c8",
+            "threadId": "01a132fa-a755-7023-a5c9-a160aa483d97",
+            "turnId": "01a132fa-a7a3-7291-95cc-75a98c8a59d7",
+            "bindingId": "118b87f0-3bda-4470-9e17-bd1f98e72e32",
+            "functionOutputs": 1
+          },
+          {
+            "owner": "3a3d172a-13e2-44c2-bd23-b68cbf36b1eb",
+            "sequence": 2,
+            "fingerprint": "fc3b5441b936531b7430062969a4e6cac48ae409466a4d23a4391ef40604f998",
+            "expectedFingerprint": "fc3b5441b936531b7430062969a4e6cac48ae409466a4d23a4391ef40604f998",
+            "authenticated": true,
+            "bodyHash": "699df3f0454e0db43ba5fa8c29049620a4717b80e46352f3855d78767997748b",
+            "threadId": "01a132fa-9ea1-7291-a544-18790afb88e8",
+            "turnId": "01a132fa-9ee3-78e3-bf32-6b28e441c099",
+            "bindingId": "14989eb7-a099-429c-9837-635620dd5fea",
+            "functionOutputs": 1
+          },
+          {
+            "owner": "3a3d172a-13e2-44c2-bd23-b68cbf36b1eb",
+            "sequence": 3,
+            "fingerprint": "acda0ce2bd6e3bec1eb4e8e529a48767157deeff135af278600825f36e5b3b34",
+            "expectedFingerprint": "acda0ce2bd6e3bec1eb4e8e529a48767157deeff135af278600825f36e5b3b34",
+            "authenticated": true,
+            "bodyHash": "6084ab2b8d86e8008bb880545dd0d949b594a9a9791767fc2162abd3492c435a",
+            "threadId": "01a132fa-9ea1-7291-a544-18790afb88e8",
+            "turnId": "01a132fa-c288-7900-8d66-02b5f99644d8",
+            "functionOutputs": 1
+          },
+          {
+            "owner": "3a3d172a-13e2-44c2-bd23-b68cbf36b1eb",
+            "sequence": 4,
+            "fingerprint": "a0d5b65a1b11703e588a0e41841ae53cba750ffd260bbeb8f102591442829387",
+            "expectedFingerprint": "a0d5b65a1b11703e588a0e41841ae53cba750ffd260bbeb8f102591442829387",
+            "authenticated": true,
+            "bodyHash": "0d27124f5e53833bf61aa48e8bb8621694d92aa00fd86d5d80a689cbae9d671b",
+            "threadId": "01a132fa-9ea1-7291-a544-18790afb88e8",
+            "turnId": "01a132fa-c527-7972-b636-0896f9711c7e",
+            "bindingId": "b5682dff-1db4-4e0d-b665-a4b7e806d420",
+            "functionOutputs": 0
+          }
+        ],
+        "authCommandReads": [
+          {
+            "at": "2026-10-13T01:57:30.001Z",
+            "owner": "3a3d172a-13e2-44c2-bd23-b68cbf36b1eb",
+            "fingerprint": "4f931cc2df9253550468dd4f4deb528da3c4ce032a9e52898287b7de1ab7dac7"
+          },
+          {
+            "at": "2026-10-13T01:57:30.725Z",
+            "owner": "4931d3f5-b90a-4846-9cb5-17b2b9b4b6fc",
+            "fingerprint": "1b310d38b7415d7d46f50efc78a8bae0a9412c75204368cb40d149445e100ac6"
+          },
+          {
+            "at": "2026-10-13T01:57:34.968Z",
+            "owner": "3a3d172a-13e2-44c2-bd23-b68cbf36b1eb",
+            "fingerprint": "ec71353f13ce7ced93b915e3f6befe9375c9fbc18dfe378baaf097b1db3867e0"
+          },
+          {
+            "at": "2026-10-13T01:57:35.789Z",
+            "owner": "4931d3f5-b90a-4846-9cb5-17b2b9b4b6fc",
+            "fingerprint": "a792466945072e5920aba3324b0b8b4f8b3c76c49da2dec6171e3a87d44f3e7c"
+          },
+          {
+            "at": "2026-10-13T01:57:35.792Z",
+            "owner": "3a3d172a-13e2-44c2-bd23-b68cbf36b1eb",
+            "fingerprint": "ec71353f13ce7ced93b915e3f6befe9375c9fbc18dfe378baaf097b1db3867e0"
+          },
+          {
+            "at": "2026-10-13T01:57:37.399Z",
+            "owner": "3a3d172a-13e2-44c2-bd23-b68cbf36b1eb",
+            "fingerprint": "06c4920ba6eddbb0cb0c8dc9d09bddab41a050e7bb6ded5e78e12c70bbc0d37f"
+          },
+          {
+            "at": "2026-10-13T01:57:42.030Z",
+            "owner": "3a3d172a-13e2-44c2-bd23-b68cbf36b1eb",
+            "fingerprint": "7c04388b67d3ed896fe55ccc4242da5bf510ab61a48273f9b6fe74f4955672a4"
+          }
+        ],
+        "nativeProcessCloseEvents": [
+          {
+            "ordinal": 1,
+            "code": 0,
+            "signal": null,
+            "at": "2026-10-13T01:57:37.471Z"
+          },
+          {
+            "ordinal": 2,
+            "code": 0,
+            "signal": null,
+            "at": "2026-10-13T01:57:42.172Z"
+          }
+        ],
+        "checks": [
+          {
+            "name": "same-active-turn-key-refresh-with-tool-result",
+            "passed": true,
+            "heldMs": 5076,
+            "actualFiveMinuteSyntheticExpiry": false
+          },
+          {
+            "name": "concurrent-threads-on-one-native-connection-isolate-provider-credentials",
+            "passed": true
+          },
+          {
+            "name": "manual-local-compaction-adopts-current-command-credential",
+            "passed": true
+          },
+          {
+            "name": "durable-thread-resume-after-native-process-restart-uses-fresh-key",
+            "passed": true
+          },
+          {
+            "name": "controlled-native-home-files-contain-no-plaintext-fixture-key",
+            "passed": true
+          }
+        ],
+        "paidProviderCalls": 0,
+        "paidProviderCost": "0.00",
+        "currency": "CNY",
+        "userCredentialRead": false,
+        "g01Qualified": false,
+        "g02Qualified": false,
+        "g03Qualified": false,
+        "limitations": [
+          "Synthetic in-memory token broker and counted local Responses fixture; no actual Main, enterprise owner, gateway, LiteLLM Key or Provider bill.",
+          "Local protocol probes do not qualify the actual enterprise chain, remote compaction, automatic compaction, auxiliary/subagent/realtime/model-list entrances or OS execution identity."
+        ],
+        "persistenceScan": {
+          "fileCount": 125,
+          "totalBytes": 5749878,
+          "anyFixtureKeyFound": false
+        },
+        "status": "PINNED_COMMAND_AUTH_ACTIVE_TURN_REFRESH_PROBE_PASSED",
+        "localFixtureConnectionsClosed": true,
+        "nativeProcessExitVerified": true,
+        "isolatedRuntimeAndFilesClosed": true
+      }
+    }
+  ],
+  "desktopQa": {
+    "lint": {
+      "command": "npm --prefix desktop-app run lint",
+      "exitCode": 0,
+      "log": {
+        "path": "/private/tmp/dascowork-native-key-refresh-lint-20261013.log",
+        "sha256": "9f44f9485e80bd5fe89870ea0ba98e51420f2b8388f9ccb2fd55f0cab4dd71d9",
+        "bytes": 276887
+      },
+      "note": "Passed before cleanup/format-only verifier edits; verifier formatting warnings separately resolved."
+    },
+    "finalVerifierLint": {
+      "command": "node node_modules/eslint/bin/eslint.js scripts/verify-native-provider-key-refresh.mjs",
+      "cwd": "desktop-app",
+      "exitCode": 0,
+      "log": {
+        "path": "/private/tmp/dascowork-native-key-refresh-lint-formatted-20261013.log",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "bytes": 0
+      }
+    },
+    "typecheck": {
+      "command": "npm --prefix desktop-app run typecheck",
+      "exitCode": 0,
+      "log": {
+        "path": "/private/tmp/dascowork-native-key-refresh-typecheck-20261013.log",
+        "sha256": "a9dd368070515dd8569732b675fac2d8a1e7e240fe4a8d48434430962674554d",
+        "bytes": 532
+      }
+    },
+    "initialFullTest": {
+      "command": "npm --prefix desktop-app test",
+      "exitCode": 130,
+      "status": "INTERRUPTED_AFTER_FAILURES",
+      "log": {
+        "path": "/private/tmp/dascowork-native-key-refresh-test-20261013.log",
+        "sha256": "ceca4e2fcaf305508dfc13cd07e9c27cf4df9b5d7e134102187dc855f5046fdc",
+        "bytes": 8724
+      },
+      "note": "Initial timeout and Pipe-related failures retained; exit 130 after stopping only verified Vitest PID 17842. The subsequent permitted-IPC/maxWorkers=2 combined environment repair passed; individual original failure causes were not separately established."
+    },
+    "unitRepair": {
+      "command": "npm --prefix desktop-app run test:unit -- --maxWorkers=2",
+      "status": "PASSED",
+      "requiresLocalIpc": true,
+      "exitCode": 0,
+      "log": {
+        "path": "/private/tmp/dascowork-native-key-refresh-test-unit-repair-20261013.log",
+        "sha256": "2c8c1eac788b8c77db5e76b7131b81a21bc574ad07b42f3092bcd5c944952dd3",
+        "bytes": 8302
+      },
+      "note": "Same Vitest selection as npm test; maxWorkers=2 and permitted local IPC. No assertions, test timeouts or source tests changed.",
+      "testFilesPassed": 265,
+      "testFilesSkipped": 3,
+      "testsPassed": 2668,
+      "testsSkipped": 3,
+      "durationSeconds": 515.15
+    },
+    "remainingTestStages": {
+      "status": "ALL_PASSED",
+      "commands": [
+        "npm --prefix desktop-app run test:release-contract",
+        "npm --prefix desktop-app run test:reference-analysis",
+        "npm --prefix desktop-app run test:codex-verifiers"
+      ]
+    },
+    "releaseContract": {
+      "command": "npm --prefix desktop-app run test:release-contract",
+      "status": "PASSED",
+      "exitCode": 0,
+      "counts": {
+        "tests": 44,
+        "pass": 44,
+        "fail": 0,
+        "cancelled": 0,
+        "skipped": 0,
+        "todo": 0
+      },
+      "log": {
+        "path": "/private/tmp/dascowork-native-key-refresh-test-release-20261013.log",
+        "sha256": "80c33d155d36903c7ff55f4539c43709fbc7e18e32a7ae8811b073bfb1b21538",
+        "bytes": 10514
+      }
+    },
+    "referenceAnalysis": {
+      "command": "npm --prefix desktop-app run test:reference-analysis",
+      "status": "PASSED",
+      "exitCode": 0,
+      "counts": {
+        "tests": 10,
+        "pass": 10,
+        "fail": 0,
+        "cancelled": 0,
+        "skipped": 0,
+        "todo": 0
+      },
+      "log": {
+        "path": "/private/tmp/dascowork-native-key-refresh-test-reference-20261013.log",
+        "sha256": "db8d3383fdf55f65c1f773569adce225d37fd4b7ce75e60d266c867f0ec1122a",
+        "bytes": 2259
+      }
+    },
+    "codexVerifiers": {
+      "command": "npm --prefix desktop-app run test:codex-verifiers",
+      "status": "PASSED",
+      "exitCode": 0,
+      "counts": {
+        "tests": 23,
+        "pass": 23,
+        "fail": 0,
+        "cancelled": 0,
+        "skipped": 0,
+        "todo": 0
+      },
+      "log": {
+        "path": "/private/tmp/dascowork-native-key-refresh-test-verifiers-20261013.log",
+        "sha256": "d8f1b6b8ab54f67b5dc362705a5784d077349bcf4f26561c8026ad32431dd6e5",
+        "bytes": 5133
+      }
+    },
+    "baselineSatisfiedByStages": true,
+    "originalSingleNpmTestRunPassed": false
+  },
+  "previousBackendEvidence": {
+    "path": "management/testing/results/x01-native-credential-delivery-20261012.json",
+    "sha256": "dec6b297bd02f24bdf3d1484589ce01a30cf0cc9809aacacfd4423695be575bf",
+    "originalSnapshotBackup": {
+      "path": "/private/tmp/dascowork-x01-v028-report-before-native-auth-20261013.json",
+      "sha256": "7d97492c4b0857020af7f2ab9afb8e147d40e28aedb958c0fa0a38d7736d2cf5",
+      "bytes": 174226
+    },
+    "originalSourceCount": 124,
+    "stillMatchedOriginalSources": 123,
+    "changedOriginalSources": [
+      "docs/specs/litellm-x01-implementation-record.md"
+    ],
+    "note": "No backend source, migration, existing deployment or database upgraded in this protocol-verifier batch."
+  },
+  "priorStall": {
+    "kind": "MODEL_SERVICE_CAPACITY",
+    "consecutiveFailedTurns": 3,
+    "message": "Selected model is at capacity. Please try a different model.",
+    "history": {
+      "path": "/private/tmp/dascowork-x01-native-credential-run-interruptions-20261012.json",
+      "sha256": "2cbd5aa7bfa71221adc887a903a7825540e18826a554e08f05a3bb4cf0ac8513",
+      "bytes": 1134
+    }
+  },
+  "unverified": [
+    "Actual Main/enterprise session and OS instance credential adoption; actual LiteLLM Key with native continuation.",
+    "Automatic/remote compaction, auxiliary/subagent/realtime/model-list and goal-driven automatic turns.",
+    "Full current permission, first-request/native-turn binding race, one-use dispatch, resource references, reliable body delivery and actual Provider billing."
+  ],
+  "nextStep": "Implement authenticated task/instance ownership and Main credential adoption with the public command-auth path, then verify native continuation using actual fixed LiteLLM Keys. Keep gateway model dispatch closed until full qualification.",
+  "unchangedExistingDeployment": {
+    "jar": "management/scripts/enterprise-admin.jar",
+    "sha256": "4fb891895831245c6e14bbfa223a05578048c7a9c0cf49c661ec17df6a8fb25a",
+    "upgraded": false,
+    "databaseUpgraded": false
+  },
+  "providerBillingEvidence": "UNVERIFIED",
+  "documentationChecks": {
+    "localLinks": 28,
+    "allValid": true,
+    "diffCheckPassed": true,
+    "newFilesWhitespaceClean": true
+  },
+  "sourceSnapshotIsHistorical": true,
+  "historyNote": "Original executed source hashes and run evidence are retained. On 2026-10-13, the Desktop session authority batch changed backend authentication/contracts and appended implementation records; historical test passes do not validate these later changes.",
+  "laterBatch": {
+    "report": "management/testing/results/x03-desktop-session-authority-20261013.json",
+    "observedAt": "2026-10-13T02:50:57.647955+00:00",
+    "sourceDifferencesAtObservation": [
+      "docs/specs/litellm-x01-implementation-record.md"
+    ],
+    "originalReportBeforeMetadataUpdate": {
+      "path": "/private/tmp/dascowork-before-desktop-session-x03-native-command-auth-20261013.json",
+      "sha256": "6cad6b262923105823b7ed742428e96768161d9898751da23ee2f91211669fa2",
+      "bytes": 46244
+    }
+  }
+}

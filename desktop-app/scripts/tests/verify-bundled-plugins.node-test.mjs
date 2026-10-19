@@ -18,8 +18,8 @@ test('verify-bundled-plugins accepts the pinned repository resources', () => {
   assert.match(result.stdout, /Bundled plugin resources verified: 8 files/u)
 })
 
-test('sync-codex-app-tools-bundle regenerates only the repository-owned lock', () => {
-  const regenerate = spawnSync(process.execPath, ['scripts/sync-codex-app-tools-bundle.mjs'], {
+test('sync-daswork-app-tools-bundle regenerates only the repository-owned lock', () => {
+  const regenerate = spawnSync(process.execPath, ['scripts/sync-daswork-app-tools-bundle.mjs'], {
     cwd: appRoot,
     encoding: 'utf8'
   })
@@ -27,7 +27,7 @@ test('sync-codex-app-tools-bundle regenerates only the repository-owned lock', (
 
   const externalSource = spawnSync(
     process.execPath,
-    ['scripts/sync-codex-app-tools-bundle.mjs', '--source', '/tmp/codex-app-tools'],
+    ['scripts/sync-daswork-app-tools-bundle.mjs', '--source', '/tmp/daswork-app-tools'],
     {
       cwd: appRoot,
       encoding: 'utf8'
@@ -51,7 +51,7 @@ test('verify-bundled-plugins fails closed for public release before independent 
 })
 
 test('verify-bundled-plugins rejects any allowlist drift', async () => {
-  const tempRepo = await mkdtemp(join(tmpdir(), 'dascowork-bundled-verifier-'))
+  const tempRepo = await mkdtemp(join(tmpdir(), 'daswork-bundled-verifier-'))
   try {
     await copyFixtureDirectory(resolve(repoRoot, 'desktop-app'), join(tempRepo, 'desktop-app'))
     await writeFile(
@@ -60,9 +60,9 @@ test('verify-bundled-plugins rejects any allowlist drift', async () => {
         'desktop-app',
         'resources',
         'bundled-plugins',
-        'openai-bundled',
+        'daswork-bundled',
         'plugins',
-        'codex-app-tools',
+        'daswork-app-tools',
         'unexpected.txt'
       ),
       'unexpected'
@@ -79,7 +79,7 @@ test('verify-bundled-plugins rejects any allowlist drift', async () => {
 })
 
 test('verify-bundled-plugins rejects pinned SHA drift', async () => {
-  const tempRepo = await mkdtemp(join(tmpdir(), 'dascowork-bundled-verifier-'))
+  const tempRepo = await mkdtemp(join(tmpdir(), 'daswork-bundled-verifier-'))
   try {
     await copyFixtureDirectory(resolve(repoRoot, 'desktop-app'), join(tempRepo, 'desktop-app'))
     await writeFile(
@@ -88,9 +88,9 @@ test('verify-bundled-plugins rejects pinned SHA drift', async () => {
         'desktop-app',
         'resources',
         'bundled-plugins',
-        'openai-bundled',
+        'daswork-bundled',
         'plugins',
-        'codex-app-tools',
+        'daswork-app-tools',
         'server.mjs'
       ),
       'tampered'
@@ -107,7 +107,7 @@ test('verify-bundled-plugins rejects pinned SHA drift', async () => {
 })
 
 test('verify-bundled-plugins rejects reference-project provenance', async () => {
-  const tempRepo = await mkdtemp(join(tmpdir(), 'dascowork-bundled-verifier-'))
+  const tempRepo = await mkdtemp(join(tmpdir(), 'daswork-bundled-verifier-'))
   try {
     await copyFixtureDirectory(resolve(repoRoot, 'desktop-app'), join(tempRepo, 'desktop-app'))
     const lockPath = join(
@@ -115,11 +115,11 @@ test('verify-bundled-plugins rejects reference-project provenance', async () => 
       'desktop-app',
       'resources',
       'bundled-plugins',
-      'openai-bundled',
+      'daswork-bundled',
       'bundle-lock.json'
     )
     const lock = JSON.parse(await readFile(lockPath, 'utf8'))
-    lock.plugins[0].provenance.sourcePath = 'desktop-app/reference-projects/codex-app-tools'
+    lock.plugins[0].provenance.sourcePath = 'desktop-app/reference-projects/daswork-app-tools'
     await writeFile(lockPath, `${JSON.stringify(lock, null, 2)}\n`)
 
     const result = spawnSync(process.execPath, ['scripts/verify-bundled-plugins.mjs'], {
@@ -134,7 +134,7 @@ test('verify-bundled-plugins rejects reference-project provenance', async () => 
 })
 
 test('verify-bundled-plugins rejects the known proprietary server digest', async () => {
-  const tempRepo = await mkdtemp(join(tmpdir(), 'dascowork-bundled-verifier-'))
+  const tempRepo = await mkdtemp(join(tmpdir(), 'daswork-bundled-verifier-'))
   try {
     await copyFixtureDirectory(resolve(repoRoot, 'desktop-app'), join(tempRepo, 'desktop-app'))
     const lockPath = join(
@@ -142,7 +142,7 @@ test('verify-bundled-plugins rejects the known proprietary server digest', async
       'desktop-app',
       'resources',
       'bundled-plugins',
-      'openai-bundled',
+      'daswork-bundled',
       'bundle-lock.json'
     )
     const lock = JSON.parse(await readFile(lockPath, 'utf8'))
@@ -169,14 +169,14 @@ test('verify-bundled-plugins rejects the known proprietary server digest', async
 async function copyFixtureDirectory(sourceAppRoot, targetAppRoot) {
   const files = [
     'scripts/verify-bundled-plugins.mjs',
-    'resources/bundled-plugins/openai-bundled/bundle-lock.json',
-    'resources/bundled-plugins/openai-bundled/.agents/plugins/marketplace.json',
-    'resources/bundled-plugins/openai-bundled/plugins/codex-app-tools/.codex-plugin/plugin.json',
-    'resources/bundled-plugins/openai-bundled/plugins/codex-app-tools/.mcp.json',
-    'resources/bundled-plugins/openai-bundled/plugins/codex-app-tools/LICENSE',
-    'resources/bundled-plugins/openai-bundled/plugins/codex-app-tools/server.mjs',
-    'resources/bundled-plugins/openai-bundled/plugins/codex-app-tools/scripts/launch_codex_app_tools_mcp',
-    'resources/bundled-plugins/openai-bundled/plugins/codex-app-tools/scripts/launch_codex_app_tools_mcp.cmd'
+    'resources/bundled-plugins/daswork-bundled/bundle-lock.json',
+    'resources/bundled-plugins/daswork-bundled/.agents/plugins/marketplace.json',
+    'resources/bundled-plugins/daswork-bundled/plugins/daswork-app-tools/.codex-plugin/plugin.json',
+    'resources/bundled-plugins/daswork-bundled/plugins/daswork-app-tools/.mcp.json',
+    'resources/bundled-plugins/daswork-bundled/plugins/daswork-app-tools/LICENSE',
+    'resources/bundled-plugins/daswork-bundled/plugins/daswork-app-tools/server.mjs',
+    'resources/bundled-plugins/daswork-bundled/plugins/daswork-app-tools/scripts/launch_daswork_app_tools_mcp',
+    'resources/bundled-plugins/daswork-bundled/plugins/daswork-app-tools/scripts/launch_daswork_app_tools_mcp.cmd'
   ]
   for (const file of files) {
     const target = join(targetAppRoot, file)

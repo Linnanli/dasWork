@@ -1,0 +1,97 @@
+# Playwright creates a unique project and removes all its containers/volumes in fixture teardown.
+x-test-labels: &test-labels
+  com.daswork.test-run: ${MANAGEMENT_TEST_RUN_ID:?Managed by Playwright}
+services:
+  postgres:
+    labels: *test-labels
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: enterprise_test
+      POSTGRES_USER: enterprise_test
+      POSTGRES_PASSWORD: ${TEST_SERVICE_PASSWORD:?Managed by the test fixture}
+    volumes:
+      - test-database:/var/lib/postgresql/data
+      - ../database/enterprise:/opt/enterprise-database:ro
+      - ../database/enterprise/bootstrap.sh:/docker-entrypoint-initdb.d/000-enterprise-bootstrap.sh:ro
+    healthcheck:
+      test: [CMD-SHELL, 'pg_isready -U enterprise_test -d enterprise_test']
+      interval: 2s
+      timeout: 5s
+      retries: 60
+  redis:
+    labels: *test-labels
+    image: redis:7.4-alpine
+    environment:
+      REDIS_PASSWORD: ${TEST_SERVICE_PASSWORD:?Managed by the test fixture}
+    command: [sh, -c, 'exec redis-server --requirepass "$${REDIS_PASSWORD}" --appendonly no --save ""']
+    healthcheck:
+      test: [CMD-SHELL, 'REDISCLI_AUTH="$${REDIS_PASSWORD}" redis-cli ping | grep -q PONG']
+      interval: 2s
+      retries: 30
+  delivery-redis:
+    labels: *test-labels
+    image: redis:7.4-alpine
+    environment:
+      REDIS_PASSWORD: ${TEST_SERVICE_PASSWORD:?Managed by the test fixture}
+    command: [sh, -c, 'exec redis-server --requirepass "$${REDIS_PASSWORD}" --appendonly no --save ""']
+    tmpfs: [/data]
+    healthcheck:
+      test: [CMD-SHELL, 'REDISCLI_AUTH="$${REDIS_PASSWORD}" redis-cli ping | grep -q PONG']
+      interval: 2s
+      retries: 30
+  backend:
+    labels: *test-labels
+    build:
+      context: ..
+      dockerfile: testing/Dockerfile.backend
+    environment:
+      SPRING_PROFILES_ACTIVE: management,enterprise
+      POSTGRES_HOST: postgres
+      POSTGRES_PORT: 5432
+      POSTGRES_DB: enterprise_test
+      POSTGRES_USER: enterprise_test
+      POSTGRES_PASSWORD: ${TEST_SERVICE_PASSWORD}
+      REDIS_HOST: redis
+      REDIS_PORT: 6379
+      REDIS_PASSWORD: ${TEST_SERVICE_PASSWORD}
+      MANAGEMENT_JWT_SECRET: ${TEST_JWT_SECRET}
+      ENTERPRISE_COMMAND_KEY_ID: ${TEST_COMMAND_KEY_ID:?Managed by the test fixture}
+      ENTERPRISE_COMMAND_KEYS: ${TEST_COMMAND_KEYS:?Managed by the test fixture}
+      ENTERPRISE_AI_ALLOWED_PROVIDER_HOSTS: api.provider.test
+      ENTERPRISE_AI_SETTLEMENT_CURRENCY: USD
+      ENTERPRISE_AI_TASKS_MAX_CALLS: ${TEST_TASK_MAX_CALLS:-}
+      ENTERPRISE_AI_TASKS_MAX_ACTIVE_SECONDS: ${TEST_TASK_MAX_ACTIVE_SECONDS:-}
+      ENTERPRISE_AI_TASKS_MAX_CONSECUTIVE_FAILURES: ${TEST_TASK_MAX_CONSECUTIVE_FAILURES:-}
+      ENTERPRISE_AI_SECRET_ROOT: /var/lib/daswork/provider-secrets/store
+      ENTERPRISE_AI_SECRET_ENCRYPTION_KEY_ID: test-secret-encryption-v1
+      ENTERPRISE_AI_SECRET_ENCRYPTION_KEYS: ${TEST_SECRET_ENCRYPTION_KEYS:?Managed by the test fixture}
+      ENTERPRISE_AI_SECRET_FINGERPRINT_KEY_ID: ${TEST_SECRET_FINGERPRINT_KEY_ID:?Managed by the test fixture}
+      ENTERPRISE_AI_SECRET_FINGERPRINT_KEYS: ${TEST_SECRET_FINGERPRINT_KEYS:?Managed by the test fixture}
+      ENTERPRISE_DELIVERY_REDIS_HOST: delivery-redis
+      ENTERPRISE_DELIVERY_REDIS_PORT: 6379
+      ENTERPRISE_DELIVERY_REDIS_PASSWORD: ${TEST_SERVICE_PASSWORD}
+      ENTERPRISE_DELIVERY_KEY: ${TEST_DELIVERY_KEY}
+      ENTERPRISE_TRUSTED_PROXY_HOSTS: frontend
+      ENTERPRISE_IMPORT_VALIDATED: 'true'
+    volumes:
+      - test-provider-secrets:/var/lib/daswork/provider-secrets
+    ports: ['127.0.0.1::8080']
+    depends_on:
+      postgres: {condition: service_healthy}
+      redis: {condition: service_healthy}
+      delivery-redis: {condition: service_healthy}
+  frontend:
+    labels: *test-labels
+    build:
+      context: ..
+      dockerfile: testing/Dockerfile.frontend
+    ports: ['127.0.0.1::80']
+    depends_on: [backend]
+volumes:
+  test-database:
+    labels: *test-labels
+  test-provider-secrets:
+    labels: *test-labels
+networks:
+  default:
+    labels: *test-labels

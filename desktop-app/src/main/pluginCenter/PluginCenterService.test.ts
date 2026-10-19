@@ -216,24 +216,24 @@ function createProvider(overrides: Partial<PluginCenterProvider> = {}): PluginCe
 describe('PluginCenterService', () => {
   it('hides internal bundled plugins and refuses direct user mutations', async () => {
     const internalPlugin = {
-      id: 'codex-app-tools@openai-bundled',
-      name: 'codex-app-tools',
-      source: { type: 'local', path: '/plugins/codex-app-tools' },
+      id: 'daswork-app-tools@daswork-bundled',
+      name: 'daswork-app-tools',
+      source: { type: 'local', path: '/plugins/daswork-app-tools' },
       installed: true,
       enabled: true,
       installPolicy: 'AVAILABLE',
       availability: 'AVAILABLE',
       version: '0.1.0',
-      interface: { displayName: 'Codex App Tools' }
+      interface: { displayName: 'DasWork App Tools' }
     }
     const provider = createProvider({
       listPluginCatalog: vi.fn(async () => ({
-        marketplaces: [{ name: 'openai-bundled', path: '/plugins', plugins: [internalPlugin] }],
+        marketplaces: [{ name: 'daswork-bundled', path: '/plugins', plugins: [internalPlugin] }],
         featuredPluginIds: [],
         marketplaceLoadErrors: []
       })),
       listInstalledPluginsForManagement: vi.fn(async () => ({
-        marketplaces: [{ name: 'openai-bundled', path: '/plugins', plugins: [internalPlugin] }],
+        marketplaces: [{ name: 'daswork-bundled', path: '/plugins', plugins: [internalPlugin] }],
         featuredPluginIds: [],
         marketplaceLoadErrors: []
       }))
@@ -245,7 +245,7 @@ describe('PluginCenterService', () => {
     })
     const pluginInput = {
       version: PLUGIN_CENTER_API_VERSION,
-      plugin: { id: internalPlugin.id, marketplaceId: 'openai-bundled' }
+      plugin: { id: internalPlugin.id, marketplaceId: 'daswork-bundled' }
     }
 
     const snapshot = await service.getSnapshot({
@@ -326,6 +326,44 @@ describe('PluginCenterService', () => {
     ])
   })
 
+  it('exposes only the safe Primary Runtime recovery surface', async () => {
+    const primaryRuntime = {
+      getUserStatus: vi.fn(async () => ({
+        state: 'failed' as const,
+        targetVersion: '2026.9.10',
+        failureKind: 'integrity' as const,
+        message: '下载的 Primary Runtime 未通过安全校验，未启用该版本。',
+        recovery: '请稍后重试；安全校验失败的文件不会被安装。',
+        canInstallOrRepair: true,
+        canRunUpdate: true,
+        canCancel: false
+      })),
+      installOrRepair: vi.fn(async () => undefined),
+      runUpdateNow: vi.fn(async () => undefined),
+      cancelInstall: vi.fn(async () => undefined)
+    }
+    const service = new PluginCenterService({
+      provider: createProvider(),
+      defaultCwd: () => '/repo',
+      primaryRuntime
+    })
+
+    await expect(service.getPrimaryRuntimeStatus(undefined)).resolves.toEqual({
+      version: PLUGIN_CENTER_API_VERSION,
+      runtime: expect.objectContaining({ state: 'failed', failureKind: 'integrity' })
+    })
+    await service.installOrRepairPrimaryRuntime(undefined)
+    await service.runPrimaryRuntimeUpdate(undefined)
+    await service.cancelPrimaryRuntime(undefined)
+
+    expect(primaryRuntime.installOrRepair).toHaveBeenCalledOnce()
+    expect(primaryRuntime.runUpdateNow).toHaveBeenCalledOnce()
+    expect(primaryRuntime.cancelInstall).toHaveBeenCalledOnce()
+    const response = JSON.stringify(await service.getPrimaryRuntimeStatus(undefined))
+    expect(response).not.toContain('https://')
+    expect(response).not.toContain('/primary-runtime/')
+  })
+
   it('lists MCP servers when config/read returns the camelCase mcpServers field', async () => {
     const service = new PluginCenterService({
       provider: createProvider({
@@ -384,7 +422,7 @@ describe('PluginCenterService', () => {
           servers: [
             { name: 'local-runtime', connected: true, authStatus: 'unsupported', toolCount: 1 },
             { name: 'plugin-server', connected: true, authStatus: 'oAuth', toolCount: 3 },
-            { name: 'codex_app', connected: true, authStatus: 'unsupported', toolCount: 2 }
+            { name: 'daswork_app', connected: true, authStatus: 'unsupported', toolCount: 2 }
           ]
         }))
       }),
@@ -920,7 +958,7 @@ describe('PluginCenterService', () => {
   })
 
   it('uninstalls only the independently managed skill directory resolved by the server', async () => {
-    const codexHome = await mkdtemp(join(tmpdir(), 'dascowork-plugin-center-skills-'))
+    const codexHome = await mkdtemp(join(tmpdir(), 'daswork-plugin-center-skills-'))
     const skillDirectory = join(codexHome, 'skills', 'writer')
     const removeSkillDirectory = vi.fn(async () => undefined)
     try {
@@ -955,8 +993,8 @@ describe('PluginCenterService', () => {
   })
 
   it('does not remove a skill path outside the configured skills root', async () => {
-    const codexHome = await mkdtemp(join(tmpdir(), 'dascowork-plugin-center-skills-'))
-    const outsideRoot = await mkdtemp(join(tmpdir(), 'dascowork-plugin-center-outside-'))
+    const codexHome = await mkdtemp(join(tmpdir(), 'daswork-plugin-center-skills-'))
+    const outsideRoot = await mkdtemp(join(tmpdir(), 'daswork-plugin-center-outside-'))
     const skillDirectory = join(outsideRoot, 'writer')
     const removeSkillDirectory = vi.fn(async () => undefined)
     try {
@@ -1850,10 +1888,10 @@ describe('PluginCenterService', () => {
       listPluginCatalog: vi.fn(async () => ({
         marketplaces: [
           {
-            name: 'openai-primary-runtime',
+            name: 'officecli',
             plugins: [
               {
-                id: 'latex@openai-primary-runtime',
+                id: 'latex@officecli',
                 name: 'latex',
                 installed: false,
                 enabled: false,
@@ -1880,9 +1918,7 @@ describe('PluginCenterService', () => {
       sections: ['plugins']
     })
 
-    expect(result.snapshot.plugins.map((plugin) => plugin.id)).toEqual([
-      'latex@openai-primary-runtime'
-    ])
+    expect(result.snapshot.plugins.map((plugin) => plugin.id)).toEqual(['latex@officecli'])
     expect(result.snapshot.catalogUnavailableReason).toContain('当前仅显示本地插件')
   })
 
@@ -2467,7 +2503,7 @@ describe('PluginCenterService', () => {
             displayName: 'Git helpers',
             shortDescription: 'Review a repository',
             longDescription: 'A long safe description',
-            developerName: 'dasCowork',
+            developerName: 'DasWork',
             category: '开发',
             capabilities: ['Review', 'Review'],
             defaultPrompt: ['Review this repository'],
@@ -2527,7 +2563,7 @@ describe('PluginCenterService', () => {
         brandColor: '#123456',
         screenshots: ['https://cdn.example.test/screenshot.png'],
         plugin: {
-          author: 'dasCowork',
+          author: 'DasWork',
           versionLabel: '2.0.0',
           installed: true,
           enabled: true

@@ -104,7 +104,7 @@ Main 在向侧栏/会话列表广播新 thread 之前，必须先在当前流的
 - 面板显示对话标题、项目标签和必要的 thread 标识。未知 thread 的审批归入“未知来源”而不是错误关联到当前对话。
 - composer 的 blocking request 只计算当前 entry 的审批；后台审批仅产生侧栏 attention。
 - entry 在非当前状态收到 chunk、finish、error 或审批时置 `unread=true`；用户打开该 entry 后清除。
-- 草稿使用版本化 localStorage schema，例如 `das-cowork.conversation-drafts.v1`，key 使用稳定 thread id；未绑定前使用 local id，绑定时迁移且删除旧 key。
+- 草稿使用版本化 localStorage schema，例如 `daswork.conversation-drafts.v1`，key 使用稳定 thread id；未绑定前使用 local id，绑定时迁移且删除旧 key。
 - 草稿在发送成功后清空；发送失败保留。损坏或未知版本的存储内容忽略并回退为空，不阻塞启动。
 - 滚动快照只保存在 registry 内存中。切出前记录位置；返回时恢复。若用户原本接近底部则继续跟随新消息，否则保持阅读位置并显示现有的滚到底部控件。
 - 第一版不做 entry 自动淘汰，避免后台流、MessagePort 或草稿因 LRU 清理丢失；统一在窗口卸载时销毁。

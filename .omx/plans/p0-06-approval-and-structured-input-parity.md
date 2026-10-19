@@ -515,7 +515,7 @@ flowchart LR
 
 **涉及文件：**
 
-- `docs/ai-sdk-provider-codex-asp-api.md:741-780`
+- `docs/codex-app-server-client-api.md`
 - `docs/codex-app-server-official-notes.md:515-548`
 - `docs/codex-electron-conversation-gap-checklist.md:204-224`
 

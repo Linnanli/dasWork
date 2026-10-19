@@ -1,0 +1,422 @@
+{
+  "schemaVersion": 1,
+  "date": "2026-10-17",
+  "stage": "MAIN_ORIGINAL_NATIVE_CHAT_BUSINESS_IPC_REPLAY_V1",
+  "status": "IMPLEMENTED_BUSINESS_IPC_AND_BOUNDED_REPLAY_EMPLOYEE_UI_AND_FORMAL_ACCEPTANCE_OPEN",
+  "userDecisions": {
+    "admissionProfile": "TRUSTED_MAIN_V1",
+    "independentDeviceAndProcessAttestation": "DEFERRED",
+    "runtimeQualified": false,
+    "authenticationFailure": "TERMINATE_WITHOUT_CORE_EXTENSION",
+    "gatewayFirstRequestConfirmation": true,
+    "licenseChecksUnchanged": true
+  },
+  "implementation": [
+    "Shared strict schemas, preload whitelist and Main handler expose only enterpriseChat list/start/read/stop/attach. Renderer cannot submit provider configuration, credentials, native RPC or qualification. Main checks original desktop window/main frame/origin and fresh current session/permanent enterprise-subject owner.",
+    "start acknowledges only a durable original workflow reservation. Repeating the root ID and body returns original metadata without advancing, re-signing, re-claiming or launching a replacement. Owner-filtered list reconciles a lost admission reply or window reload.",
+    "Production TaskService journals existing Main adapter chunks in RAM using the existing CodexChatStreamEnvelope sequence format. A journal has at most 65536 events/16 MiB and four subscribers; at most 16 journals with a global retained JSON-byte budget of 64 MiB. New admission may evict only settled journals. Overflow fails closed for the original workflow; it never silently drops original events and continues.",
+    "attach validates the original owner/session and requested cursor, transfers a MessagePort and replays only original missing sequences. It creates no task/credential/turn and performs no recovery. Detach, window reload and observer failure detach subscriptions without implicitly stopping the original workflow.",
+    "Session changes purge retained bodies and invalidate subscribers. Main restart, eviction or missing RAM returns STREAM_UNAVAILABLE while original encrypted metadata remains readable; no prompt/reply body or Key is added to disk.",
+    "Existing durable stop remains explicit. Stop-request state, credential cleanup and upstream stop UNKNOWN are separate. Local terminal events and native process exit do not certify a Java task terminal receipt, upstream cancellation or final fees."
+  ],
+  "verification": {
+    "focusedTestsPassedOnInitialCandidate": 179,
+    "desktopUnitTestsPassedOnFinalCandidate": 3211,
+    "desktopExistingTestsSkipped": 3,
+    "newDesktopTestsComparedWithPriorStage": 52,
+    "desktopUnitCommand": "npm run pretest && vitest run --maxWorkers=4 (complete unchanged selection)",
+    "nodeContracts": [
+      {
+        "suite": "release",
+        "passed": 44
+      },
+      {
+        "suite": "reference-analysis",
+        "passed": 10
+      },
+      {
+        "suite": "codex-verifiers",
+        "passed": 35
+      }
+    ],
+    "distinctUnitAndNodeContractTestsPassed": 3300,
+    "typecheck": "PASS",
+    "changedFilesLintErrors": 0,
+    "changedFilesLintWarnings": 0,
+    "fullLintErrors": 0,
+    "fullLintExistingWarnings": 580,
+    "desktopBuild": "PASS",
+    "generatedProtocolContract": {
+      "ok": true,
+      "pinnedVersion": "0.158.0-alpha.2.1",
+      "runtimeVersion": "0.158.0-alpha.2.1",
+      "committedTreeHash": "66579d82043106642c5d43041a2c52071c61cb82764b274faef6d62781775451",
+      "generatedTreeHash": "66579d82043106642c5d43041a2c52071c61cb82764b274faef6d62781775451"
+    },
+    "runtimeBoundary": {
+      "ok": true,
+      "violations": [],
+      "scanned": {
+        "production": {
+          "files": 1367,
+          "roots": {
+            "renderer": {
+              "root": "src/renderer",
+              "files": 254,
+              "extensions": {
+                ".ts": 113,
+                ".tsx": 141,
+                ".mts": 0,
+                ".cts": 0,
+                ".js": 0,
+                ".jsx": 0,
+                ".mjs": 0,
+                ".cjs": 0
+              }
+            },
+            "preload": {
+              "root": "src/preload",
+              "files": 11,
+              "extensions": {
+                ".ts": 11,
+                ".tsx": 0,
+                ".mts": 0,
+                ".cts": 0,
+                ".js": 0,
+                ".jsx": 0,
+                ".mjs": 0,
+                ".cjs": 0
+              }
+            },
+            "shared": {
+              "root": "src/shared",
+              "files": 25,
+              "extensions": {
+                ".ts": 25,
+                ".tsx": 0,
+                ".mts": 0,
+                ".cts": 0,
+                ".js": 0,
+                ".jsx": 0,
+                ".mjs": 0,
+                ".cjs": 0
+              }
+            },
+            "main": {
+              "root": "src/main",
+              "files": 164,
+              "extensions": {
+                ".ts": 164,
+                ".tsx": 0,
+                ".mts": 0,
+                ".cts": 0,
+                ".js": 0,
+                ".jsx": 0,
+                ".mjs": 0,
+                ".cjs": 0
+              }
+            },
+            "core": {
+              "root": "vendors/codex-app-server-client/src",
+              "files": 913,
+              "extensions": {
+                ".ts": 913,
+                ".tsx": 0,
+                ".mts": 0,
+                ".cts": 0,
+                ".js": 0,
+                ".jsx": 0,
+                ".mjs": 0,
+                ".cjs": 0
+              }
+            }
+          }
+        },
+        "tests": {
+          "files": 293,
+          "roots": {
+            "renderer": {
+              "root": "src/renderer",
+              "files": 125,
+              "extensions": {
+                ".ts": 68,
+                ".tsx": 57,
+                ".mts": 0,
+                ".cts": 0,
+                ".js": 0,
+                ".jsx": 0,
+                ".mjs": 0,
+                ".cjs": 0
+              }
+            },
+            "preload": {
+              "root": "src/preload",
+              "files": 10,
+              "extensions": {
+                ".ts": 10,
+                ".tsx": 0,
+                ".mts": 0,
+                ".cts": 0,
+                ".js": 0,
+                ".jsx": 0,
+                ".mjs": 0,
+                ".cjs": 0
+              }
+            },
+            "shared": {
+              "root": "src/shared",
+              "files": 16,
+              "extensions": {
+                ".ts": 16,
+                ".tsx": 0,
+                ".mts": 0,
+                ".cts": 0,
+                ".js": 0,
+                ".jsx": 0,
+                ".mjs": 0,
+                ".cjs": 0
+              }
+            },
+            "main": {
+              "root": "src/main",
+              "files": 141,
+              "extensions": {
+                ".ts": 141,
+                ".tsx": 0,
+                ".mts": 0,
+                ".cts": 0,
+                ".js": 0,
+                ".jsx": 0,
+                ".mjs": 0,
+                ".cjs": 0
+              }
+            },
+            "core": {
+              "root": "vendors/codex-app-server-client/src",
+              "files": 1,
+              "extensions": {
+                ".ts": 1,
+                ".tsx": 0,
+                ".mts": 0,
+                ".cts": 0,
+                ".js": 0,
+                ".jsx": 0,
+                ".mjs": 0,
+                ".cjs": 0
+              }
+            }
+          }
+        },
+        "compatibilityFixtures": {
+          "files": 0,
+          "roots": {}
+        }
+      }
+    },
+    "realElectronBusinessIpcAndReplay": {
+      "schemaVersion": 1,
+      "scope": "real-electron-production-business-ipc-preload-journal-with-synthetic-task-service",
+      "checks": [
+        "Actual context-isolated preload exposes only the five business methods; the renderer has no Node require or raw inference/RPC entry.",
+        "Transferred real Electron MessagePort delivers the original journal in monotonic order through production shared/preload/Main routing.",
+        "A real window reload discovers original metadata and replays only missing sequence without business restart, credential action or stop.",
+        "Injected credential fields are refused before invocation; another real BrowserWindow cannot pass the Main owner-window boundary.",
+        "Only explicit business stop invokes the fixture stop; status keeps upstream stop UNKNOWN and does not claim final billing.",
+        "Both original subscriptions detach and all created windows/IPC registrations are closed; no provider configuration or paid model call is used."
+      ],
+      "failures": [],
+      "paidProviderCalls": 0,
+      "limits": [
+        "TaskService and session/authority are explicit fixtures. This checks actual Electron main-frame routing, context isolation and transferred MessagePorts, not a real enterprise inference, Java/PG stop or installed safeStorage."
+      ],
+      "resourcesClosed": true
+    },
+    "realNativeLifecycleRegression": {
+      "checksPassed": 6,
+      "nativeProcessesStarted": 2,
+      "nativeProcessesStopped": 2,
+      "scope": "Existing production TaskService creation/Host/channel paths with synthetic authority and Key; actual pinned native turn ID then cancellation. This is not a positive enterprise inference or a real-service stop acceptance."
+    },
+    "existingPersonalChatE2E": {
+      "passed": 1,
+      "scope": "Real application Renderer/preload/Main/AI-free client/native app-server using isolated userData/CodexHome and a local mock Provider. Personal chat regression only; no enterprise acceptance."
+    },
+    "clientDistAudit": {
+      "files": 918,
+      "actualAndTestedClientDistIdentical": true
+    },
+    "newBehaviorCoverage": [
+      "strict business schemas and safe cursors",
+      "durable admission before held bootstrap and lost-reply discovery",
+      "fresh owner/session and foreign-window refusal",
+      "bounded immutable journal and exact original replay",
+      "dead observers and detach without re-execution",
+      "session change/restart body unavailability without re-CLAIM or new turn",
+      "ordered preload reception, malformed/foreign/gapped event refusal",
+      "late authorization after window navigation and full IPC disposal",
+      "explicit stop retaining upstream UNKNOWN"
+    ]
+  },
+  "developmentFailuresAndCorrections": [
+    {
+      "step": "candidate test fixture typecheck",
+      "result": "ReturnType<typeof vi.fn> included a constructable mock union incompatible with callbacks. Replaced with explicit function mock types in three new test files; final full node/web typecheck and full suite passed."
+    },
+    {
+      "step": "focused candidate to final candidate",
+      "result": "After the initial 179 focused passes, fixture types and the fixed FAILED terminal display were finalized. The complete 3211-test suite covers the final source."
+    },
+    {
+      "step": "first personal chat E2E command",
+      "result": "Anchoring the title regex selected no tests because Playwright matches a full test title. Re-ran the same existing test without anchors; one test passed. Preserved both command logs."
+    }
+  ],
+  "limitations": [
+    "Employee conversation UI is not connected to these APIs yet. The RAM journal contains assistant stream events, not a recoverable original user prompt. A bounded UI baseline and known business rejection reasons still require explicit design/implementation before UI integration.",
+    "The new real Electron probe uses production shared schemas/preload/Main routing/journal but an explicitly synthetic TaskService and session. Production TaskService integration is covered by unit fixtures separately. No real Java/PG/ISSUE/CLAIM/native/TLS gateway positive inference is claimed.",
+    "No Java task stop/terminal lifecycle receipt or final fee reconciliation was added. Credential revocation and local closure cannot certify upstream stop. Unknown outcomes remain unknown; original workflows never resume after uncertainty.",
+    "Official core 1.106.0 / enterprise 0.1.76 licensed target, paid CNY budget acceptance and remaining T08-T13/X01-X03 remain open. License validation is unchanged.",
+    "Independent device/process qualification and system service remain deferred; AT-PIPE/AT-BUNDLE release gates remain applicable. No reliable body archive, A11 collection, Java money ledger or historical budget snapshots were added."
+  ],
+  "paidInference": {
+    "callsCumulative": 0,
+    "cnyCumulative": "0.00",
+    "originalCnyCap": "1.00",
+    "capReset": false
+  },
+  "evidence": {
+    "tested-source-hashes.json": "e2f82caf1bee7a29ae5151d35eac13dadfcd82a063c5e2709cad4753fc664148",
+    "runtime-boundary-verification.json": "ee6d228597cde5dc1b86b21a46a99d8d748ecc027768a6e8b644fd4bebd9acf5",
+    "focused-tests.log": "a649ae682c96b0a8b239ab54042821e2fcd3c8702058c34bd01a8cf656bfd3bf",
+    "typecheck-final.log": "27282365c3cf2f646d5c3ea28d3cafd52d26e437a7af9fc394cbd4a492f15d5c",
+    "format.log": "fed08314ad5e2c769c84320f51c089a4b6ec268d9cd403d4b39375344be43a0b",
+    "typecheck-initial.log": "27282365c3cf2f646d5c3ea28d3cafd52d26e437a7af9fc394cbd4a492f15d5c",
+    "personal-chat-e2e.log": "10430d4abdbd108757550247ef54aa526417db51010e4fcac2d0bf16fe54e830",
+    "format-final.log": "3dde2c4ce20bf8357c529df1b6c3ee35a054a761ff08aaaf3829158a667a89e0",
+    "format-tests.log": "408dfb0457de700e270c8fd19d11d8f0f04754aba8136cf902e13ef327c3b726",
+    "electron-probe.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "native-probe.log": "b7f75c70defa21a64ef9bf1860fc173b23b70bdb0f05e248d6cf4d9891dd87cb",
+    "typecheck-tests.log": "475110e39f7b6bf64b02edc9cf70ab36895145c56272d355caf69169fbed3283",
+    "lint-changed.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "build-final.log": "db0729150c94cfa127dabcbd3717414fc99757f4b0b4f8abf95c84b8f11c9e5d",
+    "lint-full.log": "b05d2b8b14fe1df68206a26d817d4685e51d967bd94f26f8bab81298938e4605",
+    "electron-probe.json": "e2b0e831193f5d71b43ae304315e983c4125ea4d7aa1af7818d2408e2f9ed871",
+    "native-probe.json": "7792f4f9d73a402b1f63b122912bd0a64a649e06192e1f13c65633dd36427a66",
+    "client-dist-audit.json": "98d2adbe258eb85a4727389d8d2dd31b2698037a038cf691bba8fc8fcdbd486e",
+    "verification-tree-audit.json": "df25ec975cb5362964bad1ab7fcec4f9f72eaf41a1517fdb0d4a6e84e0f9e55d",
+    "protocol-contract.log": "0f724c9d4d3dcbd97c3ec391647133a32ed7c17a6397354a61fc03359357ab21",
+    "personal-chat-e2e-final.log": "74960a74f383d4f2a924d2936e3935508243cda40cc682431aa4233f913ed999",
+    "desktop-full.log": "1d44968db464204824c9d45617ff944ff720397cf21a90889136a6ff0fd511d5"
+  },
+  "changes": [
+    {
+      "path": "desktop-app/src/shared/enterpriseChatApi.ts",
+      "beforeSha256": null,
+      "afterSha256": "20dc62cd8a8a32ac0888abbf66ba98bff1ee0c68edde0634449af1fc77940139"
+    },
+    {
+      "path": "desktop-app/src/shared/enterpriseChatApi.test.ts",
+      "beforeSha256": null,
+      "afterSha256": "37d4dc921e42e0b44ff8f07e3375de030305a084a315b7f767cfbeccd6a6813f"
+    },
+    {
+      "path": "desktop-app/src/main/enterprise/EnterpriseNativeChatJournal.ts",
+      "beforeSha256": null,
+      "afterSha256": "430b2b68b56a9e46cc0fc068a5ab3aa6ee0446417c434b3a80eea16be56e031b"
+    },
+    {
+      "path": "desktop-app/src/main/enterprise/EnterpriseNativeChatJournal.test.ts",
+      "beforeSha256": null,
+      "afterSha256": "40dbcee3e2f278edd74a3e48a3be285306bc2fd5bed78d7c1627b130cdeb9413"
+    },
+    {
+      "path": "desktop-app/src/main/enterprise/EnterpriseNativeChatWorkflow.ts",
+      "beforeSha256": "4edc4ea42370a87cc7f3a8b098dc2714fb877a18952a1eae66b1d04cac956fbe",
+      "afterSha256": "159d56d143539c3fbea7af038adc5e1513e4dd7e5687fd8f0921be19d0e698d6"
+    },
+    {
+      "path": "desktop-app/src/main/enterprise/EnterpriseTaskService.ts",
+      "beforeSha256": "86a66595f7892c8b32c20b0228cf62bcfa7717f5c1f697f26b55a44c61a5865b",
+      "afterSha256": "b512886c9d318803e8d8d60a6183f736b3f7530ea798ca9c5e01a555bf07fd70"
+    },
+    {
+      "path": "desktop-app/src/main/enterprise/EnterpriseTaskService.test.ts",
+      "beforeSha256": "f6b01542f92a0f6c3781f5bb6901fc65991b89eccc36d62dd60a3f2c53910e3a",
+      "afterSha256": "dd8327681a68b6f7ce72003b6f0559c716c3d6f8bba05568711c8447b47af5f0"
+    },
+    {
+      "path": "desktop-app/src/main/enterprise/registerEnterpriseChatIpc.ts",
+      "beforeSha256": null,
+      "afterSha256": "28a3c99a2bb7dc5cb3a7c4175581c81190cf4f4e36600cb9f50130d596490cba"
+    },
+    {
+      "path": "desktop-app/src/main/enterprise/registerEnterpriseChatIpc.test.ts",
+      "beforeSha256": null,
+      "afterSha256": "0d594630a5e0edbdb4379f29fab2b8de81ba8c60b3783c7ca5b8a869586ea635"
+    },
+    {
+      "path": "desktop-app/src/main/index.ts",
+      "beforeSha256": "4d4ff5ff008ad20dbc3430d028f5092a516b8bd069a50b46f15fa648938c7aac",
+      "afterSha256": "2f8b3e6d0cf10bc54e7bf6d051316b229f9c02fccb1951d4414733c10b6e0693"
+    },
+    {
+      "path": "desktop-app/src/preload/enterpriseChatBridge.ts",
+      "beforeSha256": null,
+      "afterSha256": "2d2a3ddc0c82de1476f18ebf5edd956be40a8ad6b01360b4a4251ec21c369831"
+    },
+    {
+      "path": "desktop-app/src/preload/enterpriseChatBridge.test.ts",
+      "beforeSha256": null,
+      "afterSha256": "7721fcd2bc93079e360f5acf8761642295abd9f38912c14be77ee6803eef3607"
+    },
+    {
+      "path": "desktop-app/src/preload/index.ts",
+      "beforeSha256": "c797da7dfe0606dccd9ab33cae317bfe26399732594de526c69beaaddf8772a2",
+      "afterSha256": "cb2e16597c7856577afd714518435bd28737e40f33460de5bf91868c42bdf411"
+    },
+    {
+      "path": "desktop-app/src/preload/index.d.ts",
+      "beforeSha256": "949f805143ad4a318d0980b77db956539d108d45fd274b834545c401c1d78e00",
+      "afterSha256": "0a5d0135d88d400a8cff496ee117acfc00e56c4afebd2c7c324cd827c4f95361"
+    },
+    {
+      "path": "docs/specs/litellm-integration-architecture.md",
+      "beforeSha256": "0a3939071093a570e6cf420257fcf0c7098223275a221a8d6cc46ccb3beb269d",
+      "afterSha256": "223bf5809041a7dbfcba4318b6ea590c458722848b87808c8d70cf929ae09623"
+    },
+    {
+      "path": "docs/specs/litellm-a04-implementation-plan.md",
+      "beforeSha256": "50d023c9edbe6c0476afd130d6b6e91dd1afd454f3d7016793e615d187a1d472",
+      "afterSha256": "ba5fd2c63c716a7a557af1ce782ce88785c704658bd66267c8574eb7d12e477b"
+    },
+    {
+      "path": "docs/product/v1.0/implementation-readiness.md",
+      "beforeSha256": "761577baae4f29255a40a8a7384f937f1665e21220566ea38a9bb219653e6c36",
+      "afterSha256": "8c439918c5bdb440e404f8bcbf5e220ba067ca31c0d9cfcccdc14c8cdafed9a3"
+    }
+  ],
+  "protected": {
+    "index": "7a66cfce3725a6187f4f43f8655c8b2d44efca943fa01c19b34a37b9740f3526",
+    "reference": "246c0e126b6ef09654af058a9f0cb966ad78c18d",
+    "codex/codex-rs/core/src/client.rs": "e619a85307d07681c299c824a9925d650ba80b64b7c469d2a6ac8117d1d53b03",
+    "codex/codex-rs/rollout-trace/src/inference.rs": "c68e1e5caab09b441a7e6a80f0892354d9775e34795e63b9ad9d07b5831bf2b9"
+  },
+  "resourceCleanup": {
+    "finalProbeNativeChildrenStarted": 2,
+    "finalProbeNativeChildrenStopped": 2,
+    "electronProbeResourcesClosed": true,
+    "personalE2ECleanup": "Existing test finally closes app/backend and deletes isolated data roots.",
+    "dockerResourcesCreated": false
+  },
+  "next": [
+    "Expose known generation/credential rejection reasons and a bounded UI baseline without manufacturing historical bodies.",
+    "Connect the existing employee chat presentation through these business APIs and test launch/reload/stop with actual Main orchestration.",
+    "Complete Java task lifecycle and real configured TLS/PG/credential/native hold/send/stop integration, then licensed enterprise/CNY acceptance."
+  ],
+  "deployment": {
+    "performed": false,
+    "gitIndexChanged": false,
+    "gitCommitCreated": false,
+    "userProviderConfigurationRead": false
+  }
+}

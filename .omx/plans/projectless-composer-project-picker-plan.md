@@ -76,7 +76,7 @@ analytics、worktree 和 host 分支。
   `reference-projects/codex-electron-26.707.72221-beautified/webview/assets/app-initial~artifact-tab-content.electron~app-main~pull-request-code-review~new-thread-pane~f023c15b-DuVw_8by.js:51333-51353`；
 - 真正启动任务时再生成独立 Projectless cwd 和输出目录，见同文件 `:27398-27415`。
 
-dasCowork 已有相同的 Main 端能力：没有 selection 或 selection 为 `projectless` 时，
+DasWork 已有相同的 Main 端能力：没有 selection 或 selection 为 `projectless` 时，
 `ProjectService` 会创建隔离工作区，见
 `desktop-app/src/main/projects/ProjectService.ts:50-57`、`:145-159`。
 因此不需要为了卡片额外创建一个“Projectless 项目”，也不需要修改 app-server。

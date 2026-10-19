@@ -7,6 +7,7 @@ import { describe, expect, it, onTestFinished, vi } from 'vitest'
 
 import { LocalGitService } from './LocalGitService'
 import { LocalPushService } from './LocalPushService'
+import { createGitReadCacheKey, GitReadCache } from './GitReadCache'
 import type { WorktreeRepository } from './GitManager'
 import { createGitFixture, git, gitTarget } from './testHelpers'
 
@@ -98,6 +99,20 @@ describe('LocalPushService', () => {
     ])
   })
 
+  it('coalesces concurrent publish-status reads for the same repository', async () => {
+    const gitCalls: Array<{ args: readonly string[] }> = []
+    const service = createMockPushService({ gitCalls })
+
+    const [first, second] = await Promise.all([
+      service.getStatus(gitTarget('/mock/repo')),
+      service.getStatus(gitTarget('/mock/repo'))
+    ])
+
+    expect(second).toEqual(first)
+    expect(gitCalls.filter((call) => call.args[0] === 'remote')).toHaveLength(1)
+    expect(gitCalls.filter((call) => call.args[0] === 'for-each-ref')).toHaveLength(1)
+  })
+
   it('falls back through push config when no upstream is configured', async () => {
     await expect(
       createMockPushService({
@@ -148,7 +163,7 @@ describe('LocalPushService', () => {
   it('reports a non-fast-forward push as a failed push', async () => {
     const { repo, projectService } = await createGitFixture()
     const remote = await createBareRemote()
-    const otherParent = await mkdtemp(join(tmpdir(), 'dascowork-local-git-other-'))
+    const otherParent = await mkdtemp(join(tmpdir(), 'daswork-local-git-other-'))
     onTestFinished(() => rm(otherParent, { recursive: true, force: true }))
     const other = join(otherParent, 'repo')
     git(repo, ['remote', 'add', 'origin', remote])
@@ -317,6 +332,7 @@ function createMockPushService(input: {
   }
 }): LocalPushService {
   const gitCalls = input.gitCalls ?? []
+  const readCache = new GitReadCache()
   const repository = {
     git: vi.fn(async (args: readonly string[], options?: unknown) => {
       gitCalls.push({
@@ -354,6 +370,19 @@ function createMockPushService(input: {
       return gitResult()
     }),
     listUntrackedPaths: vi.fn(async () => []),
+    readCached: vi.fn(
+      async <T>(
+        type: string,
+        parts: readonly unknown[],
+        loader: () => Promise<T>,
+        options?: Parameters<GitReadCache['fetch']>[2]
+      ): Promise<T> =>
+        readCache.fetch(
+          createGitReadCacheKey('local', '/mock/repo', type, ...parts),
+          loader,
+          options
+        )
+    ),
     invalidateGitReadCachesForRepoChange: vi.fn()
   } as unknown as WorktreeRepository
   const localGit = {
@@ -384,7 +413,7 @@ function gitResult(
 }
 
 async function createBareRemote(): Promise<string> {
-  const parent = await mkdtemp(join(tmpdir(), 'dascowork-local-git-remote-'))
+  const parent = await mkdtemp(join(tmpdir(), 'daswork-local-git-remote-'))
   onTestFinished(() => rm(parent, { recursive: true, force: true }))
   const remote = join(parent, 'remote.git')
   execFileSync('git', ['init', '--bare', remote], { encoding: 'utf8' })

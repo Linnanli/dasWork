@@ -4,7 +4,7 @@ import {
   type DynamicToolExecutionContext,
   type DynamicToolCallParams,
   type DynamicToolSpec
-} from '@dascowork/codex-app-server-client'
+} from '@daswork/codex-app-server-client'
 
 export type DesktopToolHostId = 'local' | 'remote'
 
@@ -13,13 +13,22 @@ export type DesktopToolContext = {
   threadId?: string
   turnId?: string
   callId?: string
-  primaryRuntimeStatus?: 'ready' | 'missing' | 'broken' | 'unsupported'
+  primaryRuntimeStatus?:
+    | 'ready'
+    | 'missing'
+    | 'broken'
+    | 'unsupported'
+    | 'checking'
+    | 'installing'
+    | 'failed'
+  /** Resolved once for a new-thread snapshot by Main's feature gate. */
+  workspaceDependenciesEnabled?: boolean
 }
 
 export type ToolAvailability = { state: 'available' } | { state: 'unavailable'; reason: string }
 
 export type DynamicAppToolDefinition = {
-  namespace: 'codex_app'
+  namespace: 'daswork_app'
   name: string
   description: string
   inputSchema: Record<string, unknown>
@@ -36,7 +45,7 @@ export type DynamicToolFunctionSpec = Extract<DynamicToolSpec, { type: 'function
 export type DynamicToolNamespaceSpec = Extract<DynamicToolSpec, { type: 'namespace' }>
 export type NativeDynamicToolSpec = DynamicToolSpec
 /** The bundled MCP bridge requires a namespace on every flattened tool. */
-export type PipeDynamicToolSpec = DynamicToolFunctionSpec & { namespace: 'codex_app' }
+export type PipeDynamicToolSpec = DynamicToolFunctionSpec & { namespace: 'daswork_app' }
 
 export type DynamicToolCall = Omit<Partial<DynamicToolCallParams>, 'arguments'> & {
   arguments?: unknown
@@ -88,8 +97,8 @@ export class DynamicAppToolRegistry {
     return [
       {
         type: 'namespace',
-        name: 'codex_app',
-        description: 'Desktop-hosted tools available in the local Codex application.',
+        name: 'daswork_app',
+        description: 'Desktop-hosted tools available in the local DasWork application.',
         tools: available.map(toFunctionSpec)
       }
     ]
@@ -111,11 +120,11 @@ export class DynamicAppToolRegistry {
   async dispatch(call: DynamicToolCall, signal?: AbortSignal): Promise<CodexToolCallResult> {
     const tool = call.tool ?? call.toolName
     if (!tool) return noToolResult('Dynamic tool call is missing the tool name.')
-    if (call.namespace && call.namespace !== 'codex_app') {
+    if (call.namespace && call.namespace !== 'daswork_app') {
       return noToolResult(`Dynamic tool namespace is unavailable: ${call.namespace}.`)
     }
 
-    const definition = this.definitions.get(toolKey('codex_app', tool))
+    const definition = this.definitions.get(toolKey('daswork_app', tool))
     if (!definition) return noToolResult(`This desktop tool is unavailable: ${tool}.`)
 
     const availability = await availabilityOf(definition, toDesktopContext(call))
@@ -139,7 +148,7 @@ export class DynamicAppToolRegistry {
         threadId: call.threadId,
         turnId: call.turnId,
         callId: call.callId,
-        namespace: 'codex_app'
+        namespace: 'daswork_app'
       } as never,
       { signal: dispatchSignal }
     )

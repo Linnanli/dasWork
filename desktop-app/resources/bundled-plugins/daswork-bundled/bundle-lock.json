@@ -1,0 +1,48 @@
+{
+  "bundleFormatVersion": 2,
+  "marketplace": {
+    "name": "daswork-bundled",
+    "pluginRoot": "plugins"
+  },
+  "plugins": [
+    {
+      "name": "daswork-app-tools",
+      "version": "0.2.0",
+      "installWhenMissing": true,
+      "internal": true,
+      "provenance": {
+        "kind": "repo-owned",
+        "sourcePath": "desktop-app/resources/bundled-plugins/daswork-bundled/plugins/daswork-app-tools",
+        "licensePath": "LICENSE",
+        "reviewStatus": "pending-independent-review"
+      },
+      "files": [
+        {
+          "path": ".codex-plugin/plugin.json",
+          "sha256": "9b30d9f735133b039d26a3876c0b390777eb3d1a92e5907e501cd201af612c9a"
+        },
+        {
+          "path": ".mcp.json",
+          "sha256": "15af54af9851ec70f1bda02c92c0c86a7d8d8a2b7e54554d8262be1978e54bca"
+        },
+        {
+          "path": "LICENSE",
+          "sha256": "96ed58f76b2e06f60088b2ace2951423f90b8e812701e4774807987a79a524f2"
+        },
+        {
+          "path": "server.mjs",
+          "sha256": "b47f086740de0e70a90259e358d5c88a4b0feb1a0eca036867857409720c483d"
+        },
+        {
+          "path": "scripts/launch_daswork_app_tools_mcp",
+          "sha256": "dead2bdb253ebf32eed27da643f7452119ce72c2056d0b911a03854ac621babd",
+          "mode": "executable"
+        },
+        {
+          "path": "scripts/launch_daswork_app_tools_mcp.cmd",
+          "sha256": "a317a84e0dc3c5ede3f33b52bbe2cd81ebee40f98525c9d2df13d7cb7c9a36fd"
+        }
+      ]
+    }
+  ]
+}

@@ -6,16 +6,16 @@ const appRoot = resolve(import.meta.dirname, '..')
 requireDevelopmentEnvironment()
 run('npm', ['run', 'build'])
 run('npx', ['playwright', 'test', 'tests/e2e/release-llm.e2e.ts', '--reporter=line'], {
-  DASCOWORK_REAL_LLM_RUNTIME: 'development'
+  DASWORK_REAL_LLM_RUNTIME: 'development'
 })
 
 // eslint-disable-next-line @typescript-eslint/explicit-function-return-type
 function requireDevelopmentEnvironment() {
-  if (process.env.DASCOWORK_DEV_LLM_SMOKE !== '1') {
-    throw new Error('Set DASCOWORK_DEV_LLM_SMOKE=1 to run the development LLM smoke test.')
+  if (process.env.DASWORK_DEV_LLM_SMOKE !== '1') {
+    throw new Error('Set DASWORK_DEV_LLM_SMOKE=1 to run the development LLM smoke test.')
   }
-  if (!process.env.DASCOWORK_DEV_ADMIN_BACKEND_URL?.trim()) {
-    throw new Error('DASCOWORK_DEV_ADMIN_BACKEND_URL is required.')
+  if (!process.env.DASWORK_DEV_ADMIN_BACKEND_URL?.trim()) {
+    throw new Error('DASWORK_DEV_ADMIN_BACKEND_URL is required.')
   }
 }
 

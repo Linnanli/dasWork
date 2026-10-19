@@ -5,7 +5,7 @@ import { createListExistingLocalPathsHandler, listExistingLocalPaths } from './l
 describe('localPathExistence', () => {
   it('returns only existing validated paths while preserving the renderer lookup key', async () => {
     const stat = vi.fn(async (path: string) => {
-      if (path === '/tmp/dasCowork/reports/summary.pdf') return {}
+      if (path === '/tmp/DasWork/reports/summary.pdf') return {}
       throw new Error('ENOENT')
     })
 
@@ -13,16 +13,16 @@ describe('localPathExistence', () => {
       listExistingLocalPaths(
         {
           paths: [
-            { path: 'reports/summary.pdf', cwd: '/tmp/dasCowork' },
+            { path: 'reports/summary.pdf', cwd: '/tmp/DasWork' },
             { path: '/tmp/missing.pdf' }
           ]
         },
         stat
       )
     ).resolves.toEqual({
-      existingPaths: [{ path: 'reports/summary.pdf', cwd: '/tmp/dasCowork' }]
+      existingPaths: [{ path: 'reports/summary.pdf', cwd: '/tmp/DasWork' }]
     })
-    expect(stat).toHaveBeenCalledWith('/tmp/dasCowork/reports/summary.pdf')
+    expect(stat).toHaveBeenCalledWith('/tmp/DasWork/reports/summary.pdf')
     expect(stat).toHaveBeenCalledWith('/tmp/missing.pdf')
   })
 
@@ -31,7 +31,7 @@ describe('localPathExistence', () => {
     const handler = createListExistingLocalPathsHandler({ stat })
 
     await expect(
-      handler(undefined, { paths: [{ path: '../secrets.txt', cwd: '/tmp/dasCowork' }] })
+      handler(undefined, { paths: [{ path: '../secrets.txt', cwd: '/tmp/DasWork' }] })
     ).rejects.toThrow('relative path must stay inside cwd')
     expect(stat).not.toHaveBeenCalled()
   })

@@ -1,6 +1,7 @@
 import {
   readUIMessageStream,
   type ChatRequestOptions,
+  type ChatTransport,
   type ChatStatus,
   type UIMessage,
   type UIMessageChunk
@@ -9,10 +10,7 @@ import {
 import type { CodexTurnLifecycleEvent } from '../../../shared/codexIpcApi'
 import { readCodexMessageMetadata } from '../../../shared/codexMessageMetadata'
 import { selectUniqueLegacyCandidate } from '../../../shared/uniqueLegacyCandidate'
-import type {
-  CodexChatStreamError,
-  ElectronIpcChatTransport
-} from '../lib/ElectronIpcChatTransport'
+import type { CodexChatStreamError } from '../lib/ElectronIpcChatTransport'
 import { markConversationStreamPublish } from './conversationStreamPerformance'
 
 const DEFAULT_TURN_ERROR_MESSAGE = '模型响应未完成，请重试。'
@@ -70,7 +68,7 @@ export type ConversationTranscriptSnapshot = {
 
 export type ConversationTranscriptControllerOptions = {
   id: string
-  transport: ElectronIpcChatTransport
+  transport: Pick<ChatTransport<UIMessage>, 'sendMessages' | 'reconnectToStream'>
   createId?: () => string
 }
 
@@ -111,7 +109,7 @@ export class ConversationTranscriptIntegrityError extends Error {
 export class ConversationTranscriptController {
   readonly id: string
 
-  private readonly transport: ElectronIpcChatTransport
+  private readonly transport: Pick<ChatTransport<UIMessage>, 'sendMessages' | 'reconnectToStream'>
   private readonly createId: () => string
   private readonly listeners = new Set<() => void>()
   private baseMessages: ConversationTranscriptMessage[] = []
@@ -419,6 +417,12 @@ export class ConversationTranscriptController {
     this.acceptedCurrentSend = true
     this.status = 'streaming'
     this.resolveSendAcceptance()
+    this.emit()
+  }
+
+  /** Main's original run terminal, distinct from an AI SDK finish chunk. */
+  handleStreamFinished(): void {
+    if (this.activeTurn && !this.activeTurn.outcome) this.activeTurn.outcome = 'completed'
     this.emit()
   }
 

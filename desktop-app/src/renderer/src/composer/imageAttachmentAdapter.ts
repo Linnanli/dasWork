@@ -180,7 +180,8 @@ export function artifactSourceAttachmentIdentityFromId(
       typeof identity.sourceId !== 'string' ||
       !/^[A-Za-z0-9_-]{16,256}$/u.test(identity.sourceId) ||
       typeof identity.url !== 'string' ||
-      !identity.url.startsWith(`dascowork-artifact://${identity.sourceId}/`)
+      (!identity.url.startsWith(`daswork-artifact://${identity.sourceId}/`) &&
+        !identity.url.startsWith(`dascowork-artifact://${identity.sourceId}/`))
     ) {
       return undefined
     }
@@ -194,7 +195,8 @@ export function artifactSourceIdFromUrl(value: unknown): string | undefined {
   if (typeof value !== 'string') return undefined
   try {
     const url = new URL(value)
-    return url.protocol === 'dascowork-artifact:' && /^[A-Za-z0-9_-]{16,256}$/u.test(url.hostname)
+    return (url.protocol === 'daswork-artifact:' || url.protocol === 'dascowork-artifact:') &&
+      /^[A-Za-z0-9_-]{16,256}$/u.test(url.hostname)
       ? url.hostname
       : undefined
   } catch {

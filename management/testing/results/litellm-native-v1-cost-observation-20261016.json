@@ -1,0 +1,813 @@
+{
+  "schemaVersion": 1,
+  "generatedAt": "2026-10-15T17:29:38.866499+00:00",
+  "status": "PARTIAL_PROGRESS",
+  "goal": {
+    "objective": "按照你的建议顺序完成接下来的开发工作",
+    "status": "active",
+    "complete": false
+  },
+  "reference": {
+    "commit": "246c0e126b6ef09654af058a9f0cb966ad78c18d",
+    "core": "1.106.0",
+    "enterprise": "0.1.76",
+    "clean": true,
+    "fixtureImage": "daswork/litellm-native-source-contract:246c0e12",
+    "fixtureImageId": "sha256:516d2342b735e60b327da1aca79a535305e17f3a21e325134e5e950a57c646e9",
+    "licenseMockEnabled": false,
+    "unlicensedOrganization403Verified": true,
+    "limitation": "Fixed target source on older development dependency layer/regenerated Prisma; not exact target dependencies/Rust or formal licensed acceptance."
+  },
+  "changes": [
+    "Read-only native effective-cost adapter pins source bytes and Git blob, checks original deployment association, exact actual rates and before/after source load identity. Numeric raw-map business references follow fixed native register_model conversion only for six enumerated fields.",
+    "Reproducible 146-field manifest combines 130 typed names and 16 catalog-only names. Nested tier/off-peak/service-tier/cache/audio/video/tool/regional structures are retained; unknown fee names or shapes fail closed. Canonical digest does not evaluate prices or convert currency.",
+    "V046 retains immutable original-intent observations, deduplicated without refreshing first sample timestamps. Model worker still sends only once; fresh observation failure cannot reuse old evidence. Both successful and failed cost samples recheck cancellation/source closure and lease.",
+    "M10 returns safe nativeCostObservation including exact decimal strings, original sample times, source identity, declared-rate/catalog comparisons and unresolved inherited fields. Full price declaration/evidence state remains unverified.",
+    "Fixed-source HTTPS verifies M07/M11 through independent business/native DBs and two separately priced deployments with inherited flex/priority fields. Reload/restart probes retain actual availability: readable prices must keep their digest, unavailable reads must refuse qualification. Probe pass is not freeze acceptance. No Provider inference call."
+  ],
+  "costManifest": {
+    "schemaVersion": "LITELLM_NATIVE_PRICING_SCHEMA_V1",
+    "referenceCommit": "246c0e126b6ef09654af058a9f0cb966ad78c18d",
+    "core": "1.106.0",
+    "enterprise": "0.1.76",
+    "catalogId": "litellm-local-cost-map",
+    "catalogVersion": "bf7f1db7a318fcb4199629d56af05e35f913af3d",
+    "catalogSha256": "9142d8a7a80cfd3f32aa797286157ca9ac81addabbca40ff043051052a2d4482",
+    "pricingFields": [
+      "annotation_cost_per_page",
+      "annotation_cost_per_page_batches",
+      "cache_creation_input_audio_token_cost",
+      "cache_creation_input_token_cost",
+      "cache_creation_input_token_cost_above_100k_tokens",
+      "cache_creation_input_token_cost_above_100k_tokens_batches",
+      "cache_creation_input_token_cost_above_1hr",
+      "cache_creation_input_token_cost_above_1hr_above_100k_tokens",
+      "cache_creation_input_token_cost_above_1hr_above_200k_tokens",
+      "cache_creation_input_token_cost_above_200k_tokens",
+      "cache_creation_input_token_cost_above_200k_tokens_batches",
+      "cache_creation_input_token_cost_above_272k_tokens",
+      "cache_creation_input_token_cost_above_272k_tokens_batches",
+      "cache_creation_input_token_cost_above_272k_tokens_flex",
+      "cache_creation_input_token_cost_above_272k_tokens_priority",
+      "cache_creation_input_token_cost_above_272k_tokens_ultrafast",
+      "cache_creation_input_token_cost_batches",
+      "cache_creation_input_token_cost_flex",
+      "cache_creation_input_token_cost_priority",
+      "cache_creation_input_token_cost_ultrafast",
+      "cache_read_input_audio_token_cost",
+      "cache_read_input_image_token_cost",
+      "cache_read_input_token_cost",
+      "cache_read_input_token_cost_above_100k_tokens",
+      "cache_read_input_token_cost_above_100k_tokens_batches",
+      "cache_read_input_token_cost_above_200k_tokens",
+      "cache_read_input_token_cost_above_200k_tokens_batches",
+      "cache_read_input_token_cost_above_200k_tokens_priority",
+      "cache_read_input_token_cost_above_272k_tokens",
+      "cache_read_input_token_cost_above_272k_tokens_batches",
+      "cache_read_input_token_cost_above_272k_tokens_flex",
+      "cache_read_input_token_cost_above_272k_tokens_priority",
+      "cache_read_input_token_cost_above_272k_tokens_ultrafast",
+      "cache_read_input_token_cost_above_512k_tokens",
+      "cache_read_input_token_cost_balanced",
+      "cache_read_input_token_cost_batches",
+      "cache_read_input_token_cost_flex",
+      "cache_read_input_token_cost_priority",
+      "cache_read_input_token_cost_ultrafast",
+      "citation_cost_per_token",
+      "code_interpreter_cost_per_session",
+      "computer_use_input_cost_per_1k_tokens",
+      "computer_use_output_cost_per_1k_tokens",
+      "cost_per_second",
+      "file_search_cost_per_1k_calls",
+      "file_search_cost_per_gb_per_day",
+      "google_maps_grounding_cost_per_query",
+      "guardrail_cost_per_unit",
+      "input_cost_per_audio_per_second",
+      "input_cost_per_audio_per_second_above_128k_tokens",
+      "input_cost_per_audio_token",
+      "input_cost_per_audio_token_batches",
+      "input_cost_per_audio_token_priority",
+      "input_cost_per_character",
+      "input_cost_per_character_above_128k_tokens",
+      "input_cost_per_image",
+      "input_cost_per_image_above_128k_tokens",
+      "input_cost_per_image_token",
+      "input_cost_per_image_token_batches",
+      "input_cost_per_pixel",
+      "input_cost_per_query",
+      "input_cost_per_request",
+      "input_cost_per_second",
+      "input_cost_per_token",
+      "input_cost_per_token_above_100k_tokens",
+      "input_cost_per_token_above_100k_tokens_batches",
+      "input_cost_per_token_above_128k_tokens",
+      "input_cost_per_token_above_200k_tokens",
+      "input_cost_per_token_above_200k_tokens_batches",
+      "input_cost_per_token_above_200k_tokens_priority",
+      "input_cost_per_token_above_272k_tokens",
+      "input_cost_per_token_above_272k_tokens_batches",
+      "input_cost_per_token_above_272k_tokens_flex",
+      "input_cost_per_token_above_272k_tokens_priority",
+      "input_cost_per_token_above_272k_tokens_ultrafast",
+      "input_cost_per_token_above_512k_tokens",
+      "input_cost_per_token_balanced",
+      "input_cost_per_token_batches",
+      "input_cost_per_token_cache_hit",
+      "input_cost_per_token_flex",
+      "input_cost_per_token_priority",
+      "input_cost_per_token_ultrafast",
+      "input_cost_per_video_per_second",
+      "input_cost_per_video_per_second_above_128k_tokens",
+      "input_cost_per_video_per_second_above_15s_interval",
+      "input_cost_per_video_per_second_above_8s_interval",
+      "input_cost_per_video_token",
+      "input_cost_per_video_token_batches",
+      "input_dbu_cost_per_token",
+      "ocr_cost_per_credit",
+      "ocr_cost_per_page",
+      "ocr_cost_per_page_batches",
+      "off_peak_pricing",
+      "output_cost_per_audio_per_second",
+      "output_cost_per_audio_token",
+      "output_cost_per_character",
+      "output_cost_per_character_above_128k_tokens",
+      "output_cost_per_image",
+      "output_cost_per_image_0.5K",
+      "output_cost_per_image_1024",
+      "output_cost_per_image_1536",
+      "output_cost_per_image_1K",
+      "output_cost_per_image_2K",
+      "output_cost_per_image_4K",
+      "output_cost_per_image_512",
+      "output_cost_per_image_token",
+      "output_cost_per_image_token_batches",
+      "output_cost_per_pixel",
+      "output_cost_per_reasoning_token",
+      "output_cost_per_reasoning_token_flex",
+      "output_cost_per_reasoning_token_priority",
+      "output_cost_per_second",
+      "output_cost_per_second_1080p",
+      "output_cost_per_second_2k",
+      "output_cost_per_second_480p",
+      "output_cost_per_second_4k",
+      "output_cost_per_second_720p",
+      "output_cost_per_second_768p",
+      "output_cost_per_token",
+      "output_cost_per_token_above_100k_tokens",
+      "output_cost_per_token_above_100k_tokens_batches",
+      "output_cost_per_token_above_128k_tokens",
+      "output_cost_per_token_above_200k_tokens",
+      "output_cost_per_token_above_200k_tokens_batches",
+      "output_cost_per_token_above_200k_tokens_priority",
+      "output_cost_per_token_above_272k_tokens",
+      "output_cost_per_token_above_272k_tokens_batches",
+      "output_cost_per_token_above_272k_tokens_flex",
+      "output_cost_per_token_above_272k_tokens_priority",
+      "output_cost_per_token_above_272k_tokens_ultrafast",
+      "output_cost_per_token_above_512k_tokens",
+      "output_cost_per_token_balanced",
+      "output_cost_per_token_batches",
+      "output_cost_per_token_flex",
+      "output_cost_per_token_priority",
+      "output_cost_per_token_ultrafast",
+      "output_cost_per_video_per_second",
+      "output_cost_per_video_token",
+      "output_dbu_cost_per_token",
+      "regional_endpoint_uplift_multiplier",
+      "regional_processing_uplift_multiplier_eu",
+      "regional_processing_uplift_multiplier_us",
+      "search_context_cost_per_query",
+      "tiered_pricing",
+      "vector_store_cost_per_gb_per_day",
+      "web_search_billing_unit"
+    ],
+    "sourceFiles": {
+      "litellm/types/utils.py": "124883cd7db4fbeaf454ebf5fa597bb5570b746a6464959419a829c2344b6079",
+      "litellm/router.py": "db3178d6bdef180346c87c3762191d94abb22527a42d9ac8f89504cbbddec461",
+      "litellm/proxy/proxy_server.py": "b9b4340c8714035315145d237162db9edcc580774b422ab94853d4c953e9262d",
+      "litellm/litellm_core_utils/get_model_cost_map.py": "6a029e3ffc821ad6164986dca607d28fe10b00c568a85e434e70bada2b9f9b54"
+    }
+  },
+  "developmentRuntimeCostProbe": {
+    "scope": "DEVELOPMENT_RUNTIME_PROBE",
+    "afterReload": [
+      "UNAVAILABLE_QUALIFICATION_REFUSED",
+      "UNAVAILABLE_QUALIFICATION_REFUSED"
+    ],
+    "targetRustModuleFailureLogged": false,
+    "portBeforeRestart": 55107,
+    "managementRestartReady": true,
+    "portAfterRestart": 55108,
+    "afterRestart": [
+      "MATCHED_MANAGEMENT_SAMPLE",
+      "MATCHED_MANAGEMENT_SAMPLE"
+    ],
+    "afterRestartReload": [
+      "UNAVAILABLE_QUALIFICATION_REFUSED",
+      "UNAVAILABLE_QUALIFICATION_REFUSED"
+    ],
+    "containerExitCode": 0,
+    "containerRunning": true,
+    "currencyEvidence": "UNVERIFIED",
+    "freezeState": "UNVERIFIED"
+  },
+  "validation": {
+    "finalDistinctChecks": 147,
+    "tests": [
+      {
+        "class": "gateway.NativeModelCostApiAdapterTest",
+        "scope": "unit",
+        "xmlSha256": "c900bb6deae0a6df91e2754662dc277c664de853b56fefcb4e0d8a6debc8bc37",
+        "cases": [
+          "unknownCostAndUnsupportedNestedStructuresFailClosed",
+          "httpFailuresAreRedactedAndNeverRetried",
+          "databaseTransactionForbidsNetworkSampling",
+          "rawCostMapNumericBusinessReferencesMustMatchExactly",
+          "remoteCatalogWrongContentAndFallbackAreRejected",
+          "missingRatesAreNotSynthesizedAndChangedRatesStayExplicit",
+          "readsOnlyThreeGetSamplesAndDoesNotGrantCurrencyOrFreeze",
+          "sourceReloadBetweenRequestsCannotProduceOneSample",
+          "retainsNestedTiersOffPeakAndAdditionalCatalogFeeFields",
+          "differentDeploymentAndOriginalAssociationAreRejected",
+          "declaredCatalogIdentityDoesNotOverrideNativeContentIdentity",
+          "canonicalDigestPreservesNestedOrderAndExactDecimals"
+        ],
+        "tests": 12,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "class": "gateway.NativeModelApiAdapterTest",
+        "scope": "unit",
+        "xmlSha256": "60728706737091dbc4550963ff3bf77e0fc8e251df8561ef507314cbe2ddf692",
+        "cases": [
+          "transactionAndEgressPolicyRejectBeforeAnyHttpRequest",
+          "lostCreateReplyFollowedByMatchingReadbackRemainsOnlyAnObservation",
+          "frozenCostMapHasStableVersionedDigestAndCannotBeMutated",
+          "lostCreateReplyAndRepeatedLocalMissingResultsNeverCauseTransportResend",
+          "missingDuplicateWrongRouteOrChangedOriginNeverCountsAsOriginalResult",
+          "originalAckCannotBeFabricatedFromSuccessFlagOrAnotherRevisionRow",
+          "lookupVerifiesWholeOriginalAssociationAndReturnsOnlyProcessLocalMetadata",
+          "createAcceptsOnlyOriginalDatabaseRowAndSendsNamedCredentialWithoutSecret",
+          "prismaJsonStringMetadataIsVerifiedWithoutDecodingEncryptedParameters",
+          "changedCostNamedCredentialEndpointAndCompetingPriceAreUnknown",
+          "unsupportedCurrencyFieldsLossyNumbersAndCredentialBearingEndpointsReject",
+          "nonSuccessAndMalformedResponsesAreRedactedUnknownWithoutRetries"
+        ],
+        "tests": 12,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "class": "gateway.NativeCredentialApiAdapterTest",
+        "scope": "unit",
+        "xmlSha256": "0bb7b44c0848a1a5e9a6a6057425dc444b6be3884a27a5f1fa77c0bb07c6773a",
+        "cases": [
+          "malformedAcknowledgementIsUnknownAndNeverRetried",
+          "metadataLookupCannotBecomeAnOriginalWriteAcknowledgementOrExposeMaskedValues",
+          "differentOriginalAssociationOrUnexpectedFieldRejectsReadback",
+          "acceptedCreateWithLostReplyAndSubsequent404NeverResends",
+          "ownTransactionAndMalformedSecretRejectBeforeAnyNetworkRequest"
+        ],
+        "tests": 5,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "class": "gateway.NativeV1ContractsTest",
+        "scope": "unit",
+        "xmlSha256": "ad019d683e734e8f999091fe42c57fefb809b37156088f18d55a69503139d088",
+        "cases": [
+          "adjustmentNeverResetsCycleOrSpendAndRemovalSendsExplicitNull",
+          "keyHasNonemptyPriceVersionRouteAllAncestorsAndNativePrincipals",
+          "explicitCalendarMonthCrossesShanghaiMidnightAndYear",
+          "zeroNullAndRemoveRemainDistinctAndEnterpriseCannotRemove"
+        ],
+        "tests": 4,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "class": "model.NativeModelCatalogContractsTest",
+        "scope": "unit",
+        "xmlSha256": "f66de98afb19f21dfe1257812dd7b96026ea268b5cbf182aab9c508aefa6c2a6",
+        "cases": [
+          "priceRejectsLegacyPricingAndNumberCoercion",
+          "duplicateFieldsAndTrailingValuesNeverEnterCommandDeduplication",
+          "revisionRejectsNativeNamesSecretsAndLegacyInputs",
+          "publicWriteNeedsBothExactNativeContractAndBackend"
+        ],
+        "tests": 4,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "class": "model.NativeModelRegistrationIT",
+        "scope": "integration",
+        "xmlSha256": "7a33d6cd30cf1c7ebd1ad64895e4d28a4d6e94ce42fabee891823ee3265fa959",
+        "cases": [
+          "sameCommandReplaysOriginalReceiptAndAnotherCommandCannotReuseTheDeployment",
+          "lostReplyAndMatchingLookupCannotInventAckOrAuthorizeRetry",
+          "crashAfterDurableClaimBeforePostNeverMakesTheSendAvailableAgain",
+          "repeatedBootstrapPreservesOriginalOperationAndMigrationChecksums",
+          "anotherTokenIdentityOrCostCannotSupplyOriginalAckOrObservation",
+          "changedModelVersionBeforeClaimDoesNotSend",
+          "sourceMetadataOperationAndSendClaimsCannotBeReboundOrReset",
+          "unsentCancellationIsDurableEvenIfAnOperationFlagIsAccidentallyReopened",
+          "nativePublicMetadataNeverFallsBackToLegacyPricesOrCredentialVolumes",
+          "nativePublicPriceCommitsEvidenceCandidateAndOriginalOperationTogether",
+          "nativePublicZeroCostsNeedExplicitEvidenceAndNeverBecomeVerifiedFreePricing",
+          "nativePublicPriceChangeUsesAnotherDeploymentAndKeepsOriginalSourceEvidence",
+          "actualRateDriftCreatesHistoryAndCannotAuthorizeASecondCreate",
+          "nativePublicLostReplyAndOperationRecoveryNeverRepeatThePriceCreate",
+          "nativePublicCredentialCancellationClosesAnUnpricedDraftButRetainsItsReference",
+          "revokedOriginalSessionRequiresFreshRecoveryAuthorityBeforeFirstSend",
+          "nativePublicMappingPinsCredentialWithoutASecretVolumeOrPrematureHttp",
+          "concurrentProcessingOfTheSameWorkHasOneSendAndAStaleOriginalAckIsRetained",
+          "nativePublicRevokedCommitOriginCannotSaveAMappingOrPrice",
+          "cancellationDuringOriginalCreateRetainsLateAckAndRequiresUnknownCleanup",
+          "nativePublicStaleVersionAndChangedOriginalCommandCannotCreateAdditionalPrices",
+          "missingLocalResultKeepsOriginalAckAndLaterLookupStillDoesNotActivate",
+          "failedCostSampleStillHonorsConcurrentCancellation",
+          "nativePublicSourceAndPriceSnapshotsAreImmutableAndPriceNeedsItsOperationAtCommit",
+          "lateCostSampleSurvivesCancellationAndRequiresUnknownCleanup",
+          "staleWorkerCannotClaimButANewLeaseCanSendAnActuallyUnsentIntent",
+          "sampleCannotInventWriteAckOrSwitchTheOriginalCandidate",
+          "publicNativePriceShowsSafeExactValuesWithoutQualification",
+          "cancelledCredentialOriginClosesTheModelSendAdmission",
+          "nativePublicPriceAuditFailureRollsBackSourcesVersionsOperationAndSendIntent",
+          "changedCurrentActorAuthorizationCannotSendWithAnOldSession",
+          "nativePublicUnknownCostFieldsCurrencyAndMissingCacheRejectWithoutPartialMetadata",
+          "credentialCancellationDuringOriginalCreateRetainsAckAndRequiresUnknownCleanup",
+          "aNativeOperationWithoutItsDurableIntentCannotCommit",
+          "acceptedCandidateSendsOnceAndKeepsAckObservationAndAdoptionSeparate",
+          "failedFreshObservationCannotReuseEarlierSample",
+          "costSamplesAreImmutableDeduplicatedAndDoNotRenewTheirFirstObservation",
+          "auditFailureRollsBackAcceptanceIntentReceiptAndOutbox"
+        ],
+        "tests": 38,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "class": "credential.NativeProviderCredentialIT",
+        "scope": "integration",
+        "xmlSha256": "5edd121bf998e91e8ebad15231a6e4960ae0269fbd747f4c30ba98c2d6c06c7f",
+        "cases": [
+          "nativeBindingRejectsWrongOriginProviderConfigurationAndImplicitLegacyVersion",
+          "nativeVersionQueryDistinguishesUnsentCancellationFromCleanupAndUnknownWrites",
+          "maskedPresenceWithoutOriginalAckAndUnsentMemoryLossCannotAcquireModelOwnership",
+          "revocationAfterAcceptanceClearsMemoryAndReturnsTheCommittedReceiptWithoutSending",
+          "directAckIsSeparateFromPresenceAndCannotActivateWithoutAdoption",
+          "lossBeforeClaimWaitsWithoutSpinAndSameValueRecoveryUsesNewAdmin",
+          "immutableBackendIntentAndClaimAreProtectedByDatabase",
+          "concurrentRecoveryClaimsOneSendAndKeepsOriginalIdentity",
+          "nativeVersionQueryIsOfflineReadOnlyAndProjectsNoSecretProofs",
+          "cancellationClosesFutureReferencesButRetainsExistingBindingsAndDoesNotDelete",
+          "failedPgAckPersistenceCannotBeRecreatedByLookup",
+          "nativeVersionQueryRechecksCurrentAuthorityAndRejectsInvalidPaging",
+          "nativeVersionQueryPaginatesRetainedIntentsAndDoesNotMixProviders",
+          "nativeVersionQueryKeepsMissingObjectSeparateFromSuccessfulWriteAck",
+          "lateOriginalWriteAckAfterCancellationRemainsFactButCannotAuthorizeNewReferences",
+          "nativeDeploymentWithoutExplicitCredentialAssociationRollsBackAtCommit",
+          "neverSentCredentialCannotAcquireModelOwnershipOrBeMistakenForLegacySecret",
+          "legacyVolumeFreezeDoesNotPreventNativeIntentAndAuditFailureRollsEverythingBack",
+          "cancellationBeforeClaimPreventsPostAndAfterClaimCannotPretendUnsent",
+          "nativeModelBindingUsesItsOriginalNativeAssociationAndReportsOnlyRegisteredReferences",
+          "revokedRecoverySessionOrChangedProviderCannotTakeSendClaim",
+          "concurrentCancellationAndNewModelReferenceHaveOneSerializedAdmissionBoundary",
+          "lostOriginalAckCannotBeSynthesizedFromMaskedObject",
+          "mismatchedContentAndMissingHistoricalKeyCannotConsumeRecovery",
+          "originalReplayReturnsSameReceiptOfflineButChangedSecretConflicts",
+          "afterClaimCrashAnd404NeverOfferResubmissionOrPostAgain",
+          "sameRecoveryCommandInParallelReturnsOneReceiptAndOnePost",
+          "nativeModelOwnershipIsAnUnknownRetirementDependencyUntilItsRealAbsenceIsProven"
+        ],
+        "tests": 28,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "class": "integration.AiOperationIT",
+        "scope": "integration",
+        "xmlSha256": "caa41655569d76bd8058e6f0c7c42ca7dd25a1ac21d58e3e55fca2a83439f7e1",
+        "cases": [
+          "auditFailureRollsBackOperationOutboxAndReceiptTogether",
+          "expiredWorkerIsReconciledAndLateLeaseCannotCommit",
+          "cleanupFailurePreservesSucceededBusinessAndDisallowsCancel",
+          "externalWorkerRunsAfterClaimTransactionAndUncertainResultsAreNotRetried",
+          "concurrentAcceptanceReturnsOneReceiptOperationAndOutbox",
+          "previewBindsActorActionVersionsExpiryAndPaginatesRealItems",
+          "originRevocationAndDemotionRejectBeforeLocalCommit",
+          "recoveryAndCancelUseOriginalOperationAndInvalidateEarlierWork"
+        ],
+        "tests": 8,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "class": "model.AiCatalogIT",
+        "scope": "integration",
+        "xmlSha256": "1e0e7b9a55ca87322206043d059e68360efacfacac5b585ff2321b76d319dcc7",
+        "cases": [
+          "metadataEditsDoNotChangeInferenceDigestAndAuthorityIsCurrent",
+          "invalidPricesAndForeignSourcesRollBackWithoutConsumingARevision",
+          "completeNewSnapshotsFreezeOldProviderConfigurationAndMissingFields",
+          "priceUsesExactDecimalAndFrozenSourcesAndNeverActivatesFuturePrices",
+          "databaseRejectsSnapshotEditsAliasChangesAndCrossModelActivePointers",
+          "previewRechecksCatalogAndArchivePreservesImmutableHistory",
+          "concurrentCommandsCreateOnceAndReplaysRetainTheirOriginalSnapshot",
+          "pendingCredentialValidationAndAuditFailureDoNotInventSuccessfulDrafts"
+        ],
+        "tests": 8,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "class": "model.AiCatalogMigrationIT",
+        "scope": "integration",
+        "xmlSha256": "2a008a9d514b59a43fe67086d73931cce651e78ad0a50dc9cdddd4982b591aec",
+        "cases": [
+          "upgradeAndRepeatPreserveUsersCommandsAndOriginalChecksums",
+          "conflictingTableRollsBackTheWholeNewFileAndUpgradeCanResume"
+        ],
+        "tests": 2,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "class": "gateway.NativeV1MigrationIT",
+        "scope": "integration",
+        "xmlSha256": "6042edc2a10beeae455ec400a7d3115eb8bb1018a1b5a79dca4f6fe4007bac2b",
+        "cases": [
+          "unassociatedNativeModelSurvivesUpgradeWithUnknownRetirementDependency",
+          "concurrentClaimsAllowExactlyOneSendAndUnknownCanOnlyBecomeObserved",
+          "failedLateMigrationRollsBackSchemaAndHistoricalChecksums",
+          "stableSubjectCannotChangeBudgetIdentityResetCycleOrBecomeReadyWithoutEvidence",
+          "coordinatorCommitsBeforeIoAndOnlyOneConcurrentCallerOwnsTheSend",
+          "upgradeIsRepeatableRetainsChecksumsAndDoesNotInventNativeReadinessOrMoney",
+          "missingRouterDoesNotConsumeTheOriginalDepartmentEntitySendClaim",
+          "unknownNativeCreateCanOnlyQueryItsOriginalBudgetAfterServiceRestart",
+          "bindingUsesRootAndAllParentsAndRejectsMovementOrMissingAncestor",
+          "originalCommandReplayKeepsStableBudgetAndAllStepsMustBeObserved",
+          "nextUpgradePreservesLegacyOperationBackendPhaseAndHistoricalChecksums"
+        ],
+        "tests": 11,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "class": "model.ModelRetirementMigrationIT",
+        "scope": "integration",
+        "xmlSha256": "a9fe216745b0cdf46524ac9fc430eddc9930796ce3c342f245ffadc9733b5fc3",
+        "cases": [
+          "newCheckAndActivationCannotRetainARetiredPreviousMappingOrUnresolvedCleanup",
+          "upgradeAndRepeatPreserveHistoryAndDoNotCompleteLiveOwnership",
+          "retiredMappingCannotBeReactivatedOrAdmittedAsAResourcePackageOrNewGeneration",
+          "existingInvalidRetirementStopsUpgradeAndRollsBackAllNewAuthority",
+          "lateFunctionCollisionRollsBackViewIndexAndAdmissionTriggers",
+          "rawRetirementAndGenerationAdmissionCannotBothCommit"
+        ],
+        "tests": 6,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "class": "gateway.NativeV1SourceContractIT",
+        "scope": "integration",
+        "xmlSha256": "11180ebf79e29123225fcc81e815ae569f96d5a0368f962a7c7516f474eb0bd4",
+        "cases": [
+          "nativeProviderIntentCrossesIndependentBusinessAndLiteLlmDatabasesWithoutJavaSecretStorage",
+          "realCredentialCreateMasksLookupAndEncryptsTheDatabaseValue",
+          "importsAreFixedSourceAndOrganizationLicenseCheckRemainsIntact",
+          "explicitBudgetInitializationAndUserPeriodUseTheRealNativeEndpoints",
+          "independentDatabaseModelPricesCoexistAndTagBudgetKeepsItsOriginalCycle"
+        ],
+        "tests": 5,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "class": "EnterpriseContractIT",
+        "scope": "integration",
+        "xmlSha256": "e0a4101e8b8fc7f7a0bc0384e205d9232c7541ea9d8d4a0a8c2356359aeb1411",
+        "cases": [
+          "aiNativeCredentialHttpRequiresExplicitVersionAndSeparateManagementReadiness",
+          "aiNativeModelCatalogWriteHttpRejectsLegacyFieldsAndUnavailableSources",
+          "aiNativeCredentialVersionsHaveIndependentStrictReadOnlyHttpContract",
+          "aiNativeModelCatalogReadHttpRequiresAnExplicitStrictContract"
+        ],
+        "tests": 4,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      }
+    ],
+    "frontend": {
+      "lintAndApplicationTypecheck": "PASS",
+      "testTypecheck": "PASS",
+      "productionBuild": "PASS",
+      "browserRepeated": false,
+      "reason": "API types only; no UI behavior change"
+    },
+    "runSelection": "Focused retry supplies unchanged model API/catalog units and 38 PG cases; broad final supplies 12 cost units, other native units and 63 regressions; Spring rerun supplies four HTTP cases; final development probe rerun supplies five source cases. Earlier failing source runs are preserved and are not labeled successful builds.",
+    "schemaGenerator": "PASS",
+    "diffCheck": "PASS",
+    "productionJarExcludesFixtures": true,
+    "correctedInitialFailures": [
+      "Initial TLS transaction test expected an EnterpriseException; transport correctly raises IllegalStateException before network. Assertion corrected; all 12 TLS cost tests pass.",
+      "First fixed-source run exposed numeric-string metadata conversion by native register_model: six enumerated business IDs/versions normalize only after exact numeric equality. Added TLS regression. A second source failure identified a legacy synthetic catalog version 1 in the offline two-deployment fixture; switched that fixture to the actual pinned catalog identity without broadening raw identity coercion. A further source run reached reload and exposed unavailable deployment cost reads; preserved that failure and made the development probe explicitly record unavailable/qualification-refused rather than claim freeze success. An initial destructive restart probe used a cached dynamic host port and contaminated two subsequent positive checks. Ordered the destructive probe last, kept positive API checks before it, then refreshed Docker port bindings and rebuilt TLS transport before drawing a restart conclusion. The stale-port result is not runtime failure evidence. The final five-case run validates contracts/refusal and records failed qualification; it does not assert restart or freeze acceptance.",
+      "Initial frontend command requested nonexistent tsconfig.app.json after lint/application tsc already passed; reran existing test:typecheck and production build successfully. No product configuration changed."
+    ]
+  },
+  "qualification": {
+    "scope": "MANAGEMENT_CHANNEL_SAMPLE",
+    "costFreezeAcceptance": "NOT_PASSED",
+    "currencyEvidence": "UNVERIFIED",
+    "freezeState": "UNVERIFIED",
+    "processIdentityProven": false,
+    "servingSetAdoptionProven": false,
+    "modelActivated": false,
+    "formalLicensedEnterpriseAcceptance": false
+  },
+  "resources": {
+    "containersCount": 36,
+    "capturedContainersCount": 36,
+    "volumesCount": 16,
+    "networksCount": 6,
+    "containers": [
+      "07e2e247cf88e8c5988d7c8b4af4fccd0aa65c87f71385a51a9f28d8b5837e6c",
+      "0b732c2f90c146517c16f015f704923f74a7a8a18a2d50f142d30d71db0b29a2",
+      "1304856b2f4bcee6c6277cf115d1245cde1276a88a6d4bc3a358fd801e587586",
+      "13e3476fc0350c050260f02aedd2603b3ac920c11b173209707b7c19d33b9d30",
+      "20b1d7f4bef06a142f183e8a5de2db1e61df5b3254b0c706099bd0a83d6fe24e",
+      "24d18e704738ba99956a6b35c6a83770d449de3bb69da423ae43e444f9682f19",
+      "36383ef6cf7771b1467dcc1e888313b8490759d7668bd42b2c6838377cbac001",
+      "461f5467ae59e0113965f3002db7b9b0d6c46780a82fd59eba3e873d9a45a7ec",
+      "4928b86d3ccbe1f319c0f2d13b43a06350578fad8417a50600e83f650f63cab9",
+      "4b6ec78a6aa09a5c0693d2440bbe8f720ac466f7a8e02c5bfa27dafc2adfb8ce",
+      "5008bcf951441073eeaab4d8e54dff2bd80417ca961900a145f266b70e9c6801",
+      "5eccfff34274342140f99f2cb62d6d25d7644005ebcddc733442000dc666ecb1",
+      "65f0a15ae94a50362b7e37893b1f76d56b116669b273923d2fdd1dcabd065151",
+      "700e711a1bb9f3ce7e6a20702dab430ec0b28089235294704f3b8889f9c5d824",
+      "70b602d3bb0ae4fdfd758c20a63c93480c118290602b064a17a47b606a5c1068",
+      "749447866de8db67d042185a4cf183fcf23cf6d803601bc38056eaf1e19ce8ad",
+      "74f61dcf77c358c14efe1e8f1f4124c90cf76b108bd0ab1bff5ed5d84860e295",
+      "769b7580a4a3e7f11625e2c4ebb546d1c1b3f11fafba0f079417d4feaf3daca9",
+      "7a628fa0f578519e03a62aaf67d77dc03689b92a7b545866266210b4e4684b05",
+      "7dcd5a64888614ad959251f1dc566aa794dac922da4aa42627147c1f9b5056b6",
+      "85054b5e887152fafeb59916dfd5eac0a17443da47a71fb8b475b21af0a6d3b5",
+      "909cd57f65291940cb2dcb94b5ff0c71bda24fff812018ed91c86f7b100987d3",
+      "92df2bfe96f4123f42ca33508c8c1a00b57813d4582389a7cf16eb24b5d29559",
+      "c37501124d6ee3a9203c9c22218e324192c1a4d40e2266d42fe112a80a7f57d2",
+      "c4243299ec986936089b71c6e3ea52062c9764d9b2bb7283c3e0aec71d5d04da",
+      "c57fd53365c72a820c4b07d9a48754227e90a62651255633266eee0f96bcd6a8",
+      "cbe3427149ab139f213b01086a2be316dc843e400a3e0e8c562baeea1bb27de8",
+      "cdc8a53ca57909bd2bc9fd8bf83d607cf6a0f79ff5e6948ff9a9a4f25159532c",
+      "d9b3011ab88fad2e0f892395b44c067f789c8597f576cbe7768a7c13d474eedc",
+      "e14dec6508e9ce1a6968c4a54f843b4d987f3457a4a2d48b97454fbe2d435655",
+      "f033a8c27c4bad1daca6fdb35804e6e5dc6c711b2160d4967ef2e92af2532801",
+      "f93c4de788e2f16d3d8a0fd66bee6c3ec1d967e2d861ead561716dd8db5bc842",
+      "fd5569e7af49bdfdca205bb06ed9fc3e49c1cc1e7b4e3b3abe9d65424f636fde",
+      "fd7c5bd555091395d5f4fe10e7d23af450173edaa93fd9d8fadab7b4ee9d7e53",
+      "fda3335b5865784741de2c791961420ecb92e5d903e9de5018c022c5b6d35979",
+      "ff5350cf69048b086a67f1a17cd6ab89a0cf595eb3d12388ddd4dcee186d20b6"
+    ],
+    "volumes": [
+      "0edefafc2ce6c3f21fc6b80860fa4804139379479f42ca744c882257ca76032b",
+      "173ad61a6ee8cd61393cefe7792d5542cac70de01f5ac14e06d4bef60d1df234",
+      "17be739908fa3cc70a824c73edeb16a5a2bca88a0b999e430c46c8b7c9a710c5",
+      "2a97f4ac27d517027c9cd8fe979053d19127efde708dc9e80d3ff2c90c94ac3d",
+      "3d023f187e2ecaa089e42958659d9ecb951743b259e3e2f02770d49846ab71b2",
+      "540357a652633a685a665c8aa6406b71d871b8f69e5ac397891b1e1d631d922d",
+      "6b97d90fca7b08da8352b1e03c53276872020e88b639bf6c181ed5ae1445c6f6",
+      "6e364cf12d2847e37211bb75d8e1d8f41f9c70feced78398b2f1ee518c8bc5e5",
+      "757de596e4b07362b6e74009248267ae963b89a21cc972273f27ae2bdd81a91e",
+      "80b786fd5138a0e43089d0739f11176771835b91065ea9afec847fdd5a0c2a40",
+      "ad28d29463141e7acab7584ca47737c2d44ff1277419b57dfc8cf741cad8812d",
+      "b0f34ab365927a2abada707289e4af3fcae0137d8c593e0e449f1a60298d6224",
+      "b1f4b56b671e982eeaef55d1f2f28d0ed9cd94be151828eb57c4a69c55459c09",
+      "bf4d937bac6048570834762e8814f5637ed65e194a1de98af93b6c1a5e3a845c",
+      "cfcdb196c9c0bc5eabcb8c1c9d81bb4fdc019a30d939dd0e57cf664527c9d79f",
+      "f67f1d8b4cd564beb07bbcfee336165700d7ad253d59e1c29384011d82dcd291"
+    ],
+    "networks": [
+      "26b956175d68e2bf0aa27b9ecee9226273845f54bd5f06fadb8b88e22ae4bbc5",
+      "7bf6676830ecadaafc3a2a5767d4d3cd23f0481ef0f064beb95878cdd3ed6992",
+      "7c6c25c1f5fde1cf2cc72228fa86a2cd76aa64fe0be81f5c96a47fd3da786a94",
+      "84a13a98d304c78df971e7e44accf28c183ecc3d88a44d9541974381788f6568",
+      "c7a512944aeb4cb2b5282e8c1531db638e4c86497608a69fadaef4a8ab0793ec",
+      "dc651ef0dc057a352bf1c31e1bc8ff7c03563429472e87e69c37b76fe681cb7d"
+    ],
+    "removed": [],
+    "remainingContainers": [],
+    "remainingVolumes": [],
+    "remainingNetworks": []
+  },
+  "paidInference": {
+    "callsThisRound": 0,
+    "cumulativeCalls": 0,
+    "cumulativeCny": "0.00",
+    "originalCnyCap": "1.00"
+  },
+  "preserved": {
+    "stagedAdded": 364,
+    "stagedModified": 53,
+    "stagedTotal": 417,
+    "stagedPatchSha256": "0076254664285bc83b01253c5c0bd0c624d08b7bacfe24c79ff843daf12f539d",
+    "v001ThroughV040ByteIdenticalToIndex": true,
+    "v041ThroughV045MatchPreviousEvidence": [
+      {
+        "path": "management/database/enterprise/migrations/V041__ai_native_contract_and_subjects.sql",
+        "sha256": "c61a897d343b3b71202460aea1d9239cf2f9a3e9226d28b1a65fb839f3675d3c"
+      },
+      {
+        "path": "management/database/enterprise/migrations/V042__ai_native_provider_credential_intents.sql",
+        "sha256": "a9eac90d657bf83ccf5665f9b93de6cf5947f099f9771d934fa210445a91189a"
+      },
+      {
+        "path": "management/database/enterprise/migrations/V043__ai_native_model_credential_references.sql",
+        "sha256": "bf65d5850d00eec013582c9256b782e85dd8008ff4986dbc5c0f88aeabccee49"
+      },
+      {
+        "path": "management/database/enterprise/migrations/V044__ai_native_model_registration_intents.sql",
+        "sha256": "9da2fa39ae8e81e4271dd9b3113a801f206fbd71551305bf82fa35291f95f2b9"
+      },
+      {
+        "path": "management/database/enterprise/migrations/V045__ai_native_model_mapping_sources.sql",
+        "sha256": "d16386112c1cadf5265ab0385bb21022a748de80b94e4a26e839299dd933de53"
+      }
+    ],
+    "newMigrations": 1,
+    "referenceClean": true,
+    "licenseChecksModified": false,
+    "committed": false,
+    "deploymentUpgraded": false
+  },
+  "requirementAudit": {
+    "complete": false,
+    "remaining": [
+      "Exact target runtime and valid licensed EB01–EB06",
+      "Actual complete CNY cost sources, all-worker freeze/adoption, late-cost association",
+      "Organization and all ancestor Tags/Budgets plus User/direct Team/Key real PG/Redis enforcement",
+      "Trusted bootstrap before thread creation through Main/client/real app-server, binding/lease/Key adoption and once dispatch/native usage",
+      "X02/T09 diagnostics and T10 activation",
+      "T11/T12 authority-backed physical retirement, full reference census, quiescence and remaining pages",
+      "T13 full-chain acceptance"
+    ]
+  },
+  "nextOrder": [
+    "Complete native CNY cost-source/freeze qualification and serving adoption without inventing billing values",
+    "Continue Org/Tag/Budget/User/Team/Key bindings and native real PG/Redis budgets",
+    "Wire trusted bootstrap and actual app-server full chain, then diagnostics/activation/retirement/pages"
+  ],
+  "files": [
+    {
+      "path": "management/database/enterprise/migrations/V046__ai_native_model_cost_samples.sql",
+      "sha256": "295b03db80904c1ddbb2ccb98f513164599906a8b00195373fa11f61e1dfdce3"
+    },
+    {
+      "path": "management/backend/ruoyi-admin/src/main/resources/native/litellm-pricing-schema-v1.json",
+      "sha256": "bf9d0350c9059516c47a0cec8b10dea560e686382d548e106929f304d2529ac5"
+    },
+    {
+      "path": "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/gateway/NativeCostSchema.java",
+      "sha256": "f774ec7609987e56e407a99489a5e61fbfe0757054932dd003501ec51f9f3ab8"
+    },
+    {
+      "path": "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/gateway/NativeModelCostApiAdapter.java",
+      "sha256": "c5bc584b23435cffa072d0179e7fb370c61de523859c0c5fe4a911c145ebeec2"
+    },
+    {
+      "path": "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/gateway/NativeModelApiAdapter.java",
+      "sha256": "8876521a6709b1fd9e5b161d46f848840fa3d0c6831af0d2448f47515de70b7d"
+    },
+    {
+      "path": "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/model/NativeModelIntentRepository.java",
+      "sha256": "65a4c5c1f8f7d6ff8f578a4e92b76962486fe95692235c69012bb5da91bad1b6"
+    },
+    {
+      "path": "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/model/NativeModelRegistrationHandler.java",
+      "sha256": "2324a001d254c15773fea2cc69d1ad44747e09b191c1ca204fa00722d316b12d"
+    },
+    {
+      "path": "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/model/NativeModelCatalogContracts.java",
+      "sha256": "77ab5eb21c1f66e709ee85da87755c124c63e15c77cc2e08fcfb68ae55721441"
+    },
+    {
+      "path": "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/model/NativeModelCatalogService.java",
+      "sha256": "4405d4404f38c2fcbbf514219561275e933e5d97de6d6d1fc2400c6eddb5f722"
+    },
+    {
+      "path": "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/gateway/NativeModelCostApiAdapterTest.java",
+      "sha256": "8357deab4ec9cfb655ca1e1073b9fd5fa4624defce6e49170e7e306da2895a80"
+    },
+    {
+      "path": "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/gateway/NativeV1SourceContractIT.java",
+      "sha256": "af62ad02023bd51a37ecd4b88f2a08c0c803646ac076d311887ee848e4e8934c"
+    },
+    {
+      "path": "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/model/NativeModelRegistrationIT.java",
+      "sha256": "8e3b5f9a19b351876a7f90d9f92d7b892cca94f4a4cc9f480a9ef87051c718ae"
+    },
+    {
+      "path": "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/EnterpriseContractIT.java",
+      "sha256": "24e89630b7bd7d2ccb4aa34060e2686d45110fea20619d28676e0f02a0bc7440"
+    },
+    {
+      "path": "management/frontend/src/api/enterprise/aiTypes.ts",
+      "sha256": "29ea03eae10b652f0c0d100d9f2004d32c721c99afa86ac3b1483c9edfdca1ed"
+    },
+    {
+      "path": "management/frontend/tests/fixtures/enterprise.ts",
+      "sha256": "75f87c4fdc250509d30d0754c7ece3b1814b82d7e12288ebcf96dbeab56688a0"
+    },
+    {
+      "path": "management/testing/native-source-contract/generate-cost-schema.py",
+      "sha256": "16ae755a5da6c658f993e1e750c883fcdb5247bf1fe6c7320f5c82ab2c3d7a46"
+    },
+    {
+      "path": "management/testing/native-source-contract/README.md",
+      "sha256": "12c777cc385501981ad756be2b1d6ec33802c8b57b8594785ffb7cd818f8816d"
+    },
+    {
+      "path": "docs/specs/litellm-a04-detailed-design.md",
+      "sha256": "dadb50eba7a1b8ebc25716951995fb0541affd03216e650e71067c74c995257b"
+    },
+    {
+      "path": "docs/specs/litellm-a04-feature-api-mapping.md",
+      "sha256": "4ec913eda877c579ea98c889438681c311adef579449bd256c2fdfb79ff64dc3"
+    },
+    {
+      "path": "docs/specs/litellm-a04-t01-contract-checklist.md",
+      "sha256": "05070adf4205a79a112f34c13ca6dbb40655a4b9f924933dd971ad9f8a8ec33b"
+    },
+    {
+      "path": "docs/specs/litellm-a04-implementation-plan.md",
+      "sha256": "b08960583f2be558213d323b6dc044b5bb28de6ba5309eb10e286d3c33b3b3af"
+    }
+  ],
+  "logs": [
+    {
+      "path": "/private/tmp/daswork-native-cost-final.log",
+      "sha256": "654061ead5a205e6a802ccd2bdacc16444d0f4b39ae49cb93b3b3a3444f00c9e"
+    },
+    {
+      "path": "/private/tmp/daswork-native-cost-focused-retry.log",
+      "sha256": "6dbc2ebbdc365cb376bc4cdbb5128039984beecae8382b6e04dcf0887d85029c"
+    },
+    {
+      "path": "/private/tmp/daswork-native-cost-focused.log",
+      "sha256": "f65de0601d63e28653ee1ac0ef407ae36ab912a852ac33f7f71ab3488a2627f4"
+    },
+    {
+      "path": "/private/tmp/daswork-native-cost-frontend-build.log",
+      "sha256": "f28584c2cc7de3d33c32ba1871d0d4d7d47e636cb746ffa4dc39d36ffcbdbb11"
+    },
+    {
+      "path": "/private/tmp/daswork-native-cost-frontend-lint.log",
+      "sha256": "cfb0754171544cef19c2250918fd1601d1d163682ae1725cca6529b97dd1243c"
+    },
+    {
+      "path": "/private/tmp/daswork-native-cost-frontend-types-retry.log",
+      "sha256": "daae68a924beb71d4fc4342de2599f778ac066f6750c7d652b40ab9c9d4f7fab"
+    },
+    {
+      "path": "/private/tmp/daswork-native-cost-frontend-types.log",
+      "sha256": "0f53072ce0788f2beb4d0c9631a3234a592396848a4a767758f6f82e30b9ff01"
+    },
+    {
+      "path": "/private/tmp/daswork-native-cost-probe-final.log",
+      "sha256": "c65b60aff04722b5bbacb1eb362d2783783652f2e07ff6eea8c133456acd928e"
+    },
+    {
+      "path": "/private/tmp/daswork-native-cost-probe-port-final.log",
+      "sha256": "3e2d4e135ccfbe55813637d128c6b1f49703e465e8dfbfe3deaaa20dddb808c9"
+    },
+    {
+      "path": "/private/tmp/daswork-native-cost-probe.log",
+      "sha256": "3d94a0b7575fa157ab2cc234738540d9ca98771c69977b4dc854672ef77211a7"
+    },
+    {
+      "path": "/private/tmp/daswork-native-cost-resources.log",
+      "sha256": "5de787d803ad1ccaae6dd44a58a53851c11ae54225b04d148f16e2316d9dabac"
+    },
+    {
+      "path": "/private/tmp/daswork-native-cost-spring.log",
+      "sha256": "9788bf1d63b0cbe16ff00c7ada6b5b50ab577ccf134c355429055ceaa22daea4"
+    }
+  ]
+}

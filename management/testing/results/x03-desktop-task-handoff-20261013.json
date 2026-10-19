@@ -1,0 +1,208 @@
+{
+  "schemaVersion": 1,
+  "generatedAt": "2026-10-13T07:35:01.896530+00:00",
+  "status": "DESKTOP_TASK_METADATA_WIP_VERIFICATION_FAILED",
+  "overallGoalComplete": false,
+  "t08AcceptanceComplete": false,
+  "x01AcceptanceComplete": false,
+  "x03AcceptanceComplete": false,
+  "t13AcceptanceComplete": false,
+  "runtimeQualified": false,
+  "dispatchPermitGranted": false,
+  "budgetEnforcementReady": false,
+  "paidProviderCalls": 0,
+  "paidProviderCost": "0.00",
+  "currency": "CNY",
+  "userAuthorizedCumulativeLimit": "1.00",
+  "providerCredentialRead": false,
+  "existingDeploymentUpgraded": false,
+  "scope": "V031 signed task metadata and permanent owner; Main createTask control exists but has no production native thread/lifecycle caller. No generation, binding, lease, credential or model permission.",
+  "backendSourcesMatchTestFreeze": true,
+  "sourceManifests": [
+    {
+      "path": "/private/tmp/dascowork-desktop-task-20261013/backend-source-manifest.json",
+      "sha256": "4b5a50f2c356a526cdb8e1cda98c343da2da9ea5e698e4436e0830b5d90e73d5",
+      "bytes": 10832
+    },
+    {
+      "path": "/private/tmp/dascowork-desktop-task-20261013/desktop-source-manifest.json",
+      "sha256": "2b80bbbe50ad6818b77b6a9f4ccfeb6f822fdab02118082d03c3756565fb6888",
+      "bytes": 1316
+    }
+  ],
+  "qa": {
+    "mainScopedUnits": {
+      "passed": 90,
+      "files": 4,
+      "exitCode": 0,
+      "log": {
+        "path": "/private/tmp/dascowork-desktop-task-20261013/desktop-unit.log",
+        "sha256": "be7e0079a31c50fcb01077c0c7a05ccdfd96f653a10d14d853c862f487a60a6a",
+        "bytes": 419
+      }
+    },
+    "javaScopedUnits": {
+      "passed": 4,
+      "classes": [
+        "DesktopTaskProofTest",
+        "ExecutionProofTest"
+      ]
+    },
+    "javaIntegration": {
+      "tests": 51,
+      "passed": 47,
+      "failed": 4,
+      "skipped": 0,
+      "exitCode": 1,
+      "suites": [
+        {
+          "name": "org.dromara.web.enterprise.EnterpriseContractIT",
+          "tests": "47",
+          "failures": "4",
+          "errors": "0",
+          "skipped": "0",
+          "time": "367.186"
+        },
+        {
+          "name": "org.dromara.web.enterprise.execution.DesktopTaskMigrationIT",
+          "tests": "2",
+          "failures": "0",
+          "errors": "0",
+          "skipped": "0",
+          "time": "49.267"
+        },
+        {
+          "name": "org.dromara.web.enterprise.execution.ExecutionInstanceMigrationIT",
+          "tests": "2",
+          "failures": "0",
+          "errors": "0",
+          "skipped": "0",
+          "time": "42.314"
+        }
+      ],
+      "failures": [
+        {
+          "test": "expiredTaskNonceCannotBeExtendedOrCreateTask",
+          "message": "expected: <0> but was: <1>",
+          "locations": [
+            "at org.dromara.web.enterprise.EnterpriseContractIT.expiredTaskNonceCannotBeExtendedOrCreateTask(EnterpriseContractIT.java:1094)"
+          ]
+        },
+        {
+          "test": "twoSignedTaskOperationsCannotTakeTheSameNativeThread",
+          "message": "expected: <1> but was: <2>",
+          "locations": [
+            "at org.dromara.web.enterprise.EnterpriseContractIT.twoSignedTaskOperationsCannotTakeTheSameNativeThread(EnterpriseContractIT.java:1073)"
+          ]
+        },
+        {
+          "test": "taskSignatureWrongIntentForeignSourceAndAuditFailureNeverConsumeChallenge",
+          "message": "expected: <0> but was: <2>",
+          "locations": [
+            "at org.dromara.web.enterprise.EnterpriseContractIT.taskSignatureWrongIntentForeignSourceAndAuditFailureNeverConsumeChallenge(EnterpriseContractIT.java:1061)"
+          ]
+        },
+        {
+          "test": "originalSessionRevocationBlocksTaskCommitEvenWhileRedisTokenExists",
+          "message": "expected: <0> but was: <2>",
+          "locations": [
+            "at org.dromara.web.enterprise.EnterpriseContractIT.originalSessionRevocationBlocksTaskCommitEvenWhileRedisTokenExists(EnterpriseContractIT.java:1102)"
+          ]
+        }
+      ],
+      "log": {
+        "path": "/private/tmp/dascowork-desktop-task-20261013/java-integration.log",
+        "sha256": "c40b34db786d887ead1b497e91ebd52057bcff197248e19f3603edacb965dc04",
+        "bytes": 188777
+      }
+    }
+  },
+  "failureAnalysis": {
+    "observed": "Four failures are total enterprise_ai_task row-count assertions. The concurrent HTTP results were already 200/409.",
+    "suspectedCause": "EnterpriseContractIT.reset truncates sys_user and V031 owner records via CASCADE but does not explicitly truncate V023 enterprise_ai_task; subject_id is a varchar and has no sys_user FK, so parent task rows can survive between cases.",
+    "notYetConfirmedByRepairRun": true,
+    "nextAction": "Inspect/reset all task fixture tables in @BeforeEach, preserving production schema and guards; rerun affected cases, then necessary full contract regression. Do not remove assertions or call this accepted."
+  },
+  "unverified": [
+    "No current Main typecheck, scoped/full lint, production build or full Desktop tests for new task changes.",
+    "enterprise-task.e2e.ts added but not run or strict-typechecked; it exercises production Main class in Node, not a true Electron native thread.",
+    "Electron auth E2E not rerun against V031; fixture expects 31 migrations.",
+    "Permanent local_thread_owner, actual app-server task/thread caller, generations and runtime qualification are still missing.",
+    "Full remaining T08–T13/X01–X03 and paid-provider pricing/acceptance remain unfinished."
+  ],
+  "cleanup": {
+    "recordedContainerCount": 8,
+    "allAbsent": true,
+    "containers": [
+      {
+        "id": "16e919db827ddad67748cea44bd8d1bea2ea5fc0c66335434f97375d75c0eb7e",
+        "exitCode": 1,
+        "absent": true,
+        "state": ""
+      },
+      {
+        "id": "681c6c092ffbbb9944ac91244bf1d4d932acea2c7ef17ec134cdd1e448d6189b",
+        "exitCode": 1,
+        "absent": true,
+        "state": ""
+      },
+      {
+        "id": "9828da29158601375e18935f762f73a89e6e5b5cdbadd24fe326b6d0342cd80d",
+        "exitCode": 1,
+        "absent": true,
+        "state": ""
+      },
+      {
+        "id": "a572a1f8b5efe66bd7d71e36db35c22f4e6b7eadaf6240c2c45a55fca545a7e4",
+        "exitCode": 1,
+        "absent": true,
+        "state": ""
+      },
+      {
+        "id": "c4d1a4b20b71f310fd828df54fe2e7281ba590c01f6627b816307c33805d1636",
+        "exitCode": 1,
+        "absent": true,
+        "state": ""
+      },
+      {
+        "id": "d5b5430ef13cdc90b9ea056e50262aae36a3d924cd61ef569175ce5dc91a8ec5",
+        "exitCode": 1,
+        "absent": true,
+        "state": ""
+      },
+      {
+        "id": "ddbe3575ccee620a1560443c8d72ed14cf03b9cffcdbfe6676c068bb21921bfa",
+        "exitCode": 1,
+        "absent": true,
+        "state": ""
+      },
+      {
+        "id": "f1923973f8f9b8345f506a4e0e96511a1651508a17381c6dc5201a835746465d",
+        "exitCode": 1,
+        "absent": true,
+        "state": ""
+      }
+    ]
+  },
+  "rawDirectory": "/private/tmp/dascowork-desktop-task-20261013",
+  "testJar": {
+    "path": "/Users/nallylin/Documents/code/dasCowork/management/backend/ruoyi-admin/target/ruoyi-admin.jar",
+    "sha256": "fd9f87f1eace6c20eb11f0048d02afbf4ead733d9e797ca411271f9664cd8c62",
+    "bytes": 143446966
+  },
+  "predecessorJar": {
+    "path": "/private/tmp/dascowork-desktop-task-20261013/predecessor-admin.jar",
+    "sha256": "f5f45055d772267e1021674345805a147ca272790fa390d70079d88cf470eb22",
+    "bytes": 143430771
+  },
+  "existingDeploymentJar": {
+    "path": "/Users/nallylin/Documents/code/dasCowork/management/scripts/enterprise-admin.jar",
+    "sha256": "4fb891895831245c6e14bbfa223a05578048c7a9c0cf49c661ec17df6a8fb25a",
+    "bytes": 142591467
+  },
+  "environment": {
+    "javaHome": "/Users/nallylin/Library/Java/JavaVirtualMachines/temurin-21.jdk/Contents/Home",
+    "docker": "/usr/local/bin/docker"
+  },
+  "preserve": "All staged/unstaged work, previous accepted reports, frozen source manifests, initial failed log/XML and predecessor jar. No commit/staging/deployed jar replacement."
+}

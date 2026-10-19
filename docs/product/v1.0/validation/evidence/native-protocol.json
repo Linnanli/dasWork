@@ -1,0 +1,211 @@
+{
+  "schemaVersion": 1,
+  "checkedAt": "2026-10-05T12:08:01.867Z",
+  "platform": "darwin-x64",
+  "node": "v22.23.2",
+  "scope": "real-app-server-with-synthetic-loopback-provider",
+  "notProven": [
+    "real-model-quality",
+    "enterprise-authorization",
+    "OS-child-process-stop",
+    "AGT-enforcement",
+    "other-platforms"
+  ],
+  "requests": [
+    {
+      "scenario": "hold",
+      "model": "gpt-5.4",
+      "tools": [
+        "exec_command",
+        "write_stdin",
+        "request_user_input",
+        "apply_patch",
+        "view_image",
+        "get_goal",
+        "create_goal",
+        "update_goal",
+        "prd_probe",
+        null,
+        null
+      ],
+      "metadata": {
+        "x-codex-window-id": "01a10bf6-bb15-79d2-bce4-b8d751881b49:0",
+        "turn_id": "01a10bf6-bb2f-7022-b112-6303649b9404",
+        "thread_id": "01a10bf6-bb15-79d2-bce4-b8d751881b49",
+        "root_turn_id": "01a10bf6-bb2f-7022-b112-6303649b9404",
+        "x-codex-installation-id": "5ff60765-d5a1-4ff8-b4d1-0a0e07685166",
+        "x-codex-turn-metadata": "{\"installation_id\":\"5ff60765-d5a1-4ff8-b4d1-0a0e07685166\",\"session_id\":\"01a10bf6-bb15-79d2-bce4-b8d751881b49\",\"thread_id\":\"01a10bf6-bb15-79d2-bce4-b8d751881b49\",\"agent_name\":\"/root\",\"turn_id\":\"01a10bf6-bb2f-7022-b112-6303649b9404\",\"window_id\":\"01a10bf6-bb15-79d2-bce4-b8d751881b49:0\",\"window_number\":0,\"context_window_id\":\"01a10bf6-bb15-79d2-bce4-b8e0f1202368\",\"request_kind\":\"turn\",\"root_turn_id\":\"01a10bf6-bb2f-7022-b112-6303649b9404\",\"sandbox\":\"seatbelt\",\"sandbox_mode\":\"read-only\",\"auto_review_enabled\":false,\"node_repl_auto_review_required\":false,\"node_repl_disabled\":false,\"turn_started_at_unix_ms\":1791202081586,\"analytics_enabled\":true,\"enterprise_probe\":\"synthetic-task\",\"model\":\"gpt-5.4\",\"reasoning_effort\":\"medium\"}",
+        "session_id": "01a10bf6-bb15-79d2-bce4-b8d751881b49"
+      }
+    },
+    {
+      "scenario": "tool",
+      "model": "gpt-5.4",
+      "tools": [
+        "exec_command",
+        "write_stdin",
+        "request_user_input",
+        "apply_patch",
+        "view_image",
+        "get_goal",
+        "create_goal",
+        "update_goal",
+        "prd_probe",
+        null,
+        null
+      ],
+      "metadata": {
+        "root_turn_id": "01a10bf6-bbc3-7591-9251-61b0a84e07ab",
+        "x-codex-installation-id": "5ff60765-d5a1-4ff8-b4d1-0a0e07685166",
+        "session_id": "01a10bf6-bb15-79d2-bce4-b8d751881b49",
+        "x-codex-window-id": "01a10bf6-bb15-79d2-bce4-b8d751881b49:0",
+        "turn_id": "01a10bf6-bbc3-7591-9251-61b0a84e07ab",
+        "thread_id": "01a10bf6-bb15-79d2-bce4-b8d751881b49",
+        "x-codex-turn-metadata": "{\"installation_id\":\"5ff60765-d5a1-4ff8-b4d1-0a0e07685166\",\"session_id\":\"01a10bf6-bb15-79d2-bce4-b8d751881b49\",\"thread_id\":\"01a10bf6-bb15-79d2-bce4-b8d751881b49\",\"agent_name\":\"/root\",\"turn_id\":\"01a10bf6-bbc3-7591-9251-61b0a84e07ab\",\"window_id\":\"01a10bf6-bb15-79d2-bce4-b8d751881b49:0\",\"window_number\":0,\"context_window_id\":\"01a10bf6-bb15-79d2-bce4-b8e0f1202368\",\"request_kind\":\"turn\",\"root_turn_id\":\"01a10bf6-bbc3-7591-9251-61b0a84e07ab\",\"sandbox\":\"seatbelt\",\"sandbox_mode\":\"read-only\",\"auto_review_enabled\":false,\"node_repl_auto_review_required\":false,\"node_repl_disabled\":false,\"turn_started_at_unix_ms\":1791202081733,\"analytics_enabled\":true,\"model\":\"gpt-5.4\",\"reasoning_effort\":\"medium\"}"
+      }
+    },
+    {
+      "scenario": "tool",
+      "model": "gpt-5.4",
+      "tools": [
+        "exec_command",
+        "write_stdin",
+        "request_user_input",
+        "apply_patch",
+        "view_image",
+        "get_goal",
+        "create_goal",
+        "update_goal",
+        "prd_probe",
+        null,
+        null
+      ],
+      "metadata": {
+        "turn_id": "01a10bf6-bbc3-7591-9251-61b0a84e07ab",
+        "root_turn_id": "01a10bf6-bbc3-7591-9251-61b0a84e07ab",
+        "x-codex-window-id": "01a10bf6-bb15-79d2-bce4-b8d751881b49:0",
+        "x-codex-turn-metadata": "{\"installation_id\":\"5ff60765-d5a1-4ff8-b4d1-0a0e07685166\",\"session_id\":\"01a10bf6-bb15-79d2-bce4-b8d751881b49\",\"thread_id\":\"01a10bf6-bb15-79d2-bce4-b8d751881b49\",\"agent_name\":\"/root\",\"turn_id\":\"01a10bf6-bbc3-7591-9251-61b0a84e07ab\",\"window_id\":\"01a10bf6-bb15-79d2-bce4-b8d751881b49:0\",\"window_number\":0,\"context_window_id\":\"01a10bf6-bb15-79d2-bce4-b8e0f1202368\",\"request_kind\":\"turn\",\"root_turn_id\":\"01a10bf6-bbc3-7591-9251-61b0a84e07ab\",\"sandbox\":\"seatbelt\",\"sandbox_mode\":\"read-only\",\"auto_review_enabled\":false,\"node_repl_auto_review_required\":false,\"node_repl_disabled\":false,\"turn_started_at_unix_ms\":1791202081733,\"analytics_enabled\":true,\"model\":\"gpt-5.4\",\"reasoning_effort\":\"medium\"}",
+        "x-codex-installation-id": "5ff60765-d5a1-4ff8-b4d1-0a0e07685166",
+        "thread_id": "01a10bf6-bb15-79d2-bce4-b8d751881b49",
+        "session_id": "01a10bf6-bb15-79d2-bce4-b8d751881b49"
+      }
+    }
+  ],
+  "events": [
+    {
+      "method": "turn/started",
+      "params": {
+        "threadId": "01a10bf6-bb15-79d2-bce4-b8d751881b49",
+        "turn": {
+          "id": "01a10bf6-bb2f-7022-b112-6303649b9404",
+          "items": [],
+          "itemsView": "notLoaded",
+          "status": "inProgress",
+          "error": null,
+          "startedAt": 1791202081,
+          "completedAt": null,
+          "durationMs": null
+        }
+      }
+    },
+    {
+      "method": "turn/completed",
+      "params": {
+        "threadId": "01a10bf6-bb15-79d2-bce4-b8d751881b49",
+        "turn": {
+          "id": "01a10bf6-bb2f-7022-b112-6303649b9404",
+          "items": [],
+          "itemsView": "notLoaded",
+          "status": "interrupted",
+          "error": null,
+          "startedAt": 1791202081,
+          "completedAt": 1791202081,
+          "durationMs": 115
+        }
+      }
+    },
+    {
+      "method": "turn/started",
+      "params": {
+        "threadId": "01a10bf6-bb15-79d2-bce4-b8d751881b49",
+        "turn": {
+          "id": "01a10bf6-bbc3-7591-9251-61b0a84e07ab",
+          "items": [],
+          "itemsView": "notLoaded",
+          "status": "inProgress",
+          "error": null,
+          "startedAt": 1791202081,
+          "completedAt": null,
+          "durationMs": null
+        }
+      }
+    },
+    {
+      "method": "turn/completed",
+      "params": {
+        "threadId": "01a10bf6-bb15-79d2-bce4-b8d751881b49",
+        "turn": {
+          "id": "01a10bf6-bbc3-7591-9251-61b0a84e07ab",
+          "items": [
+            {
+              "type": "agentMessage",
+              "id": "msg_probe",
+              "text": "Synthetic probe completed.",
+              "phase": null,
+              "memoryCitation": null,
+              "delivery": null,
+              "questions": null
+            }
+          ],
+          "itemsView": "summary",
+          "status": "completed",
+          "error": null,
+          "startedAt": 1791202081,
+          "completedAt": 1791202081,
+          "durationMs": 80
+        }
+      }
+    }
+  ],
+  "toolCalls": [
+    {
+      "tool": "prd_probe",
+      "threadId": "01a10bf6-bb15-79d2-bce4-b8d751881b49",
+      "turnId": "01a10bf6-bbc3-7591-9251-61b0a84e07ab"
+    }
+  ],
+  "checks": [
+    {
+      "id": "N01 real turn started",
+      "passed": true
+    },
+    {
+      "id": "N02 steer keeps turn ID",
+      "passed": true
+    },
+    {
+      "id": "N03 resume returns same active turn",
+      "passed": true
+    },
+    {
+      "id": "N04 resume does not call Provider again",
+      "passed": true
+    },
+    {
+      "id": "N05 canonical interrupted outcome",
+      "passed": true
+    },
+    {
+      "id": "N06 terminal continuation creates a new turn",
+      "passed": true
+    },
+    {
+      "id": "N07 native dynamic tool dispatches once",
+      "passed": true
+    },
+    {
+      "id": "N08 metadata reaches loopback gateway",
+      "passed": true
+    }
+  ]
+}

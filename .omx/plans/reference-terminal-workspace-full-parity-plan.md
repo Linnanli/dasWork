@@ -553,7 +553,7 @@ AI 读取：
 3. backend factory 按 `ResolvedExecutionTarget.hostId` 选择 local node-pty 或 remote process client。
 4. 远程创建只使用 main 解析出的 absolute cwd 和 main-owned shell command；renderer 不能覆盖。
 5. 实现有界 pending input 合并和同 session 串行 `writeStdin` backpressure；断线拒绝/清理 pending input，绝不向重建 session 重放。
-6. mock app-server 集成测试覆盖所有 `process/*`、分片 UTF-8、连续小输入、慢 RPC、断线期间写入；配置 `DASCOWORK_E2E_REMOTE_HOST` 时运行真实 SSH smoke。没有远端环境时必须明确记录该发布验证缺口，不能用 mock 声称真实远端已验收。
+6. mock app-server 集成测试覆盖所有 `process/*`、分片 UTF-8、连续小输入、慢 RPC、断线期间写入；配置 `DASWORK_E2E_REMOTE_HOST` 时运行真实 SSH smoke。没有远端环境时必须明确记录该发布验证缺口，不能用 mock 声称真实远端已验收。
 7. 断线保留 tail 并标记 `connection-lost`；重试新建 session；shutdown kill 全部 handles。
 
 退出条件：验收 23–26、33 通过；真实配置环境完成 create/input/resize/exit smoke；M4 的功能部分完成。
@@ -569,7 +569,7 @@ AI 读取：
 - `desktop-app/tests/e2e/support/terminalScenario.ts`
 - `desktop-app/scripts/` 下已有 packaged smoke 脚本及必要扩展
 - terminal/provider/main 全部测试
-- `docs/ai-sdk-provider-codex-asp-api.md`
+- `docs/codex-app-server-client-api.md`
 - `[new] docs/terminal-workspace-architecture.md`
 
 行动：

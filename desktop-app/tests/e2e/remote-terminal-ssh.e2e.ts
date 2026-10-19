@@ -26,7 +26,7 @@ test('RW-E2E-09 runs a remote terminal through system ssh and a loopback ssh2 se
     'The loopback ssh2 wrapper currently targets OpenSSH on macOS/Linux'
   )
 
-  const projectRoot = await mkdtemp(join(tmpdir(), 'dascowork-e2e-remote-terminal-'))
+  const projectRoot = await mkdtemp(join(tmpdir(), 'daswork-e2e-remote-terminal-'))
   const tracePath = join(projectRoot, 'remote-terminal-trace.jsonl')
   const backend = await startMockBackend({
     responses: [
@@ -50,9 +50,9 @@ test('RW-E2E-09 runs a remote terminal through system ssh and a loopback ssh2 se
     app = await launchApp(backend, logs, {
       environment: {
         PATH: `${sshServer.sshBinDirectory}:${process.env.PATH ?? ''}`,
-        DASCOWORK_E2E_REAL_SSH_PATH: sshServer.realSshPath,
-        DASCOWORK_E2E_SSH_CONFIG: sshServer.sshConfigPath,
-        DASCOWORK_REMOTE_CODEX_COMMAND: 'codex'
+        DASWORK_E2E_REAL_SSH_PATH: sshServer.realSshPath,
+        DASWORK_E2E_SSH_CONFIG: sshServer.sshConfigPath,
+        DASWORK_REMOTE_CODEX_COMMAND: 'codex'
       }
     })
     const page = await app.firstWindow()

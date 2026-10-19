@@ -1,0 +1,270 @@
+{
+  "schemaVersion": 1,
+  "stage": "MAIN_EXACT_SCOPE_REQUEST_HOLD_DISCOVERY",
+  "date": "2026-10-16",
+  "scope": {
+    "firstPhaseAdmission": "TRUSTED_MAIN_V1",
+    "independentDeviceProcessEvidence": "DEFERRED_NOT_CLAIMED",
+    "codexCoreChanges": false,
+    "codexAppServerChanges": false,
+    "licenseChecksBypassed": false,
+    "newDatabaseMigrations": 0
+  },
+  "behavior": {
+    "endpoint": "GET /desktop/ai/native-request-holds",
+    "query": [
+      "taskId",
+      "generation",
+      "credentialId",
+      "bindingId",
+      "leaseId",
+      "executionInstanceId",
+      "nativeThreadId",
+      "nativeTurnId"
+    ],
+    "profile": "NATIVE_REQUEST_HOLD_DISCOVERY_V1",
+    "maximumMatches": 1,
+    "ambiguousMatches": "REQUEST_HOLD_AMBIGUOUS",
+    "readOnly": true,
+    "signsAutomatically": false,
+    "grantsSendPermission": false,
+    "extendsOriginalDeadline": false,
+    "rendererOrPreloadRoute": false,
+    "mainMethod": "EnterpriseExecutionIdentity.findNativeRequestHold"
+  },
+  "verification": {
+    "java": [
+      {
+        "suite": "NativeTurnActivationIT",
+        "tests": 8,
+        "failures": 0,
+        "errors": 0
+      },
+      {
+        "suite": "DesktopRequestHoldControllerTest",
+        "tests": 5,
+        "failures": 0,
+        "errors": 0
+      },
+      {
+        "suite": "DesktopRequestHoldDiscoveryControllerTest",
+        "tests": 4,
+        "failures": 0,
+        "errors": 0
+      },
+      {
+        "suite": "ExecutionAdmissionPolicyTest",
+        "tests": 4,
+        "failures": 0,
+        "errors": 0
+      },
+      {
+        "suite": "ExecutionRuntimeQualificationGateTest",
+        "tests": 2,
+        "failures": 0,
+        "errors": 0
+      }
+    ],
+    "javaPassed": 23,
+    "desktopPassed": 2941,
+    "desktopExistingSkipped": 3,
+    "mainFocusedPassed": 18,
+    "mainFocusedIncludedInDesktopTotal": true,
+    "contracts": [
+      {
+        "log": "release-contract-final.log",
+        "passed": 44
+      },
+      {
+        "log": "reference-analysis-final.log",
+        "passed": 10
+      },
+      {
+        "log": "codex-verifiers-final.log",
+        "passed": 35
+      }
+    ],
+    "distinctAcceptedChecks": 3053,
+    "typecheck": "PASSED",
+    "fullLint": {
+      "errors": 0,
+      "existingWarnings": 580
+    },
+    "changedDesktopFilesLint": "ZERO_ERRORS_ZERO_WARNINGS",
+    "fullPythonRecheck": "NOT_RUN_NO_PYTHON_CHANGE"
+  },
+  "failuresAndRepairs": [
+    {
+      "attempt": "gate unit test sandbox",
+      "outcome": "Sandbox denied Mockito/Byte Buddy JVM agent attachment; 8 mock initialization errors, no assertion failures. Reran the exact unit command with local JVM verification permission."
+    },
+    {
+      "attempt": "preinstallation audit",
+      "outcome": "Caught existing controller-test filename collision and missing collection GET in Desktop gate. Preserved original test class, used a distinct discovery test class, added the exact GET route and verified audience/purpose/method restrictions."
+    },
+    {
+      "attempt": "initial log redirects",
+      "outcome": "Failed before invoking test commands; corrected relative log paths to absolute paths."
+    },
+    {
+      "attempt": "initial Main typecheck",
+      "outcome": "Test supplied undefined instead of the nullable logout type; fixed to null; final typecheck passed."
+    },
+    {
+      "attempt": "initial sandbox Desktop and release checks",
+      "outcome": "Local socket/listen fixtures denied by sandbox; full Desktop attempt terminated after exact process identity check. Final checks rerun with local test permission."
+    },
+    {
+      "attempt": "initial PG discovery test",
+      "outcome": "6 of 7 passed; status reads inserted between confirmation and dispatch exhausted the original ten-second deadline. Kept the production deadline; split read-only assertions from immediate discover/confirm/claim path; final 8 passed."
+    }
+  ],
+  "installationAudit": {
+    "existingControllerTestPreserved": true,
+    "existingControllerTestSha256": "a5fb7d76da91c14731dae1cb60983a92859fff32098a4412bdb17449a1e4b5ad",
+    "newDiscoveryTestsUseDistinctClass": true,
+    "collectionGetAddedToNormalDesktopGate": true
+  },
+  "evidenceLimitations": [
+    "Desktop bearer authentication entry in PG tests uses an explicit preauthentication spy; current session/account/ownership/proof, real PG transactions and Ed25519 signatures are exercised.",
+    "Native subject/price setup and external Key provisioning remain explicit fixtures.",
+    "Main automatic orchestration, native Key adoption and full Electron/native/gateway positive chain remain open.",
+    "Other model entry constraints and formal licensed enterprise/CNY/budget acceptance remain open; no T08-T13 or X01-X03 completion claim."
+  ],
+  "sourceReference": {
+    "litellmCore": "1.106.0",
+    "litellmEnterprise": "0.1.76",
+    "commit": "246c0e126b6ef09654af058a9f0cb966ad78c18d",
+    "unchangedAndClean": true
+  },
+  "paidInference": {
+    "cumulativeCalls": 0,
+    "cumulativeCNY": "0.00",
+    "originalTotalCapCNY": "1.00",
+    "capReset": false
+  },
+  "evidence": {
+    "java-final.log": "6717ad6779c53be2fee2174f0c6f7071092dfb9a8aceb03d5319b8e80b06ee72",
+    "java-gate-final.log": "8fe7b70e70ef0cf28bd08a0ffe58cf4a560c910ed051b97f8ac150ab6c3383ee",
+    "main-final.log": "bb7d36a53249c58d8f887b1d0cbd9ca19534ec9aa68dcf85a76e8565945b3109",
+    "desktop-unit-final.log": "ed3a589bb59b0ca386d2bb4a4892fe6fb489842a0e3a864113e81d65c4c3e0a3",
+    "typecheck-verified.log": "a9dd368070515dd8569732b675fac2d8a1e7e240fe4a8d48434430962674554d",
+    "lint-final.log": "b05d2b8b14fe1df68206a26d817d4685e51d967bd94f26f8bab81298938e4605",
+    "lint-changed-final.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "release-contract-final.log": "276c7785658a39fa10160b9886e5df588748f73f0eab8f7400ac6dd9b27c1fe4",
+    "reference-analysis-final.log": "20c9665b85ae16fb4a2c9bf90de844496d3ae423db781a9b6e5db67a1c91445e",
+    "codex-verifiers-final.log": "6ff484a74b86447a8ef03d4841a2fc1c3b1b95fde75e5d18356cecec224a12d9",
+    "cleanup.json": "31e0c6e187f9953368e7f2737f4baed017a0344b93aa5198bd86c959367beae5"
+  },
+  "javaReportHashes": {
+    "TEST-org.dromara.web.enterprise.execution.ExecutionRuntimeQualificationGateTest.xml": "3edb6ee237180105e8d518b23cf37da4a64bc9d63a254e8781d5eb14c20a7671",
+    "TEST-org.dromara.web.enterprise.execution.ExecutionAdmissionPolicyTest.xml": "8d272062cc3a1105e063adb488c55acd79eebc0bdd14dc035474a2fcef23b000",
+    "TEST-org.dromara.web.enterprise.gateway.DesktopRequestHoldDiscoveryControllerTest.xml": "a0c38ba7ef832ea3f00480b942783d7368bf56082f11303532239bf90bbf51ef",
+    "TEST-org.dromara.web.enterprise.gateway.DesktopRequestHoldControllerTest.xml": "0dfdfe3c5a8b1e8e7c08c245177fc78c7212e3dddae0cebe1d01f226ce878399",
+    "TEST-org.dromara.web.enterprise.gateway.NativeTurnActivationIT.xml": "091e1b10d30c5062a85480617f52864ea88cf2e2ed6dd7d60c5b02f55fcfd021"
+  },
+  "changes": [
+    {
+      "path": "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/gateway/GatewayRequestHoldStore.java",
+      "before": "09c52007ca759f8802dd6cf861b31538a3c035fc08624bd75ddae0d18efc9e0b",
+      "after": "8391dcc2967c42bc0f0d1ecedeb45d0f75042fa02fa05c4789b3a9a15cc4edf1"
+    },
+    {
+      "path": "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/gateway/DesktopRequestHoldService.java",
+      "before": "2c5e4283fcd262310f19f350ee3d368a2ace3879934992bb3bca1db9222dd58a",
+      "after": "08b57a53dcc5b032b08f607b89b8ac36d8385c1807301769f1cacd7f940b94b9"
+    },
+    {
+      "path": "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/gateway/DesktopRequestHoldController.java",
+      "before": "e59c4405a85bef1b03c74f8d0ce4947e59975af845d5ceb86a920031e39df0bf",
+      "after": "6ef9b8aba165bb3f1d8f1b7ddf49d76bd0d5202d099e5eb8e0cd89ce9680f3c2"
+    },
+    {
+      "path": "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/gateway/NativeTurnActivationIT.java",
+      "before": "79cd260fe357efcb8dd604039ce113bb22c3c25fd405168efd791baa51d05060",
+      "after": "a8801b8906f55406535db873f4f28ad15094b5264ac67f9f0d9d925202a8dd55"
+    },
+    {
+      "path": "desktop-app/src/main/enterprise/EnterpriseNativeRequestHoldProof.ts",
+      "before": "a25ebc8fac6aa8b9b70524f4cbd1f5707af766fab5f3e6f9ff8a6b71106d3289",
+      "after": "96575f1b64e32cfb4b3dad69f209b1dcb76701c9555aac2372bc938935142abd"
+    },
+    {
+      "path": "desktop-app/src/main/enterprise/EnterpriseExecutionIdentity.ts",
+      "before": "5d8aa9c60b7a82c1fb28742f89f64ea35a452d99c9ff478ea4c76842d91dba54",
+      "after": "c4e4a347add026a9bd3f6d56ff364fbf8b19b7c4e18b7ea07fd1563a8be849b3"
+    },
+    {
+      "path": "desktop-app/src/main/enterprise/EnterpriseNativeRequestHoldProof.test.ts",
+      "before": "70537f556e54f99986871257b1410ff4a5ace4ba85ea29d0d3be155294b4d60e",
+      "after": "99bfb0c8a7fcc3abac1bfa235e3a33914efba593c3f55c46e0242f7aca538dee"
+    },
+    {
+      "path": "docs/specs/litellm-integration-architecture.md",
+      "before": "8b3a9c51ec29aea025f1219c2cdbcca2ad154a3d6747711df7cc9456dce007b2",
+      "after": "26c31d16e19bfbbea80ff8d5637988b010ff2209c9eefad79ef903f2d45c2962"
+    },
+    {
+      "path": "docs/specs/litellm-a04-implementation-plan.md",
+      "before": "d2294f1d304b240ebf0dae07e85b391e2dbb57b187352fc0c93d13d2634032d8",
+      "after": "ae6facb0c4327c86f3f6fbac6d270ed98b5b0d0dcb8c0e6bc7a8dbbf80bd64c4"
+    },
+    {
+      "path": "docs/product/v1.0/implementation-readiness.md",
+      "before": "cc5ac0046e00d5e72dd715c710596dc416d48094b1f05e1848d5556702350873",
+      "after": "96384c3656eabcd60552ae0f069e037977ce805cfa3fa1f0b1cff265123d9aea"
+    },
+    {
+      "path": "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/gateway/DesktopRequestHoldDiscoveryControllerTest.java",
+      "before": null,
+      "after": "8e85b351af03f8dd57f393a0fc57fa0a8db792b9cd238fc2c1a86746723934b6"
+    },
+    {
+      "path": "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/EnterpriseGateFilter.java",
+      "before": "dc4e99e37b5d006eb525d02359ce69a34b64383a4618ec0ed75b748dda9e0dab",
+      "after": "3ea9c456309601155761d05d07209ad2162c2258a057ca826453b5237479370e"
+    }
+  ],
+  "protected": {
+    "index": "7a66cfce3725a6187f4f43f8655c8b2d44efca943fa01c19b34a37b9740f3526",
+    "reference": "246c0e126b6ef09654af058a9f0cb966ad78c18d",
+    "codex/codex-rs/core/src/client.rs": "e619a85307d07681c299c824a9925d650ba80b64b7c469d2a6ac8117d1d53b03",
+    "codex/codex-rs/rollout-trace/src/inference.rs": "c68e1e5caab09b441a7e6a80f0892354d9775e34795e63b9ad9d07b5831bf2b9"
+  },
+  "resourceCleanup": {
+    "loggedTestcontainers": [
+      "630c56bf94e8fbaabc0b3731e19b230fb8c033e6872ad323d4aed452808f1e74",
+      "655e5cb5f83e47ad4ff58722ea3fe4234408974f7358d52125ecbefa3882baa5",
+      "d77977742ee8c3f7dc47b51224e839caa553871075c0a51626838ba96feaa021",
+      "f2b3cfc727093c463d36ee7cfe2bcc91fe1b2386b3321b2c8447ffbe5c5eda8f"
+    ],
+    "observedVolumes": [
+      "0e86d84a287c97f25f27e6ca77ccb4fee0e0f6cf798bdc2b800901c144800f55",
+      "73aba8de3328e864deb5c80f5fd2fb636fe81de700f62bf6d45d391c73cf4954"
+    ],
+    "remainingContainers": [],
+    "remainingObservedVolumes": [],
+    "globalPrunePerformed": false,
+    "unrelatedResourcesTouched": false,
+    "productionResourcesTouched": false
+  },
+  "commands": [
+    "JAVA_HOME=<Temurin21> DOCKER_HOST=<localDocker> ./mvnw -B -ntp -Pdev,gen,integration-tests -pl ruoyi-admin -am -Dit.test=NativeTurnActivationIT#businessDiscovery* -Dfailsafe.failIfNoSpecifiedTests=false -Dtest=DesktopRequestHoldControllerTest,ExecutionAdmissionPolicyTest,ExecutionRuntimeQualificationGateTest -Dsurefire.failIfNoSpecifiedTests=false verify",
+    "JAVA_HOME=<Temurin21> ./mvnw -B -ntp -Pdev,gen -pl ruoyi-admin -am -Dtest=DesktopRequestHoldControllerTest,DesktopRequestHoldDiscoveryControllerTest,ExecutionAdmissionPolicyTest,ExecutionRuntimeQualificationGateTest -Dsurefire.failIfNoSpecifiedTests=false test",
+    "npm run test:unit -- --maxWorkers=2",
+    "npm run lint",
+    "npm run typecheck",
+    "npm run test:release-contract",
+    "npm run test:reference-analysis",
+    "npm run test:codex-verifiers"
+  ],
+  "next": [
+    "Retain actual native turn and signed preparation/claimed-Key context in Main; persist original confirmation intent before a single signature POST.",
+    "Wire production native credential recipient and trusted gateway/model bootstrap; run the full fixed-native chain before accepting ordinary employee inference."
+  ],
+  "deployment": {
+    "performed": false,
+    "gitIndexChanged": false,
+    "gitCommitCreated": false
+  }
+}

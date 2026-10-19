@@ -26,7 +26,7 @@ export class PrimaryRuntimeLocator {
 
   candidates(): PrimaryRuntimeLocatorCandidate[] {
     const candidates: PrimaryRuntimeLocatorCandidate[] = []
-    const developmentRoot = this.input.env?.DASCOWORK_PRIMARY_RUNTIME_ROOT
+    const developmentRoot = this.input.env?.DASWORK_PRIMARY_RUNTIME_ROOT
     if (this.input.allowDevelopmentRoot && developmentRoot && isAbsolute(developmentRoot)) {
       candidates.push({ kind: 'development', path: developmentRoot })
     }

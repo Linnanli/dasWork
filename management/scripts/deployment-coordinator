@@ -1,0 +1,35 @@
+#!/usr/bin/env python3
+"""Run the packaged node or receiving-set coordinator with a private mTLS configuration; no Provider credentials are loaded here."""
+import os
+from pathlib import Path
+import shutil
+import sys
+
+
+def fail(message):
+    print(message, file=sys.stderr)
+    raise SystemExit(1)
+
+
+arguments = sys.argv[1:]
+if (len(arguments) not in {2, 4} or arguments[0] != "--config" or not Path(arguments[1]).is_absolute()
+        or (len(arguments) == 4 and (arguments[2] != "--jar" or not Path(arguments[3]).is_absolute()))):
+    fail("Usage: deployment-coordinator --config /absolute/private/worker.json [--jar /absolute/admin.jar]")
+
+management = Path(__file__).resolve().parent.parent
+jar = Path(arguments[3]) if len(arguments) == 4 else management / "scripts" / "enterprise-admin.jar"
+if len(arguments) == 2 and not jar.is_file():
+    jar = management / "backend" / "ruoyi-admin" / "target" / "ruoyi-admin.jar"
+if not jar.is_file():
+    fail("The packaged enterprise-admin.jar or ruoyi-admin build output is required.")
+java_home = os.environ.get("JAVA_HOME")
+java = str(Path(java_home) / "bin" / "java") if java_home else shutil.which("java")
+if not java or not Path(java).is_file():
+    fail("A controlled Java 21 runtime is required.")
+
+# Avoid inherited Java option injection and unrelated host credentials. Configuration is checked by the Java entry point.
+environment = {key: value for key, value in os.environ.items()
+               if key in {"PATH", "LANG", "LC_ALL", "TERM", "JAVA_HOME"}}
+os.execve(java, [java, "-Dloader.main=org.dromara.web.enterprise.deployment.DeploymentCoordinatorWorker",
+                "-cp", str(jar), "org.springframework.boot.loader.launch.PropertiesLauncher",
+                arguments[1]], environment)

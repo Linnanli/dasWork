@@ -30,7 +30,7 @@ test('P004-E2E-01/P004-EDGE-01 keeps Changes unavailable for a non-Git local pro
 }, testInfo) => {
   test.skip(browserName !== 'chromium', 'Electron E2E runs through Chromium')
 
-  const projectRoot = await mkdtemp(join(tmpdir(), 'dascowork-e2e-non-git-review-'))
+  const projectRoot = await mkdtemp(join(tmpdir(), 'daswork-e2e-non-git-review-'))
   const backend = await startMockBackend({
     responses: [
       assistantMessageResponse('non-git-review', 'non-git-review-message', 'Thread ready')
@@ -69,7 +69,7 @@ test('P004-E2E-12/P004-EDGE-03 includes an untracked file in the real review sna
 }, testInfo) => {
   test.skip(browserName !== 'chromium', 'Electron E2E runs through Chromium')
 
-  const projectRoot = await mkdtemp(join(tmpdir(), 'dascowork-e2e-untracked-review-'))
+  const projectRoot = await mkdtemp(join(tmpdir(), 'daswork-e2e-untracked-review-'))
   const backend = await startMockBackend({
     responses: [
       assistantMessageResponse('untracked-review', 'untracked-review-message', 'Thread ready')
@@ -122,7 +122,7 @@ test('P004-E2E-12/P004-EDGE-02 opens an empty repository without a HEAD commit',
 }, testInfo) => {
   test.skip(browserName !== 'chromium', 'Electron E2E runs through Chromium')
 
-  const projectRoot = await mkdtemp(join(tmpdir(), 'dascowork-e2e-empty-git-review-'))
+  const projectRoot = await mkdtemp(join(tmpdir(), 'daswork-e2e-empty-git-review-'))
   const backend = await startMockBackend({
     responses: [
       assistantMessageResponse('empty-git-review', 'empty-git-review-message', 'Thread ready')
@@ -160,7 +160,7 @@ test('P004-E2E-12/P004-EDGE-04/P004-EDGE-05/P004-EDGE-06/P004-EDGE-07/P004-EDGE-
 }, testInfo) => {
   test.skip(browserName !== 'chromium', 'Electron E2E runs through Chromium')
 
-  const projectRoot = await mkdtemp(join(tmpdir(), 'dascowork-e2e-file-status-review-'))
+  const projectRoot = await mkdtemp(join(tmpdir(), 'daswork-e2e-file-status-review-'))
   const backend = await startMockBackend({
     responses: [
       assistantMessageResponse('file-status-review', 'file-status-review-message', 'Thread ready')
@@ -224,7 +224,7 @@ test('P004-E2E-12 displays the large-diff file summary before rendering a select
 }, testInfo) => {
   test.skip(browserName !== 'chromium', 'Electron E2E runs through Chromium')
 
-  const projectRoot = await mkdtemp(join(tmpdir(), 'dascowork-e2e-large-diff-review-'))
+  const projectRoot = await mkdtemp(join(tmpdir(), 'daswork-e2e-large-diff-review-'))
   const backend = await startMockBackend({
     responses: [
       assistantMessageResponse('large-diff-review', 'large-diff-review-message', 'Thread ready')
@@ -261,7 +261,7 @@ test('P004-E2E-02/P004-E2E-03 stages, unstages, and safely reverts a real workin
 }, testInfo) => {
   test.skip(browserName !== 'chromium', 'Electron E2E runs through Chromium')
 
-  const projectRoot = await mkdtemp(join(tmpdir(), 'dascowork-e2e-local-git-actions-'))
+  const projectRoot = await mkdtemp(join(tmpdir(), 'daswork-e2e-local-git-actions-'))
   const backend = await startMockBackend({
     responses: [
       assistantMessageResponse('review-actions', 'review-actions-message', 'Thread ready')
@@ -321,7 +321,7 @@ test('P004-E2E-06/P004-EDGE-09/P004-EDGE-12/P004-EDGE-13 keeps the successful in
 }, testInfo) => {
   test.skip(browserName !== 'chromium', 'Electron E2E runs through Chromium')
 
-  const projectRoot = await mkdtemp(join(tmpdir(), 'dascowork-e2e-staged-revert-partial-'))
+  const projectRoot = await mkdtemp(join(tmpdir(), 'daswork-e2e-staged-revert-partial-'))
   const backend = await startMockBackend({
     responses: [
       assistantMessageResponse('partial-revert', 'partial-revert-message', 'Thread ready')
@@ -376,7 +376,7 @@ test('P004-E2E-04/P004-E2E-13 undoes then reapplies a completed turn patch in a 
 }, testInfo) => {
   test.skip(browserName !== 'chromium', 'Electron E2E runs through Chromium')
 
-  const projectRoot = await mkdtemp(join(tmpdir(), 'dascowork-e2e-turn-patch-'))
+  const projectRoot = await mkdtemp(join(tmpdir(), 'daswork-e2e-turn-patch-'))
   const patch = `*** Begin Patch
 *** Update File: notes.txt
 @@
@@ -461,7 +461,7 @@ test('P004-E2E-18 undoes and reapplies a completed turn patch from a repository 
 }, testInfo) => {
   test.skip(browserName !== 'chromium', 'Electron E2E runs through Chromium')
 
-  const projectRoot = await mkdtemp(join(tmpdir(), 'dascowork-e2e-turn-patch-subdir-'))
+  const projectRoot = await mkdtemp(join(tmpdir(), 'daswork-e2e-turn-patch-subdir-'))
   const projectSubdir = join(projectRoot, 'packages/app')
   const patch = `*** Begin Patch
 *** Update File: notes.txt
@@ -542,10 +542,10 @@ test('P004-E2E-20 restores persisted turn batches after a Main-process relaunch'
 }, testInfo) => {
   test.skip(browserName !== 'chromium', 'Electron E2E runs through Chromium')
 
-  const projectRoot = await mkdtemp(join(tmpdir(), 'dascowork-e2e-turn-patch-relaunch-'))
-  const userDataDir = await mkdtemp(join(tmpdir(), 'dascowork-e2e-turn-patch-relaunch-user-data-'))
+  const projectRoot = await mkdtemp(join(tmpdir(), 'daswork-e2e-turn-patch-relaunch-'))
+  const userDataDir = await mkdtemp(join(tmpdir(), 'daswork-e2e-turn-patch-relaunch-user-data-'))
   const codexHomeDir = await mkdtemp(
-    join(tmpdir(), 'dascowork-e2e-turn-patch-relaunch-codex-home-')
+    join(tmpdir(), 'daswork-e2e-turn-patch-relaunch-codex-home-')
   )
   const patch = `*** Begin Patch
 *** Update File: notes.txt
@@ -625,7 +625,7 @@ test('P004-E2E-07/P004-E2E-14 starts an inline Code review through the ordinary 
 }, testInfo) => {
   test.skip(browserName !== 'chromium', 'Electron E2E runs through Chromium')
 
-  const projectRoot = await mkdtemp(join(tmpdir(), 'dascowork-e2e-inline-code-review-'))
+  const projectRoot = await mkdtemp(join(tmpdir(), 'daswork-e2e-inline-code-review-'))
   const reviewResponse = [
     'Inline review complete.',
     '::code-comment{title="[P2] Missing guard" body="Validate the value before use." file="notes.txt" start=1 end=1 priority=2}'
@@ -699,7 +699,7 @@ test('P004-E2E-08 starts Code review in an independent new task through the ordi
 }, testInfo) => {
   test.skip(browserName !== 'chromium', 'Electron E2E runs through Chromium')
 
-  const projectRoot = await mkdtemp(join(tmpdir(), 'dascowork-e2e-new-task-code-review-'))
+  const projectRoot = await mkdtemp(join(tmpdir(), 'daswork-e2e-new-task-code-review-'))
   const backend = await startMockBackend({
     responses: [
       assistantMessageResponse('original-task', 'original-task-message', 'Original task ready'),
@@ -770,8 +770,8 @@ test('P004-E2E-19 commits, pushes, disables clean push, and publishes a new bran
   test.skip(browserName !== 'chromium', 'Electron E2E runs through Chromium')
   testInfo.setTimeout(60_000)
 
-  const projectRoot = await mkdtemp(join(tmpdir(), 'dascowork-e2e-review-publish-'))
-  const remoteRoot = await mkdtemp(join(tmpdir(), 'dascowork-e2e-review-publish-remote-'))
+  const projectRoot = await mkdtemp(join(tmpdir(), 'daswork-e2e-review-publish-'))
+  const remoteRoot = await mkdtemp(join(tmpdir(), 'daswork-e2e-review-publish-remote-'))
   const remote = join(remoteRoot, 'remote.git')
   const backend = await startMockBackend({
     responses: [
@@ -896,7 +896,7 @@ test('P004-E2E-05/P004-EDGE-09 refuses an undo after later local edits leave the
 }, testInfo) => {
   test.skip(browserName !== 'chromium', 'Electron E2E runs through Chromium')
 
-  const projectRoot = await mkdtemp(join(tmpdir(), 'dascowork-e2e-turn-patch-drift-'))
+  const projectRoot = await mkdtemp(join(tmpdir(), 'daswork-e2e-turn-patch-drift-'))
   const patch = `*** Begin Patch
 *** Update File: notes.txt
 @@
@@ -955,7 +955,7 @@ test('P004-E2E-09/P004-E2E-11/P004-EDGE-11 commits then retries a branch switch 
 }, testInfo) => {
   test.skip(browserName !== 'chromium', 'Electron E2E runs through Chromium')
 
-  const projectRoot = await mkdtemp(join(tmpdir(), 'dascowork-e2e-local-branch-'))
+  const projectRoot = await mkdtemp(join(tmpdir(), 'daswork-e2e-local-branch-'))
   const backend = await startMockBackend({
     responses: [
       assistantMessageResponse('branch-switch', 'branch-switch-message', 'Thread ready'),
@@ -1030,7 +1030,7 @@ test('P004-E2E-10 keeps the branch and working tree when the blocked commit is c
 }, testInfo) => {
   test.skip(browserName !== 'chromium', 'Electron E2E runs through Chromium')
 
-  const projectRoot = await mkdtemp(join(tmpdir(), 'dascowork-e2e-local-branch-failure-'))
+  const projectRoot = await mkdtemp(join(tmpdir(), 'daswork-e2e-local-branch-failure-'))
   const backend = await startMockBackend({
     responses: [
       assistantMessageResponse('branch-failure', 'branch-failure-message', 'Thread ready')
@@ -1109,7 +1109,7 @@ test('P004-E2E-16 creates and checks out a local branch through the branch UI', 
 }, testInfo) => {
   test.skip(browserName !== 'chromium', 'Electron E2E runs through Chromium')
 
-  const projectRoot = await mkdtemp(join(tmpdir(), 'dascowork-e2e-local-create-branch-'))
+  const projectRoot = await mkdtemp(join(tmpdir(), 'daswork-e2e-local-create-branch-'))
   const backend = await startMockBackend({
     responses: [
       assistantMessageResponse('local-create-branch', 'local-create-branch-message', 'Thread ready')
@@ -1162,8 +1162,8 @@ test('P004-E2E-15 runs remote review, stage, and commit-and-push actions through
   test.skip(browserName !== 'chromium', 'Electron E2E runs through Chromium')
   testInfo.setTimeout(60_000)
 
-  const projectRoot = await mkdtemp(join(tmpdir(), 'dascowork-e2e-remote-git-review-'))
-  const remoteRoot = await mkdtemp(join(tmpdir(), 'dascowork-e2e-remote-git-review-bare-'))
+  const projectRoot = await mkdtemp(join(tmpdir(), 'daswork-e2e-remote-git-review-'))
+  const remoteRoot = await mkdtemp(join(tmpdir(), 'daswork-e2e-remote-git-review-bare-'))
   const remote = join(remoteRoot, 'remote.git')
   const terminalTracePath = join(remoteRoot, 'terminal-trace.jsonl')
   const commandTracePath = join(remoteRoot, 'command-trace.jsonl')
@@ -1189,9 +1189,9 @@ test('P004-E2E-15 runs remote review, stage, and commit-and-push actions through
     app = await launchApp(backend, logs, {
       environment: {
         PATH: `${sshServer.sshBinDirectory}:${process.env.PATH ?? ''}`,
-        DASCOWORK_E2E_REAL_SSH_PATH: sshServer.realSshPath,
-        DASCOWORK_E2E_SSH_CONFIG: sshServer.sshConfigPath,
-        DASCOWORK_REMOTE_CODEX_COMMAND: 'codex'
+        DASWORK_E2E_REAL_SSH_PATH: sshServer.realSshPath,
+        DASWORK_E2E_SSH_CONFIG: sshServer.sshConfigPath,
+        DASWORK_REMOTE_CODEX_COMMAND: 'codex'
       }
     })
     const page = await app.firstWindow()
@@ -1282,8 +1282,8 @@ test('P004-E2E-17 recovers remote review data after a post-success transport clo
 }, testInfo) => {
   test.skip(browserName !== 'chromium', 'Electron E2E runs through Chromium')
 
-  const projectRoot = await mkdtemp(join(tmpdir(), 'dascowork-e2e-remote-git-retry-'))
-  const fakeSshDirectory = await mkdtemp(join(tmpdir(), 'dascowork-e2e-fake-ssh-retry-'))
+  const projectRoot = await mkdtemp(join(tmpdir(), 'daswork-e2e-remote-git-retry-'))
+  const fakeSshDirectory = await mkdtemp(join(tmpdir(), 'daswork-e2e-fake-ssh-retry-'))
   const sshLogPath = join(fakeSshDirectory, 'ssh.log')
   const crashControlPath = join(fakeSshDirectory, 'crash-next-command')
   const backend = await startMockBackend({
@@ -1303,13 +1303,13 @@ test('P004-E2E-17 recovers remote review data after a post-success transport clo
     app = await launchApp(backend, logs, {
       environment: {
         PATH: `${fakeSshDirectory}:${process.env.PATH ?? ''}`,
-        DASCOWORK_E2E_REMOTE_GIT_APP_SERVER_BIN: join(
+        DASWORK_E2E_REMOTE_GIT_APP_SERVER_BIN: join(
           appRoot,
           'tests/e2e/support/remote-git-app-server.mjs'
         ),
-        DASCOWORK_E2E_REMOTE_GIT_CRASH_ON_CONTROL_FILE: crashControlPath,
-        DASCOWORK_E2E_REMOTE_GIT_SSH_LOG: sshLogPath,
-        DASCOWORK_REMOTE_CODEX_COMMAND: 'codex'
+        DASWORK_E2E_REMOTE_GIT_CRASH_ON_CONTROL_FILE: crashControlPath,
+        DASWORK_E2E_REMOTE_GIT_SSH_LOG: sshLogPath,
+        DASWORK_REMOTE_CODEX_COMMAND: 'codex'
       }
     })
     const page = await app.firstWindow()

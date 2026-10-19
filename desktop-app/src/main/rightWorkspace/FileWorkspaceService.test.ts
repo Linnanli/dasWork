@@ -20,8 +20,8 @@ async function createFixture(pathSearch?: FileWorkspacePathSearchProviderLike): 
   outside: string
   service: FileWorkspaceService
 }> {
-  const root = await realpath(await mkdtemp(join(tmpdir(), 'dascowork-file-workspace-')))
-  const outside = await realpath(await mkdtemp(join(tmpdir(), 'dascowork-file-workspace-outside-')))
+  const root = await realpath(await mkdtemp(join(tmpdir(), 'daswork-file-workspace-')))
+  const outside = await realpath(await mkdtemp(join(tmpdir(), 'daswork-file-workspace-outside-')))
   roots.push(root, outside)
   await mkdir(join(root, 'src'))
   await mkdir(join(root, 'src', 'components'))

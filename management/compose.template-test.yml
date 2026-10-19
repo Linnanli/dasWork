@@ -1,0 +1,47 @@
+name: daswork-template-test
+
+services:
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: template_test
+      POSTGRES_USER: ${ENTERPRISE_POSTGRES_USER:-daswork_enterprise}
+      POSTGRES_PASSWORD: ${ENTERPRISE_POSTGRES_PASSWORD:?Create .env.enterprise first}
+    volumes:
+      - template-postgres:/var/lib/postgresql/data
+      - ./backend/script/sql/postgres/postgres_ry_vue.sql:/docker-entrypoint-initdb.d/010.sql:ro
+      - ./database/020-management.sql:/docker-entrypoint-initdb.d/020.sql:ro
+    healthcheck:
+      test: [CMD-SHELL, 'pg_isready -U "$${POSTGRES_USER}" -d template_test']
+      interval: 3s
+      retries: 30
+  redis:
+    image: redis:7.4-alpine
+    environment:
+      REDIS_PASSWORD: ${ENTERPRISE_REDIS_PASSWORD:?Create .env.enterprise first}
+    command: [sh, -c, 'exec redis-server --requirepass "$${REDIS_PASSWORD}"']
+    healthcheck:
+      test: [CMD-SHELL, 'REDISCLI_AUTH="$${REDIS_PASSWORD}" redis-cli ping | grep -q PONG']
+      interval: 3s
+      retries: 30
+  backend:
+    # Frozen, already-built template image; does not replace the running developer image.
+    image: daswork-management-backend:latest
+    environment:
+      SPRING_PROFILES_ACTIVE: management
+      POSTGRES_HOST: postgres
+      POSTGRES_PORT: 5432
+      POSTGRES_DB: template_test
+      POSTGRES_USER: ${ENTERPRISE_POSTGRES_USER:-daswork_enterprise}
+      POSTGRES_PASSWORD: ${ENTERPRISE_POSTGRES_PASSWORD:?Create .env.enterprise first}
+      REDIS_HOST: redis
+      REDIS_PORT: 6379
+      REDIS_PASSWORD: ${ENTERPRISE_REDIS_PASSWORD:?Create .env.enterprise first}
+      MANAGEMENT_JWT_SECRET: ${ENTERPRISE_JWT_SECRET:?Create .env.enterprise first}
+    ports: ['127.0.0.1:18082:8080']
+    depends_on:
+      postgres: {condition: service_healthy}
+      redis: {condition: service_healthy}
+
+volumes:
+  template-postgres:

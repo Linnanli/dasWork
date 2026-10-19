@@ -1,0 +1,495 @@
+{
+  "schemaVersion": 1,
+  "status": "PARTIAL_NATIVE_SUBJECT_PRODUCTION_ASSEMBLY_VERIFIED",
+  "recordedAt": "2026-10-15T21:31:56.078875+00:00",
+  "source": {
+    "core": "1.106.0",
+    "enterprise": "0.1.76",
+    "commit": "246c0e126b6ef09654af058a9f0cb966ad78c18d",
+    "workingTreeClean": true,
+    "licenseChecksPreserved": true
+  },
+  "runtime": {
+    "image": "daswork/litellm-native-runtime:246c0e12-cost-replay-v1",
+    "imageId": "sha256:d28bef044eefe86d97ea3ffa3669e62ca15e2dd063ad63497864b4a10195ef12",
+    "patch": "daswork-router-cost-replay-v1",
+    "installedManifestVerified": true
+  },
+  "changes": [
+    "原生协议独立数字/精确小数编解码；成本证据复用；公共展示不变；错误 Key 回执保持 UNKNOWN",
+    "可选管理通道实际装配主体 API/服务/受信绑定解析器，显式 CNY 要求",
+    "首次 setup 通过现有组织变更事务钩子同步控制版本、epoch 与 outbox",
+    "真实应用主体 Budget 创建及无授权 Organization UNKNOWN 原结果查询恢复"
+  ],
+  "verification": {
+    "classes": [
+      {
+        "class": "org.dromara.web.enterprise.EnterpriseContractIT",
+        "tests": 78,
+        "status": "PASS",
+        "evidenceSha256": "bc5254a17c0942dd393e21489760d6b694b4be3511c83f93c2bcfbec1902333c",
+        "scope": "真实 Spring HTTP/PostgreSQL/Redis；既有执行资格等测试端口，不是原生推理验收"
+      },
+      {
+        "class": "org.dromara.web.enterprise.gateway.NativeManagementPublicHttpIT",
+        "tests": 1,
+        "status": "PASS",
+        "evidenceSha256": "f37bbe70ccb2e2faa89b670c2bb3594a961c39837e3fc2f3ce18b061c916b518",
+        "scope": "真实 Spring 公共 HTTP、内部主体服务及固定安装镜像原生 HTTPS；无授权 mock，无 Provider 推理"
+      },
+      {
+        "class": "org.dromara.web.enterprise.gateway.NativeV1MigrationIT",
+        "tests": 11,
+        "status": "PASS",
+        "evidenceSha256": "4c3b65ed57f918a171d0758cc1525e77fcfe004dffd8746d76e0057ca7131ede",
+        "scope": "真实业务 PostgreSQL；原生 API 为明确 mock"
+      },
+      {
+        "class": "org.dromara.web.enterprise.model.NativeModelRegistrationIT",
+        "tests": 38,
+        "status": "PASS",
+        "evidenceSha256": "5c7d11c996e1afef01617cb5881bfced53cab4d5f77d7832f95229c7ef1a3837",
+        "scope": "真实业务 PostgreSQL；原生 API 为注入故障的测试端口"
+      },
+      {
+        "class": "org.dromara.web.enterprise.gateway.NativeManagementConfigurationTest",
+        "tests": 3,
+        "status": "PASS",
+        "evidenceSha256": "5fcc73c356edf0807a3adc4dd3b89f9c9d20c28c4b05c7976a3e16dba77cf2cc",
+        "scope": "单元/轻量 Spring 上下文验证"
+      },
+      {
+        "class": "org.dromara.web.enterprise.gateway.NativeModelApiAdapterTest",
+        "tests": 12,
+        "status": "PASS",
+        "evidenceSha256": "bb72ec75330c9f0c7e2795127b503f1e7de79e00b5571b5e49a378b85072ce9c",
+        "scope": "真实本地 TLS + 原生模型/成本响应夹具"
+      },
+      {
+        "class": "org.dromara.web.enterprise.gateway.NativeProtocolJsonTest",
+        "tests": 4,
+        "status": "PASS",
+        "evidenceSha256": "f28d733c0b636a4640ceff5d238d73a9cfb8848830ed1cc8b39225c4e77c8c9f",
+        "scope": "单元/轻量 Spring 上下文验证"
+      },
+      {
+        "class": "org.dromara.web.enterprise.gateway.NativeV1AdminAdapterTest",
+        "tests": 12,
+        "status": "PASS",
+        "evidenceSha256": "0cc41add2fa8d1f5ada9e2211c32bd444c99cf46a0f3b0c9b2d004c80eabd2ac",
+        "scope": "真实本地 TLS + 固定来源响应夹具；不是企业授权验收"
+      },
+      {
+        "class": "org.dromara.web.enterprise.gateway.NativeV1ContractsTest",
+        "tests": 4,
+        "status": "PASS",
+        "evidenceSha256": "8ef7c1df06b7528a0566fc635ca344f7986e3dc79e71aeaa43bbeeda5d526156",
+        "scope": "单元/轻量 Spring 上下文验证"
+      },
+      {
+        "class": "org.dromara.web.enterprise.integration.AiJsonTest",
+        "tests": 3,
+        "status": "PASS",
+        "evidenceSha256": "a580e45daad816d1b92d354f5dc7bee86e35b132cc9420e4ba77d7adacd6d79e",
+        "scope": "单元/轻量 Spring 上下文验证"
+      },
+      {
+        "class": "org.dromara.web.enterprise.model.NativeModelCatalogContractsTest",
+        "tests": 5,
+        "status": "PASS",
+        "evidenceSha256": "2c9d4ca42b5ecb0699ddd4db49dbd16af1dcafc67479d0914aa985b0e9315bb8",
+        "scope": "单元/轻量 Spring 上下文验证"
+      }
+    ],
+    "passedTests": 171,
+    "distinctScenarios": 171,
+    "publicHttpChainSuccessfulExecutions": 1,
+    "publicHttpChainAttemptedExecutions": 2,
+    "subjectEntry": "internal Spring production service",
+    "reusedPassingClassesFromFirstInvocation": [
+      "NativeModelRegistrationIT",
+      "NativeV1MigrationIT"
+    ],
+    "licenseMock": false,
+    "enterpriseLicenseBypass": false,
+    "paidInferenceCalls": 0
+  },
+  "realSubjectEvidence": {
+    "initialBudgetAmount": "100.01",
+    "budgetDuration": "1mo",
+    "frozenFutureResetMatched": true,
+    "budgetState": "OBSERVED",
+    "organizationEntityState": "UNKNOWN",
+    "subjectState": "PLANNED",
+    "organizationCreateSendCount": 1,
+    "recovery": "QUERY_ONLY_SAME_ORIGINAL_INTENT",
+    "originalWriteVersionPreserved": true,
+    "commandReplayStable": true,
+    "desktopPlanAndProvisionDenied": true,
+    "unverifiedBindingDenied": true,
+    "nativeExecutionKeyRows": 0
+  },
+  "failureEvidence": {
+    "numericProtocolRed": {
+      "tests": 11,
+      "failures": 1,
+      "errors": 1,
+      "reason": "公共序列化模块将原生 max_budget 和大整数绑定版本写为字符串",
+      "preserved": true
+    },
+    "firstAssemblyFixtureFailure": {
+      "failures": 1,
+      "errors": 2,
+      "reason": "轻量上下文错误地对 EnterpriseStore mock 执行完整依赖注入；改为注册既有 singleton mock，生产规则未为测试修改",
+      "preserved": true
+    },
+    "firstNativeHttpFailure": {
+      "failures": 1,
+      "reason": "测试把原生 UTC 无时区时间按本机时区解释，造成8小时偏差；显式以 UTC 读取，API 周期核验原已成功",
+      "preserved": true
+    },
+    "setupEpochRegression": {
+      "reason": "首次 setup 的实例组织版本与 AI 控制版本不一致",
+      "preserved": true
+    }
+  },
+  "resourceEvidence": {
+    "invocations": [
+      {
+        "namespace": "native_subject_green",
+        "resources": {
+          "b904b61f6eb6c74638b37b2ca087ec8c95d19f73cb870decf01354a320b8eb91": {
+            "id": "b904b61f6eb6c74638b37b2ca087ec8c95d19f73cb870decf01354a320b8eb91",
+            "image": "testcontainers/ryuk:0.14.0",
+            "imageId": "sha256:7c1a8a9a47c780ed0f983770a662f80deb115d95cce3e2daa3d12115b8cd28f0",
+            "volumes": [],
+            "networks": []
+          },
+          "f2890a1128870d72091aeb9d82111f7fbd5a3998b5ab70b66d75c936b5019e8a": {
+            "id": "f2890a1128870d72091aeb9d82111f7fbd5a3998b5ab70b66d75c936b5019e8a",
+            "image": "postgres:17-alpine",
+            "imageId": "sha256:b0f9560a2de083e2cc7382e75f808c7381a32852a7ec49117deedb300e552b24",
+            "volumes": [
+              "738836a6f963e82ddcd53b9f6ca4647ed1ff6022cc915222378e7b1ab47117a5"
+            ],
+            "networks": []
+          },
+          "a6518cc53a51bf7779c4bbb9e78669043dd58a898bfc95bdc2fcae74e6def5c6": {
+            "id": "a6518cc53a51bf7779c4bbb9e78669043dd58a898bfc95bdc2fcae74e6def5c6",
+            "image": "testcontainers/ryuk:0.14.0",
+            "imageId": "sha256:7c1a8a9a47c780ed0f983770a662f80deb115d95cce3e2daa3d12115b8cd28f0",
+            "volumes": [],
+            "networks": []
+          },
+          "6e32bc51bd0be646a9ebfb4a21fce03cffc34832eaeade4238e3af65f79bc421": {
+            "id": "6e32bc51bd0be646a9ebfb4a21fce03cffc34832eaeade4238e3af65f79bc421",
+            "image": "postgres:17-alpine",
+            "imageId": "sha256:b0f9560a2de083e2cc7382e75f808c7381a32852a7ec49117deedb300e552b24",
+            "volumes": [
+              "5e4df3b336b03630280186547dadc01675a6bf5c1f8cb8faa2812bf32cc9eba2"
+            ],
+            "networks": []
+          },
+          "bab291a92e71dfe141eb1a467001eee77b50f7c8512697f00dcc1740615b0649": {
+            "id": "bab291a92e71dfe141eb1a467001eee77b50f7c8512697f00dcc1740615b0649",
+            "image": "testcontainers/ryuk:0.14.0",
+            "imageId": "sha256:7c1a8a9a47c780ed0f983770a662f80deb115d95cce3e2daa3d12115b8cd28f0",
+            "volumes": [],
+            "networks": []
+          },
+          "9b2bc8ffbb2cc2a19c741040dfef3bac850e1f5f1744569489fd332da07c88b4": {
+            "id": "9b2bc8ffbb2cc2a19c741040dfef3bac850e1f5f1744569489fd332da07c88b4",
+            "image": "redis:7.4-alpine",
+            "imageId": "sha256:858f009f9709ce576febc734aa78b8f6d624b82571f9ddb6bda4377c833b3499",
+            "volumes": [
+              "51de215073910314c79594dc9d46c996caf591cd1d8b6f4f3b1fb7fd236c6827"
+            ],
+            "networks": []
+          },
+          "ee19da73737428c5718efcf77abb1361e930d10ec444be018964b0da8fb3e9b2": {
+            "id": "ee19da73737428c5718efcf77abb1361e930d10ec444be018964b0da8fb3e9b2",
+            "image": "redis:7.4-alpine",
+            "imageId": "sha256:858f009f9709ce576febc734aa78b8f6d624b82571f9ddb6bda4377c833b3499",
+            "volumes": [
+              "4d49a51b6b97f4dda53ce6ce863911d8f59a7a9432d75e01c970fb647796568f"
+            ],
+            "networks": []
+          },
+          "b95fda93c2eaf8f86189f3f69d5433edca6e9d203318376aba126a7e7939eb49": {
+            "id": "b95fda93c2eaf8f86189f3f69d5433edca6e9d203318376aba126a7e7939eb49",
+            "image": "postgres:17-alpine",
+            "imageId": "sha256:b0f9560a2de083e2cc7382e75f808c7381a32852a7ec49117deedb300e552b24",
+            "volumes": [
+              "261d9ec17c74768daf0898ffd7e5bc31e9b6d47125fb02f0f2a71dbe9d7b5142"
+            ],
+            "networks": [
+              "94ec59e36d13110fff345494c9eb71f4b3c50b081490169a446b1116d758d9ed"
+            ]
+          },
+          "8ef4529f36d7586cbf13d806e169efeae3186ea2006d73c963500deafcd459c7": {
+            "id": "8ef4529f36d7586cbf13d806e169efeae3186ea2006d73c963500deafcd459c7",
+            "image": "daswork/litellm-native-runtime:246c0e12-cost-replay-v1",
+            "imageId": "sha256:d28bef044eefe86d97ea3ffa3669e62ca15e2dd063ad63497864b4a10195ef12",
+            "volumes": [],
+            "networks": [
+              "94ec59e36d13110fff345494c9eb71f4b3c50b081490169a446b1116d758d9ed"
+            ]
+          }
+        },
+        "cleanup": {
+          "containerCount": 9,
+          "capturedMetadataCount": 9,
+          "volumes": [
+            "261d9ec17c74768daf0898ffd7e5bc31e9b6d47125fb02f0f2a71dbe9d7b5142",
+            "4d49a51b6b97f4dda53ce6ce863911d8f59a7a9432d75e01c970fb647796568f",
+            "51de215073910314c79594dc9d46c996caf591cd1d8b6f4f3b1fb7fd236c6827",
+            "5e4df3b336b03630280186547dadc01675a6bf5c1f8cb8faa2812bf32cc9eba2",
+            "738836a6f963e82ddcd53b9f6ca4647ed1ff6022cc915222378e7b1ab47117a5"
+          ],
+          "networks": [
+            "94ec59e36d13110fff345494c9eb71f4b3c50b081490169a446b1116d758d9ed"
+          ],
+          "remaining": [],
+          "verificationOnly": true
+        }
+      },
+      {
+        "namespace": "native_setup_epoch_red",
+        "resources": {
+          "eb03c4434d6c0356988e2ba73626255b1626e169962ba2ea9fbc50277c55fb23": {
+            "id": "eb03c4434d6c0356988e2ba73626255b1626e169962ba2ea9fbc50277c55fb23",
+            "image": "testcontainers/ryuk:0.14.0",
+            "imageId": "sha256:7c1a8a9a47c780ed0f983770a662f80deb115d95cce3e2daa3d12115b8cd28f0",
+            "volumes": [],
+            "networks": []
+          },
+          "49d82daf914cf680281b22ea253ea0ee0b162bbee7fbb9fa270f540c224220b7": {
+            "id": "49d82daf914cf680281b22ea253ea0ee0b162bbee7fbb9fa270f540c224220b7",
+            "image": "redis:7.4-alpine",
+            "imageId": "sha256:858f009f9709ce576febc734aa78b8f6d624b82571f9ddb6bda4377c833b3499",
+            "volumes": [
+              "23fc02720cbe3aa7b707bf0d2c04a56103176fc0d73b4bec48d0f347abdfea79"
+            ],
+            "networks": []
+          },
+          "fa55ae1ac3467e91b5ecd93c44357b65ccae59b077cf05b2745b4917501a9bad": {
+            "id": "fa55ae1ac3467e91b5ecd93c44357b65ccae59b077cf05b2745b4917501a9bad",
+            "image": "redis:7.4-alpine",
+            "imageId": "sha256:858f009f9709ce576febc734aa78b8f6d624b82571f9ddb6bda4377c833b3499",
+            "volumes": [
+              "3bb56e034f0e06f413bfb7954155b7c5ff0984652358a338b4408dc793a76e1f"
+            ],
+            "networks": []
+          },
+          "fefd9c22f5eb9cb1cdcad67d105a526875e3f08435ebc19a25ee51df10aa748a": {
+            "id": "fefd9c22f5eb9cb1cdcad67d105a526875e3f08435ebc19a25ee51df10aa748a",
+            "image": "postgres:17-alpine",
+            "imageId": "sha256:b0f9560a2de083e2cc7382e75f808c7381a32852a7ec49117deedb300e552b24",
+            "volumes": [
+              "54cd8c7856a325c1392b8767c8f783710fa15dea314e1b620d55a5ba82d8b4e4"
+            ],
+            "networks": []
+          }
+        },
+        "cleanup": {
+          "containerCount": 4,
+          "capturedMetadataCount": 4,
+          "volumes": [
+            "23fc02720cbe3aa7b707bf0d2c04a56103176fc0d73b4bec48d0f347abdfea79",
+            "3bb56e034f0e06f413bfb7954155b7c5ff0984652358a338b4408dc793a76e1f",
+            "54cd8c7856a325c1392b8767c8f783710fa15dea314e1b620d55a5ba82d8b4e4"
+          ],
+          "networks": [],
+          "remaining": [],
+          "verificationOnly": true
+        }
+      },
+      {
+        "namespace": "native_subject_final_green",
+        "resources": {
+          "c24eb64220200dd7c6971d9568248ac9c3ad1805a7f8b2bf8b4363a91e8e5be2": {
+            "id": "c24eb64220200dd7c6971d9568248ac9c3ad1805a7f8b2bf8b4363a91e8e5be2",
+            "image": "redis:7.4-alpine",
+            "imageId": "sha256:858f009f9709ce576febc734aa78b8f6d624b82571f9ddb6bda4377c833b3499",
+            "volumes": [
+              "d37387ba9b8a9921bbe77768370efa25d04ba12fcdf52089889ee583d07d9d30"
+            ],
+            "networks": []
+          },
+          "55e2cbf48ffd5f48e76b688557bc78bbab82639bba0cb07ca4984ce5c5a05ab9": {
+            "id": "55e2cbf48ffd5f48e76b688557bc78bbab82639bba0cb07ca4984ce5c5a05ab9",
+            "image": "testcontainers/ryuk:0.14.0",
+            "imageId": "sha256:7c1a8a9a47c780ed0f983770a662f80deb115d95cce3e2daa3d12115b8cd28f0",
+            "volumes": [],
+            "networks": []
+          },
+          "d07806dc6f20589e34530be9a9540246d99779e543e87eeda3c45c7a4d8ca144": {
+            "id": "d07806dc6f20589e34530be9a9540246d99779e543e87eeda3c45c7a4d8ca144",
+            "image": "redis:7.4-alpine",
+            "imageId": "sha256:858f009f9709ce576febc734aa78b8f6d624b82571f9ddb6bda4377c833b3499",
+            "volumes": [
+              "4ac6bbf79a238ef56309487b1f338454edfede11340e0cc1c0a91ec4dfdfaf46"
+            ],
+            "networks": []
+          },
+          "1de97db55155db5ad498306e3263ee0df0a9751de82cdaf4d51a72bdf5e15ccf": {
+            "id": "1de97db55155db5ad498306e3263ee0df0a9751de82cdaf4d51a72bdf5e15ccf",
+            "image": "postgres:17-alpine",
+            "imageId": "sha256:b0f9560a2de083e2cc7382e75f808c7381a32852a7ec49117deedb300e552b24",
+            "volumes": [
+              "dc18b818a03cafc086b36972ef988eef0f4650e05c23bddee7ad476bd45228b0"
+            ],
+            "networks": []
+          },
+          "8d7532541d46a014f830df3a7ea5f2ad9bf54fc39df90df7fe90733d8933efe0": {
+            "id": "8d7532541d46a014f830df3a7ea5f2ad9bf54fc39df90df7fe90733d8933efe0",
+            "image": "testcontainers/ryuk:0.14.0",
+            "imageId": "sha256:7c1a8a9a47c780ed0f983770a662f80deb115d95cce3e2daa3d12115b8cd28f0",
+            "volumes": [],
+            "networks": []
+          },
+          "775727cffab592e08fef621d48c8079882ffd494147e3327ab195f607f5673d6": {
+            "id": "775727cffab592e08fef621d48c8079882ffd494147e3327ab195f607f5673d6",
+            "image": "redis:7.4-alpine",
+            "imageId": "sha256:858f009f9709ce576febc734aa78b8f6d624b82571f9ddb6bda4377c833b3499",
+            "volumes": [
+              "62a89be71c6b1c0d1c2caa86b17198d44e8f4de8bb3439233c723b03819fbad1"
+            ],
+            "networks": []
+          },
+          "533db8cd7da6a26e6080101c01dc5c0126e3a7a6e469fd0f7ee008bb4f63e2f9": {
+            "id": "533db8cd7da6a26e6080101c01dc5c0126e3a7a6e469fd0f7ee008bb4f63e2f9",
+            "image": "redis:7.4-alpine",
+            "imageId": "sha256:858f009f9709ce576febc734aa78b8f6d624b82571f9ddb6bda4377c833b3499",
+            "volumes": [
+              "cc25518655131e09930f7f79d18f2deda09f0cd232aa20a341a87375b8bc201d"
+            ],
+            "networks": []
+          },
+          "5f65e5320efff3c3649eb9bbf72dbcdfc4be2a05e8798735b870670974760280": {
+            "id": "5f65e5320efff3c3649eb9bbf72dbcdfc4be2a05e8798735b870670974760280",
+            "image": "postgres:17-alpine",
+            "imageId": "sha256:b0f9560a2de083e2cc7382e75f808c7381a32852a7ec49117deedb300e552b24",
+            "volumes": [
+              "addfb81d5272fc27199f31d27e4b53827a2c55dc21946c28adaf6c33e33bc30a"
+            ],
+            "networks": [
+              "1bd1886212ba3264874419ae442464ef8f74fb8830aa044d54da59a3450fff37"
+            ]
+          },
+          "b39d182dc9588a53a94dd88270f396b2f98592c2f15d0f661583fa9579907a93": {
+            "id": "b39d182dc9588a53a94dd88270f396b2f98592c2f15d0f661583fa9579907a93",
+            "image": "daswork/litellm-native-runtime:246c0e12-cost-replay-v1",
+            "imageId": "sha256:d28bef044eefe86d97ea3ffa3669e62ca15e2dd063ad63497864b4a10195ef12",
+            "volumes": [],
+            "networks": [
+              "1bd1886212ba3264874419ae442464ef8f74fb8830aa044d54da59a3450fff37"
+            ]
+          }
+        },
+        "cleanup": {
+          "containerCount": 9,
+          "capturedMetadataCount": 9,
+          "volumes": [
+            "4ac6bbf79a238ef56309487b1f338454edfede11340e0cc1c0a91ec4dfdfaf46",
+            "62a89be71c6b1c0d1c2caa86b17198d44e8f4de8bb3439233c723b03819fbad1",
+            "addfb81d5272fc27199f31d27e4b53827a2c55dc21946c28adaf6c33e33bc30a",
+            "cc25518655131e09930f7f79d18f2deda09f0cd232aa20a341a87375b8bc201d",
+            "d37387ba9b8a9921bbe77768370efa25d04ba12fcdf52089889ee583d07d9d30",
+            "dc18b818a03cafc086b36972ef988eef0f4650e05c23bddee7ad476bd45228b0"
+          ],
+          "networks": [
+            "1bd1886212ba3264874419ae442464ef8f74fb8830aa044d54da59a3450fff37"
+          ],
+          "remaining": [],
+          "verificationOnly": true
+        }
+      }
+    ],
+    "containerCount": 22,
+    "volumeCount": 14,
+    "networkCount": 2,
+    "remaining": []
+  },
+  "enterpriseAcceptance": {
+    "EB01_EB06": "NOT_VERIFIED_NO_VALID_LICENSE",
+    "organizationUnlicensedStatus": 403,
+    "mockResultsAreNotAcceptance": true
+  },
+  "remaining": [
+    "主体公共工作流及模型/价格/完整受信组织快照的执行 Key 意图、签发、领取、派发前复核与撤权迁移",
+    "可信 Main/private bootstrap → AI-free client → 真实 app-server 采用及并发/轮换/重启验证",
+    "真实 CNY 全费用与冻结、全服务采用、有效授权 EB01–EB06",
+    "诊断、激活、退役及 T13；A11 保持延期"
+  ],
+  "remainingProductionSourceSha256": {
+    "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/gateway/NativeCredentialConfiguration.java": "ed54808088414b77903517d6301034006d87478fb9478c4b16c2144071a058dd",
+    "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/gateway/GatewayCredentialIntentService.java": "4fb8eb25751b624528def4b72c15653c6bb92f40499d92726dab019d62666e50",
+    "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/gateway/GatewayCredentialService.java": "82f745440bddb436db75dc53be93ee1f9db3d5a9a03e19b77441da749f6c62a4",
+    "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/execution/DesktopGenerationPreparationService.java": "f846d1b121401bcf96591139f87db9cded461d5c80a47bcae7d6dadaff6178f7"
+  },
+  "changedFileSha256": {
+    "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/gateway/NativeProtocolJson.java": "47c499c474a5c7298a6c926933b87dce001bb64751693e50d612ea94405d57c7",
+    "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/gateway/NativeV1AdminAdapter.java": "ccf272aeaedfef9a4841b893221bbe6748febf59ab688a4b4f85285c0b237994",
+    "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/gateway/NativeCostSchema.java": "f8a392d77d95865f756fe6285e52d5f417e84ea0e7a3893c5cc71aee5494133b",
+    "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/gateway/NativeManagementConfiguration.java": "9d0281bfb1a3e85de23eb46d9e4c2e7adac78a93b4c947e86cd7057d19a3be4a",
+    "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/gateway/NativeV1AdminAdapterTest.java": "f3cdf0dde7bd6ae94047a0e308d16af647749722026328cffa4b690bb36adc5f",
+    "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/gateway/NativeProtocolJsonTest.java": "bae2ca401c3048f836ad8cf2a86bb913652e3e8d4109f831593c17671c5686c9",
+    "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/gateway/NativeManagementConfigurationTest.java": "32370b66392beb956742604fa44e8c32fa7d54a41eb722e15062132db118f069",
+    "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/gateway/NativeManagementPublicHttpIT.java": "2751d75d68010ddac8edb21ec7e7c7ea50286304d14b7dd56d1d6d4ecda0b070",
+    "docs/specs/litellm-a04-implementation-plan.md": "be3b08acda53b2cb541af4ded5708bf537d6a20666ed98da206bd90f7448b181",
+    "docs/specs/litellm-a04-t01-contract-checklist.md": "d4783b9f61914313d0c504b9fcf38ed50d137a4ee1c49aff9528692cc6441790",
+    "docs/specs/litellm-a04-feature-api-mapping.md": "d5f6c8c71cf52d85f25145e9bf44d4f7231c9180913bd7ce9d49422fe612fa3c",
+    "management/testing/README.md": "678817846f8745e084209d24f8e5e8486df9d837a45e8e55ec61545af6efe906",
+    "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/EnterpriseAuthService.java": "7c0bc4cda0c052571bae40fd16169b44cc9028b5aa5ccdbb666ee92058de2bc0",
+    "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/EnterpriseContractIT.java": "18ae11c30f40f008c9817331eb70b49ad9198ade1f5713c0927bd4f4a2a202b2"
+  },
+  "evidenceSha256": {
+    "work/native_subject_green_evidence/failsafe/TEST-org.dromara.web.enterprise.EnterpriseContractIT.xml": "bc5254a17c0942dd393e21489760d6b694b4be3511c83f93c2bcfbec1902333c",
+    "work/native_subject_green_evidence/failsafe/TEST-org.dromara.web.enterprise.gateway.NativeManagementPublicHttpIT.xml": "f37bbe70ccb2e2faa89b670c2bb3594a961c39837e3fc2f3ce18b061c916b518",
+    "work/native_subject_green_evidence/failsafe-summary.xml": "59081b068acf76c29cbef7986823219d8e030ed270e289aefa1f0ec9901f9391",
+    "work/native_subject_green_evidence/maven.log": "3f0397c602a53ef7aa5e05a033835a11a6e3642905b51cb552f2ef48b3227a4b",
+    "work/native_subject_green_evidence/reused/TEST-org.dromara.web.enterprise.gateway.NativeV1MigrationIT.xml": "4c3b65ed57f918a171d0758cc1525e77fcfe004dffd8746d76e0057ca7131ede",
+    "work/native_subject_green_evidence/reused/TEST-org.dromara.web.enterprise.model.NativeModelRegistrationIT.xml": "5c7d11c996e1afef01617cb5881bfced53cab4d5f77d7832f95229c7ef1a3837",
+    "work/native_subject_green_evidence/surefire/TEST-org.dromara.web.enterprise.gateway.NativeManagementConfigurationTest.xml": "5fcc73c356edf0807a3adc4dd3b89f9c9d20c28c4b05c7976a3e16dba77cf2cc",
+    "work/native_subject_green_evidence/surefire/TEST-org.dromara.web.enterprise.gateway.NativeModelApiAdapterTest.xml": "bb72ec75330c9f0c7e2795127b503f1e7de79e00b5571b5e49a378b85072ce9c",
+    "work/native_subject_green_evidence/surefire/TEST-org.dromara.web.enterprise.gateway.NativeProtocolJsonTest.xml": "f28d733c0b636a4640ceff5d238d73a9cfb8848830ed1cc8b39225c4e77c8c9f",
+    "work/native_subject_green_evidence/surefire/TEST-org.dromara.web.enterprise.gateway.NativeV1AdminAdapterTest.xml": "0cc41add2fa8d1f5ada9e2211c32bd444c99cf46a0f3b0c9b2d004c80eabd2ac",
+    "work/native_subject_green_evidence/surefire/TEST-org.dromara.web.enterprise.gateway.NativeV1ContractsTest.xml": "8ef7c1df06b7528a0566fc635ca344f7986e3dc79e71aeaa43bbeeda5d526156",
+    "work/native_subject_green_evidence/surefire/TEST-org.dromara.web.enterprise.integration.AiJsonTest.xml": "a580e45daad816d1b92d354f5dc7bee86e35b132cc9420e4ba77d7adacd6d79e",
+    "work/native_subject_green_evidence/surefire/TEST-org.dromara.web.enterprise.model.NativeModelCatalogContractsTest.xml": "2c9d4ca42b5ecb0699ddd4db49dbd16af1dcafc67479d0914aa985b0e9315bb8",
+    "work/native_subject_protocol_red_evidence/NativeV1AdminAdapterTest.java": "174373dee50f031c12b0062957a777a313d5f3eb715cd5c9176842dc3035d96e",
+    "work/native_subject_protocol_red_evidence/TEST-org.dromara.web.enterprise.gateway.NativeV1AdminAdapterTest.xml": "1304928520132daa115b2016c6d6f484a0a2ed7e93444acc0b535481698a41e5",
+    "work/native_subject_protocol_red_evidence/daswork-native-subject-protocol-red.log": "80652899b3255575e1a92e028a7a210fe93c665aafa6e23a2826d2367f14013d",
+    "work/native_subject_unit_first_evidence/TEST-org.dromara.web.enterprise.gateway.NativeManagementConfigurationTest.xml": "4e99a0ce35c0e756daae7f736f12f484a2c9c35ab8674b63956aecb17daddc5d",
+    "work/native_subject_unit_first_evidence/TEST-org.dromara.web.enterprise.gateway.NativeProtocolJsonTest.xml": "31618dd1d385e380e83223a1f69ef4a4bc8d61685ddca456f20257807306552d",
+    "work/native_subject_unit_first_evidence/TEST-org.dromara.web.enterprise.gateway.NativeV1AdminAdapterTest.xml": "d049d15ae7e11237110cf21073357cbb9e6d5527788e69edb8efeed08ec2f759",
+    "work/native_subject_unit_first_evidence/maven.log": "c03ca14cae43530070d8b5ba7dfa745d4303fdbc30d7bea3427a50eb8b998dba",
+    "work/native_subject_first_integration_evidence/failsafe/TEST-org.dromara.web.enterprise.gateway.NativeManagementPublicHttpIT.xml": "e0059523563276d73e4ffa12f0efe2a73a3deeb188c51b449eba32a5cf25dbbc",
+    "work/native_subject_first_integration_evidence/failsafe/TEST-org.dromara.web.enterprise.gateway.NativeV1MigrationIT.xml": "4c3b65ed57f918a171d0758cc1525e77fcfe004dffd8746d76e0057ca7131ede",
+    "work/native_subject_first_integration_evidence/failsafe/TEST-org.dromara.web.enterprise.model.NativeModelRegistrationIT.xml": "5c7d11c996e1afef01617cb5881bfced53cab4d5f77d7832f95229c7ef1a3837",
+    "work/native_subject_first_integration_evidence/maven.log": "22794ff29f5af2d240b08dcb28131bad490fe76e6e631377a95c35472c59b4c9",
+    "work/native_subject_first_integration_evidence/production-sha256.json": "faad0b9d1734634a9e956d122a1c857b0dea9022264c212c11c1880c987c5d55",
+    "work/native_subject_first_integration_evidence/surefire/TEST-org.dromara.web.enterprise.gateway.NativeManagementConfigurationTest.xml": "ba857dd076dd568a1482a6abff428cbfee469746312eeb071393ad04cf904898",
+    "work/native_subject_first_integration_evidence/surefire/TEST-org.dromara.web.enterprise.gateway.NativeModelApiAdapterTest.xml": "8e768402156b605d9662e859107e90fb25100bb5e0b4b4a5356c179f52be63cb",
+    "work/native_subject_first_integration_evidence/surefire/TEST-org.dromara.web.enterprise.gateway.NativeProtocolJsonTest.xml": "140e49b00acb29c83017876d9f6418e40fa44f034cc934f2fc2e8c1010620815",
+    "work/native_subject_first_integration_evidence/surefire/TEST-org.dromara.web.enterprise.gateway.NativeV1AdminAdapterTest.xml": "9456fe7cbb06aa9e4eb80284ba3e7ebf23afa7decda857fc9b1848208e6f6187",
+    "work/native_subject_first_integration_evidence/surefire/TEST-org.dromara.web.enterprise.gateway.NativeV1ContractsTest.xml": "d4c5d005f47c5ad4bd4b1a3f9b5c22f93ae6c919b4cf0c8bcfc381a604be8db3",
+    "work/native_subject_first_integration_evidence/surefire/TEST-org.dromara.web.enterprise.integration.AiJsonTest.xml": "4ab349bce91876188d9a7be3dba33790081b73f17d5b0d2250ea7f2c2e2ca056",
+    "work/native_subject_first_integration_evidence/surefire/TEST-org.dromara.web.enterprise.model.NativeModelCatalogContractsTest.xml": "c1d21720035593c7e30f54581ada8af0279ca46a2def7adaf8f0e85077b28aeb",
+    "work/native_setup_epoch_red_evidence/TEST-org.dromara.web.enterprise.EnterpriseContractIT.xml": "c44f0a1e4f2e221d49c56cff8a2ff8fe5b5f234123057686359096d1b18cd1fa",
+    "work/native_setup_epoch_red_evidence/maven.log": "766aaac4a5aa5ba4e2d58814a94f152d82ed8185c36c553417b1fe04bfa8335e"
+  },
+  "preservation": {
+    "stagedCount": 417,
+    "stagedAdditions": 364,
+    "stagedModifications": 53,
+    "stagedPatchSha256": "0076254664285bc83b01253c5c0bd0c624d08b7bacfe24c79ff843daf12f539d",
+    "stagedBytesUnchanged": true,
+    "referenceUnchanged": true,
+    "appServerSourceModified": false,
+    "paidInferenceCalls": 0,
+    "paidInferenceCny": "0.00",
+    "originalSpendingCapCny": "1.00"
+  }
+}

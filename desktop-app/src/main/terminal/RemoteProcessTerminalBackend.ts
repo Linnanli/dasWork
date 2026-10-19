@@ -1,7 +1,7 @@
 import type {
   CodexProcessSession,
   CodexProcessSessionClient
-} from '@dascowork/codex-app-server-client'
+} from '@daswork/codex-app-server-client'
 
 import type { TerminalBackend, TerminalExit } from './TerminalBackend'
 

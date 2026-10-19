@@ -1,0 +1,65 @@
+# Activate after management: SPRING_PROFILES_ACTIVE=management,enterprise.
+enterprise:
+  enabled: true
+  ai:
+    execution:
+      # First phase trusts signed Main/business controls; this does not assert independent process evidence.
+      admission-profile: ${ENTERPRISE_AI_EXECUTION_ADMISSION_PROFILE:TRUSTED_MAIN_V1}
+    allowed-provider-hosts: ${ENTERPRISE_AI_ALLOWED_PROVIDER_HOSTS:}
+    settlement-currency: ${ENTERPRISE_AI_SETTLEMENT_CURRENCY:}
+    gateway:
+      enabled: ${ENTERPRISE_AI_GATEWAY_SERVICE_ENABLED:false}
+      accounting-timezone: ${ENTERPRISE_AI_ACCOUNTING_TIMEZONE:}
+      service-identities: ${ENTERPRISE_AI_GATEWAY_SERVICE_IDENTITIES:}
+      acceptance:
+        required: ${ENTERPRISE_AI_ACCEPTANCE_REQUIRED:false}
+        id: ${ENTERPRISE_AI_ACCEPTANCE_ENVELOPE_ID:}
+        authorization-scope: ${ENTERPRISE_AI_ACCEPTANCE_SCOPE:}
+        limit: ${ENTERPRISE_AI_ACCEPTANCE_LIMIT:}
+      tls:
+        host: ${ENTERPRISE_AI_GATEWAY_TLS_HOST:127.0.0.1}
+        port: ${ENTERPRISE_AI_GATEWAY_TLS_PORT:-1}
+        key-store: ${ENTERPRISE_AI_GATEWAY_TLS_KEY_STORE:}
+        key-store-password: ${ENTERPRISE_AI_GATEWAY_TLS_KEY_STORE_PASSWORD:}
+        trust-store: ${ENTERPRISE_AI_GATEWAY_TLS_TRUST_STORE:}
+        trust-store-password: ${ENTERPRISE_AI_GATEWAY_TLS_TRUST_STORE_PASSWORD:}
+    secrets:
+      root: ${ENTERPRISE_AI_SECRET_ROOT:}
+      encryption-key-id: ${ENTERPRISE_AI_SECRET_ENCRYPTION_KEY_ID:}
+      encryption-keys: ${ENTERPRISE_AI_SECRET_ENCRYPTION_KEYS:}
+      fingerprint-key-id: ${ENTERPRISE_AI_SECRET_FINGERPRINT_KEY_ID:}
+      fingerprint-keys: ${ENTERPRISE_AI_SECRET_FINGERPRINT_KEYS:}
+  command:
+    current-key-id: ${ENTERPRISE_COMMAND_KEY_ID:}
+    keys: ${ENTERPRISE_COMMAND_KEYS:}
+  trusted-proxy-hosts: ${ENTERPRISE_TRUSTED_PROXY_HOSTS:}
+  delivery:
+    encryption-key: ${ENTERPRISE_DELIVERY_KEY}
+    redis:
+      host: ${ENTERPRISE_DELIVERY_REDIS_HOST:127.0.0.1}
+      port: ${ENTERPRISE_DELIVERY_REDIS_PORT:16381}
+      password: ${ENTERPRISE_DELIVERY_REDIS_PASSWORD}
+      database: 0
+  import:
+    max-bytes: ${ENTERPRISE_IMPORT_MAX_BYTES:10485760}
+    max-rows: ${ENTERPRISE_IMPORT_MAX_ROWS:5000}
+    validated: ${ENTERPRISE_IMPORT_VALIDATED:false}
+
+redisson:
+  keyPrefix: daswork-enterprise
+  singleServerConfig:
+    clientName: daswork-enterprise
+
+# The enterprise login endpoints implement their own contract and rate limits.
+captcha:
+  enable: false
+
+spring:
+  servlet:
+    multipart:
+      max-file-size: 10MB
+      max-request-size: 11MB
+
+springdoc:
+  api-docs:
+    enabled: false

@@ -1,0 +1,226 @@
+{
+  "schemaVersion": 1,
+  "recordedAt": "2026-10-17T16:08:35.716735+00:00",
+  "localDate": "2026-10-18",
+  "goalStatus": "ACTIVE",
+  "thisGoalTurnClassification": "PROGRESS",
+  "previousGoalTurnClassification": "NO_PROGRESS: prior turn verified and restated existing directory design without changing authoritative state.",
+  "stage": "NATIVE_FIXED_SERVER_COMPOSE_HOST_BINDING_V1",
+  "implemented": [
+    "Strict 64 KiB pinned host.json loading bound to original fleet enterprise/environment/registered hostId/revision/exact raw-byte SHA-256; no fallback or context overrides",
+    "validate-host reads both pinned files without Docker; observe-host validates before Docker construction and queries only the manifest-selected context with actual Engine ID matching",
+    "Explicit host snapshot/comparison kinds and HOST_CONTAINER_METADATA_ONLY scope; retain full original manifest and host binding digests, always UNVERIFIED",
+    "Same-host restart/replacement/unavailability comparison retaining original identities; reject mixed fleet/host collection modes and different host IDs before output",
+    "Python 3.9 Docker 1-9 digit fractional timestamp compatibility; preserve original nanosecond evidence strings",
+    "Deployment/collector contract and progress documentation updated; no production directory creation or deployment"
+  ],
+  "verification": {
+    "runtime": "3.9.6 (default, May 22 2026, 11:13:45) \n[Clang 21.0.0 (clang-2100.1.1.101)]",
+    "unit": {
+      "tests": 22,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "exitCode": 0,
+      "command": "python3 -m unittest discover -s management/testing/fleet -p 'test_*.py' -v",
+      "cases": [
+        "test_docker_fractional_timestamps_work_on_python39_without_rewriting_original_nanoseconds",
+        "test_host_binding_is_exact_to_scope_revision_manifest_and_registered_host",
+        "test_bound_capture_queries_only_selected_context_retains_full_manifest_and_never_claims_full_fleet",
+        "test_host_binding_mismatch_missing_pin_and_expiry_skip_all_docker_calls",
+        "test_host_cli_validates_both_pinned_files_before_constructing_docker_or_writing_evidence",
+        "test_bound_cli_records_engine_mismatch_as_unavailable_and_does_not_inspect_containers",
+        "test_host_comparison_preserves_restart_replacement_and_unknown_originals_in_explicit_host_scope",
+        "test_host_snapshot_cannot_be_mixed_with_full_fleet_other_host_or_unbound_manifest",
+        "test_manifest_requires_real_nonempty_scope_pinned_versions_and_unambiguous_hosts",
+        "test_raw_input_pin_strict_json_limits_and_regular_file_only",
+        "test_invalid_expired_input_never_constructs_a_docker_client_or_leaks_path",
+        "test_success_is_only_container_metadata_and_queries_are_read_only",
+        "test_engine_mismatch_stops_before_container_read",
+        "test_missing_replicas_extra_services_stopped_state_release_and_image_drift_remain_gaps",
+        "test_owned_container_in_another_project_is_still_discovered_and_blocks_the_observation",
+        "test_capture_race_retains_both_lists_and_cannot_become_a_stable_observation",
+        "test_expiry_during_capture_keeps_every_expected_host_and_skips_external_calls",
+        "test_restarts_replacements_and_unavailability_preserve_original_ids_without_deletion_claims",
+        "test_snapshot_scope_time_order_and_unknown_proof_fields_are_rejected",
+        "test_manifest_revision_reuse_and_rollback_are_reported_without_discarding_original_facts",
+        "test_new_evidence_files_are_private_atomic_and_never_overwrite_existing_or_symlink",
+        "test_subprocess_output_is_bounded_and_child_is_reaped_without_forwarding_stderr"
+      ]
+    },
+    "docker": {
+      "tests": 1,
+      "failures": 0,
+      "errors": 0,
+      "exitCode": 0,
+      "command": "DASWORK_FLEET_DOCKER_IT=1 python3 management/testing/fleet/docker_fleet_it.py",
+      "fixtureRunId": "298b599dfca8",
+      "scope": "Actual local Docker Engine and CLI; uniquely labelled cached-image sleep containers; no LiteLLM process, license or inference",
+      "actualCases": [
+        "Legacy full-manifest capture/restart/replacement/unregistered-service/owned-other-project behavior",
+        "Host file validation and host-bound capture through actual CLI",
+        "Same original container restarted and original full ID retained",
+        "Extra stopped service remains a host observation gap",
+        "Same-slot replacement retains distinct old/new IDs in host-scoped comparison",
+        "Mixed full-fleet and host-snapshot compare exits 2 and writes no output",
+        "Secret sentinel excluded from retained JSON and CLI output",
+        "All four fixture-created full IDs and run-label containers absent after cleanup"
+      ],
+      "artifactHashes": {
+        "artifact-hashes.json": "924f99d34105e55c8255a563eec563c444adb69963e0092eb708fbfa23823419",
+        "cleanup.json": "71c2052305dea14718aacf9465fab308a3a553a28225ef5f1a394467c0cd8268",
+        "extra-service.json": "4b56c9c8af69349122caa07b4ae79ae61cc0b3abb14490846e5b45b3d6d84efa",
+        "first.json": "048fb07aa7dcd067e1930f05f93e50ad822803b26b226e051333bf122abc2b4b",
+        "fleet.json": "cea3b05e7906b2c081e0a71be76a0871030b8868361206fd97e963e1fa154bf7",
+        "host-extra-service.json": "2b7f97ba6308879f8e594bac8aa6755c95791f338ca96e958dc23b659ee95054",
+        "host-first.json": "5a03bd82467bd2d67c285fc74ae8c36dc6edc7a82cb2d71529206b065772c81f",
+        "host-replacement-comparison.json": "a33be99ac3ce6643eaddd042a00d39f283ea31539395ec6e0d893e510a3e66d9",
+        "host-replacement.json": "00715dbcbc438d5a2ffe5472a993468d892aa8f44ea6a37099a92b8db8c8f02f",
+        "host-restart-comparison.json": "2bf8af725b221af0650b6801fb03b837eb6726718ebe1180399b4ba0838bb1fb",
+        "host-restarted.json": "9756dae378963ff073ac6ce9311a90ddd39295874438e6781d293a9a2d12c177",
+        "host.json": "d3f5cc5e902fa49591d065d2f0b0304ec2fe6d06d2946fc87baacbe470b2855b",
+        "other-project.json": "1fda118982dfb9cd598d1938eb2dafe158749117c4e67feffe076d71f1b42afc",
+        "replacement-comparison.json": "63e1c6eddc5a1efac8ef7fb2b58feb630a44c4c6599d6bbbfc443b68d53e40d4",
+        "replacement.json": "5e2f7661a24e90dc6c08c33c590680ff9d44bf5ba00480e26f88fd407c2ad14e",
+        "restart-comparison.json": "5e4c8feff181889753f97dc233ef8c5f7a06a9f11225c8d5089a5ac83d13f75e",
+        "restarted.json": "228e39ea57b30286191c55055821ede616fca5253fa7cca29653e63dd67fff69"
+      },
+      "cleanupRecheck": {
+        "checkedAt": "2026-10-17T16:07:02.991077+00:00",
+        "fixtureRunId": "298b599dfca8",
+        "sameEngine": true,
+        "createdContainerIds": [
+          "6ac10348025bbd5683fa5582e1eba67fd7445b500645cffa26ba5febf0d472b1",
+          "218487c3708ee4224835a4d7a43aa5c26e66c103eaf0ebf49112cafecd4767c0",
+          "087c8b98b171bb6118d18bcbd231f49b48f54aa841b6d5aad629972b7e16b059",
+          "6992bdb5ba8099b1a8f63098ada062d486ab06ab8d0f6e42a4aee913cfa2129b"
+        ],
+        "allCreatedContainerIdsAbsent": true,
+        "remainingFixtureLabelContainerIds": [],
+        "productionInventoryChecked": false
+      }
+    },
+    "sourceHashes": {
+      "management/scripts/litellm_fleet.py": "a45714a0368ab5c4e7bd004bed5bd3fe438d3ca1f0489f7da60092d7da996427",
+      "management/testing/fleet/test_litellm_fleet.py": "5bc76a227180fd8122332c0cd87491ddedc476bb6dda195012709e0e69be7943",
+      "management/testing/fleet/docker_fleet_it.py": "3687bfcd41bf6d016ac9b44cfdbb2d6b0a0fdd42448c2dff75fc6c6d1d8e230c",
+      "docs/specs/litellm-compose-fleet-inventory-contract.md": "202070e29aa8bead6a20802e0675f86096ab1257da32bea2bf9f4f6ed9cf8aa0",
+      "docs/specs/litellm-compose-deployment-layout.md": "50b16aea06e8a95d006047804c1e84af195bcb099e7d7e56b38355045b40a374",
+      "management/testing/README.md": "4b8e707c741921071af28c21fcdee2ee2202e6d6d12f130c995512c1e3cbc654",
+      "docs/specs/litellm-a04-implementation-plan.md": "7d99e6857ac7f6cf2004e779d751c60fa4df5f70fb32560682381acb044b88e8",
+      "docs/product/v1.0/implementation-readiness.md": "a052d98e4359407031d98408a5ec3bc2fb866bf1f37b5f4a9c1db1c808e6330d"
+    },
+    "logHashes": {
+      "unit.log": "ba0d25c76ec973a5f46b142f3812458646559d9ea2fd179c235f883e11e2e8f7",
+      "unit-attempt1-python39.log": "d05bab0b6a88208f5069ac57d0b917f6f76974619bafd5e5f7c34dc2e7a41adf",
+      "docker.log": "13796e2a20b7de7b2d2e143b705f93359d5b5f8471c69ac3b914fde393fc8a1a",
+      "docker-attempt1-directory.log": "61352a23cd9355bbc7f3277d74597fd5203ffe27c73ec35a283b9e0df8b3876d"
+    },
+    "applicationTestSuitesRerun": false,
+    "applicationTestScope": "Only operator Python CLI and documents changed; Java/React/Desktop suites not rerun or claimed.",
+    "protectedBeforeInstall": {
+      "indexSha256": "fb2810d2c2ffa3ec737834dfc621baaeb1002d44f1421eff6d9ef37d92272288",
+      "sources": {
+        "codex/codex-rs/core/src/client.rs": "e619a85307d07681c299c824a9925d650ba80b64b7c469d2a6ac8117d1d53b03",
+        "codex/codex-rs/rollout-trace/src/inference.rs": "c68e1e5caab09b441a7e6a80f0892354d9775e34795e63b9ad9d07b5831bf2b9"
+      },
+      "referenceHead": "246c0e126b6ef09654af058a9f0cb966ad78c18d",
+      "referenceStatus": ""
+    }
+  },
+  "attempts": {
+    "initialUnit": {
+      "tests": 21,
+      "failures": 14,
+      "errors": 1,
+      "cause": "Existing parser rejected 9-digit Docker timestamp on Python 3.9.6. Fixed normalization to datetime microseconds while preserving raw evidence; final 22-test suite passes on Python 3.9.6."
+    },
+    "initialDocker": {
+      "tests": 1,
+      "errors": 1,
+      "cause": "Artifact parent directory was not prepared at the requested absolute path. Invocation ended before fixture creation; directory prepared and final actual Docker test passed."
+    }
+  },
+  "fidelity": {
+    "hostJsonRuntimeLoaderImplemented": true,
+    "hostBindingIsMachineOrProcessAttestation": false,
+    "hashPinProvesTrustedCollectorProvenance": false,
+    "singleHostObservationIsFullFleet": false,
+    "formalFleetManifestProvided": false,
+    "completeFormalLiteLlmFleetConnected": false,
+    "trustedCollectorProvenanceConnected": false,
+    "backendImmutableSourceIngestionConnected": false,
+    "allNativeWorkerIdentitiesConnected": false,
+    "continuousDockerEventsConnected": false,
+    "nativeRetirementConsumerConnected": false,
+    "replacementInheritsOriginalQuiescenceAck": false,
+    "providerStoppedOrFeesReconciled": false,
+    "hostSnapshotAggregationImplemented": false,
+    "declaredVersionProvesRuntimeOrEntitlement": false,
+    "managementWebDockerSocketAdded": false,
+    "productionQualificationSources": 0,
+    "requiredQualificationSources": 8,
+    "fullApplicationAcceptance": false,
+    "noDeployment": true,
+    "noProductionMigration": true,
+    "noGitStagingOrCommit": true,
+    "noLicenseBypass": true,
+    "noCodexCoreAppServerRolloutTraceChange": true,
+    "noA11OrJavaMoneyLedger": true,
+    "noPaidInference": true
+  },
+  "userBoundary": {
+    "admissionProfile": "TRUSTED_MAIN_V1",
+    "runtimeQualified": false,
+    "processGeneration": null,
+    "independentClientServiceAndProof": "DEFERRED",
+    "authenticationFailure": "TERMINATE_WITHOUT_CODEX_CORE_EXTENSION",
+    "serverDeployment": "DOCKER_COMPOSE_ON_FIXED_SERVERS"
+  },
+  "paidInference": {
+    "calls": 0,
+    "costCny": "0.00",
+    "cumulativeCapCny": "1.00",
+    "capReset": false
+  },
+  "fullRemainingScope": [
+    "Restricted Key same-call positive and authoritative result/fee closure",
+    "Native diagnostics, activation, retirement and management pages with full fixed-server Compose fleet/drain sources",
+    "A08 UI and qualification sources, actual workspace tools/attachments/confirmation/activity and AT-PIPE/AT-BUNDLE",
+    "Entitled fixed-version CNY budget/cache/revocation/cleanup"
+  ],
+  "remainingA08": [
+    "Actual frozen customer D04 classifications/destinations and validation of deployment/rollout provenance; D04 implementation alone does not qualify sources",
+    "Five complete template families and trusted source-category/runtime-fact/reference/parameter extensions",
+    "All-entry Registry tools, files/attachments, once-only operation/parameter/current-authorization-bound confirmation, cumulative limits, immediate revocation/activity and AT-PIPE/AT-BUNDLE",
+    "Actual qualified positive publication, immutable history/copy and full packaged Desktop loading acceptance",
+    "Template filtering after actual five-family metadata and complete semantics are implemented; global name/version, exact scope and publication lifecycle queries are now available",
+    "Actual D06 target-load measurements, original evidence review and pinned deployment file; implemented metadata/range checks do not prove measurement or runtime enforcement",
+    "Other five actual qualification projections: artifact sources, dependency breakers, entry coverage, SDK bundle and complete Desktop inventory"
+  ],
+  "remainingNativeFleet": [
+    "Actual deployment-owned complete host/project/service manifest and controlled access",
+    "Trusted collector provenance and backend immutable source ingestion",
+    "Complete original native worker process set and event/history gaps",
+    "Original-process/original-channel quiescence integration without replacement ACK inheritance",
+    "Original model-creation sender, execution, Provider and fee unresolved-item closure",
+    "Native diagnostic/activation/retirement management pages"
+  ],
+  "nextRecommendedWork": [
+    "Connect deployment-owned complete host/project/service and trusted collector provenance to original immutable backend fleet sources, preserving unknown hosts/workers/event gaps.",
+    "Complete native diagnostics/activation/retirement management workflows and original worker/channel drain plus original sender/execution/Provider/fee unresolved records.",
+    "Complete original four-part goal including same-call Restricted Key authoritative results/fees, full A08 templates/runtime tools/attachments/confirmation/limits/revocation/activity and AT gates, valid-entitlement fixed-version CNY acceptance."
+  ],
+  "progress": {
+    "priorCoarseDevelopmentEstimatePercent": 70,
+    "notReestimatedThisStage": true,
+    "notReleaseAcceptancePercent": true
+  },
+  "documents": [
+    "docs/specs/litellm-compose-fleet-inventory-contract.md",
+    "docs/specs/litellm-compose-deployment-layout.md",
+    "management/testing/README.md",
+    "docs/specs/litellm-a04-implementation-plan.md",
+    "docs/product/v1.0/implementation-readiness.md"
+  ]
+}

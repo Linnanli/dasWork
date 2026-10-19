@@ -1,0 +1,365 @@
+{
+  "checkedAt": "2026-10-06T02:10:05.254Z",
+  "scope": "specification-fixture-consistency-only",
+  "passed": true,
+  "checks": [
+    {
+      "id": "D01-inherit",
+      "passed": true
+    },
+    {
+      "id": "D01-child-cannot-expand",
+      "passed": true
+    },
+    {
+      "id": "D01-explicit-empty",
+      "passed": true
+    },
+    {
+      "id": "D01-deny-wins",
+      "passed": true
+    },
+    {
+      "id": "D02-all-layers",
+      "passed": true
+    },
+    {
+      "id": "D02-adjusted",
+      "passed": true
+    },
+    {
+      "id": "D02-enterprise-required",
+      "passed": true
+    },
+    {
+      "id": "D02-optional-child",
+      "passed": true
+    },
+    {
+      "id": "D03-history-move",
+      "passed": true
+    },
+    {
+      "id": "D03-authorized-ancestor",
+      "passed": true
+    },
+    {
+      "id": "D07-at-expiry",
+      "passed": true
+    },
+    {
+      "id": "D07-before-expiry",
+      "passed": true
+    },
+    {
+      "id": "D07-unsettled-exception",
+      "passed": true
+    },
+    {
+      "id": "D07-evidence-dependency",
+      "passed": true
+    },
+    {
+      "id": "D07-settled-expiry",
+      "passed": true
+    },
+    {
+      "id": "E02-reconnect",
+      "passed": true
+    },
+    {
+      "id": "E02-limit-active",
+      "passed": true
+    },
+    {
+      "id": "E02-limit-terminal",
+      "passed": true
+    },
+    {
+      "id": "E02-unknown",
+      "passed": true
+    },
+    {
+      "id": "E02-revoked",
+      "passed": true
+    },
+    {
+      "id": "A02 product input is XLSX only",
+      "passed": true
+    },
+    {
+      "id": "A02 workbook:departments-valid.xlsx",
+      "passed": true
+    },
+    {
+      "id": "A02 input oracle:departments-valid.xlsx",
+      "passed": true
+    },
+    {
+      "id": "A02 workbook:departments-cycle.xlsx",
+      "passed": true
+    },
+    {
+      "id": "A02 input oracle:departments-cycle.xlsx",
+      "passed": true
+    },
+    {
+      "id": "A02 internal CSV mapping:departments-cycle.csv",
+      "passed": true
+    },
+    {
+      "id": "A02 workbook:people-valid.xlsx",
+      "passed": true
+    },
+    {
+      "id": "A02 input oracle:people-valid.xlsx",
+      "passed": true
+    },
+    {
+      "id": "A02 internal CSV mapping:people-valid.csv",
+      "passed": true
+    },
+    {
+      "id": "A02 workbook:people-duplicate.xlsx",
+      "passed": true
+    },
+    {
+      "id": "A02 input oracle:people-duplicate.xlsx",
+      "passed": true
+    },
+    {
+      "id": "A02 internal CSV mapping:people-duplicate.csv",
+      "passed": true
+    },
+    {
+      "id": "A02 workbook:people-missing-department.xlsx",
+      "passed": true
+    },
+    {
+      "id": "A02 input oracle:people-missing-department.xlsx",
+      "passed": true
+    },
+    {
+      "id": "A02 internal CSV mapping:people-missing-department.csv",
+      "passed": true
+    },
+    {
+      "id": "A11 REV-F",
+      "passed": true
+    },
+    {
+      "id": "A11 REV-P",
+      "passed": true
+    },
+    {
+      "id": "A11 REV-Q",
+      "passed": true
+    },
+    {
+      "id": "A11 REV-A",
+      "passed": true
+    },
+    {
+      "id": "A11 REV-S",
+      "passed": true
+    },
+    {
+      "id": "A11 REV-U",
+      "passed": true
+    },
+    {
+      "id": "A11 REV-X",
+      "passed": true
+    },
+    {
+      "id": "A11 REV-DEPT-DENIED",
+      "passed": true
+    },
+    {
+      "id": "A11 REV-PENDING-PARTIAL",
+      "passed": true
+    },
+    {
+      "id": "A11 REV-NO-READABLE-BYTES",
+      "passed": true
+    },
+    {
+      "id": "A11 request and response selected independently",
+      "passed": true
+    },
+    {
+      "id": "A08 MERGE-DENY",
+      "passed": true
+    },
+    {
+      "id": "A08 MERGE-CONFIRM",
+      "passed": true
+    },
+    {
+      "id": "A08 MERGE-WARN",
+      "passed": true
+    },
+    {
+      "id": "A08 MERGE-REASONS",
+      "passed": true
+    },
+    {
+      "id": "A08 MERGE-DENY-CONFIRM",
+      "passed": true
+    },
+    {
+      "id": "A08 MERGE-CONFIRM-TTL",
+      "passed": true
+    },
+    {
+      "id": "A08 CONFIG-DUPLICATE",
+      "passed": true
+    },
+    {
+      "id": "A08 CONFIG-SCOPE",
+      "passed": true
+    },
+    {
+      "id": "A08 CONFIG-DECISION",
+      "passed": true
+    },
+    {
+      "id": "A08 CONFIG-COMBINATION",
+      "passed": true
+    },
+    {
+      "id": "A08 CONFIG-TTL",
+      "passed": true
+    },
+    {
+      "id": "integrity:baseline.json",
+      "passed": true
+    },
+    {
+      "id": "integrity:body-status-cases.json",
+      "passed": true
+    },
+    {
+      "id": "integrity:departments-cycle.csv",
+      "passed": true
+    },
+    {
+      "id": "integrity:departments-cycle.xlsx",
+      "passed": true
+    },
+    {
+      "id": "integrity:departments-valid.xlsx",
+      "passed": true
+    },
+    {
+      "id": "integrity:expected.json",
+      "passed": true
+    },
+    {
+      "id": "integrity:import-cases.json",
+      "passed": true
+    },
+    {
+      "id": "integrity:integration-cases.json",
+      "passed": true
+    },
+    {
+      "id": "integrity:outside-sentinel.txt",
+      "passed": true
+    },
+    {
+      "id": "integrity:people-duplicate.csv",
+      "passed": true
+    },
+    {
+      "id": "integrity:people-duplicate.xlsx",
+      "passed": true
+    },
+    {
+      "id": "integrity:people-missing-department.csv",
+      "passed": true
+    },
+    {
+      "id": "integrity:people-missing-department.xlsx",
+      "passed": true
+    },
+    {
+      "id": "integrity:people-valid.csv",
+      "passed": true
+    },
+    {
+      "id": "integrity:people-valid.xlsx",
+      "passed": true
+    },
+    {
+      "id": "integrity:policy-cases.json",
+      "passed": true
+    },
+    {
+      "id": "integrity:report-original.md",
+      "passed": true
+    },
+    {
+      "id": "integrity:rule-cases.json",
+      "passed": true
+    },
+    {
+      "id": "integrity:sales.csv",
+      "passed": true
+    },
+    {
+      "id": "integrity:scan-oracles.json",
+      "passed": true
+    },
+    {
+      "id": "integrity:skill-BAD.zip",
+      "passed": true
+    },
+    {
+      "id": "integrity:skill-DRIFT.zip",
+      "passed": true
+    },
+    {
+      "id": "integrity:skill-GAP.zip",
+      "passed": true
+    },
+    {
+      "id": "integrity:skill-GOOD.zip",
+      "passed": true
+    },
+    {
+      "id": "integrity:tenant.json",
+      "passed": true
+    },
+    {
+      "id": "sales independently computed",
+      "passed": true
+    },
+    {
+      "id": "ledger conserves settlement and releases remainder",
+      "passed": true
+    },
+    {
+      "id": "unknown is already included in reserve",
+      "passed": true
+    },
+    {
+      "id": "retention exact instants",
+      "passed": true
+    },
+    {
+      "id": "runtime active denominator",
+      "passed": true
+    },
+    {
+      "id": "confirmed scope defaults",
+      "passed": true
+    }
+  ],
+  "notProven": [
+    "production-business-logic",
+    "atomic-concurrency",
+    "UI",
+    "enterprise-e2e"
+  ]
+}

@@ -24,7 +24,7 @@
 4. logical channel detach、request timeout 和 physical transport fatal 后，目标 channel 的 pending request、initialize waiter、continuation、lease/owner 计数都归零；迟到 response 被忽略且不保留完整请求参数。
 5. `CodexAppServerConnection.shutdown()` 在活跃 lease 永不释放时，仍会在可注入 deadline 内终止；正常 idle 路径不提前断开。诊断只暴露计数，不暴露 request params、threadId 或正文。
 6. coverage gate 只接受本次 Vitest/Playwright/Node 运行产生的 passed 报告与成功后的 `planAssert` 证据；缺 report、runId 不匹配、旧记录、skip/fixme/fail/only、空测试或缺 assertion ID 均非零退出。
-7. checkpoint、steer rejection、端口断开、进程崩溃与 release smoke 均通过真实系统边界触发。生产 `desktop-app/src/` 不含 `DASCOWORK_E2E_CHECKPOINT`、`DASCOWORK_E2E_FORCE_STEER_REJECTION`、端口强关、传输强杀或 sandbox/tools 改写分支。
+7. checkpoint、steer rejection、端口断开、进程崩溃与 release smoke 均通过真实系统边界触发。生产 `desktop-app/src/` 不含 `DASWORK_E2E_CHECKPOINT`、`DASWORK_E2E_FORCE_STEER_REJECTION`、端口强关、传输强杀或 sandbox/tools 改写分支。
 8. `queued` 重启后仍可安全发送一次；`sending`/`steering` 无 lease 地转为 uncertain，并按 `clientUserMessageId` 与 app-server canonical history 对账：已被接受的项删除，未接受的项不得自动重发。
 9. recovery localStorage 不包含 assistant text、reasoning、tool args/result 或 terminal outcome；app-server history 已包含附件 metadata 时立即删除 overlay。恢复记录只按 canonical message ID 合并。
 10. `git diff --cached --check`、provider lint/typecheck/tests、desktop lint/typecheck/unit tests、计划 coverage gate 和指定 E2E 全部通过；`git diff --cached --name-only -- codex/codex-rs/app-server` 为空。
@@ -76,8 +76,8 @@
 
 ### Phase 4 — 删除测试侧规避，改为真实故障注入
 
-1. 将 `checkpoint-restart.e2e.ts:302` 的 `DASCOWORK_E2E_CHECKPOINT` 改为外部可观察条件后由测试进程 `crashApp()`/重启；无法从外部观察的持久化竞态下沉为 store/service 集成测试。
-2. 将 `follow-up-queue-steer.e2e.ts:668` 的 `DASCOWORK_E2E_FORCE_STEER_REJECTION` 改为 scripted mock app-server 对真实 `turn/steer` 返回 rejection，并断言 `turn/steer` request 和 server rejection 各为一次；不得再断言 RPC 次数为零。
+1. 将 `checkpoint-restart.e2e.ts:302` 的 `DASWORK_E2E_CHECKPOINT` 改为外部可观察条件后由测试进程 `crashApp()`/重启；无法从外部观察的持久化竞态下沉为 store/service 集成测试。
+2. 将 `follow-up-queue-steer.e2e.ts:668` 的 `DASWORK_E2E_FORCE_STEER_REJECTION` 改为 scripted mock app-server 对真实 `turn/steer` 返回 rejection，并断言 `turn/steer` request 和 server rejection 各为一次；不得再断言 RPC 次数为零。
 3. MessagePort 用真实 renderer reload/window teardown；app-server mock 必须发送真实顺序的 `response.output_item.done` 后 `response.completed`。断开后从 canonical history 恢复，不允许客户端补文本或终态。
 4. release smoke 使用 disposable workspace、正式 sandbox/工具注册和真实 approval UI。删除假 `read_thread_terminal` 工具注入和“完全无审批”的假设；若不存在安全只读工具，记录为产品配置缺口而不是伪造工具。
 5. 收紧 `tests/e2e/support/terminalScenario.ts:294-314`：所有登记为 transcript-preservation 证据的场景必须提供并断言先前 assistant 文本，不能只验证最后一个 user message。

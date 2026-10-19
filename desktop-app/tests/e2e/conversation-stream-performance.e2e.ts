@@ -126,13 +126,13 @@ async function beginConversationPerformanceCollection(page: Page): Promise<void>
     const target = window as typeof window & {
       conversationStreamLongTaskObserver?: PerformanceObserver
       conversationStreamLongTasks?: number[]
-      __DASCOWORK_CONVERSATION_PERF__?: boolean
-      __DASCOWORK_CONVERSATION_PERF_COUNTS__?: Record<string, number>
+      __DASWORK_CONVERSATION_PERF__?: boolean
+      __DASWORK_CONVERSATION_PERF_COUNTS__?: Record<string, number>
     }
     target.conversationStreamLongTaskObserver?.disconnect()
     target.conversationStreamLongTasks = []
-    target.__DASCOWORK_CONVERSATION_PERF__ = true
-    target.__DASCOWORK_CONVERSATION_PERF_COUNTS__ = {}
+    target.__DASWORK_CONVERSATION_PERF__ = true
+    target.__DASWORK_CONVERSATION_PERF_COUNTS__ = {}
     const observer = new PerformanceObserver((list) => {
       target.conversationStreamLongTasks?.push(...list.getEntries().map((entry) => entry.duration))
     })
@@ -151,14 +151,14 @@ async function cleanupConversationPerformanceCollection(
       const target = window as typeof window & {
         conversationStreamLongTaskObserver?: PerformanceObserver
         conversationStreamLongTasks?: number[]
-        __DASCOWORK_CONVERSATION_PERF__?: boolean
-        __DASCOWORK_CONVERSATION_PERF_COUNTS__?: Record<string, number>
+        __DASWORK_CONVERSATION_PERF__?: boolean
+        __DASWORK_CONVERSATION_PERF_COUNTS__?: Record<string, number>
       }
       target.conversationStreamLongTaskObserver?.disconnect()
       target.conversationStreamLongTaskObserver = undefined
       target.conversationStreamLongTasks = []
-      target.__DASCOWORK_CONVERSATION_PERF__ = false
-      target.__DASCOWORK_CONVERSATION_PERF_COUNTS__ = {}
+      target.__DASWORK_CONVERSATION_PERF__ = false
+      target.__DASWORK_CONVERSATION_PERF_COUNTS__ = {}
       performance
         .getEntriesByType('mark')
         .filter((entry) => entry.name.startsWith('conversation-stream:'))
@@ -177,9 +177,9 @@ async function readConversationPerformanceRendererMetrics(
   return page.evaluate(() => {
     const target = window as typeof window & {
       conversationStreamLongTasks?: number[]
-      __DASCOWORK_CONVERSATION_PERF_COUNTS__?: Record<string, number>
+      __DASWORK_CONVERSATION_PERF_COUNTS__?: Record<string, number>
     }
-    const counts = target.__DASCOWORK_CONVERSATION_PERF_COUNTS__ ?? {}
+    const counts = target.__DASWORK_CONVERSATION_PERF_COUNTS__ ?? {}
     const longTasks = target.conversationStreamLongTasks ?? []
     return {
       longTasks: {

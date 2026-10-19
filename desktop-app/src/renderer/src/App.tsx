@@ -1,3 +1,4 @@
+import { readMigratedStorageValue } from './runtime/storageMigration'
 import {
   ActionBarPrimitive,
   AssistantRuntimeProvider,
@@ -9,7 +10,6 @@ import {
   ThreadPrimitive,
   type QuoteMessagePartProps,
   type TextMessagePartProps,
-  type ToolCallMessagePartStatus,
   type Unstable_TriggerItem,
   getExternalStoreMessages,
   useExternalStoreRuntime,
@@ -23,11 +23,9 @@ import {
 import { getToolName, isToolUIPart, type UIMessage, type UIMessagePart } from 'ai'
 import { readCodexMessageMetadata } from '../../shared/codexMessageMetadata'
 import { type DirectiveChipProps } from '@assistant-ui/react-lexical'
-import { Streamdown, type Components, type PluginConfig } from 'streamdown'
-import { cjk } from '@streamdown/cjk'
-import { code } from '@streamdown/code'
-import { math } from '@streamdown/math'
-import { mermaid } from '@streamdown/mermaid'
+import { type Components } from 'streamdown'
+import { AssistantMarkdown } from '@/components/render-units/AssistantMarkdown'
+import { AssistantRenderUnitView } from '@/components/render-units/AssistantRenderUnitView'
 import { MessageTiming } from '@/components/assistant-ui/message-timing'
 import { ComposerAttachments, UserMessageAttachments } from '@/components/assistant-ui/attachment'
 import { ComposerAddContextPopover } from '@/components/assistant-ui/composer-add-context-popover'
@@ -78,6 +76,12 @@ import {
 import { ConversationTurnErrorBoundary } from '@/components/conversation/ConversationTurnErrorBoundary'
 import { ConversationRecoveryStatus } from '@/components/conversation/ConversationRecoveryStatus'
 import { WorkspaceRecoveryBanner } from '@/components/conversation/WorkspaceRecoveryBanner'
+import {
+  ChatImageConversationProvider,
+  ChatImageMessageRootProvider
+} from '@/components/conversation/chatImageConversationContext'
+import { ImagePreviewProvider } from '@/components/images'
+import { MarkdownChatImage } from '@/components/render-units/markdownChatImage'
 import { ContextLexicalInput } from '@/composer/contextLexicalInput'
 import {
   ComposerSuggestionProvider,
@@ -89,22 +93,8 @@ import {
   useRegisterComposerCommand
 } from '@/composer/commands/composerCommandRegistry'
 import type { ComposerSuggestionItem } from '@/composer/composerSuggestionTypes'
-import { ToolFallback } from '@/components/assistant-ui/tool-fallback'
 import { buildCodeReviewPrompt } from '@/lib/codeReviewPrompt'
-import {
-  CollapsedActivityDetails,
-  McpToolCallDetails,
-  ReviewCommentsDetails,
-  SpecialEntryRenderer,
-  UnknownPartRenderer,
-  WebSearchDetails
-} from '@/components/render-units/renderUnitDetails'
-import { ToolActivityGroupShell } from '@/components/render-units/toolActivityGroupShell'
-import {
-  MultiAgentToolItemDetails,
-  SubagentActivityGroup,
-  type OpenSubagentConversation
-} from '@/components/render-units/subagentActivity'
+import type { OpenSubagentConversation } from '@/components/render-units/subagentActivity'
 import { renderUnitAttributes } from '@/components/render-units/renderUnitAttributes'
 import {
   InlineReferenceAnchor,
@@ -116,7 +106,6 @@ import {
   ArrowUpIcon,
   BotIcon,
   CheckIcon,
-  ChevronDownIcon,
   CopyIcon,
   FileIcon,
   FolderIcon,
@@ -144,7 +133,6 @@ import {
   memo,
   useCallback,
   useEffect,
-  useEffectEvent,
   useContext,
   useLayoutEffect,
   useMemo,
@@ -157,6 +145,7 @@ import {
 } from 'react'
 
 import { ModelSelector } from './components/assistant-ui'
+import { AddModelDialog } from './components/assistant-ui/add-model-dialog'
 import { ServerRequestPanel } from './components/assistant-ui/server-request-panel'
 import { QueuedFollowUpList, QueuedFollowUpPausedBanner } from './components/queued-follow-ups'
 import {
@@ -167,7 +156,6 @@ import {
 } from './components/plugin-center'
 import { serializeComposerContextReference } from './composer/composerContextDirectiveFormatter'
 import { Button } from './components/ui/button'
-import { Collapsible, CollapsibleContent, CollapsibleTrigger } from './components/ui/collapsible'
 import {
   Dialog,
   DialogContent,
@@ -185,17 +173,12 @@ import {
   type ConversationStateController
 } from './sidebar/useConversationState'
 import { cn } from './lib/utils'
-import {
-  inlineReferenceCodeTagName,
-  referenceInlineRehypePlugins
-} from './lib/referenceInlineMarkdown'
-import { referenceUrlTransform } from './lib/referenceInlineTarget'
+import { inlineReferenceCodeTagName } from './lib/referenceInlineMarkdown'
 import {
   resolveInlineReferenceAction,
   type InlineReferenceAction
 } from './lib/referenceInlineAction'
 import {
-  blockedAssistantMessageText,
   delayedAssistantMessageText,
   delayedAssistantMessageThresholdMs,
   pendingAssistantMessageText
@@ -203,15 +186,9 @@ import {
 import {
   buildAssistantRenderUnits,
   type AssistantMessagePhase,
-  type AssistantRenderUnit,
-  type ToolItem
+  type AssistantRenderUnit
 } from './lib/assistantRenderUnits'
 import { buildComposerTurnStatus, withoutComposerStatusRenderUnits } from './lib/composerTurnStatus'
-import {
-  buildToolActivityDisplayModel,
-  buildToolItemDisplay,
-  type ToolItemDisplay
-} from './lib/toolActivityDisplay'
 import { scrollToRenderTarget } from './lib/renderUnitNavigation'
 import { useCodexIpcAssistantRuntime } from './hooks/useCodexIpcAssistantRuntime'
 import { steerFollowUpItemWithTranscript } from './hooks/useConversationFollowUpCoordinator'
@@ -235,6 +212,7 @@ import type { ConversationDraftAttachment } from './runtime/ConversationDraftSto
 import { captureConversationScroll, restoreConversationScroll } from './runtime/conversationScroll'
 import {
   countConversationStreamPerformance,
+  isConversationStreamPerformanceEnabled,
   markConversationStreamCommit,
   markConversationStreamEvent,
   scheduleConversationStreamNextFrame
@@ -242,6 +220,7 @@ import {
 import { createQueuedFollowUpSnapshot } from './runtime/queuedFollowUpSnapshot'
 import { restoreQueuedFollowUpToComposerDraft } from './runtime/restoreQueuedFollowUpToComposer'
 import type {
+  AddLocalModelInput,
   CodexApprovalRequest,
   CodexApprovalResponse,
   LocalContextPickerKind
@@ -320,6 +299,7 @@ type ComposerProps = {
   selectedModelId: string | undefined
   modelSelectionError?: string
   onSelectedModelChange: (modelId: string) => void
+  onAddModel: (input: AddLocalModelInput) => Promise<void>
   projectState: ProjectStateController
   disabled?: boolean
   followUps: ConversationFollowUpsController
@@ -400,24 +380,9 @@ type RenderTargetScrollEventDetail = {
   focus?: boolean
 }
 
-// `streamdown` and its separately published plugins expose the same runtime
-// plugin API, while pnpm correctly preserves their different Shiki type
-// copies. Adapt only this composition boundary rather than leaking either
-// package's private highlighter types through the renderer.
-const streamdownPlugins: PluginConfig = {
-  code: code as unknown as PluginConfig['code'],
-  math,
-  mermaid,
-  cjk
-}
-const streamdownAnimation = {
-  animation: 'fadeIn',
-  duration: 120,
-  sep: 'word' as const,
-  stagger: 12
-}
 const assistantMarkdownComponents = {
   a: InlineReferenceAnchor,
+  img: MarkdownChatImage,
   [inlineReferenceCodeTagName]: InlineReferenceCodeToken
 } satisfies Components
 
@@ -447,7 +412,7 @@ const nativeBackdropSurfaceClass =
 
 const sidebarGlassClass =
   'shadow-[0_18px_60px_-48px_rgba(15,23,42,0.75)] dark:shadow-[0_18px_60px_-48px_rgba(0,0,0,0.95)]'
-const activeConversationStorageKey = 'das-cowork.active-conversation.v1'
+const activeConversationStorageKey = 'daswork.active-conversation.v1'
 
 function useNativeBackdrop(): boolean {
   return window.desktopApp.environment.platform === 'darwin'
@@ -455,7 +420,7 @@ function useNativeBackdrop(): boolean {
 
 function readActiveConversationId(): string | undefined {
   try {
-    const value = window.sessionStorage.getItem(activeConversationStorageKey)
+    const value = readMigratedStorageValue(window.sessionStorage, activeConversationStorageKey)
     return value && value.length > 0 ? value : undefined
   } catch {
     return undefined
@@ -573,6 +538,7 @@ function App(): React.JSX.Element {
     selectedModelId,
     modelSelectionError,
     setSelectedModelId,
+    addLocalModel,
     activeConversation,
     startNewConversation,
     startNewConversationWithDraft,
@@ -877,7 +843,6 @@ function App(): React.JSX.Element {
         </section>
       ) : (
         <RightWorkspaceProvider
-          key={workspaceProjectScope}
           projectScope={workspaceProjectScope}
           fallbackProjectScopes={fallbackWorkspaceProjectScopes}
         >
@@ -922,6 +887,7 @@ function App(): React.JSX.Element {
                           onOpenConversation={handleOpenConversation}
                           onScrollSnapshotChange={setActiveScroll}
                           onSelectedModelChange={handleSelectedModelChange}
+                          onAddModel={addLocalModel}
                           onCreateNewTask={handleStartNewConversation}
                           onRejectApproval={rejectServerRequest}
                           onSnoozeApproval={snoozeServerRequest}
@@ -961,6 +927,7 @@ function ActiveConversationPane({
   onOpenConversation,
   onScrollSnapshotChange,
   onSelectedModelChange,
+  onAddModel,
   onCreateNewTask,
   onRejectApproval,
   onSnoozeApproval,
@@ -989,6 +956,7 @@ function ActiveConversationPane({
   onOpenConversation: OpenSubagentConversation
   onScrollSnapshotChange: (snapshot: ConversationScrollSnapshot) => void
   onSelectedModelChange: (modelId: string) => void
+  onAddModel: (input: AddLocalModelInput) => Promise<void>
   onCreateNewTask: () => void
   onRejectApproval: (request: CodexApprovalRequest) => Promise<void>
   onSnoozeApproval: (request: CodexApprovalRequest) => Promise<void>
@@ -1181,6 +1149,7 @@ function ActiveConversationPane({
         onOpenConversation={onOpenConversation}
         onScrollSnapshotChange={onScrollSnapshotChange}
         onSelectedModelChange={onSelectedModelChange}
+        onAddModel={onAddModel}
         onCreateNewTask={onCreateNewTask}
         onStartCodeReview={startCodeReview}
         composerModeKind={entry.composerModeKind}
@@ -1622,7 +1591,7 @@ function Logo(): React.JSX.Element {
   return (
     <div className="flex min-w-0 items-center gap-2 px-2 text-sm">
       <BrandMark />
-      <span className="min-w-0 truncate text-foreground/90">Codex</span>
+      <span className="min-w-0 truncate text-foreground/90">dasWork</span>
     </div>
   )
 }
@@ -1823,6 +1792,7 @@ function ChatThread({
   onRetryLoad,
   onOpenConversation,
   onSelectedModelChange,
+  onAddModel,
   onSteerFollowUp,
   onStartCodeReview,
   projectState,
@@ -1849,6 +1819,13 @@ function ChatThread({
   onRespondApproval
 }: ChatThreadProps): React.JSX.Element {
   countConversationStreamPerformance('chatThread')
+  const imageOwner = useMemo(
+    () => ({
+      conversationId: activeConversation?.conversationId,
+      threadId: activeConversation?.threadId
+    }),
+    [activeConversation?.conversationId, activeConversation?.threadId]
+  )
   const isEmpty = useAuiState(isNewChatView)
   const showNewConversationView = isEmpty && !loading && !loadError
   const canChangeProject = showNewConversationView && !activeConversation?.threadId
@@ -1935,176 +1912,186 @@ function ChatThread({
 
   return (
     <ComposerContextIdentityProvider index={composerContextCatalog.identityIndex}>
-      <ThreadPrimitive.Root
-        className="aui-root aui-thread-root @container flex h-full min-h-0 min-w-0 flex-1 flex-col bg-background"
-        style={{
-          ['--thread-max-width' as string]: '48rem',
-          ['--composer-padding' as string]: '8px'
-        }}
-      >
-        <ThreadPrimitive.Viewport
-          ref={viewportRef}
-          turnAnchor="top"
-          scrollToBottomOnInitialize={!scrollSnapshot}
-          scrollToBottomOnThreadSwitch={false}
-          data-slot="aui_thread-viewport"
-          className="relative flex flex-1 flex-col overflow-x-auto overflow-y-scroll scroll-smooth px-4 pt-4"
-        >
-          {loadError ? (
-            <div
-              data-slot="conversation-load-error"
-              role="alert"
-              className="mx-auto mb-6 flex w-full max-w-(--thread-max-width) items-center justify-between gap-4 rounded-md border border-destructive/20 bg-destructive/5 px-4 py-3 text-sm text-destructive"
+      <ChatImageConversationProvider value={imageOwner}>
+        <ImagePreviewProvider>
+          <ThreadPrimitive.Root
+            className="aui-root aui-thread-root @container flex h-full min-h-0 min-w-0 flex-1 flex-col bg-background"
+            style={{
+              ['--thread-max-width' as string]: '48rem',
+              ['--composer-padding' as string]: '8px'
+            }}
+          >
+            <ThreadPrimitive.Viewport
+              ref={viewportRef}
+              turnAnchor="top"
+              scrollToBottomOnInitialize={!scrollSnapshot}
+              scrollToBottomOnThreadSwitch={false}
+              data-slot="aui_thread-viewport"
+              className="relative flex flex-1 flex-col overflow-x-auto overflow-y-scroll scroll-smooth px-4 pt-4"
             >
-              <span>无法加载此对话：{loadError.message}</span>
-              <Button type="button" size="sm" variant="secondary" onClick={onRetryLoad}>
-                重试
-              </Button>
-            </div>
-          ) : null}
-          {showNewConversationView ? <ThreadWelcome /> : null}
-          <div data-slot="aui_message-group" className="mb-14 flex flex-col gap-y-6 empty:hidden">
-            <ThreadPrimitive.Messages>
-              {({ message }) => {
-                if (message.composer.isEditing) return <EditComposer />
-                if (message.role === 'user') return <UserMessage />
-                return (
-                  <AssistantMessage
-                    hasBlockingRequest={hasBlockingRequest}
-                    workspaceCwd={activeConversation?.cwd ?? undefined}
-                    canOpenLocalPaths={
-                      activeConversation?.projectSelection?.projectKind !== 'remote'
-                    }
-                    onOpenConversation={onOpenConversation}
-                  />
-                )
-              }}
-            </ThreadPrimitive.Messages>
-          </div>
-          <ThreadPrimitive.ViewportFooter className="aui-thread-viewport-footer sticky bottom-0 mx-auto mt-auto flex w-full max-w-(--thread-max-width) flex-col gap-4 overflow-visible rounded-t-xl bg-background pb-4 md:pb-6">
-            <ThreadScrollToBottom />
-            <ConversationRecoveryStatus phase={recoveryPhase} error={recoveryError} />
-            <WorkspaceRecoveryBanner
-              conversationId={activeConversation?.conversationId}
-              threadId={activeConversation?.threadId}
-              onCreateNewTask={onCreateNewTask}
-            />
-            <ComposerTurnStatusCard status={composerTurnStatus} />
-            <div data-slot="composer-project-stack" className="flex w-full flex-col">
-              {reservedEditingItem && !editingFollowUp ? (
+              {loadError ? (
                 <div
-                  data-slot="queued-follow-up-edit-recovery"
-                  className="mb-2 flex items-center justify-between rounded-xl border border-border/60 bg-muted/60 px-3 py-2 text-xs"
+                  data-slot="conversation-load-error"
+                  role="alert"
+                  className="mx-auto mb-6 flex w-full max-w-(--thread-max-width) items-center justify-between gap-4 rounded-md border border-destructive/20 bg-destructive/5 px-4 py-3 text-sm text-destructive"
                 >
-                  <span>有一条排队消息处于编辑保留状态。</span>
-                  <div className="flex items-center gap-1">
-                    <Button
-                      type="button"
-                      size="xs"
-                      variant="ghost"
-                      onClick={() => void beginEditingFollowUp(reservedEditingItem.id)}
-                    >
-                      继续编辑
-                    </Button>
-                    <Button
-                      type="button"
-                      size="xs"
-                      variant="ghost"
-                      onClick={() => void followUps.cancelEdit(reservedEditingItem.id)}
-                    >
-                      恢复到队列
-                    </Button>
-                  </div>
+                  <span>无法加载此对话：{loadError.message}</span>
+                  <Button type="button" size="sm" variant="secondary" onClick={onRetryLoad}>
+                    重试
+                  </Button>
                 </div>
               ) : null}
-              <QueuedFollowUpPausedBanner
-                item={visibleFollowUpItems[0]}
-                busy={followUps.pendingItemIds.has(visibleFollowUpItems[0]?.id ?? '')}
-                onResume={followUps.resume}
-              />
-              <QueuedFollowUpList
-                items={visibleFollowUpItems}
-                conversationKey={followUps.state?.conversationKey}
-                defaultMode={followUps.defaultMode}
-                pendingItemIds={followUps.pendingItemIds}
-                announcement={followUps.announcement}
-                onEdit={(item) => beginEditingFollowUp(item.id)}
-                onDelete={followUps.deleteItem}
-                onMoveUp={followUps.moveUp}
-                onMoveDown={followUps.moveDown}
-                onReorder={followUps.reorder}
-                onSteer={async (itemId) => {
-                  const message = await followUps.materializeItem(itemId)
-                  return onSteerFollowUp(itemId, message)
-                }}
-                onRetry={followUps.retry}
-                onToggleQueueing={() =>
-                  followUps.setDefaultMode(followUps.defaultMode === 'queue' ? 'steer' : 'queue')
-                }
-                onRequestComposerFocus={() =>
-                  document.querySelector<HTMLElement>('.aui-lexical-input')?.focus()
-                }
-              />
-              {followUps.error ? (
-                <p role="alert" className="px-2 py-1 text-xs text-destructive">
-                  {followUps.error}
-                </p>
-              ) : null}
-              {canChangeProject ? (
-                <ComposerProjectCard
-                  activeSelection={effectiveProjectSelection}
-                  projectState={projectState}
-                  trailingControl={
-                    hasSelectedProject ? (
-                      <LocalBranchSwitcher target={projectBranchTarget} />
-                    ) : undefined
-                  }
-                />
-              ) : null}
-              {approvalRequests.length > 0 ? (
-                <ServerRequestPanel
-                  onInteraction={onSnoozeApproval}
-                  onReject={onRejectApproval}
-                  onRespond={onRespondApproval}
-                  requests={approvalRequests}
-                />
-              ) : (
-                <Composer
-                  activeConversation={activeConversation}
-                  composerContextCatalog={composerContextCatalog}
-                  disabled={disabled}
-                  followUps={followUps}
-                  models={models}
-                  selectedModelId={selectedModelId}
-                  modelSelectionError={modelSelectionError}
-                  onSelectedModelChange={onSelectedModelChange}
-                  onSteerFollowUp={onSteerFollowUp}
-                  onStartCodeReview={onStartCodeReview}
+              {showNewConversationView ? <ThreadWelcome /> : null}
+              <div
+                data-slot="aui_message-group"
+                className="mb-14 flex flex-col gap-y-6 empty:hidden"
+              >
+                <ThreadPrimitive.Messages>
+                  {({ message }) => {
+                    if (message.composer.isEditing) return <EditComposer />
+                    if (message.role === 'user') return <UserMessage />
+                    return (
+                      <AssistantMessage
+                        hasBlockingRequest={hasBlockingRequest}
+                        workspaceCwd={activeConversation?.cwd ?? undefined}
+                        canOpenLocalPaths={
+                          activeConversation?.projectSelection?.projectKind !== 'remote'
+                        }
+                        onOpenConversation={onOpenConversation}
+                      />
+                    )
+                  }}
+                </ThreadPrimitive.Messages>
+              </div>
+              <ThreadPrimitive.ViewportFooter className="aui-thread-viewport-footer sticky bottom-0 mx-auto mt-auto flex w-full max-w-(--thread-max-width) flex-col gap-4 overflow-visible rounded-t-xl bg-background pb-4 md:pb-6">
+                <ThreadScrollToBottom />
+                <ConversationRecoveryStatus phase={recoveryPhase} error={recoveryError} />
+                <WorkspaceRecoveryBanner
+                  conversationId={activeConversation?.conversationId}
+                  threadId={activeConversation?.threadId}
                   onCreateNewTask={onCreateNewTask}
-                  composerModeKind={composerModeKind}
-                  approvalModeKind={approvalModeKind}
-                  goalEditorActive={goalEditorActive}
-                  threadGoal={threadGoal}
-                  goalCapabilityStatus={goalCapabilityStatus}
-                  goalOperation={goalOperation}
-                  goalError={goalError}
-                  onComposerModeKindChange={onComposerModeKindChange}
-                  onApprovalModeKindChange={onApprovalModeKindChange}
-                  onGoalEditorActiveChange={onGoalEditorActiveChange}
-                  onThreadGoalChange={onThreadGoalChange}
-                  onGoalOperationChange={onGoalOperationChange}
-                  onSaveThreadGoal={onSaveThreadGoal}
-                  projectState={projectState}
-                  editingFollowUp={editingFollowUp}
-                  onEditingFollowUpChange={setEditingFollowUp}
-                  queueAttached={visibleFollowUpItems.length > 0}
-                  reservedEditingItemId={reservedEditingItem?.id}
                 />
-              )}
-            </div>
-          </ThreadPrimitive.ViewportFooter>
-        </ThreadPrimitive.Viewport>
-      </ThreadPrimitive.Root>
+                <ComposerTurnStatusCard status={composerTurnStatus} />
+                <div data-slot="composer-project-stack" className="flex w-full flex-col">
+                  {reservedEditingItem && !editingFollowUp ? (
+                    <div
+                      data-slot="queued-follow-up-edit-recovery"
+                      className="mb-2 flex items-center justify-between rounded-xl border border-border/60 bg-muted/60 px-3 py-2 text-xs"
+                    >
+                      <span>有一条排队消息处于编辑保留状态。</span>
+                      <div className="flex items-center gap-1">
+                        <Button
+                          type="button"
+                          size="xs"
+                          variant="ghost"
+                          onClick={() => void beginEditingFollowUp(reservedEditingItem.id)}
+                        >
+                          继续编辑
+                        </Button>
+                        <Button
+                          type="button"
+                          size="xs"
+                          variant="ghost"
+                          onClick={() => void followUps.cancelEdit(reservedEditingItem.id)}
+                        >
+                          恢复到队列
+                        </Button>
+                      </div>
+                    </div>
+                  ) : null}
+                  <QueuedFollowUpPausedBanner
+                    item={visibleFollowUpItems[0]}
+                    busy={followUps.pendingItemIds.has(visibleFollowUpItems[0]?.id ?? '')}
+                    onResume={followUps.resume}
+                  />
+                  <QueuedFollowUpList
+                    items={visibleFollowUpItems}
+                    conversationKey={followUps.state?.conversationKey}
+                    defaultMode={followUps.defaultMode}
+                    pendingItemIds={followUps.pendingItemIds}
+                    announcement={followUps.announcement}
+                    onEdit={(item) => beginEditingFollowUp(item.id)}
+                    onDelete={followUps.deleteItem}
+                    onMoveUp={followUps.moveUp}
+                    onMoveDown={followUps.moveDown}
+                    onReorder={followUps.reorder}
+                    onSteer={async (itemId) => {
+                      const message = await followUps.materializeItem(itemId)
+                      return onSteerFollowUp(itemId, message)
+                    }}
+                    onRetry={followUps.retry}
+                    onToggleQueueing={() =>
+                      followUps.setDefaultMode(
+                        followUps.defaultMode === 'queue' ? 'steer' : 'queue'
+                      )
+                    }
+                    onRequestComposerFocus={() =>
+                      document.querySelector<HTMLElement>('.aui-lexical-input')?.focus()
+                    }
+                  />
+                  {followUps.error ? (
+                    <p role="alert" className="px-2 py-1 text-xs text-destructive">
+                      {followUps.error}
+                    </p>
+                  ) : null}
+                  {canChangeProject ? (
+                    <ComposerProjectCard
+                      activeSelection={effectiveProjectSelection}
+                      projectState={projectState}
+                      trailingControl={
+                        hasSelectedProject ? (
+                          <LocalBranchSwitcher target={projectBranchTarget} />
+                        ) : undefined
+                      }
+                    />
+                  ) : null}
+                  {approvalRequests.length > 0 ? (
+                    <ServerRequestPanel
+                      onInteraction={onSnoozeApproval}
+                      onReject={onRejectApproval}
+                      onRespond={onRespondApproval}
+                      requests={approvalRequests}
+                    />
+                  ) : (
+                    <Composer
+                      activeConversation={activeConversation}
+                      composerContextCatalog={composerContextCatalog}
+                      disabled={disabled}
+                      followUps={followUps}
+                      models={models}
+                      selectedModelId={selectedModelId}
+                      modelSelectionError={modelSelectionError}
+                      onSelectedModelChange={onSelectedModelChange}
+                      onAddModel={onAddModel}
+                      onSteerFollowUp={onSteerFollowUp}
+                      onStartCodeReview={onStartCodeReview}
+                      onCreateNewTask={onCreateNewTask}
+                      composerModeKind={composerModeKind}
+                      approvalModeKind={approvalModeKind}
+                      goalEditorActive={goalEditorActive}
+                      threadGoal={threadGoal}
+                      goalCapabilityStatus={goalCapabilityStatus}
+                      goalOperation={goalOperation}
+                      goalError={goalError}
+                      onComposerModeKindChange={onComposerModeKindChange}
+                      onApprovalModeKindChange={onApprovalModeKindChange}
+                      onGoalEditorActiveChange={onGoalEditorActiveChange}
+                      onThreadGoalChange={onThreadGoalChange}
+                      onGoalOperationChange={onGoalOperationChange}
+                      onSaveThreadGoal={onSaveThreadGoal}
+                      projectState={projectState}
+                      editingFollowUp={editingFollowUp}
+                      onEditingFollowUpChange={setEditingFollowUp}
+                      queueAttached={visibleFollowUpItems.length > 0}
+                      reservedEditingItemId={reservedEditingItem?.id}
+                    />
+                  )}
+                </div>
+              </ThreadPrimitive.ViewportFooter>
+            </ThreadPrimitive.Viewport>
+          </ThreadPrimitive.Root>
+        </ImagePreviewProvider>
+      </ChatImageConversationProvider>
     </ComposerContextIdentityProvider>
   )
 }
@@ -2147,9 +2134,7 @@ function ConversationDraftBridge({
       hydrated.current = true
     }
     void Promise.all(
-      initialDraftAttachments.current.map((attachment) =>
-        addDraftAttachment(aui, attachment)
-      )
+      initialDraftAttachments.current.map((attachment) => addDraftAttachment(aui, attachment))
     ).then(markHydrated, markHydrated)
   }, [aui])
 
@@ -2198,9 +2183,7 @@ function ConversationDraftBridge({
       onDraftAttachmentsChange(snapshot.attachments)
     }
     void Promise.all(
-      snapshot.attachments.map((attachment) =>
-        addDraftAttachment(aui, attachment)
-      )
+      snapshot.attachments.map((attachment) => addDraftAttachment(aui, attachment))
     ).then(restoreDraft, restoreDraft)
   }, [
     aui,
@@ -2308,28 +2291,51 @@ function useConversationScrollRestoration(
 
 function useViewportIdentityProbe(viewportRef: React.RefObject<HTMLDivElement | null>): void {
   const previousNodeRef = useRef<HTMLDivElement | null>(null)
+  const collectionActiveRef = useRef(false)
 
   useLayoutEffect(() => {
     const viewport = viewportRef.current
-    if (!viewport || viewport === previousNodeRef.current) return
+    if (!isConversationStreamPerformanceEnabled()) {
+      collectionActiveRef.current = false
+      previousNodeRef.current = viewport
+      return
+    }
+
+    if (!collectionActiveRef.current) {
+      collectionActiveRef.current = true
+      previousNodeRef.current = viewport
+      if (viewport) {
+        countConversationStreamPerformance('forwardedRefAttachCount')
+        markConversationStreamEvent('viewport-ref-attach')
+      }
+      return
+    }
+
+    if (viewport === previousNodeRef.current) return
 
     if (previousNodeRef.current) {
       countConversationStreamPerformance('forwardedRefDetachCount')
       markConversationStreamEvent('viewport-ref-detach')
-      countConversationStreamPerformance('nodeReplacementCount')
-      markConversationStreamEvent('viewport-node-replaced')
+      if (viewport) {
+        countConversationStreamPerformance('nodeReplacementCount')
+        markConversationStreamEvent('viewport-node-replaced')
+      }
     }
 
-    countConversationStreamPerformance('forwardedRefAttachCount')
-    markConversationStreamEvent('viewport-ref-attach')
+    if (viewport) {
+      countConversationStreamPerformance('forwardedRefAttachCount')
+      markConversationStreamEvent('viewport-ref-attach')
+    }
     previousNodeRef.current = viewport
   })
 
   useEffect(
     () => () => {
-      if (!previousNodeRef.current) return
-      countConversationStreamPerformance('forwardedRefDetachCount')
-      markConversationStreamEvent('viewport-ref-detach')
+      if (collectionActiveRef.current && previousNodeRef.current) {
+        countConversationStreamPerformance('forwardedRefDetachCount')
+        markConversationStreamEvent('viewport-ref-detach')
+      }
+      collectionActiveRef.current = false
       previousNodeRef.current = null
     },
     []
@@ -2372,6 +2378,7 @@ function AssistantMessage({
   onOpenConversation: OpenSubagentConversation
 }): React.JSX.Element {
   countConversationStreamPerformance('assistantMessage')
+  const imageMessageRootRef = useRef<HTMLDivElement>(null)
   const message = useAuiState((state) => state.message)
   const isThreadRunning = useAuiState((state) => state.thread.isRunning)
   const textPartMetadata = useMemo(() => codexTextPartMetadataFor(message), [message])
@@ -2406,80 +2413,92 @@ function AssistantMessage({
   )
 
   return (
-    <MessagePrimitive.Root
-      data-slot="aui_assistant-message-root"
-      data-role="assistant"
-      className="relative mx-auto w-full max-w-(--thread-max-width) duration-150 animate-in fade-in slide-in-from-bottom-1"
-    >
-      <div
-        data-slot="aui_assistant-message-content"
-        className={cn(
-          'wrap-break-word px-2 leading-relaxed text-foreground',
-          isThinkingOnly && 'shimmer text-foreground/60 motion-reduce:animate-none'
-        )}
+    <ChatImageMessageRootProvider rootRef={imageMessageRootRef}>
+      <MessagePrimitive.Root
+        data-slot="aui_assistant-message-root"
+        data-role="assistant"
+        className="relative mx-auto w-full max-w-(--thread-max-width) duration-150 animate-in fade-in slide-in-from-bottom-1"
       >
-        {isThinkingOnly ? (
-          pendingStatusText
-        ) : (
-          <>
-            {visibleUnits.map((unit) => (
-              <ConversationTurnErrorBoundary
-                key={unit.key}
-                resetKey={`${message.id}:${unit.key}`}
-                renderUnitKind={unit.type}
-              >
-                <AssistantRenderUnitView
-                  unit={unit}
-                  pendingStatusText={pendingStatusText}
-                  onOpenConversation={onOpenConversation}
-                  workspaceCwd={workspaceCwd}
-                  canOpenLocalPaths={canOpenLocalPaths}
-                />
-              </ConversationTurnErrorBoundary>
-            ))}
-          </>
-        )}
-        <MessagePrimitive.Error>
-          <ErrorPrimitive.Root
-            data-slot="aui_assistant-message-error"
-            role="alert"
-            aria-live="polite"
-            className="border-destructive/20 bg-destructive/5 text-destructive mt-2 flex items-center justify-between gap-3 rounded-md border px-3 py-2 text-sm"
-          >
-            <ErrorPrimitive.Message className="min-w-0 flex-1 wrap-break-word" />
-            <ActionBarPrimitive.Reload asChild>
-              <Button
-                type="button"
-                size="sm"
-                variant="secondary"
-                disabled={isThreadRunning}
-                data-slot="aui_assistant-message-retry"
-              >
-                重试
-              </Button>
-            </ActionBarPrimitive.Reload>
-          </ErrorPrimitive.Root>
-        </MessagePrimitive.Error>
-        {wasCancelled ? (
-          <p
-            data-slot="aui_assistant-message-cancelled"
-            role="status"
-            className="mt-2 text-sm text-muted-foreground"
-          >
-            已取消
-          </p>
-        ) : null}
-      </div>
-      {isThinkingOnly ? null : (
-        // Keep the autohidden action bar from changing the following message's position.
         <div
-          data-slot="aui_assistant-message-footer"
-          className="ml-2 mt-1.5 flex h-8 items-center -mb-8"
+          ref={imageMessageRootRef}
+          data-slot="aui_assistant-message-content"
+          className={cn(
+            'wrap-break-word px-2 leading-relaxed text-foreground',
+            isThinkingOnly && 'shimmer text-foreground/60 motion-reduce:animate-none'
+          )}
         >
-          <AssistantActionBar />
+          {isThinkingOnly ? (
+            pendingStatusText
+          ) : (
+            <>
+              {visibleUnits.map((unit) => (
+                <ConversationTurnErrorBoundary
+                  key={unit.key}
+                  resetKey={`${message.id}:${unit.key}`}
+                  renderUnitKind={unit.type}
+                >
+                  <AssistantRenderUnitView
+                    unit={unit}
+                    renderText={(text, unit) => (
+                      <AssistantText
+                        text={text}
+                        unit={unit}
+                        workspaceCwd={workspaceCwd}
+                        canOpenLocalPaths={canOpenLocalPaths}
+                        onOpenConversation={onOpenConversation}
+                      />
+                    )}
+                    pendingStatusText={pendingStatusText}
+                    onOpenConversation={onOpenConversation}
+                    workspaceCwd={workspaceCwd}
+                    canOpenLocalPaths={canOpenLocalPaths}
+                  />
+                </ConversationTurnErrorBoundary>
+              ))}
+            </>
+          )}
+          <MessagePrimitive.Error>
+            <ErrorPrimitive.Root
+              data-slot="aui_assistant-message-error"
+              role="alert"
+              aria-live="polite"
+              className="border-destructive/20 bg-destructive/5 text-destructive mt-2 flex items-center justify-between gap-3 rounded-md border px-3 py-2 text-sm"
+            >
+              <ErrorPrimitive.Message className="min-w-0 flex-1 wrap-break-word" />
+              <ActionBarPrimitive.Reload asChild>
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="secondary"
+                  disabled={isThreadRunning}
+                  data-slot="aui_assistant-message-retry"
+                >
+                  重试
+                </Button>
+              </ActionBarPrimitive.Reload>
+            </ErrorPrimitive.Root>
+          </MessagePrimitive.Error>
+          {wasCancelled ? (
+            <p
+              data-slot="aui_assistant-message-cancelled"
+              role="status"
+              className="mt-2 text-sm text-muted-foreground"
+            >
+              已取消
+            </p>
+          ) : null}
         </div>
-      )}
-    </MessagePrimitive.Root>
+        {isThinkingOnly ? null : (
+          // Keep the autohidden action bar from changing the following message's position.
+          <div
+            data-slot="aui_assistant-message-footer"
+            className="ml-2 mt-1.5 flex h-8 items-center -mb-8"
+          >
+            <AssistantActionBar />
+          </div>
+        )}
+      </MessagePrimitive.Root>
+    </ChatImageMessageRootProvider>
   )
 }
 
@@ -2900,228 +2919,6 @@ function displayDirectiveLabel(
   return identity?.type === directiveType ? identity.displayLabel : fallbackLabel
 }
 
-function AssistantRenderUnitView({
-  unit,
-  pendingStatusText,
-  onOpenConversation,
-  workspaceCwd,
-  canOpenLocalPaths
-}: {
-  unit: AssistantRenderUnit
-  pendingStatusText: string
-  onOpenConversation: OpenSubagentConversation
-  workspaceCwd?: string
-  canOpenLocalPaths: boolean
-}): React.JSX.Element | null {
-  switch (unit.type) {
-    case 'message-thinking':
-      return (
-        <span
-          data-slot="message-thinking-unit"
-          className="inline-flex max-w-full min-w-0 items-center overflow-hidden text-sm text-muted-foreground"
-          {...renderUnitAttributes(unit)}
-        >
-          <span aria-hidden className="h-4 w-0 shrink-0" />
-          <span className="shimmer min-w-0 flex-1 truncate select-none leading-none motion-reduce:animate-none">
-            {pendingStatusText}
-          </span>
-        </span>
-      )
-    case 'text':
-      return (
-        <AssistantText
-          text={unit.text}
-          unit={unit}
-          workspaceCwd={workspaceCwd}
-          canOpenLocalPaths={canOpenLocalPaths}
-          onOpenConversation={onOpenConversation}
-        />
-      )
-    case 'review-comments':
-      return <ReviewCommentsDetails unit={unit} />
-    case 'reasoning-group':
-      return (
-        <ReasoningGroupUnit
-          unit={unit}
-          pendingStatusText={pendingStatusText}
-          onOpenConversation={onOpenConversation}
-          workspaceCwd={workspaceCwd}
-          canOpenLocalPaths={canOpenLocalPaths}
-        />
-      )
-    case 'subagent-activity-group':
-      return <SubagentActivityGroup unit={unit} onOpenConversation={onOpenConversation} />
-    case 'entry':
-      return (
-        <EntryUnit
-          unit={unit}
-          workspaceCwd={workspaceCwd}
-          canOpenLocalPaths={canOpenLocalPaths}
-          onOpenConversation={onOpenConversation}
-        />
-      )
-    case 'tool-group':
-      return (
-        <ToolGroupUnit
-          unit={unit}
-          pendingStatusText={pendingStatusText}
-          onOpenConversation={onOpenConversation}
-        />
-      )
-    case 'unknown':
-      return <UnknownUnit unit={unit} />
-  }
-}
-
-function ReasoningGroupUnit({
-  unit,
-  pendingStatusText,
-  onOpenConversation,
-  workspaceCwd,
-  canOpenLocalPaths
-}: {
-  unit: Extract<AssistantRenderUnit, { type: 'reasoning-group' }>
-  pendingStatusText: string
-  onOpenConversation: OpenSubagentConversation
-  workspaceCwd?: string
-  canOpenLocalPaths: boolean
-}): React.JSX.Element {
-  const isActive = unit.active === true
-  const [completedProcessOpen, setCompletedProcessOpen] = useState(false)
-  const measuredDurationMs = useReasoningElapsedDuration(isActive)
-  let label = isActive
-    ? `已处理 · 耗时 ${formatProcessedDuration(measuredDurationMs ?? 0)}`
-    : processedDurationLabel(unit.durationMs ?? measuredDurationMs)
-  if (unit.state === 'blocked') label = blockedAssistantMessageText
-
-  return (
-    <Collapsible
-      data-slot="reasoning-group"
-      open={isActive || completedProcessOpen}
-      onOpenChange={isActive ? undefined : setCompletedProcessOpen}
-      disabled={isActive}
-      className="group/reasoning my-2 w-full"
-      {...renderUnitAttributes(unit)}
-    >
-      <div data-slot="reasoning-group-header">
-        <CollapsibleTrigger
-          data-slot="reasoning-group-trigger"
-          disabled={isActive}
-          className={cn(
-            'group/trigger flex w-fit items-center gap-2 py-1.5 text-muted-foreground transition-colors hover:text-foreground',
-            isActive && 'cursor-default hover:text-muted-foreground'
-          )}
-        >
-          <span data-slot="reasoning-group-label" className="relative inline-block">
-            {label}
-          </span>
-          <ChevronDownIcon
-            aria-hidden
-            className="size-3.5 transition-transform duration-200 group-data-[state=closed]/trigger:-rotate-90"
-          />
-        </CollapsibleTrigger>
-      </div>
-      <hr data-slot="reasoning-group-divider" className="mb-4 border-border" />
-      <CollapsibleContent
-        data-slot="reasoning-group-content"
-        className="overflow-hidden outline-none data-[state=closed]:animate-collapsible-up data-[state=open]:animate-collapsible-down"
-      >
-        <div className="min-w-0 space-y-4">
-          {unit.children.map((child) => (
-            <div key={child.key} data-slot="reasoning-process-item" className="min-w-0">
-              <AssistantRenderUnitView
-                unit={child}
-                pendingStatusText={pendingStatusText}
-                onOpenConversation={onOpenConversation}
-                workspaceCwd={workspaceCwd}
-                canOpenLocalPaths={canOpenLocalPaths}
-              />
-            </div>
-          ))}
-        </div>
-      </CollapsibleContent>
-    </Collapsible>
-  )
-}
-
-type ReasoningTimerState = {
-  active: boolean
-  startedAt?: number
-  updatedAt: number
-  completedDurationMs?: number
-}
-
-function useReasoningElapsedDuration(isActive: boolean): number | undefined {
-  const [timer, setTimer] = useState<ReasoningTimerState>(() => {
-    const now = Date.now()
-    return {
-      active: isActive,
-      startedAt: isActive ? now : undefined,
-      updatedAt: now
-    }
-  })
-  const wasActive = useRef(isActive)
-  const startTimer = useEffectEvent(() => {
-    const startedAt = Date.now()
-    setTimer({ active: true, startedAt, updatedAt: startedAt })
-  })
-  const stopTimer = useEffectEvent(() => {
-    setTimer((current) => {
-      if (!current.active || current.startedAt === undefined) return current
-      const completedAt = Date.now()
-      return {
-        active: false,
-        updatedAt: completedAt,
-        completedDurationMs: Math.max(0, completedAt - current.startedAt)
-      }
-    })
-  })
-
-  useEffect(() => {
-    if (!wasActive.current && isActive) startTimer()
-    if (wasActive.current && !isActive) stopTimer()
-    wasActive.current = isActive
-  }, [isActive])
-
-  useEffect(() => {
-    if (!isActive) return
-
-    const intervalId = window.setInterval(() => {
-      setTimer((current) => (current.active ? { ...current, updatedAt: Date.now() } : current))
-    }, 1_000)
-
-    return () => window.clearInterval(intervalId)
-  }, [isActive])
-
-  if (isActive) {
-    if (!timer.active || timer.startedAt === undefined) return 0
-    return Math.max(0, timer.updatedAt - timer.startedAt)
-  }
-
-  return timer.completedDurationMs
-}
-
-function processedDurationLabel(durationMs: number | undefined): string {
-  if (durationMs === undefined || !Number.isFinite(durationMs)) return '已处理'
-  return `已处理 · 耗时 ${formatProcessedDuration(durationMs)}`
-}
-
-function formatProcessedDuration(durationMs: number): string {
-  const roundedSeconds = Math.max(0, Math.round(durationMs / 1000))
-  const totalSeconds = durationMs > 0 ? Math.max(1, roundedSeconds) : 0
-
-  if (durationMs < 60_000) return `${totalSeconds} 秒`
-
-  const seconds = totalSeconds % 60
-  const totalMinutes = Math.floor(totalSeconds / 60)
-
-  if (durationMs < 3_600_000) return `${totalMinutes} 分 ${seconds} 秒`
-
-  const minutes = totalMinutes % 60
-  const hours = Math.floor(totalMinutes / 60)
-  return `${hours} 小时 ${minutes} 分 ${seconds} 秒`
-}
-
 function AssistantText({
   text,
   unit,
@@ -3209,250 +3006,14 @@ function AssistantText({
   return (
     <div data-slot="assistant-render-text" {...renderUnitAttributes(unit)}>
       <InlineReferenceProvider value={referenceContext}>
-        <Streamdown
-          animated={streamdownAnimation}
+        <AssistantMarkdown
           components={assistantMarkdownComponents}
           isAnimating={unit?.type === 'text' && unit.streaming === true}
-          mode="streaming"
-          plugins={streamdownPlugins}
-          rehypePlugins={referenceInlineRehypePlugins}
-          urlTransform={referenceUrlTransform}
         >
           {text}
-        </Streamdown>
+        </AssistantMarkdown>
       </InlineReferenceProvider>
     </div>
-  )
-}
-
-function ToolGroupUnit({
-  unit,
-  pendingStatusText,
-  onOpenConversation
-}: {
-  unit: Extract<AssistantRenderUnit, { type: 'tool-group' }>
-  pendingStatusText: string
-  onOpenConversation: OpenSubagentConversation
-}): React.JSX.Element {
-  const displayModel = buildToolActivityDisplayModel(unit, { pendingLabel: pendingStatusText })
-
-  return (
-    <ToolActivityGroupShell
-      unit={unit}
-      slot="tool-group-unit"
-      display={displayModel.group}
-      defaultOpen={false}
-    >
-      <CollapsedActivityDetails detailRows={displayModel.group.detailRows} />
-      {unit.dynamicMetadata?.hasRegistryMetadata === false ? (
-        <p className="text-xs text-muted-foreground">动态工具缺少完整显示元数据</p>
-      ) : null}
-      {unit.children.map((item, index) => (
-        <ToolItemRenderer
-          key={`${item.id}:${index}`}
-          item={item}
-          display={displayModel.items[index] ?? buildToolItemDisplay(item, unit)}
-          index={index}
-          group={unit}
-          onOpenConversation={onOpenConversation}
-        />
-      ))}
-    </ToolActivityGroupShell>
-  )
-}
-
-function ToolItemRenderer({
-  item,
-  display,
-  index,
-  group,
-  onOpenConversation
-}: {
-  item: ToolItem
-  display: ToolItemDisplay
-  index: number
-  group: Extract<AssistantRenderUnit, { type: 'tool-group' }>
-  onOpenConversation: OpenSubagentConversation
-}): React.JSX.Element {
-  if (item.kind === 'mcpToolCall') {
-    return <McpToolCallDetails parts={[item.rawPart]} mcpSource={item.source ?? group.mcpSource} />
-  }
-
-  if (item.kind === 'webSearch') {
-    return <WebSearchDetails parts={[item.rawPart]} />
-  }
-
-  if (item.kind === 'collabAgentToolCall' || item.kind === 'collabToolCall') {
-    return <MultiAgentToolItemDetails item={item} onOpenConversation={onOpenConversation} />
-  }
-
-  return (
-    <>
-      {renderToolPart(
-        item.rawPart,
-        index,
-        undefined,
-        item.dynamicMetadata ?? group.dynamicMetadata,
-        item,
-        display
-      )}
-    </>
-  )
-}
-
-function EntryUnit({
-  unit,
-  workspaceCwd,
-  canOpenLocalPaths,
-  onOpenConversation
-}: {
-  unit: Extract<AssistantRenderUnit, { type: 'entry' }>
-  workspaceCwd?: string
-  canOpenLocalPaths: boolean
-  onOpenConversation: OpenSubagentConversation
-}): React.JSX.Element | null {
-  if (unit.renderMode === 'known-null') return null
-
-  if (unit.renderMode === 'text') {
-    const text = entryText(unit)
-    return text ? (
-      <AssistantText
-        text={text}
-        unit={unit}
-        workspaceCwd={workspaceCwd}
-        canOpenLocalPaths={canOpenLocalPaths}
-        onOpenConversation={onOpenConversation}
-      />
-    ) : null
-  }
-
-  if (unit.renderMode === 'custom') {
-    return (
-      <SpecialEntryRenderer
-        unit={unit}
-        workspaceCwd={workspaceCwd}
-        canOpenLocalPaths={canOpenLocalPaths}
-      />
-    )
-  }
-
-  return (
-    <div data-slot="entry-unit" {...renderUnitAttributes(unit)}>
-      <AssistantToolPart part={unit.part} unit={unit} />
-    </div>
-  )
-}
-
-function UnknownUnit({
-  unit
-}: {
-  unit: Extract<AssistantRenderUnit, { type: 'unknown' }>
-}): React.JSX.Element {
-  if (isRenderableUnknownPart(unit.part)) {
-    return <UnknownPartRenderer part={unit.part} unit={unit} />
-  }
-
-  return (
-    <div
-      aria-hidden="true"
-      className="hidden"
-      data-slot="unknown-render-unit"
-      {...renderUnitAttributes(unit)}
-    />
-  )
-}
-
-function isRenderableUnknownPart(part: Record<string, unknown>): boolean {
-  return part.type === 'file' && stringRecordValue(part, 'mediaType')?.startsWith('image/') === true
-}
-
-function entryText(unit: Extract<AssistantRenderUnit, { type: 'entry' }>): string | undefined {
-  const item = unit.item
-  return (
-    stringRecordValue(item, 'message') ??
-    stringRecordValue(item, 'text') ??
-    stringRecordValue(item, 'content') ??
-    stringRecordValue(unit.part, 'text')
-  )
-}
-
-function AssistantToolPart({
-  part,
-  unit
-}: {
-  part: Record<string, unknown>
-  unit: Extract<AssistantRenderUnit, { type: 'entry' }>
-}): ReactNode {
-  return renderToolPart(part, unit.partIndex, unit)
-}
-
-function renderToolPart(
-  part: Record<string, unknown>,
-  index: number,
-  unit?: Extract<AssistantRenderUnit, { type: 'entry' }>,
-  _dynamicMetadata?: unknown,
-  item?: ToolItem,
-  display?: ToolItemDisplay
-): ReactNode {
-  const toolUI = part.toolUI as ReactNode | undefined
-  if (toolUI) return toolUI
-
-  const activeStatus = toolStatusForPart(part)
-  const itemDisplay = display ?? (item ? buildToolItemDisplay(item) : undefined)
-
-  return (
-    <ToolFallback
-      {...(part as React.ComponentProps<typeof ToolFallback>)}
-      key={String(part.toolCallId ?? index)}
-      toolName={stringRecordValue(part, 'toolName') ?? unit?.itemType ?? 'unknown_tool'}
-      status={activeStatus ?? { type: 'complete' }}
-      display={itemDisplay}
-      summaryLabel={itemDisplay?.label ?? item?.label ?? unit?.summary?.label}
-      summaryIcon={itemDisplay?.icon ?? unit?.summary?.icon}
-    />
-  )
-}
-
-function toolStatusForPart(part: Record<string, unknown>): ToolCallMessagePartStatus | undefined {
-  if (isToolCallStatus(part.status)) return part.status
-  if (part.preliminary === true) return { type: 'running' }
-
-  return toolStatusForAiSdkState(part.state)
-}
-
-function toolStatusForAiSdkState(state: unknown): ToolCallMessagePartStatus | undefined {
-  if (state === 'approval-requested') return { type: 'requires-action', reason: 'interrupt' }
-  if (
-    state === 'input-streaming' ||
-    state === 'input-available' ||
-    state === 'approval-responded'
-  ) {
-    return { type: 'running' }
-  }
-  if (state === 'output-error') return { type: 'incomplete', reason: 'error' }
-  if (state === 'output-available' || state === 'output-denied') return { type: 'complete' }
-  return undefined
-}
-
-function stringRecordValue(
-  value: Record<string, unknown> | undefined,
-  key: string
-): string | undefined {
-  const result = value?.[key]
-  return typeof result === 'string' ? result : undefined
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null
-}
-
-function isToolCallStatus(value: unknown): value is ToolCallMessagePartStatus {
-  if (!isRecord(value)) return false
-  return (
-    value.type === 'running' ||
-    value.type === 'complete' ||
-    value.type === 'requires-action' ||
-    value.type === 'incomplete'
   )
 }
 
@@ -3585,6 +3146,7 @@ function ComposerBody({
   selectedModelId,
   modelSelectionError,
   onSelectedModelChange,
+  onAddModel,
   onSteerFollowUp,
   onStartCodeReview,
   onCreateNewTask,
@@ -3613,6 +3175,7 @@ function ComposerBody({
   const hasProjectContext = hasConversationProjectContext(activeConversation, projectState)
   const localContextPickerEnabled = !isRemoteExecution
   const [contextSearchOpen, setContextSearchOpen] = useState(false)
+  const [addModelOpen, setAddModelOpen] = useState(false)
   const composerText = useAuiState((state) => state.composer.text)
   const composerAttachments = useAuiState((state) => state.composer.attachments)
   const isThreadRunning = useAuiState((state) => state.thread.isRunning)
@@ -4348,8 +3911,14 @@ function ComposerBody({
                 models={models}
                 value={selectedModelId}
                 onValueChange={onSelectedModelChange}
+                onAddModel={() => setAddModelOpen(true)}
                 variant="ghost"
                 size="sm"
+              />
+              <AddModelDialog
+                open={addModelOpen}
+                onOpenChange={setAddModelOpen}
+                onSubmit={onAddModel}
               />
               {!editingFollowUp ? (
                 <AuiIf condition={(state) => !state.thread.isRunning}>

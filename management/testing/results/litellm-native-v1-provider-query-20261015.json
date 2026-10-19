@@ -1,0 +1,382 @@
+{
+  "createdAt": "2026-10-15T13:53:56.392150+00:00",
+  "status": "NATIVE_PROVIDER_QUERY_DEVELOPMENT_PARTIAL",
+  "goalStatus": "IN_PROGRESS",
+  "summary": "Native P05 read-only metadata API and Provider query page implemented. P09 retirement/deletion and serving adoption remain incomplete.",
+  "reference": {
+    "commit": "246c0e126b6ef09654af058a9f0cb966ad78c18d",
+    "core": "1.106.0",
+    "enterprise": "0.1.76",
+    "clean": true,
+    "runtime": "Fixed source loaded on the existing older dependency layer; development fixture only, not target release-image acceptance.",
+    "license": "Original license checks retained; selected source suite does not enable the isolated mock-license flag."
+  },
+  "behavior": [
+    "Explicit LITELLM_NATIVE_V1 header; legacy header-free query unchanged; no fallback on native failures.",
+    "Current administrator and auth-version checks. Strict provider IDs, paging and query whitelist.",
+    "Only public metadata columns are selected. No HMAC/keyId, native credential name, session, secret reference, masked value or raw native response.",
+    "No native HTTP, secret validation, mutation, command, audit or outbox creation during P05. Independent of native management transport and content-HMAC key configuration.",
+    "Original write ACK, worker-local presence and unverified adoption remain distinct; presence cannot synthesize a lost ACK or mark a version AVAILABLE.",
+    "Known business operation count is returned. Native model/runtime census is null and complete=false. Unknown does not authorize deletion.",
+    "Browser page supports refresh and original-operation navigation, preserves prior data/asOf on refresh failure, and has no native deletion action."
+  ],
+  "verification": {
+    "basis": "Distinct latest passing classes across the scoped runs; not one all-green full-suite command. Historical broader tests are not counted again.",
+    "javaDistinctTests": 60,
+    "javaUnitTests": 4,
+    "javaIntegrationTests": 56,
+    "java": [
+      {
+        "class": "credential.NativeProviderCredentialContractsTest",
+        "scope": "unit",
+        "tests": 4,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "xmlSha256": "3fb0768ae72817a9a580466e116c2cd44c7958c40862af6ad15a79e7fc9b8a95",
+        "cases": [
+          "keepAndEmptyReplacementAreExplicitlyRejectedAndInputCanBeCleared",
+          "strictNativeSecretStringDecodesToClearableBuffer",
+          "legacyDtoCannotSilentlyAcceptNativeFieldsAndUnknownSecretFieldsFailClosed",
+          "secretArraysAndScalarCoercionsCannotBypassTheStringSchema"
+        ]
+      },
+      {
+        "class": "credential.NativeProviderCredentialIT",
+        "scope": "integration",
+        "tests": 19,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "xmlSha256": "9aa156d1eb1e9e0ee35d39b8df031b1240e647b4611ce171a51b82a5b1aae9a8",
+        "cases": [
+          "nativeVersionQueryDistinguishesUnsentCancellationFromCleanupAndUnknownWrites",
+          "revocationAfterAcceptanceClearsMemoryAndReturnsTheCommittedReceiptWithoutSending",
+          "directAckIsSeparateFromPresenceAndCannotActivateWithoutAdoption",
+          "lossBeforeClaimWaitsWithoutSpinAndSameValueRecoveryUsesNewAdmin",
+          "immutableBackendIntentAndClaimAreProtectedByDatabase",
+          "concurrentRecoveryClaimsOneSendAndKeepsOriginalIdentity",
+          "nativeVersionQueryIsOfflineReadOnlyAndProjectsNoSecretProofs",
+          "failedPgAckPersistenceCannotBeRecreatedByLookup",
+          "nativeVersionQueryRechecksCurrentAuthorityAndRejectsInvalidPaging",
+          "nativeVersionQueryPaginatesRetainedIntentsAndDoesNotMixProviders",
+          "nativeVersionQueryKeepsMissingObjectSeparateFromSuccessfulWriteAck",
+          "legacyVolumeFreezeDoesNotPreventNativeIntentAndAuditFailureRollsEverythingBack",
+          "cancellationBeforeClaimPreventsPostAndAfterClaimCannotPretendUnsent",
+          "revokedRecoverySessionOrChangedProviderCannotTakeSendClaim",
+          "lostOriginalAckCannotBeSynthesizedFromMaskedObject",
+          "mismatchedContentAndMissingHistoricalKeyCannotConsumeRecovery",
+          "originalReplayReturnsSameReceiptOfflineButChangedSecretConflicts",
+          "afterClaimCrashAnd404NeverOfferResubmissionOrPostAgain",
+          "sameRecoveryCommandInParallelReturnsOneReceiptAndOnePost"
+        ]
+      },
+      {
+        "class": "credential.ProviderCredentialIT",
+        "scope": "integration",
+        "tests": 20,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "xmlSha256": "da9439be9648b3c6991630cc8a59f402f8aa1d2625be44362fe3d547f63dd8cc",
+        "cases": [
+          "stagedRollbackRetainsNanosecondMaterialAndRoundedPgClaimAcrossRestartAndRotation(String)[1]",
+          "stagedRollbackRetainsNanosecondMaterialAndRoundedPgClaimAcrossRestartAndRotation(String)[2]",
+          "stagedRollbackRetainsNanosecondMaterialAndRoundedPgClaimAcrossRestartAndRotation(String)[3]",
+          "irreversibleAllDeletionReconcilesLostResponseAfterOriginalSessionRevocation",
+          "fieldDeletionCreatesAnEmptySnapshotAndCleansTheSourceWithoutChangingAppliedHistory",
+          "referencesRejectDeletionAndFinalReceiptRollbackCanResumeTheOriginalStage",
+          "changedSecretOrOrdinaryContentConflictsWithoutAdditionalStaging",
+          "aNewAdministratorCanReauthorizeTheOriginalOperationAcrossRestartWithoutChangingItsAcceptor",
+          "concurrentRetransmissionReturnsOneVersionClaimAndOperation",
+          "cancellationDestroysOnlyTheUnappliedStagedVersionAndCannotResurrectIt",
+          "emptyApiKeyIsKeepAndDoesNotCreateAVersion",
+          "recoveryAuditFailureRollsBackAuthorizationReceiptAndNewWorkTogether",
+          "aDistinctCommandWhileOneIsPendingFailsBeforeCreatingAnotherSnapshot",
+          "missingEitherHistoricalKeyPreventsNewStagingAndReceiptReadsRemainAuthorized",
+          "recoveryAuthorityRevokedAfterExternalConfirmationCannotCommitTheProviderPointer",
+          "replacementCommitsOnlyAfterConfirmationAndAcceptedReplayDoesNotNeedTheVolume",
+          "onlyClaimAndAcceptedHistoryRetainBothOriginalStampsAcrossIndependentAndSimultaneousRotation(String)[1]",
+          "onlyClaimAndAcceptedHistoryRetainBothOriginalStampsAcrossIndependentAndSimultaneousRotation(String)[2]",
+          "onlyClaimAndAcceptedHistoryRetainBothOriginalStampsAcrossIndependentAndSimultaneousRotation(String)[3]",
+          "externalOnlyOrphanIsAdoptedAtItsOriginalVersionAfterRotation"
+        ]
+      },
+      {
+        "class": "integration.AiOperationIT",
+        "scope": "integration",
+        "tests": 8,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "xmlSha256": "6f050b0132ba12dfe9a687a6ad426cfb981d59cfab2863e021960e6d363b18e9",
+        "cases": [
+          "auditFailureRollsBackOperationOutboxAndReceiptTogether",
+          "expiredWorkerIsReconciledAndLateLeaseCannotCommit",
+          "cleanupFailurePreservesSucceededBusinessAndDisallowsCancel",
+          "externalWorkerRunsAfterClaimTransactionAndUncertainResultsAreNotRetried",
+          "concurrentAcceptanceReturnsOneReceiptOperationAndOutbox",
+          "previewBindsActorActionVersionsExpiryAndPaginatesRealItems",
+          "originRevocationAndDemotionRejectBeforeLocalCommit",
+          "recoveryAndCancelUseOriginalOperationAndInvalidateEarlierWork"
+        ]
+      },
+      {
+        "class": "EnterpriseContractIT",
+        "scope": "integration",
+        "tests": 4,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "xmlSha256": "cad0632c379db04599817120a47e41fd152819ba2b5b2c982822d78f78aa8b49",
+        "cases": [
+          "aiNativeCredentialHttpRequiresExplicitVersionAndSeparateManagementReadiness",
+          "aiNativeCredentialVersionsHaveIndependentStrictReadOnlyHttpContract",
+          "aiCredentialsHttpUsesRealDurableStorageAndKeepsMaterialOutOfResponsesPgAndLogs",
+          "aiCredentialsHttpRejectsUndeclaredFieldsMasksAndUnprivilegedSessions"
+        ]
+      },
+      {
+        "class": "gateway.NativeV1SourceContractIT",
+        "scope": "integration",
+        "tests": 5,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "xmlSha256": "36ce4916b98c4aa98c2dd7f3257f283b8450e00004aa7093d633840e660e3e78",
+        "cases": [
+          "nativeProviderIntentCrossesIndependentBusinessAndLiteLlmDatabasesWithoutJavaSecretStorage",
+          "realCredentialCreateMasksLookupAndEncryptsTheDatabaseValue",
+          "independentDatabaseModelPricesCoexistAndTagBudgetKeepsItsOriginalCycle",
+          "importsAreFixedSourceAndOrganizationLicenseCheckRemainsIntact",
+          "explicitBudgetInitializationAndUserPeriodUseTheRealNativeEndpoints"
+        ]
+      }
+    ],
+    "frontendUnitTests": 24,
+    "browser": {
+      "tests": 6,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "xmlSha256": "1b47eac221565087b74332ecd4e8ff9ce3386288cbf505246e3c271680e55cee",
+      "cases": [
+        "秘密保持原文，放弃确认只有一个弹窗，保持/关闭/跳转均清除输入",
+        "空凭据输入按保持提交，不创建秘密版本或异步操作",
+        "浏览器独立删除凭据 FIELDS，202 查进度后核对实际结果",
+        "浏览器独立删除凭据 ALL，202 查进度后核对实际结果",
+        "LiteLLM 凭据页使用真实独立查询，刷新和切换历史凭据均不创建写操作",
+        "状态展示夹具：存在记录不等于写入确认或采用，未知引用保留，失败后不回落历史接口"
+      ],
+      "scope": "1 live native P05/HTTP browser case, 1 explicitly marked presentation-only response fixture, and 4 legacy credential browser cases. No positive native create/delete/adoption from the browser is claimed."
+    },
+    "distinctLatestTotal": 90,
+    "frontendChecks": [
+      "pnpm lint (oxlint + app tsc)",
+      "pnpm test:typecheck",
+      "pnpm test:unit",
+      "pnpm build:prod",
+      "6 selected Playwright chromium cases"
+    ],
+    "sourceScope": "5 actual pinned-source HTTPS/PG cases. Existing cross-database provider intent case now also asserts P05 projection; no Provider inference."
+  },
+  "correctedAttempts": [
+    {
+      "stage": "first backend run",
+      "result": "One NativeProviderCredentialIT error: second-provider test fixture omitted required current_config_version/config revision. Corrected fixture; 19 native PG cases subsequently pass. Legacy 20, operation 8 and HTTP 4 classes from this/next run pass."
+    },
+    {
+      "stage": "test typecheck",
+      "result": "New type import omitted NodeNext .js extension. Corrected; test typecheck passes."
+    },
+    {
+      "stage": "first browser run",
+      "result": "Pre-existing reset SQL referenced nonexistent enterprise_task. 2 failed, 1 interrupted, 3 not run; stopped the exact Playwright process with SIGINT. Corrected to actual V023 enterprise_ai_task; latest 6 pass. The V040-only fixture expectation was updated to V042."
+    }
+  ],
+  "resources": {
+    "testcontainers": {
+      "containerIdsChecked": 19,
+      "allAbsent": true,
+      "ids": [
+        "03ef61a58f49714e74f49fce453b656099cb0bce083466f044bea56d9703900a",
+        "0caaf765ae3968bc461b348e50b3063206f7917a6a75c758b8bd7e5c828cbe41",
+        "162e2057eb5f087e2c41970b302d1dbb4bce9a5e1806050f801e8fd8cda16a4a",
+        "32a93ed6a093e8e234626766dc256558220b524452a35fa8507d25cc93a6d54d",
+        "38d63aebbcde8def3f70af36edae70d5e88f30963d1537744de129ec13cc41dc",
+        "3f41bedc820bf07d46280b3ee320ae7bf97641a749a54481a5410f24cf41ab66",
+        "45d7f8c7ebefaef14c200858d700acee55123fc2d5e65ff28a276a79674c02b9",
+        "5a4a9f211e3f08eba3152434f8e5be743fabea2ee8ca4b6cb618951398051c4c",
+        "66c0bcc6772369d3df30885df4d9bef085a04f55304d1173011346ca20ef2228",
+        "67d3c6c4c1e79e216dbf5fd3a3d9c99d202b6b936753582e79df08e8f6665d48",
+        "73e162fc7cc9eee3492c3490973b5b6d6f64e865c0f57eb4f3c30429466f6067",
+        "7d76c2864f6f4ba32892141e52392aff6f88167e58283a65572ea7ce20b889d2",
+        "858ba3e26c04c0aff55c9b9fd1c514e8932b7008c122e5638570c099a0198f6a",
+        "a3f72a1a65eedef01b552208f28cbc99a340fae0542cfffc1360ba5878e47104",
+        "aa3005b4dbe796ff85af985945d3c8bbae769ac14195c9206e3f90aac9b18ac6",
+        "af46a33c09e8c561e1c3309e39762957a0be569df0f4190426124d0b9f225c60",
+        "b120095c4b5c4a0f75c77bc4b71af2962c6161cbb3390d3d52e3b893c4366c30",
+        "daa0e3f655a8628df9488e60578d5ccfdfc7b255c6d3e204d9871a0dd1bcbbc8",
+        "e0a3073ffd02546804cb04c2fe1e337255f17a7c8b851ffbfa90c6dea4da3e53"
+      ]
+    },
+    "browser": {
+      "runId": "ffdcc56c",
+      "containers": [
+        {
+          "id": "a81779a0f9e7c1bc7f94425cf51259e0418bb800412fcc7213dc9e5bbc255e2c",
+          "absent": true
+        },
+        {
+          "id": "3a3cb174936e33a77a18c9840d4224f69ac190d8a4fa7de3c11a36ae35c9c717",
+          "absent": true
+        },
+        {
+          "id": "5e285d315a02f9ea03a6bd5f0fb1ee13ce5af321d143cbd6a6f0a40dab476b76",
+          "absent": true
+        },
+        {
+          "id": "780a14f956fa194c1991f0d3ab13bacc4ed7ddb1c3166433fb4b7d9905f9e8e6",
+          "absent": true
+        },
+        {
+          "id": "4815e1a82287014b0c12098b71435bd064d3c15322de92dd6dcced1893abe9ed",
+          "absent": true
+        }
+      ],
+      "networks": [
+        {
+          "id": "99957d4b682e06388e9ccb0c4f5766b8aba6d0e9188d16d600754acfc8cdc2a5",
+          "absent": true
+        }
+      ],
+      "volumes": [
+        {
+          "id": "daswork-test-44ce4071_test-database",
+          "absent": true
+        },
+        {
+          "id": "daswork-test-44ce4071_test-provider-secrets",
+          "absent": true
+        }
+      ]
+    },
+    "browserRunLabelResiduals": false
+  },
+  "preserved": {
+    "historicalMigrationsV001ToV040MatchIndex": true,
+    "stagedCounts": {
+      "M": 53,
+      "A": 364
+    },
+    "diffCheckPassed": true,
+    "noTestLicenseLauncherInProductionJar": true,
+    "noDeploymentOrCommit": true
+  },
+  "paidInference": {
+    "thisRoundCalls": 0,
+    "cumulativeCalls": 0,
+    "cumulativeCny": "0.00",
+    "originalCumulativeLimitCny": "1.00",
+    "limitNotReset": true
+  },
+  "remaining": [
+    "Native credential version lifecycle/reference authority and explicit source-aware current-provider/model pointers.",
+    "P09 durable retirement/delete authority, O06 cleanup of sent/unknown candidate, once-only delete dispatch and unknown-result recovery.",
+    "Actual credential/model adoption proof against the current serving process set; local masked GET is insufficient.",
+    "P08 and O08 secret-input browser flows, original command recovery and input clearing.",
+    "Native model/CNY effective-cost freezing, diagnosis/activation, Main/app-server execution, formal enterprise budget and full-product acceptance."
+  ],
+  "files": [
+    {
+      "path": "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/credential/NativeProviderCredentialContracts.java",
+      "sha256": "0b70f3e205fd711541b6d34661ccaa26f537fb5b8e24e16af6a94351d2ccfa21"
+    },
+    {
+      "path": "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/credential/NativeProviderCredentialQueryService.java",
+      "sha256": "b3274974213c2e042ed3b495a6f2aefad9016fb3316222e657a906cf10cce985"
+    },
+    {
+      "path": "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/credential/NativeProviderCredentialController.java",
+      "sha256": "7e0cf112ac8e5cc7d70283e3f1b48eaa02d445027ab6dbd72a9e9106790bed65"
+    },
+    {
+      "path": "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/credential/NativeProviderCredentialIT.java",
+      "sha256": "725f8ab84c08a3cd4916b87b5a8d95579dda4fba264bf0fd0ebf7ee32b7dcf02"
+    },
+    {
+      "path": "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/EnterpriseContractIT.java",
+      "sha256": "05ee26cc1dab121603c3fa127e8d6774185ca304438bd3e370a83c1d219dfebf"
+    },
+    {
+      "path": "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/gateway/NativeV1SourceContractIT.java",
+      "sha256": "a74683b9fd02b6f2aee62c73c2fd4942d41369c48c5b67368b224b9292cba8a3"
+    },
+    {
+      "path": "management/frontend/src/api/enterprise/ai.ts",
+      "sha256": "7c831ca7ba98932af00552d5cc8570519d7fb2570c6cb094eb5c4428b3c65226"
+    },
+    {
+      "path": "management/frontend/src/api/enterprise/aiTypes.ts",
+      "sha256": "c1f977d6fad9dad2400ef160a1865c865fb3faf3b9bdbe0af462d0f621de21b2"
+    },
+    {
+      "path": "management/frontend/src/pages/admin/ai-catalog/NativeCredentialVersions.tsx",
+      "sha256": "350231e882596c9fdcdc2332b148cde9ed3adc5d4098d5c4ee66e57b413074eb"
+    },
+    {
+      "path": "management/frontend/src/pages/admin/ai-catalog/ProviderDetail.tsx",
+      "sha256": "f5ddab3d84ec6e657fc5c723fbb21c2ff22e20e4148c1cbe05c0c95b33530cd3"
+    },
+    {
+      "path": "management/frontend/tests/e2e/ai-native-credential-read.spec.ts",
+      "sha256": "ef0d3283860f4a4a115b1eb0538c1876329cede22c391541c77c4138e354fddc"
+    },
+    {
+      "path": "management/frontend/tests/fixtures/enterprise.ts",
+      "sha256": "b371426887fb89435814ce38b9b539d52067ef436d565e29d4174f2183d025d0"
+    }
+  ],
+  "logs": [
+    {
+      "path": "/private/tmp/daswork-native-credential-query-first.log",
+      "sha256": "9d5a109f568f14a61778d7871a43445c5e3776d20b2851d37c88b5968c0a4002"
+    },
+    {
+      "path": "/private/tmp/daswork-native-credential-query-verified.log",
+      "sha256": "fa35df2422d96669d8548f652667a557ea8bf8910d1c7ee81c94d4512e6c2dd9"
+    },
+    {
+      "path": "/private/tmp/daswork-native-credential-query-source.log",
+      "sha256": "134de2d0ba1c985bafa05ccd1abcafdfc23ed93aa6060d9f0c17b4e2cc01b7c4"
+    },
+    {
+      "path": "/private/tmp/daswork-native-credential-query-frontend-lint.log",
+      "sha256": "f858890ed38274c8ca327625450bfe011b37603980e901089a8e0ed278f8b2c6"
+    },
+    {
+      "path": "/private/tmp/daswork-native-credential-query-frontend-test-types.log",
+      "sha256": "fe77255e6d90ffc70605553473b0761c48082979f2095e68a56e046e778ce811"
+    },
+    {
+      "path": "/private/tmp/daswork-native-credential-query-frontend-test-types-verified.log",
+      "sha256": "daae68a924beb71d4fc4342de2599f778ac066f6750c7d652b40ab9c9d4f7fab"
+    },
+    {
+      "path": "/private/tmp/daswork-native-credential-query-frontend-build.log",
+      "sha256": "5485f0ff533a0ca271ac25a25e88e692c665ca00e04a6f613c0babe58c9f2e3d"
+    },
+    {
+      "path": "/private/tmp/daswork-native-credential-query-frontend-unit.log",
+      "sha256": "bc33b33e2426798d90446c5597621c2cff89afab3e477bbb478a617876fde20d"
+    },
+    {
+      "path": "/private/tmp/daswork-native-credential-query-browser-first.log",
+      "sha256": "08ce1e7856de67d058b4acb7fd9c714266a0e2b975dca45d78d23d5d8d5f6737"
+    },
+    {
+      "path": "/private/tmp/daswork-native-credential-query-browser-verified.log",
+      "sha256": "45074fd2040170182782bee21cd88401e030e4492d28afb1f6e3200d7b92fcf1"
+    }
+  ]
+}

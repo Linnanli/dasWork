@@ -1,3 +1,4 @@
+import { useConversationReadOnly } from './conversationPresentationContext'
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import {
   AlertTriangleIcon,
@@ -43,6 +44,8 @@ import {
 import { HoverCard, HoverCardContent, HoverCardTrigger } from '@/components/ui/hover-card'
 import { Table, TableBody, TableCell, TableRow } from '@/components/ui/table'
 import { DiffViewer } from '@/components/assistant-ui/diff-viewer'
+import { ChatImage, useImagePreview, type ChatImageDescriptor } from '@/components/images'
+import { useChatImageConversation } from '@/components/conversation/chatImageConversationContext'
 import {
   useLocalGitReview,
   type LocalGitReviewLastTurn
@@ -201,6 +204,7 @@ export function SpecialEntryRenderer({
   workspaceCwd?: string
   canOpenLocalPaths?: boolean
 }): React.JSX.Element | null {
+  const readOnly = useConversationReadOnly()
   const item = unit.item
   if (!item) return null
 
@@ -210,7 +214,7 @@ export function SpecialEntryRenderer({
     case 'turnDiff':
       return <TurnDiffEntryUnit unit={unit} />
     case 'imageGeneration':
-      return <GeneratedImageEntryUnit unit={unit} />
+      return readOnly ? <MediaUnavailable unit={unit} /> : <GeneratedImageEntryUnit unit={unit} />
     case 'endResources':
       return (
         <EndResourceCardsUnit
@@ -252,11 +256,25 @@ export function UnknownPartRenderer({
   part: AnyRecord
   unit: Extract<AssistantRenderUnit, { type: 'unknown' }>
 }): React.JSX.Element | null {
+  const readOnly = useConversationReadOnly()
   if (part.type === 'file' && stringValue(part.mediaType)?.startsWith('image/')) {
+    if (readOnly) return <MediaUnavailable unit={unit} />
     return <GeneratedImageFileUnit part={part} unit={unit} />
   }
 
   return null
+}
+
+function MediaUnavailable({ unit }: { unit: AssistantRenderUnit }): React.JSX.Element {
+  return (
+    <div
+      data-slot="media-preview-unavailable"
+      {...renderUnitAttributes(unit)}
+      className="my-2 rounded-md border px-3 py-2 text-sm text-muted-foreground"
+    >
+      图片预览尚未接入；原消息中的图片记录已保留。
+    </div>
+  )
 }
 
 function McpToolCallDetail({ part, index }: { part: AnyRecord; index: number }): React.JSX.Element {
@@ -359,6 +377,7 @@ function McpResultContent({
 }
 
 function McpContentBlock({ block }: { block: unknown }): React.JSX.Element {
+  const readOnly = useConversationReadOnly()
   const record = recordValue(block)
   const type = stringValue(record?.type)
 
@@ -371,6 +390,7 @@ function McpContentBlock({ block }: { block: unknown }): React.JSX.Element {
   }
 
   if (type === 'image') {
+    if (readOnly) return <p className="text-xs text-muted-foreground">图片内容暂不可预览</p>
     const src = mediaSrc(record)
     return src ? (
       <img
@@ -384,6 +404,7 @@ function McpContentBlock({ block }: { block: unknown }): React.JSX.Element {
   }
 
   if (type === 'audio') {
+    if (readOnly) return <p className="text-xs text-muted-foreground">音频内容暂不可播放</p>
     const src = mediaSrc(record)
     return src ? (
       <audio className="w-full" controls src={src} />
@@ -491,6 +512,7 @@ function TodoListEntryUnit({ unit }: { unit: EntryUnit }): React.JSX.Element {
 }
 
 function TurnDiffEntryUnit({ unit }: { unit: EntryUnit }): React.JSX.Element {
+  const readOnly = useConversationReadOnly()
   const item = unit.item ?? {}
   const files = parseTurnDiffFiles(item)
   const { additions: added, deletions: removed } = turnDiffLineTotals(files)
@@ -506,7 +528,7 @@ function TurnDiffEntryUnit({ unit }: { unit: EntryUnit }): React.JSX.Element {
   const batches = turnPatchBatches(item)
   const turnId = completedTurnId(item, unit.key)
   const patchUnavailableReason = turnPatchUnavailableReason(item, batches)
-  const canApplyPatch = Boolean(target && batches && item.status === 'completed')
+  const canApplyPatch = !readOnly && Boolean(target && batches && item.status === 'completed')
   const patchActionLabel = turnPatchActionLabel(patchAction, patchPending)
   const visible = expanded ? files : files.slice(0, MAX_VISIBLE_DIFF_FILES)
 
@@ -591,7 +613,11 @@ function TurnDiffEntryUnit({ unit }: { unit: EntryUnit }): React.JSX.Element {
             size="sm"
             variant="outline"
             className="h-auto rounded-xl px-3 py-1.5 text-sm font-semibold"
-            onClick={() => openReview({ type: 'last-turn', turnId }, lastTurnReview(turnId, files))}
+            disabled={readOnly}
+            onClick={() => {
+              if (!readOnly)
+                openReview({ type: 'last-turn', turnId }, lastTurnReview(turnId, files))
+            }}
           >
             审核
           </Button>
@@ -751,6 +777,7 @@ function TurnDiffFileRow({
   cwd: string | undefined
   onOpen(): void
 }): React.JSX.Element {
+  const readOnly = useConversationReadOnly()
   const displayPath = displayTurnDiffFilePath(file.path, cwd)
 
   return (
@@ -765,7 +792,8 @@ function TurnDiffFileRow({
                 title={`在审核中查看 ${file.path}`}
                 variant="ghost"
                 className="h-auto w-full min-w-0 justify-start gap-4 rounded-none px-4 py-3 text-left font-normal transition-colors hover:bg-muted/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50 sm:px-6"
-                onClick={onOpen}
+                disabled={readOnly}
+                onClick={readOnly ? undefined : onOpen}
               >
                 <span
                   data-slot="turn-diff-file-path"
@@ -807,7 +835,10 @@ function GeneratedImageEntryUnit({ unit }: { unit: EntryUnit }): React.JSX.Eleme
           <p className="text-sm font-medium">
             {pending ? '正在生成图片' : `已生成 ${images.length} 张图片`}
           </p>
-          <ImageGallery images={images.length > 0 ? images : [{ alt: '图片生成中' }]} />
+          <ImageGallery
+            groupId={unit.key}
+            images={images.length > 0 ? images : [{ alt: '图片生成中' }]}
+          />
         </div>
       </div>
     </RenderUnitCard>
@@ -834,7 +865,7 @@ function GeneratedImageFileUnit({
         <ImageIcon className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
         <div className="min-w-0 flex-1">
           <p className="text-sm font-medium">已生成图片</p>
-          <ImageGallery images={[image]} />
+          <ImageGallery groupId={unit.key} images={[image]} />
         </div>
       </div>
     </RenderUnitCard>
@@ -850,19 +881,23 @@ function EndResourceCardsUnit({
   workspaceCwd?: string
   canOpenLocalPaths: boolean
 }): React.JSX.Element | null {
+  const [expanded, setExpanded] = useState(false)
   const resources = useMemo(
     () => arrayValue(unit.item?.resources ?? unit.item?.items).map(resourceCardData),
     [unit.item]
   )
-  const localPathCheck = useExistingLocalResourcePaths(resources)
+  const readOnly = useConversationReadOnly()
+  const localPathCheck = useExistingLocalResourcePaths(resources, !readOnly)
   const displayableResources = resources.filter(
     (resource) =>
+      readOnly ||
       !resource.openPath ||
       localPathCheck.status !== 'resolved' ||
       localPathCheck.existingPaths.has(localResourceLookupKey(resource.openPath, resource.cwd))
   )
   const localPathCheckPending = localPathCheck.status === 'pending'
   const localPathCheckFailed = localPathCheck.status === 'failed'
+  const visibleResources = expanded ? displayableResources : displayableResources.slice(0, 3)
 
   if (displayableResources.length === 0) return null
 
@@ -882,7 +917,7 @@ function EndResourceCardsUnit({
           暂时无法确认本地资源，仍可尝试打开。
         </p>
       ) : null}
-      {displayableResources.map((resource, index) => (
+      {visibleResources.map((resource, index) => (
         <ResourceCard
           key={`${resource.type}:${resource.openPath ?? resource.openUrl ?? resource.label}:${index}`}
           resource={resource}
@@ -891,14 +926,28 @@ function EndResourceCardsUnit({
           canOpenLocalPaths={canOpenLocalPaths}
         />
       ))}
+      {displayableResources.length > 3 ? (
+        <Button
+          type="button"
+          data-slot="end-resource-expand"
+          variant="ghost"
+          size="sm"
+          aria-expanded={expanded}
+          onClick={() => setExpanded((current) => !current)}
+        >
+          {expanded ? '收起资源' : `显示其余 ${displayableResources.length - 3} 个资源`}
+        </Button>
+      ) : null}
     </div>
   )
 }
 
 function useExistingLocalResourcePaths(
-  resources: readonly ResourceCardData[]
+  resources: readonly ResourceCardData[],
+  enabled = true
 ): LocalResourcePathCheck {
   const candidates = useMemo(() => {
+    if (!enabled) return []
     const candidatesByKey = new Map<string, { path: string; cwd?: string }>()
     for (const resource of resources) {
       if (!resource.openPath) continue
@@ -909,7 +958,7 @@ function useExistingLocalResourcePaths(
       candidatesByKey.set(localResourceLookupKey(candidate.path, candidate.cwd), candidate)
     }
     return [...candidatesByKey.values()]
-  }, [resources])
+  }, [resources, enabled])
   const requestKey = useMemo(
     () =>
       candidates
@@ -1117,42 +1166,72 @@ function RenderUnitCard({
   )
 }
 
-function ImageGallery({ images }: { images: readonly ImageEntry[] }): React.JSX.Element {
-  const [preview, setPreview] = useState<ImageEntry | undefined>()
+function ImageGallery({
+  groupId,
+  images
+}: {
+  groupId: string
+  images: readonly ImageEntry[]
+}): React.JSX.Element {
+  const owner = useChatImageConversation()
+  const preview = useImagePreview()
+  const descriptors = useMemo<ChatImageDescriptor[]>(
+    () =>
+      images.flatMap((image, index) =>
+        image.src
+          ? [
+              {
+                id: `generated:${groupId}:${index}`,
+                source: image.src,
+                sourceKind: generatedImageSourceKind(image.src),
+                alt: image.alt ?? '生成图片',
+                title: image.savedPath,
+                ...owner
+              }
+            ]
+          : []
+      ),
+    [groupId, images, owner]
+  )
   const visible = images.slice(0, 4)
   const overflow = images.length - visible.length
 
   return (
     <div data-slot="generated-image-gallery" className="mt-2 space-y-2">
       <div className="grid grid-cols-[repeat(auto-fit,minmax(120px,1fr))] gap-2">
-        {visible.map((image, index) => (
-          <Button
-            aria-label={image.src ? `预览 ${image.alt ?? '生成图片'}` : (image.alt ?? '图片生成中')}
-            key={`${image.src ?? image.alt ?? 'pending'}:${index}`}
-            className="group relative aspect-square h-auto min-w-0 w-full justify-start overflow-hidden rounded-md border bg-muted/35 p-0 text-left hover:bg-muted/35"
-            variant="ghost"
-            type="button"
-            onClick={() => image.src && setPreview(image)}
-            disabled={!image.src}
-          >
-            {image.src ? (
-              <img
-                alt={image.alt ?? '生成图片'}
-                className="size-full object-cover"
-                src={image.src}
-              />
-            ) : (
-              <div className="flex size-full items-center justify-center px-3 text-center text-xs text-muted-foreground">
-                {image.alt ?? '等待图片'}
-              </div>
-            )}
-            {index === visible.length - 1 && overflow > 0 ? (
-              <span className="absolute inset-0 flex items-center justify-center bg-background/75 text-sm font-medium">
-                +{overflow}
-              </span>
-            ) : null}
-          </Button>
-        ))}
+        {visible.map((image, index) => {
+          const descriptorIndex = descriptors.findIndex(
+            (entry) => entry.id === `generated:${groupId}:${index}`
+          )
+          const descriptor = descriptors[descriptorIndex]
+          return (
+            <div
+              key={`${image.src ?? image.alt ?? 'pending'}:${index}`}
+              className="group relative aspect-square min-w-0 overflow-hidden rounded-md border bg-muted/35"
+            >
+              {descriptor ? (
+                <ChatImage
+                  image={descriptor}
+                  variant="thumbnail"
+                  className="size-full rounded-none"
+                  imageClassName="size-full object-cover"
+                  onPreview={(_image, trigger) =>
+                    preview.open(descriptors, descriptorIndex, trigger)
+                  }
+                />
+              ) : (
+                <div className="flex size-full items-center justify-center px-3 text-center text-xs text-muted-foreground">
+                  {image.alt ?? '等待图片'}
+                </div>
+              )}
+              {index === visible.length - 1 && overflow > 0 ? (
+                <span className="pointer-events-none absolute inset-0 flex items-center justify-center bg-background/75 text-sm font-medium">
+                  +{overflow}
+                </span>
+              ) : null}
+            </div>
+          )
+        })}
       </div>
       {images.some((image) => image.alt || image.savedPath) ? (
         <div className="space-y-1 text-xs text-muted-foreground">
@@ -1161,26 +1240,6 @@ function ImageGallery({ images }: { images: readonly ImageEntry[] }): React.JSX.
               {image.alt ?? image.savedPath}
             </p>
           ))}
-        </div>
-      ) : null}
-      {preview ? (
-        <div
-          data-slot="generated-image-preview"
-          className="rounded-md border bg-background p-2 shadow-sm"
-        >
-          <img
-            alt={preview.alt ?? '生成图片预览'}
-            className="max-h-96 w-full rounded object-contain"
-            src={preview.src}
-          />
-          <Button
-            className="mt-2"
-            size="sm"
-            variant="outline"
-            onClick={() => setPreview(undefined)}
-          >
-            关闭预览
-          </Button>
         </div>
       ) : null}
     </div>
@@ -1198,6 +1257,7 @@ function ResourceCard({
   workspaceCwd?: string
   canOpenLocalPaths: boolean
 }): React.JSX.Element {
+  const readOnly = useConversationReadOnly()
   const Icon = resource.icon
   const workspace = useOptionalRightWorkspace()
   const descriptor = resourceReferenceDescriptor(resource)
@@ -1294,7 +1354,8 @@ function ResourceCard({
       })
       .catch(() => undefined)
   }
-  const canOpen = !actionsDisabled && action !== undefined && action.type !== 'display-only'
+  const canOpen =
+    !readOnly && !actionsDisabled && action !== undefined && action.type !== 'display-only'
   const canCopyLink = Boolean(resource.openUrl && navigator.clipboard?.writeText)
 
   return (
@@ -1506,7 +1567,8 @@ function ReviewCommentRow({
   const absolutePath = localFilePath(comment.file)
   const relativePath = safeRelativeLocalPath(comment.file)
   const openPath = absolutePath ?? (workspaceCwd && relativePath ? comment.file : undefined)
-  const canOpen = canOpenLocalPaths && Boolean(openPath)
+  const readOnly = useConversationReadOnly()
+  const canOpen = !readOnly && canOpenLocalPaths && Boolean(openPath)
   const location = reviewCommentLocation(comment)
   const displayTitle = comment.title.replace(/^\[P[0-3]\]\s*/i, '') || '审查建议'
   const handleOpen = (): void => {
@@ -1808,7 +1870,7 @@ function imageEntriesFromItem(item: AnyRecord): ImageEntry[] {
 
 function imageSourceFromPart(part: AnyRecord): string | undefined {
   const url = stringValue(part.url)
-  if (url) return safeRenderableImageSrc(url)
+  if (url) return url
   const data = stringValue(part.data)
   const mediaType = stringValue(part.mediaType) ?? 'image/png'
   if (!data) return undefined
@@ -1822,12 +1884,24 @@ function imageSrcFromRecord(record: AnyRecord | undefined): string | undefined {
     stringValue(record.src) ??
     stringValue(record.url) ??
     stringValue(record.imageUrl) ??
-    stringValue(record.result)
+    stringValue(record.result) ??
+    stringValue(record.savedPath)
   if (!src) return undefined
-  const safeSrc = safeRenderableImageSrc(src)
-  if (safeSrc) return safeSrc
-  if (hasUrlScheme(src)) return undefined
+  if (hasUrlScheme(src) || isImageFilePath(src)) return src
   return `data:image/png;base64,${src}`
+}
+
+function generatedImageSourceKind(source: string): ChatImageDescriptor['sourceKind'] {
+  if (/^(?:file:|sandbox:)/i.test(source)) return 'markdown-url'
+  return isImageFilePath(source) ? 'native-path' : 'media-url'
+}
+
+function isImageFilePath(source: string): boolean {
+  return (
+    source.startsWith('/') ||
+    /^[a-z]:[\\/]/i.test(source) ||
+    (!hasUrlScheme(source) && /\.(?:png|jpe?g|gif|webp|avif|svg|bmp|ico)$/i.test(source))
+  )
 }
 
 function resourceCardData(value: unknown): ResourceCardData {
@@ -2072,11 +2146,6 @@ function mediaSrc(record: AnyRecord | undefined): string | undefined {
   if (!data) return undefined
   if (data.startsWith('data:')) return data
   return `data:${stringValue(record.mimeType) ?? stringValue(record.mediaType) ?? 'application/octet-stream'};base64,${data}`
-}
-
-function safeRenderableImageSrc(src: string | undefined): string | undefined {
-  if (!src) return undefined
-  return isSafeDomMediaSrc(src) ? src : undefined
 }
 
 function safeRenderableMediaSrc(src: string | undefined): string | undefined {

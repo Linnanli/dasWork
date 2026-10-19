@@ -613,8 +613,8 @@ test('M11/D15 @approval-retry invalidates a pending approval after crash, then c
 }, testInfo) => {
   test.skip(browserName !== 'chromium', 'Electron E2E runs through Chromium')
 
-  const userDataDir = await mkdtemp(join(tmpdir(), 'dascowork-e2e-approval-crash-user-data-'))
-  const codexHomeDir = await mkdtemp(join(tmpdir(), 'dascowork-e2e-approval-crash-codex-home-'))
+  const userDataDir = await mkdtemp(join(tmpdir(), 'daswork-e2e-approval-crash-user-data-'))
+  const codexHomeDir = await mkdtemp(join(tmpdir(), 'daswork-e2e-approval-crash-codex-home-'))
   const firstCallId = 'call-approval-before-crash'
   const secondCallId = 'call-approval-after-crash'
   const firstMarker = 'APPROVAL_BEFORE_CRASH_MUST_NOT_RUN'
@@ -736,7 +736,7 @@ test('D18 @approval-retry requires new turn, approval, and call ids before rerun
   const secondCallId = 'call-retry-side-effect-second'
   const firstMarker = 'E2E_SIDE_EFFECT_FIRST'
   const secondMarker = 'E2E_SIDE_EFFECT_SECOND'
-  const sideEffectDir = await mkdtemp(join(tmpdir(), 'dascowork-e2e-approval-retry-side-effects-'))
+  const sideEffectDir = await mkdtemp(join(tmpdir(), 'daswork-e2e-approval-retry-side-effects-'))
   const firstMarkerPath = join(sideEffectDir, 'first-marker.txt')
   const secondMarkerPath = join(sideEffectDir, 'second-marker.txt')
   const backend = await startMockBackend({

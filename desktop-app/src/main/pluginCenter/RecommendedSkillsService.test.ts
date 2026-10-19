@@ -15,7 +15,7 @@ type TestGitRunner = (
 ) => Promise<{ stdout: string; stderr: string }>
 
 async function makeCodexHome(): Promise<string> {
-  return mkdtemp(join(tmpdir(), 'dascowork-recommended-skills-'))
+  return mkdtemp(join(tmpdir(), 'daswork-recommended-skills-'))
 }
 
 async function writeCuratedSkill(

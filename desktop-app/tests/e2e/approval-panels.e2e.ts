@@ -570,7 +570,7 @@ async function withApprovalScenario(
     responsePath: string
   }) => Promise<void>
 ): Promise<void> {
-  const serverStateDir = await mkdtemp(join(tmpdir(), `dascowork-e2e-approval-${scenario}-`))
+  const serverStateDir = await mkdtemp(join(tmpdir(), `daswork-e2e-approval-${scenario}-`))
   const responsePath = join(serverStateDir, 'approval-response.json')
   const backend = await startMockBackend({ responses: [] })
   const logs: string[] = []
@@ -580,8 +580,8 @@ async function withApprovalScenario(
     app = await launchApp(backend, logs, {
       environment: {
         CODEX_APP_SERVER_BIN: join(appRoot, 'tests/e2e/support/approval-panel-app-server.mjs'),
-        DASCOWORK_E2E_APPROVAL_RESPONSE_PATH: responsePath,
-        DASCOWORK_E2E_APPROVAL_SCENARIO: scenario
+        DASWORK_E2E_APPROVAL_RESPONSE_PATH: responsePath,
+        DASWORK_E2E_APPROVAL_SCENARIO: scenario
       }
     })
     const page = await app.firstWindow()

@@ -1,0 +1,8 @@
+{
+  "release": "amp/v1.0.0",
+  "commit": "d006a8e4bba9d8f20c15c4fabc96be2e412b706a",
+  "image": "ghcr.io/wso2/amp-quick-start:v1.0.0",
+  "digest": "sha256:ea1d84a6cd307a89062ae30420ebc96a43aa679a257209c26c4994a3b907187d",
+  "source": "https://github.com/wso2/agent-manager/releases/tag/amp/v1.0.0",
+  "cluster": "amp-local"
+}

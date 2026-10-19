@@ -9,7 +9,7 @@ import { Server, type Connection, type ServerChannel } from 'ssh2'
 
 const execFile = promisify(execFileCallback)
 const E2E_SSH_HOST = 'e2e-remote'
-const E2E_SSH_USER = 'dascowork-e2e'
+const E2E_SSH_USER = 'daswork-e2e'
 const EXPECTED_REMOTE_COMMAND = "exec 'codex' app-server --listen stdio://"
 
 export type LocalSshServer = {
@@ -36,7 +36,7 @@ export async function startLocalSshServer({
   terminalTracePath: string
   commandTracePath?: string
 }): Promise<LocalSshServer> {
-  const tempDirectory = await mkdtemp(join(tmpdir(), 'dascowork-e2e-local-ssh-'))
+  const tempDirectory = await mkdtemp(join(tmpdir(), 'daswork-e2e-local-ssh-'))
   const sshBinDirectory = join(tempDirectory, 'bin')
   const sshConfigPath = join(tempDirectory, 'config')
   const clientKeyPath = join(tempDirectory, 'client_rsa')
@@ -160,8 +160,8 @@ function forwardAppServer(
   const child = spawn(process.execPath, [appServerPath], {
     env: {
       ...process.env,
-      DASCOWORK_E2E_REMOTE_TERMINAL_TRACE: terminalTracePath,
-      DASCOWORK_E2E_REMOTE_COMMAND_TRACE: commandTracePath
+      DASWORK_E2E_REMOTE_TERMINAL_TRACE: terminalTracePath,
+      DASWORK_E2E_REMOTE_COMMAND_TRACE: commandTracePath
     },
     stdio: ['pipe', 'pipe', 'pipe']
   })
@@ -197,8 +197,8 @@ function createSshWrapper(): string {
   return `#!/usr/bin/env node
 import { spawn } from 'node:child_process'
 
-const realSshPath = process.env.DASCOWORK_E2E_REAL_SSH_PATH
-const sshConfigPath = process.env.DASCOWORK_E2E_SSH_CONFIG
+const realSshPath = process.env.DASWORK_E2E_REAL_SSH_PATH
+const sshConfigPath = process.env.DASWORK_E2E_SSH_CONFIG
 if (!realSshPath || !sshConfigPath) {
   throw new Error('Local SSH E2E wrapper is missing its isolated SSH configuration.')
 }

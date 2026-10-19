@@ -1,6 +1,18 @@
+import { createEnterpriseChatBridge } from './enterpriseChatBridge'
+import { enterpriseChatChannels } from '../shared/enterpriseChatApi'
 import { contextBridge, ipcRenderer } from 'electron'
+import { createEnterpriseAuthBridge } from './enterpriseAuthBridge'
+import { createEnterpriseTaskBridge } from './enterpriseTaskBridge'
+import { createEnterpriseCatalogBridge } from './enterpriseCatalogBridge'
 import { config as configureZod, type ZodType } from 'zod'
 import { codexChatTerminalFallbackSchema } from '../shared/codexIpcApi'
+import {
+  chatImageIpcChannels,
+  chatImageRequestSchema,
+  chatImageSaveRequestSchema,
+  chatImageResolveResultSchema,
+  chatImageSaveResultSchema
+} from '../shared/chatImageApi'
 import type {
   CodexApprovalRequest,
   CodexApprovalResponse,
@@ -28,6 +40,8 @@ import type {
 import {
   artifactPreviewSourceRequestSchema,
   artifactPreviewComposerAttachmentResultSchema,
+  artifactPresentationRenderResultSchema,
+  artifactPresentationRenderRequestSchema,
   artifactPreviewRegisterAuthorizedLocalSourceRequestSchema,
   artifactPreviewRegisterWorkspaceSourceRequestSchema,
   artifactPreviewSourceChangeEventSchema
@@ -128,6 +142,8 @@ const desktopEnvironment = {
 const desktopCodex: DesktopCodexApi = {
   getStatus: () => ipcRenderer.invoke('codex:get-status') as Promise<CodexStatus>,
   listModels: () => ipcRenderer.invoke('codex:list-models') as Promise<CodexModelList>,
+  addLocalModel: (input) =>
+    ipcRenderer.invoke('codex:add-local-model', input) as Promise<CodexModelList>,
   ...createMcpServerStatusBridge((channel, payload) => ipcRenderer.invoke(channel, payload)),
   setSelectedModel: (modelId: string) =>
     ipcRenderer.invoke('codex:set-selected-model', { modelId }) as Promise<{
@@ -146,6 +162,22 @@ const desktopCodex: DesktopCodexApi = {
   listExistingLocalPaths: (input) => ipcRenderer.invoke('codex:list-existing-local-paths', input),
   pickLocalContext: (kind: LocalContextPickerKind) =>
     ipcRenderer.invoke('codex:pick-local-context', { kind }) as Promise<LocalContextReference[]>,
+  resolveImageSource: async (input) =>
+    chatImageResolveResultSchema.parse(
+      await ipcRenderer.invoke(
+        chatImageIpcChannels.resolveSource,
+        chatImageRequestSchema.parse(input, { jitless: true })
+      ),
+      { jitless: true }
+    ),
+  saveImage: async (input) =>
+    chatImageSaveResultSchema.parse(
+      await ipcRenderer.invoke(
+        chatImageIpcChannels.save,
+        chatImageSaveRequestSchema.parse(input, { jitless: true })
+      ),
+      { jitless: true }
+    ),
   onStatusChange: (callback: (status: CodexStatus) => void) => {
     const listener = (_event: Electron.IpcRendererEvent, status: CodexStatus): void =>
       callback(status)
@@ -216,7 +248,13 @@ const desktopComposerContext: DesktopComposerContextApi = createComposerContextB
 
 const desktopPlugins = createPluginCenterBridge(
   (channel, payload) => ipcRenderer.invoke(channel, payload),
-  (channel, payload) => ipcRenderer.send(channel, payload)
+  (channel, payload) => ipcRenderer.send(channel, payload),
+  (channel, listener) => {
+    const wrapped = (_event: Electron.IpcRendererEvent, payload: unknown): void =>
+      listener(_event, payload)
+    ipcRenderer.on(channel, wrapped)
+    return () => ipcRenderer.removeListener(channel, wrapped)
+  }
 )
 
 const desktopProjects: DesktopProjectsApi = {
@@ -585,6 +623,13 @@ const desktopRightWorkspace: DesktopRightWorkspaceApi = {
         rightWorkspaceIpcChannels.readArtifactBinary,
         parseWorkspacePayload(artifactPreviewSourceRequestSchema, input)
       ),
+    renderPresentation: (input) =>
+      ipcRenderer
+        .invoke(
+          rightWorkspaceIpcChannels.renderArtifactPresentation,
+          parseWorkspacePayload(artifactPresentationRenderRequestSchema, input)
+        )
+        .then((result) => artifactPresentationRenderResultSchema.parse(result, { jitless: true })),
     release: (input) =>
       ipcRenderer.invoke(
         rightWorkspaceIpcChannels.releaseArtifactSource,
@@ -757,6 +802,22 @@ function subscribeWorkspaceEvent<T>(
 }
 
 const desktopApp = {
+  enterpriseChat: createEnterpriseChatBridge({
+    invoke: (channel, payload) => ipcRenderer.invoke(channel, payload),
+    createStreamId: () => crypto.randomUUID(),
+    createMessageChannel: () => new MessageChannel(),
+    postAttach: (payload, port) =>
+      ipcRenderer.postMessage(enterpriseChatChannels.attach, payload, [port])
+  }),
+  enterpriseCatalog: createEnterpriseCatalogBridge((channel, payload) =>
+    ipcRenderer.invoke(channel, payload)
+  ),
+  enterpriseTasks: createEnterpriseTaskBridge((channel, payload) =>
+    ipcRenderer.invoke(channel, payload)
+  ),
+  enterprise: createEnterpriseAuthBridge((channel, payload) =>
+    ipcRenderer.invoke(channel, payload)
+  ),
   environment: desktopEnvironment,
   codex: desktopCodex,
   chat: desktopCodexChat,

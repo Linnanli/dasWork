@@ -135,10 +135,13 @@ function mergeExistingAppContexts(
   existingContexts: RegExpMatchArray[],
   sections: readonly ComposedInstructionSection[]
 ): ComposeCodexDesktopInstructionsResult {
-  const existingContent = joinInstructionParts(existingContexts.map((context) => context[1] ?? ''))
+  const originalContent = joinInstructionParts(existingContexts.map((context) => context[1] ?? ''))
+  const existingContent = originalContent
+    .replaceAll('# dasCowork desktop context', '# DasWork desktop context')
+    .replaceAll('inside the dasCowork desktop app', 'inside the DasWork desktop app')
   const mergedContent = mergeEnabledSections(existingContent, sections)
 
-  if (existingContexts.length === 1 && mergedContent === existingContent) {
+  if (existingContexts.length === 1 && mergedContent === originalContent) {
     return {
       instructions: system,
       includedSectionIds: includedSectionIdsFrom(existingContent)

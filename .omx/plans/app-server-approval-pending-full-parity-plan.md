@@ -613,7 +613,7 @@ MCP 的 `approveForSession`、`alwaysApprove` 从可见动作和 response schema
 - `desktop-app/tests/e2e/approvals.e2e.ts`
 - `desktop-app/tests/test-plan-coverage.json`
 - `docs/test-plan.md`
-- `docs/ai-sdk-provider-codex-asp-api.md`
+- `docs/codex-app-server-client-api.md`
 - `docs/codex-app-server-official-notes.md`
 - `docs/codex-electron-conversation-gap-checklist.md`
 - `DESIGN.md`

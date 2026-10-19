@@ -1,0 +1,290 @@
+{
+  "recordedAt": "2026-10-13T09:36:15.851388+00:00",
+  "status": "OWNER_METADATA_VERIFIED_NATIVE_ZERO_TURN_RECOVERY_UNAVAILABLE",
+  "overallGoalComplete": false,
+  "previousTurnClassification": "progress",
+  "signedTaskRepairReport": "management/testing/results/x03-desktop-task-repair-20261013.json",
+  "actualElectronNativeTask": {
+    "project": "daswork-desktop-auth-5559ff2c",
+    "paidCalls": 0,
+    "costCny": "0.00",
+    "runtimeQualified": false,
+    "dispatchPermitGranted": false,
+    "modelInferenceQualified": false,
+    "realElectronNativeThreadOwnedAndRegistered": true,
+    "originalOperationDoesNotCreateAnotherThread": true,
+    "systemSafeStorage": {
+      "mockKeychain": false,
+      "passwordStore": "",
+      "encryptionAvailable": true
+    },
+    "foreignSubjectReadAndOriginalOperationDenied": true,
+    "lateReceiptNotDeliveredAfterLogout": true,
+    "restartReconcilesOriginalTaskMetadataWithoutNativeOrHttpCreateReplay": true,
+    "zeroTurnNativeHistoryNotMaterializedByPinnedRuntime": true,
+    "missingNativeHistoryExplicitlyUnavailableAndNotRecreated": true,
+    "noGenerationBindingLeaseOrCredentialGranted": true,
+    "binarySha256": "2499f139b9ef437f3733d41cd1bf35ceee40eb26e9b7d38e04fd27ab9364720e",
+    "cleanupConfirmed": true
+  },
+  "actualElectronAuthRegression": {
+    "project": "daswork-desktop-auth-3ea015f8",
+    "paidCalls": 0,
+    "costCny": "0.00",
+    "modelInferenceQualified": false,
+    "nodeEd25519AcceptedByRealJava": true,
+    "proofBindsOriginalDesktopSession": true,
+    "proofDoesNotQualifyRuntime": true,
+    "singleEnterpriseProfileOwner": true,
+    "encryptionRuntime": {
+      "mockKeychain": false,
+      "passwordStore": "",
+      "encryptionAvailable": true
+    },
+    "restartedMainUsesNewInstanceKey": true,
+    "realCombinedDiskTransportFailureAndSigkill": true,
+    "interruptedSessionNeverRestored": true,
+    "realJavaPgRedis": true,
+    "realElectronSafeStorage": true,
+    "originalSourceFingerprintMatched": true,
+    "passwordReplacementRestartRevocationCancellationLogout": true,
+    "personalCatalogBlocked": true,
+    "fixedIdentityRequests": [
+      "POST /desktop/auth/login",
+      "GET /desktop/auth/me",
+      "GET /desktop/auth/me",
+      "POST /desktop/auth/change-password",
+      "GET /desktop/auth/me",
+      "POST /desktop/ai/instances/challenges",
+      "POST /desktop/ai/instances/registrations",
+      "GET /desktop/auth/me",
+      "GET /desktop/auth/me",
+      "POST /desktop/auth/own-password",
+      "GET /desktop/auth/me",
+      "POST /desktop/ai/instances/challenges",
+      "POST /desktop/ai/instances/registrations",
+      "GET /desktop/auth/me",
+      "POST /desktop/ai/instances/challenges",
+      "POST /desktop/ai/instances/registrations",
+      "GET /desktop/auth/me",
+      "POST /desktop/auth/logout",
+      "POST /desktop/auth/login",
+      "GET /desktop/auth/me",
+      "POST /desktop/auth/logout",
+      "POST /desktop/auth/login",
+      "GET /desktop/auth/me",
+      "POST /desktop/ai/instances/challenges",
+      "POST /desktop/ai/instances/registrations",
+      "POST /desktop/auth/logout",
+      "POST /desktop/auth/logout",
+      "POST /desktop/auth/logout",
+      "POST /desktop/auth/logout",
+      "POST /desktop/auth/login",
+      "GET /desktop/auth/me",
+      "POST /desktop/ai/instances/challenges",
+      "POST /desktop/auth/logout"
+    ],
+    "servingModelChainCompleted": false,
+    "cleanupConfirmed": true
+  },
+  "sourceFreeze": {
+    "files": 251,
+    "verifiedBeforeNextPhase": true,
+    "manifest": "/private/tmp/dascowork-desktop-task-repair-20261013/native-owner-repair-source-and-build-manifest.json",
+    "verifiedBuildCopies": "/private/tmp/dascowork-desktop-task-repair-20261013/native-owner-verified-artifacts"
+  },
+  "baseline": {
+    "targetedUnitFiles": 9,
+    "targetedUnitTests": 123,
+    "vitestFinal": {
+      "filesPassed": 275,
+      "filesSkipped": 3,
+      "testsPassed": 2799,
+      "testsSkipped": 3,
+      "failed": 0,
+      "durationSeconds": 270.75,
+      "workers": 2,
+      "parallelHeavyCheck": false
+    },
+    "vitestPrevious": {
+      "testsPassed": 2798,
+      "failed": 1,
+      "failure": "App replay timeout at unchanged 5000ms",
+      "logRetained": true
+    },
+    "appFileIsolated": {
+      "passed": 125
+    },
+    "rootCauseLimit": "Removal of parallel lint correlates with success; isolated App 125/125 passes. No claim that every prior timeout root cause is proven.",
+    "lint": {
+      "errors": 0,
+      "warnings": 584
+    },
+    "releaseContract": {
+      "passed": 44,
+      "sandboxFirst": {
+        "passed": 43,
+        "failed": 1,
+        "reason": "listen EPERM 127.0.0.1"
+      },
+      "assertionsUnchanged": true
+    },
+    "referenceAnalysis": {
+      "passed": 10
+    },
+    "codexVerifiers": {
+      "passed": 23
+    },
+    "typecheckAndBuildPassed": true,
+    "strictE2eTypesPassed": true,
+    "commandsRunInStagesNotOneNpmTestInvocation": true
+  },
+  "nativeLimitation": {
+    "zeroTurnPinnedNativeThreadNotPersisted": true,
+    "historyModePaginatedDoesNotResolve": true,
+    "restartOriginalThreadReadErrorCode": -32600,
+    "metadataOriginalOperationReconciled": true,
+    "nativeHistoryExplicit": "UNAVAILABLE",
+    "nativeThreadNotRecreated": true,
+    "nativeHistoryRecoveryGatePassed": false
+  },
+  "authority": {
+    "trustedRuntimeQualificationAbsentConfirmedByUser": true,
+    "runtimeQualified": false,
+    "dispatchPermitGranted": false,
+    "generationBindingCredentialGranted": false,
+    "inferenceGatePassed": false
+  },
+  "budget": {
+    "providerConfigurationRead": true,
+    "credentialsPrinted": false,
+    "paidCallsCumulative": 0,
+    "costCnyCumulative": "0.00",
+    "limitCnyCumulative": "1.00",
+    "reset": false,
+    "inputCostBoundQualified": false,
+    "investigation": "management/testing/results/x03-provider-input-bound-investigation-20261013.json"
+  },
+  "existingDeployment": {
+    "upgraded": false,
+    "jarSha256": "4fb891895831245c6e14bbfa223a05578048c7a9c0cf49c661ec17df6a8fb25a"
+  },
+  "containerCleanup": {
+    "reportedByActualFixtures": true,
+    "independentlyConfirmedProjects": [
+      "daswork-desktop-auth-5559ff2c",
+      "daswork-desktop-auth-3ea015f8",
+      "daswork-desktop-auth-6009f2e2"
+    ],
+    "verification": "Prior independent docker ps -a label queries returned no containers.",
+    "notAClaimAboutUnrelatedContainers": true
+  },
+  "originalLogsAndReportsRetained": true,
+  "artifacts": [
+    {
+      "path": "/private/tmp/dascowork-desktop-task-repair-20261013/native-owner-electron-repair/electron-native-task-acceptance.json",
+      "sha256": "cdeb772bf7142bdc90399dc1cce49dcbef25adafae97523c93d4c04f16babf8b",
+      "bytes": 892
+    },
+    {
+      "path": "/private/tmp/dascowork-desktop-task-repair-20261013/native-owner-auth/electron-acceptance.json",
+      "sha256": "fcbfe3e6aafb9c84ce89993f7e26ce5411a517fe3770c8adb4e9131c2a2b9f00",
+      "bytes": 2012
+    },
+    {
+      "path": "/private/tmp/dascowork-desktop-task-repair-20261013/native-owner-repair-source-and-build-manifest.json",
+      "sha256": "f620f7228477ea4ad2df17e88ac4f24d00e8e7e5b853453c1ace36fd17d9658a",
+      "bytes": 65098
+    },
+    {
+      "path": "/private/tmp/dascowork-desktop-task-repair-20261013/native-owner-repair-manifest-check.json",
+      "sha256": "63ef3f7b831522b069822885466603b611ef158e2b0a1b3c461c4e536a1f5f64",
+      "bytes": 172
+    },
+    {
+      "path": "/private/tmp/dascowork-desktop-task-repair-20261013/native-owner-full-vitest-isolated.log",
+      "sha256": "6f95054aaa93e555659a99013a05e3e32a590f0b2140ee434bba17bdddbdf561",
+      "bytes": 4852
+    },
+    {
+      "path": "/private/tmp/dascowork-desktop-task-repair-20261013/native-owner-full-vitest.log",
+      "sha256": "ca92cbd602a6c5726840f948ac52803f21d90774575a40e7b9327ab8f0a25b63",
+      "bytes": 5779
+    },
+    {
+      "path": "/private/tmp/dascowork-desktop-task-repair-20261013/native-owner-app-file-isolated.log",
+      "sha256": "c52c59a7dcd4e2fc5006e551cc88aa5c3454b9ef7c7fae0c7fe82525c975a546",
+      "bytes": 244
+    },
+    {
+      "path": "/private/tmp/dascowork-desktop-task-repair-20261013/native-owner-full-lint.log",
+      "sha256": "1f4c110a8489244ea6a9e5072efdc3980562abf01d487bbda3badb62479d4140",
+      "bytes": 171412
+    },
+    {
+      "path": "/private/tmp/dascowork-desktop-task-repair-20261013/native-owner-release-contract.log",
+      "sha256": "8335a30662c2f82e64acbe86fb601e3cda82cf22e352eb075dd18307dc2b8b20",
+      "bytes": 10968
+    },
+    {
+      "path": "/private/tmp/dascowork-desktop-task-repair-20261013/native-owner-release-contract-real.log",
+      "sha256": "66fb2bb205c8b7dbbb63df241b89f8a43a61c577be8cd92f831dac525b46681a",
+      "bytes": 10517
+    },
+    {
+      "path": "/private/tmp/dascowork-desktop-task-repair-20261013/native-owner-reference-analysis.log",
+      "sha256": "27204ec3471eb045ce6c3130977abcf0236202ce336abe4ca73b237c748f5905",
+      "bytes": 2259
+    },
+    {
+      "path": "/private/tmp/dascowork-desktop-task-repair-20261013/native-owner-codex-verifiers.log",
+      "sha256": "5ef80e7fecc17eb53395033138165f72dc962beb51073f44bda420eb3319c707",
+      "bytes": 5136
+    },
+    {
+      "path": "/private/tmp/dascowork-desktop-task-repair-20261013/native-owner-repair-units.log",
+      "sha256": "24c108a5852e82a6f2ca317f3ee3b5594411c80de191cf55bce2232f919b1427",
+      "bytes": 240
+    },
+    {
+      "path": "/private/tmp/dascowork-desktop-task-repair-20261013/native-owner-repair-e2e-types.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    },
+    {
+      "path": "/private/tmp/dascowork-desktop-task-repair-20261013/native-owner-repair-lint.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    },
+    {
+      "path": "/private/tmp/dascowork-desktop-task-repair-20261013/native-owner-repair-build.log",
+      "sha256": "14d6a75708c799cdf7c3e16d1e92e16f1f2961ed62448556a18eaaafa9d03510",
+      "bytes": 44819
+    },
+    {
+      "path": "/private/tmp/dascowork-desktop-task-repair-20261013/native-owner-electron.log",
+      "sha256": "abbf95b91591bd720053fb044dc2886b9a234eb396a9eae088de38a45faa98cd",
+      "bytes": 3467
+    },
+    {
+      "path": "/private/tmp/dascowork-desktop-task-repair-20261013/native-owner-electron-repair.log",
+      "sha256": "24f69008abc34431025addea8ce73e14c407f9f0f4ab31860b4f95bff0a13935",
+      "bytes": 406
+    },
+    {
+      "path": "/private/tmp/dascowork-desktop-task-repair-20261013/native-restart-probe.log",
+      "sha256": "ef6096fee0b64e6090fd8bc8f8c97572bdc428b953191a4db4bc4a8973b84481",
+      "bytes": 5265
+    },
+    {
+      "path": "/private/tmp/dascowork-desktop-task-repair-20261013/native-restart-paginated-probe.log",
+      "sha256": "8b553c8ca4ea64906476ef3a298479734ba5f07c0443fdcde34749cf6f6d2df1",
+      "bytes": 229
+    },
+    {
+      "path": "/private/tmp/dascowork-desktop-task-repair-20261013/native-owner-auth.log",
+      "sha256": "4be2ac67dceee075556af3468b256dcad99834ab615dbc722f3c50435bfe9fcf",
+      "bytes": 400
+    }
+  ]
+}

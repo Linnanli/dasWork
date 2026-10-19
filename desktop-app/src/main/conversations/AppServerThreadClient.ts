@@ -3,7 +3,7 @@ import {
   type CodexThreadGoalSetParams,
   type CodexTurnListParams,
   type ThreadGoal
-} from '@dascowork/codex-app-server-client'
+} from '@daswork/codex-app-server-client'
 import type { UIMessage } from 'ai'
 
 import { mapCodexThreadToUiMessages, type CodexThreadForUi } from './CodexHistoryUiMessageMapper'

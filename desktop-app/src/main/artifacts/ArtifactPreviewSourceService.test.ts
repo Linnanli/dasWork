@@ -57,7 +57,7 @@ describe('ArtifactPreviewSourceService', () => {
       attachment: {
         sourceId: registered.sourceId,
         label: 'deck.pptx',
-        url: expect.stringMatching(/^dascowork-artifact:\/\//u)
+        url: expect.stringMatching(/^daswork-artifact:\/\//u)
       }
     })
   })
@@ -185,7 +185,7 @@ function createService(
     issueComposerAttachment: ({ sourceId, label }) => ({
       sourceId,
       label,
-      url: `dascowork-artifact://${sourceId}/attachment-id-12345678`
+      url: `daswork-artifact://${sourceId}/attachment-id-12345678`
     }),
     ...(now ? { now } : {}),
     ...(ttlMs ? { ttlMs } : {})
@@ -193,7 +193,7 @@ function createService(
 }
 
 async function fixtureDirectory(): Promise<string> {
-  const directory = await mkdtemp(join(tmpdir(), 'dascowork-artifact-preview-'))
+  const directory = await mkdtemp(join(tmpdir(), 'daswork-artifact-preview-'))
   directories.push(directory)
   return directory
 }

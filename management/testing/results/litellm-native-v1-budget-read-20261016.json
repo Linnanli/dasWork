@@ -1,0 +1,579 @@
+{
+  "schemaVersion": 1,
+  "status": "PARTIAL_NATIVE_CURRENT_BUDGET_READ_VERIFIED",
+  "recordedAt": "2026-10-15T23:46:33.174450+00:00",
+  "source": {
+    "core": "1.106.0",
+    "enterprise": "0.1.76",
+    "commit": "246c0e126b6ef09654af058a9f0cb966ad78c18d",
+    "workingTreeClean": true,
+    "licenseChecksPreserved": true
+  },
+  "fixedRuntime": {
+    "image": "daswork/litellm-native-runtime:246c0e12-cost-replay-v1",
+    "imageId": "sha256:d28bef044eefe86d97ea3ffa3669e62ca15e2dd063ad63497864b4a10195ef12",
+    "verification": "Exact immutable image, source labels and installed verify-runtime.py asserted by real public HTTP test",
+    "disclosedPatch": "Existing cost-replay-v1 patch; not an unmodified upstream runtime",
+    "licenseMockOrBypass": false,
+    "licensedEnterpriseQualification": false
+  },
+  "publicContract": {
+    "method": "GET",
+    "path": "/enterprise/ai/budgets/effective",
+    "header": "X-Daswork-AI-Contract: LITELLM_NATIVE_V1",
+    "parameters": [
+      "subjectType=ENTERPRISE|DEPARTMENT|USER",
+      "subjectId=positive business ID string"
+    ],
+    "authorization": "Current normal management Web identity; enterprise administrator or explicitly scoped department administrator",
+    "historicalFilters": "period/startDate/endDate: HTTP 422 UNSUPPORTED_FILTER",
+    "ambiguousFilters": "unknown/duplicate/native-reference/invalid business ID: HTTP 400",
+    "missingOrWrongContract": "HTTP 400 for an enterprise administrator; department administrators retain HTTP 403 without the exact contract",
+    "readRace": "Current identity, independent scope, business path/versions and immutable mappings checked again after native I/O; 401/404 on loss, 409 BUDGET_SCOPE_CHANGED on other path/context changes",
+    "snapshotId": "Ephemeral query identity only; no history table or persisted execution snapshot"
+  },
+  "changes": [
+    "Added independent enterprise, actual root and all ancestor departments, direct department and optional user layers; Team is association verification only, without another amount row.",
+    "Only VERIFIED stable mappings reach native read endpoints. Current observations never fall back to initial limit/reset intent.",
+    "Out-of-scope ancestors omit business IDs/names/amounts/cycles and issue no native calls. Department-admin global User spend is always hidden, including the raw-native value group.",
+    "Unqualified native values retain exact decimal strings in nativeValues with currency=null and currencyEvidence=UNVERIFIED. CNY maxBudget/nativeSpend/currency remain null; no CNY label, sum, minimum budget or balance is invented.",
+    "Department spend remains SOURCE_UNAVAILABLE; no daily-activity substitution or native DB/counter access. Cycle start and completeness watermark remain null. A matching next Shanghai month boundary is not full cycle qualification.",
+    "Cache/write adoption, actual blocking sources, in-flight reservation and available balance retain explicit unknown/unavailable states. No keys, execution authority or Java monetary ledger are created.",
+    "Added only an exact budget GET/header exception for scoped management reads; all other A04 routes retain enterprise-admin authorization."
+  ],
+  "verification": {
+    "distinctPassedTests": 51,
+    "newTests": 23,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "finalReports": [
+      {
+        "class": "org.dromara.web.enterprise.EnterpriseContractIT",
+        "tests": 5,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "cases": [
+          "nativeBudgetReadHasExactWebMethodHeaderAndScopeAuthority",
+          "aiNativeSubjectHttpKeepsReadOnlyRecoverySeparateFromManagementAndWebAuthority",
+          "nativeBudgetReadRejectsHistoricalAndAmbiguousFilters",
+          "aiReadPreviewAndRecoveryRejectOtherRolesAndInternalRoutesNeverUseWebFallback",
+          "aiReceiptsRequireServerWebAudienceAndPreserveLegacyWebSessions"
+        ],
+        "xmlSha256": "3b2678b0e973d660bbc4350e5f956a100ed0d3760fdffe89b3d5ddfbf6373dbb",
+        "evidencePath": "work/native_budget_read_regression_evidence/TEST-org.dromara.web.enterprise.EnterpriseContractIT.xml"
+      },
+      {
+        "class": "org.dromara.web.enterprise.gateway.NativeBudgetQueryIT",
+        "tests": 21,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "cases": [
+          "employeesDesktopAndUnqualifiedWebIdentitiesCannotReadBudgets",
+          "directScopeDoesNotIncludeDescendantsWithoutExplicitGrant",
+          "plannedAndMissingMappingsRemainUnknownWithoutNativeCalls",
+          "actualNullLimitIsUnlimitedButDepartmentSpendRemainsUnavailable",
+          "teamDriftDoesNotCreateAnotherAmountLayerOrGrantExecution",
+          "sessionRevocationDuringNativeReadIsRechecked",
+          "departmentManagerGetsNoHiddenAncestorIdentitiesOrGlobalUserSpend",
+          "wrongNativeBudgetIdentityIsAConflict",
+          "scopeRemovalDuringNativeReadIsNotAStaleAuthorizedResponse",
+          "disabledObjectsRemainReadableWithoutAcquiringExecutionAuthority",
+          "invalidNativeLimitIsNotUnlimitedOrTrusted(String)[1]",
+          "invalidNativeLimitIsNotUnlimitedOrTrusted(String)[2]",
+          "invalidNativeLimitIsNotUnlimitedOrTrusted(String)[3]",
+          "invalidNativeLimitIsNotUnlimitedOrTrusted(String)[4]",
+          "reparentDuringNativeReadDiscardsTheOldPathEvenWithoutVersionBump",
+          "runtimeOffNeverUsesInitialLimitsAsCurrentValues",
+          "pastCycleDoesNotBecomeCurrentSpendAndDoesNotInventCycleStart",
+          "nativeFailureIsAnExplicitGapAndDoesNotEchoUpstreamSecrets",
+          "noScopeOrHomeDepartmentDoesNotGrantBudgetAccess",
+          "orderedLayersUseActualValuesRetainPrecisionAndDoNotWriteMoneyOrCommands",
+          "movementDuringNativeReadDiscardsTheOldPath"
+        ],
+        "xmlSha256": "d7805ec6576b4a35a391494b34bc3f367fb1b3609586b79002a68e9df11b7782",
+        "evidencePath": "work/native_budget_read_regression_evidence/TEST-org.dromara.web.enterprise.gateway.NativeBudgetQueryIT.xml"
+      },
+      {
+        "class": "org.dromara.web.enterprise.gateway.NativeManagementConfigurationTest",
+        "tests": 3,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "cases": [
+          "missingOrNonCnySettlementRefusesSubjectAssembly",
+          "disabledManagementDoesNotRequireTlsOrCreateNativeServices",
+          "enabledCnyManagementInstallsSubjectsAndTrustedBindingWithoutDeliveryRuntime"
+        ],
+        "xmlSha256": "db90dd943d125ba7d132e0dd79df60da5afcacca780a436eed0c9128d52dd0d8",
+        "evidencePath": "work/native_budget_read_regression_evidence/TEST-org.dromara.web.enterprise.gateway.NativeManagementConfigurationTest.xml"
+      },
+      {
+        "class": "org.dromara.web.enterprise.gateway.NativeManagementPublicHttpIT",
+        "tests": 1,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "cases": [
+          "publicNativeWritesKeepOriginalReceiptsAndUnverifiedAdoption"
+        ],
+        "xmlSha256": "e793e0e9521b532d80dac65fdcefa5653a20d606014aca310496ccd7798faa7e",
+        "evidencePath": "work/native_budget_read_regression_evidence/TEST-org.dromara.web.enterprise.gateway.NativeManagementPublicHttpIT.xml"
+      },
+      {
+        "class": "org.dromara.web.enterprise.gateway.NativeSubjectManagementContractsTest",
+        "tests": 5,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "cases": [
+          "zeroRemainsARequirementGapAndCannotBecomeAnUnlimitedOrDisabledSubject",
+          "unknownNativeReferencesSpendPeriodDuplicatesAndNumericAmountsAreNotDecoded",
+          "malformedAmountOrBusinessIdentityAndInitialUserLimitsAreRejected",
+          "originalMutationRequiresExactNativeContractAndPositiveVersion",
+          "preciseInitialLimitIsAStringAndOptionalSubjectsRequireExplicitRemove"
+        ],
+        "xmlSha256": "958f5c9df252ee83ca42c88b7718cf8980f6062cf74534b35dc5a1390c3c332a",
+        "evidencePath": "work/native_budget_read_regression_evidence/TEST-org.dromara.web.enterprise.gateway.NativeSubjectManagementContractsTest.xml"
+      },
+      {
+        "class": "org.dromara.web.enterprise.gateway.NativeV1AdminAdapterTest",
+        "tests": 12,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "cases": [
+          "acceptedWriteWithLostResponseRemainsUnknownAndIsSentOnce",
+          "numericStringsFromNativeBudgetAreRejected",
+          "keyCreateChecksNativePrincipalsAllTagsAndOnlyDeliversTemporaryMaterial",
+          "budgetInitializationRetainsNumericProtocolWithRealPublicPresentationModule",
+          "largeBindingEpochsRemainNumericOnNativeKeyWire",
+          "malformedAcceptedKeyReplyRemainsUnknownAndNeverDeliversMaterial",
+          "tagReadDoesNotInventSpendFromItsBudgetAndRemovalSendsExplicitNullOnly",
+          "missingAncestorOrChangedPrincipalPreventsPlaintextDeliveryWithoutRetry",
+          "userInitializationCannotCreateAnImplicitKey",
+          "limitChangeRetainsSixtySpentAndRejectsReadbackThatClearsIt",
+          "nativeCallsCannotRunInsideAnOwnerTransaction",
+          "tagManagementPreflightRequiresRouterInfoAndPerformsNoWrites"
+        ],
+        "xmlSha256": "32d47f7c5d3d8c93c9aca880ac1c676a635e5fb2674cad9f9c7f4a20d9fa57b3",
+        "evidencePath": "work/native_budget_read_regression_evidence/TEST-org.dromara.web.enterprise.gateway.NativeV1AdminAdapterTest.xml"
+      },
+      {
+        "class": "org.dromara.web.enterprise.gateway.NativeV1ContractsTest",
+        "tests": 4,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "cases": [
+          "adjustmentNeverResetsCycleOrSpendAndRemovalSendsExplicitNull",
+          "keyHasNonemptyPriceVersionRouteAllAncestorsAndNativePrincipals",
+          "explicitCalendarMonthCrossesShanghaiMidnightAndYear",
+          "zeroNullAndRemoveRemainDistinctAndEnterpriseCannotRemove"
+        ],
+        "xmlSha256": "12bd0cd12474d970c9e974b3cdd08ce079b9f33d2af3eda5708ad1bea86a6c79",
+        "evidencePath": "work/native_budget_read_regression_evidence/TEST-org.dromara.web.enterprise.gateway.NativeV1ContractsTest.xml"
+      }
+    ],
+    "invocations": [
+      {
+        "name": "native_budget_read_first",
+        "buildSuccess": false,
+        "reports": [
+          {
+            "class": "org.dromara.web.enterprise.EnterpriseContractIT",
+            "tests": 5,
+            "failures": 1,
+            "errors": 0,
+            "skipped": 0,
+            "cases": [
+              "nativeBudgetReadHasExactWebMethodHeaderAndScopeAuthority",
+              "aiNativeSubjectHttpKeepsReadOnlyRecoverySeparateFromManagementAndWebAuthority",
+              "nativeBudgetReadRejectsHistoricalAndAmbiguousFilters",
+              "aiReadPreviewAndRecoveryRejectOtherRolesAndInternalRoutesNeverUseWebFallback",
+              "aiReceiptsRequireServerWebAudienceAndPreserveLegacyWebSessions"
+            ],
+            "xmlSha256": "df1fff2c58c4a700fb7601caf461979f82ed00cf67ccfd36dee3f00177eb8578",
+            "evidencePath": "work/native_budget_read_first_evidence/TEST-org.dromara.web.enterprise.EnterpriseContractIT.xml"
+          },
+          {
+            "class": "org.dromara.web.enterprise.gateway.NativeBudgetQueryIT",
+            "tests": 21,
+            "failures": 0,
+            "errors": 11,
+            "skipped": 0,
+            "cases": [
+              "employeesDesktopAndUnqualifiedWebIdentitiesCannotReadBudgets",
+              "directScopeDoesNotIncludeDescendantsWithoutExplicitGrant",
+              "plannedAndMissingMappingsRemainUnknownWithoutNativeCalls",
+              "actualNullLimitIsUnlimitedButDepartmentSpendRemainsUnavailable",
+              "teamDriftDoesNotCreateAnotherAmountLayerOrGrantExecution",
+              "sessionRevocationDuringNativeReadIsRechecked",
+              "departmentManagerGetsNoHiddenAncestorIdentitiesOrGlobalUserSpend",
+              "wrongNativeBudgetIdentityIsAConflict",
+              "scopeRemovalDuringNativeReadIsNotAStaleAuthorizedResponse",
+              "disabledObjectsRemainReadableWithoutAcquiringExecutionAuthority",
+              "invalidNativeLimitIsNotUnlimitedOrTrusted(String)[1]",
+              "invalidNativeLimitIsNotUnlimitedOrTrusted(String)[2]",
+              "invalidNativeLimitIsNotUnlimitedOrTrusted(String)[3]",
+              "invalidNativeLimitIsNotUnlimitedOrTrusted(String)[4]",
+              "reparentDuringNativeReadDiscardsTheOldPathEvenWithoutVersionBump",
+              "runtimeOffNeverUsesInitialLimitsAsCurrentValues",
+              "pastCycleDoesNotBecomeCurrentSpendAndDoesNotInventCycleStart",
+              "nativeFailureIsAnExplicitGapAndDoesNotEchoUpstreamSecrets",
+              "noScopeOrHomeDepartmentDoesNotGrantBudgetAccess",
+              "orderedLayersUseActualValuesRetainPrecisionAndDoNotWriteMoneyOrCommands",
+              "movementDuringNativeReadDiscardsTheOldPath"
+            ],
+            "xmlSha256": "792aa9b4f96f6fbae21136174cebd67d033c1254fb4d7460e5569a232c560ae9",
+            "evidencePath": "work/native_budget_read_first_evidence/TEST-org.dromara.web.enterprise.gateway.NativeBudgetQueryIT.xml"
+          },
+          {
+            "class": "org.dromara.web.enterprise.gateway.NativeManagementConfigurationTest",
+            "tests": 3,
+            "failures": 0,
+            "errors": 0,
+            "skipped": 0,
+            "cases": [
+              "missingOrNonCnySettlementRefusesSubjectAssembly",
+              "disabledManagementDoesNotRequireTlsOrCreateNativeServices",
+              "enabledCnyManagementInstallsSubjectsAndTrustedBindingWithoutDeliveryRuntime"
+            ],
+            "xmlSha256": "343ba2e5110b4db8e1cdbe2e0c28df23a203a079b39bb33d2a51d3f5528cd884",
+            "evidencePath": "work/native_budget_read_first_evidence/TEST-org.dromara.web.enterprise.gateway.NativeManagementConfigurationTest.xml"
+          },
+          {
+            "class": "org.dromara.web.enterprise.gateway.NativeManagementPublicHttpIT",
+            "tests": 1,
+            "failures": 0,
+            "errors": 0,
+            "skipped": 0,
+            "cases": [
+              "publicNativeWritesKeepOriginalReceiptsAndUnverifiedAdoption"
+            ],
+            "xmlSha256": "1da6e895e308328b86a9eaf56b2bc4cd0859944e1839b7510c3e10ec3c40b4d0",
+            "evidencePath": "work/native_budget_read_first_evidence/TEST-org.dromara.web.enterprise.gateway.NativeManagementPublicHttpIT.xml"
+          },
+          {
+            "class": "org.dromara.web.enterprise.gateway.NativeSubjectManagementContractsTest",
+            "tests": 5,
+            "failures": 0,
+            "errors": 0,
+            "skipped": 0,
+            "cases": [
+              "zeroRemainsARequirementGapAndCannotBecomeAnUnlimitedOrDisabledSubject",
+              "unknownNativeReferencesSpendPeriodDuplicatesAndNumericAmountsAreNotDecoded",
+              "malformedAmountOrBusinessIdentityAndInitialUserLimitsAreRejected",
+              "originalMutationRequiresExactNativeContractAndPositiveVersion",
+              "preciseInitialLimitIsAStringAndOptionalSubjectsRequireExplicitRemove"
+            ],
+            "xmlSha256": "60a5817b37fedd86adc261578d6af5bdaf7f03339bc705230478987add8c2329",
+            "evidencePath": "work/native_budget_read_first_evidence/TEST-org.dromara.web.enterprise.gateway.NativeSubjectManagementContractsTest.xml"
+          },
+          {
+            "class": "org.dromara.web.enterprise.gateway.NativeV1AdminAdapterTest",
+            "tests": 12,
+            "failures": 0,
+            "errors": 0,
+            "skipped": 0,
+            "cases": [
+              "acceptedWriteWithLostResponseRemainsUnknownAndIsSentOnce",
+              "numericStringsFromNativeBudgetAreRejected",
+              "keyCreateChecksNativePrincipalsAllTagsAndOnlyDeliversTemporaryMaterial",
+              "budgetInitializationRetainsNumericProtocolWithRealPublicPresentationModule",
+              "largeBindingEpochsRemainNumericOnNativeKeyWire",
+              "malformedAcceptedKeyReplyRemainsUnknownAndNeverDeliversMaterial",
+              "tagReadDoesNotInventSpendFromItsBudgetAndRemovalSendsExplicitNullOnly",
+              "missingAncestorOrChangedPrincipalPreventsPlaintextDeliveryWithoutRetry",
+              "userInitializationCannotCreateAnImplicitKey",
+              "limitChangeRetainsSixtySpentAndRejectsReadbackThatClearsIt",
+              "nativeCallsCannotRunInsideAnOwnerTransaction",
+              "tagManagementPreflightRequiresRouterInfoAndPerformsNoWrites"
+            ],
+            "xmlSha256": "73e7aee5fa2f59eb197739cbe70b610afb16459d3566f0bb8c7f2a508218f914",
+            "evidencePath": "work/native_budget_read_first_evidence/TEST-org.dromara.web.enterprise.gateway.NativeV1AdminAdapterTest.xml"
+          },
+          {
+            "class": "org.dromara.web.enterprise.gateway.NativeV1ContractsTest",
+            "tests": 4,
+            "failures": 0,
+            "errors": 0,
+            "skipped": 0,
+            "cases": [
+              "adjustmentNeverResetsCycleOrSpendAndRemovalSendsExplicitNull",
+              "keyHasNonemptyPriceVersionRouteAllAncestorsAndNativePrincipals",
+              "explicitCalendarMonthCrossesShanghaiMidnightAndYear",
+              "zeroNullAndRemoveRemainDistinctAndEnterpriseCannotRemove"
+            ],
+            "xmlSha256": "a18fa941213224f12dfdd1484a39f21e4eee287cb67db34da87d70c353e979d4",
+            "evidencePath": "work/native_budget_read_first_evidence/TEST-org.dromara.web.enterprise.gateway.NativeV1ContractsTest.xml"
+          }
+        ],
+        "mavenLogSha256": "aaca0d3ef52f2b1a9c4fdcd398e6367c64e657f5c9d1eb439609b3a957ee0f62",
+        "evidencePath": "work/native_budget_read_first_evidence",
+        "jarSha256": "2b00ffb10e68810575452c463844f3e3ccd968bee9441ff9a7f2ea8d8fde3a63",
+        "jarClasses": {
+          "BOOT-INF/classes/org/dromara/web/enterprise/EnterpriseActor.class": "25ae6db469ac807a89f5ce2b9cf30f8befd66a39537f0f3d98c54686b3cd53e8",
+          "BOOT-INF/classes/org/dromara/web/enterprise/EnterpriseGateFilter.class": "5dbd212e625919e5a846542980cf409475f365ff8baf5b15d34b1f54c367e98a",
+          "BOOT-INF/classes/org/dromara/web/enterprise/gateway/NativeBudgetContracts.class": "ab13cf191719d3b1e547e1389ab6d5b9d6953c117b73522bee9b080b05a049ed",
+          "BOOT-INF/classes/org/dromara/web/enterprise/gateway/NativeBudgetController.class": "7b4a413edfc29485330fc1dcbbdc29a56f0520361f657cf94d532c7603209da1",
+          "BOOT-INF/classes/org/dromara/web/enterprise/gateway/NativeBudgetQueryService.class": "663ab0f24d723b083b82fd96432655d20898e326449c850dcbe51a347d36c11b"
+        }
+      },
+      {
+        "name": "native_budget_read_regression",
+        "buildSuccess": true,
+        "reports": [
+          {
+            "class": "org.dromara.web.enterprise.EnterpriseContractIT",
+            "tests": 5,
+            "failures": 0,
+            "errors": 0,
+            "skipped": 0,
+            "cases": [
+              "nativeBudgetReadHasExactWebMethodHeaderAndScopeAuthority",
+              "aiNativeSubjectHttpKeepsReadOnlyRecoverySeparateFromManagementAndWebAuthority",
+              "nativeBudgetReadRejectsHistoricalAndAmbiguousFilters",
+              "aiReadPreviewAndRecoveryRejectOtherRolesAndInternalRoutesNeverUseWebFallback",
+              "aiReceiptsRequireServerWebAudienceAndPreserveLegacyWebSessions"
+            ],
+            "xmlSha256": "3b2678b0e973d660bbc4350e5f956a100ed0d3760fdffe89b3d5ddfbf6373dbb",
+            "evidencePath": "work/native_budget_read_regression_evidence/TEST-org.dromara.web.enterprise.EnterpriseContractIT.xml"
+          },
+          {
+            "class": "org.dromara.web.enterprise.gateway.NativeBudgetQueryIT",
+            "tests": 21,
+            "failures": 0,
+            "errors": 0,
+            "skipped": 0,
+            "cases": [
+              "employeesDesktopAndUnqualifiedWebIdentitiesCannotReadBudgets",
+              "directScopeDoesNotIncludeDescendantsWithoutExplicitGrant",
+              "plannedAndMissingMappingsRemainUnknownWithoutNativeCalls",
+              "actualNullLimitIsUnlimitedButDepartmentSpendRemainsUnavailable",
+              "teamDriftDoesNotCreateAnotherAmountLayerOrGrantExecution",
+              "sessionRevocationDuringNativeReadIsRechecked",
+              "departmentManagerGetsNoHiddenAncestorIdentitiesOrGlobalUserSpend",
+              "wrongNativeBudgetIdentityIsAConflict",
+              "scopeRemovalDuringNativeReadIsNotAStaleAuthorizedResponse",
+              "disabledObjectsRemainReadableWithoutAcquiringExecutionAuthority",
+              "invalidNativeLimitIsNotUnlimitedOrTrusted(String)[1]",
+              "invalidNativeLimitIsNotUnlimitedOrTrusted(String)[2]",
+              "invalidNativeLimitIsNotUnlimitedOrTrusted(String)[3]",
+              "invalidNativeLimitIsNotUnlimitedOrTrusted(String)[4]",
+              "reparentDuringNativeReadDiscardsTheOldPathEvenWithoutVersionBump",
+              "runtimeOffNeverUsesInitialLimitsAsCurrentValues",
+              "pastCycleDoesNotBecomeCurrentSpendAndDoesNotInventCycleStart",
+              "nativeFailureIsAnExplicitGapAndDoesNotEchoUpstreamSecrets",
+              "noScopeOrHomeDepartmentDoesNotGrantBudgetAccess",
+              "orderedLayersUseActualValuesRetainPrecisionAndDoNotWriteMoneyOrCommands",
+              "movementDuringNativeReadDiscardsTheOldPath"
+            ],
+            "xmlSha256": "d7805ec6576b4a35a391494b34bc3f367fb1b3609586b79002a68e9df11b7782",
+            "evidencePath": "work/native_budget_read_regression_evidence/TEST-org.dromara.web.enterprise.gateway.NativeBudgetQueryIT.xml"
+          },
+          {
+            "class": "org.dromara.web.enterprise.gateway.NativeManagementConfigurationTest",
+            "tests": 3,
+            "failures": 0,
+            "errors": 0,
+            "skipped": 0,
+            "cases": [
+              "missingOrNonCnySettlementRefusesSubjectAssembly",
+              "disabledManagementDoesNotRequireTlsOrCreateNativeServices",
+              "enabledCnyManagementInstallsSubjectsAndTrustedBindingWithoutDeliveryRuntime"
+            ],
+            "xmlSha256": "db90dd943d125ba7d132e0dd79df60da5afcacca780a436eed0c9128d52dd0d8",
+            "evidencePath": "work/native_budget_read_regression_evidence/TEST-org.dromara.web.enterprise.gateway.NativeManagementConfigurationTest.xml"
+          },
+          {
+            "class": "org.dromara.web.enterprise.gateway.NativeManagementPublicHttpIT",
+            "tests": 1,
+            "failures": 0,
+            "errors": 0,
+            "skipped": 0,
+            "cases": [
+              "publicNativeWritesKeepOriginalReceiptsAndUnverifiedAdoption"
+            ],
+            "xmlSha256": "e793e0e9521b532d80dac65fdcefa5653a20d606014aca310496ccd7798faa7e",
+            "evidencePath": "work/native_budget_read_regression_evidence/TEST-org.dromara.web.enterprise.gateway.NativeManagementPublicHttpIT.xml"
+          },
+          {
+            "class": "org.dromara.web.enterprise.gateway.NativeSubjectManagementContractsTest",
+            "tests": 5,
+            "failures": 0,
+            "errors": 0,
+            "skipped": 0,
+            "cases": [
+              "zeroRemainsARequirementGapAndCannotBecomeAnUnlimitedOrDisabledSubject",
+              "unknownNativeReferencesSpendPeriodDuplicatesAndNumericAmountsAreNotDecoded",
+              "malformedAmountOrBusinessIdentityAndInitialUserLimitsAreRejected",
+              "originalMutationRequiresExactNativeContractAndPositiveVersion",
+              "preciseInitialLimitIsAStringAndOptionalSubjectsRequireExplicitRemove"
+            ],
+            "xmlSha256": "958f5c9df252ee83ca42c88b7718cf8980f6062cf74534b35dc5a1390c3c332a",
+            "evidencePath": "work/native_budget_read_regression_evidence/TEST-org.dromara.web.enterprise.gateway.NativeSubjectManagementContractsTest.xml"
+          },
+          {
+            "class": "org.dromara.web.enterprise.gateway.NativeV1AdminAdapterTest",
+            "tests": 12,
+            "failures": 0,
+            "errors": 0,
+            "skipped": 0,
+            "cases": [
+              "acceptedWriteWithLostResponseRemainsUnknownAndIsSentOnce",
+              "numericStringsFromNativeBudgetAreRejected",
+              "keyCreateChecksNativePrincipalsAllTagsAndOnlyDeliversTemporaryMaterial",
+              "budgetInitializationRetainsNumericProtocolWithRealPublicPresentationModule",
+              "largeBindingEpochsRemainNumericOnNativeKeyWire",
+              "malformedAcceptedKeyReplyRemainsUnknownAndNeverDeliversMaterial",
+              "tagReadDoesNotInventSpendFromItsBudgetAndRemovalSendsExplicitNullOnly",
+              "missingAncestorOrChangedPrincipalPreventsPlaintextDeliveryWithoutRetry",
+              "userInitializationCannotCreateAnImplicitKey",
+              "limitChangeRetainsSixtySpentAndRejectsReadbackThatClearsIt",
+              "nativeCallsCannotRunInsideAnOwnerTransaction",
+              "tagManagementPreflightRequiresRouterInfoAndPerformsNoWrites"
+            ],
+            "xmlSha256": "32d47f7c5d3d8c93c9aca880ac1c676a635e5fb2674cad9f9c7f4a20d9fa57b3",
+            "evidencePath": "work/native_budget_read_regression_evidence/TEST-org.dromara.web.enterprise.gateway.NativeV1AdminAdapterTest.xml"
+          },
+          {
+            "class": "org.dromara.web.enterprise.gateway.NativeV1ContractsTest",
+            "tests": 4,
+            "failures": 0,
+            "errors": 0,
+            "skipped": 0,
+            "cases": [
+              "adjustmentNeverResetsCycleOrSpendAndRemovalSendsExplicitNull",
+              "keyHasNonemptyPriceVersionRouteAllAncestorsAndNativePrincipals",
+              "explicitCalendarMonthCrossesShanghaiMidnightAndYear",
+              "zeroNullAndRemoveRemainDistinctAndEnterpriseCannotRemove"
+            ],
+            "xmlSha256": "12bd0cd12474d970c9e974b3cdd08ce079b9f33d2af3eda5708ad1bea86a6c79",
+            "evidencePath": "work/native_budget_read_regression_evidence/TEST-org.dromara.web.enterprise.gateway.NativeV1ContractsTest.xml"
+          }
+        ],
+        "mavenLogSha256": "ab61d85f4dba969e68bb4c77c6b6f14cd905930a8527f4998509052e687f5d28",
+        "evidencePath": "work/native_budget_read_regression_evidence",
+        "jarSha256": "060ca3fc40939548a6def7db32858d847fc84ef898dee9382aa336176d27cd71",
+        "jarClasses": {
+          "BOOT-INF/classes/org/dromara/web/enterprise/EnterpriseActor.class": "25ae6db469ac807a89f5ce2b9cf30f8befd66a39537f0f3d98c54686b3cd53e8",
+          "BOOT-INF/classes/org/dromara/web/enterprise/EnterpriseGateFilter.class": "ebaa7d8dcc1f80c9e0814d170b0f2e43f73e84bfac9102150312a41b9c575b95",
+          "BOOT-INF/classes/org/dromara/web/enterprise/gateway/NativeBudgetContracts.class": "ab13cf191719d3b1e547e1389ab6d5b9d6953c117b73522bee9b080b05a049ed",
+          "BOOT-INF/classes/org/dromara/web/enterprise/gateway/NativeBudgetController.class": "7b4a413edfc29485330fc1dcbbdc29a56f0520361f657cf94d532c7603209da1",
+          "BOOT-INF/classes/org/dromara/web/enterprise/gateway/NativeBudgetQueryService.class": "663ab0f24d723b083b82fd96432655d20898e326449c850dcbe51a347d36c11b"
+        }
+      }
+    ],
+    "scopes": [
+      "24 native adapter, DTO and optional configuration unit tests",
+      "21 actual PostgreSQL current-budget/scope/race/precision/gap cases with explicitly mocked native reads",
+      "5 actual Spring HTTP/PostgreSQL/Redis identity, version, method, historical filter and existing A04 gate cases",
+      "1 real pinned LiteLLM HTTPS public HTTP chain with separate business/native databases; original license refusal remains active"
+    ],
+    "fixedRuntimeObservation": {
+      "organizationSubjectState": "PLANNED",
+      "organizationWrite": "UNKNOWN",
+      "effectiveBudgetEvidence": "UNKNOWN",
+      "currentAmountFallbackUsed": false,
+      "nativeBudgetRows": 1,
+      "nativeOrganizationRowsForPlannedSubject": 0,
+      "nativeExecutionKeyRows": 0,
+      "inferenceRequests": 0
+    },
+    "notRunThisStage": [
+      "Management browser UI and frontend suites: no frontend code changed",
+      "Desktop suites: no Desktop/client/app-server code changed",
+      "Licensed EB01-EB06 and actual CNY fee execution"
+    ]
+  },
+  "corrections": [
+    {
+      "firstInvocation": "1 HTTP assertion failure and 11 PG test setup errors",
+      "httpFinding": "A missing contract had no matching controller, but upstream no-route handling returned HTTP 200; exact route gate now emits explicit HTTP 400 for missing/incorrect version after administrator authorization.",
+      "fixtureFinding": "Mockito when(...).thenAnswer restubbing executed the prior answer with matcher placeholders; doAnswer/doThrow now install overrides without executing old native reads.",
+      "status": "Corrected; all 51 distinct final cases pass. First-run XML/logs retained."
+    }
+  ],
+  "cleanup": {
+    "invocations": [
+      {
+        "containerCount": 11,
+        "capturedMetadataCount": 11,
+        "volumes": [
+          "2e420dc956af84f539900b5e61550771f457e5f3b368bd9313f414166a905068",
+          "2f0227d1382d5471528a74162d200d34b26d788c20828ea1142fbe0c0bd63458",
+          "43bd7c410460bbedaedea81defbe8a41092f5a40f9a0a55cce81d257d256d7e9",
+          "4955906059db222907aa56459a8bd685aa3c8bbacb564eb2f402e4abd1328a8f",
+          "5f689f6fb5e564e8e831b0cf9033f1a5295a0d21ca71299522c3c29a5584f143",
+          "6b38d8b1984b632e7f4ec443bfd6128225606a8975002d50f134a9f0fbe7bb9a",
+          "6dc9642bdd0891f4e3ceed8a9d033102f352e5876de4f2fe2304c9da975efeef"
+        ],
+        "networks": [
+          "86f9e706ea3be3f5120856984e431831f10bf96fa458acf30f2d909367c31d60"
+        ],
+        "remaining": [],
+        "verificationOnly": true
+      },
+      {
+        "containerCount": 11,
+        "capturedMetadataCount": 11,
+        "volumes": [
+          "1098055ef686c03c7925a5fa00e4fe1a17febf398dea518d8d175e27a010a8f2",
+          "1b980356885dcb8626d61c7c03a76899c64fe07ec2359ac2ef4d2d7d363d9e07",
+          "3ee055cc4565cbc9c56c792125c039ee1be081693811c8160395e832f68ecb0a",
+          "41918f4f2234549a01cf276cd94b69fac8dfebfa76934001669ebd1e8fbc5621",
+          "603db4ac771151c00c63d95cc55027d068cae5680f6d44faabd617ac7348fe10",
+          "b5721dd44944d52ca27b5da74d6c32139f089cb052eef3796083b0e04ce108d8",
+          "bb9b1a941db7e980678229d3246d709ce489e952d75e6d279337473fd9d6f0b7"
+        ],
+        "networks": [
+          "68af9a3a59488b1976c13aadef4cb70465a3247576e632f7499f7a772fce8aeb"
+        ],
+        "remaining": [],
+        "verificationOnly": true
+      }
+    ],
+    "containerCount": 22,
+    "volumeCount": 14,
+    "networkCount": 2,
+    "remaining": [],
+    "action": "Verified exact per-invocation resources only; no global prune"
+  },
+  "boundaries": {
+    "goalStatus": "active",
+    "indexSha256": "0076254664285bc83b01253c5c0bd0c624d08b7bacfe24c79ff843daf12f539d",
+    "stagedCount": 417,
+    "stagingAndCommitsCreated": false,
+    "appServerSourceUnmodified": true,
+    "paidInferenceRequests": 0,
+    "cumulativeSpendCny": "0.00",
+    "spendingCapCny": "1.00",
+    "a11": "deferred"
+  },
+  "openWork": [
+    "Budget read management page and native subject initialization UI",
+    "Native budget adjustment public commands, original-result recovery and synchronization qualification",
+    "Trusted Main/AI-free client/real app-server adoption and dispatch; pending architecture timing question remains unanswered, no startup-order change",
+    "Actual CNY complete costs, freeze and whole serving-set adoption",
+    "Valid-license EB01-EB06 enterprise budget execution",
+    "Diagnostics, activation, reference-safe retirement and T13 integration acceptance"
+  ],
+  "sha256": {
+    "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/EnterpriseActor.java": "78e85e55f7ea04ad1f6499d41e07916500c08f13b65a36b2cb93ff4fd3771b64",
+    "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/EnterpriseGateFilter.java": "528e9e791794bd65eb74c70d4c22baf7a6d820ce57d9d1d4d7690dc518c0ffde",
+    "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/gateway/NativeBudgetContracts.java": "c51ca8b9f1d30e0621b18aefcec14d3b2452c982ad91aa98f12f18bb1acc9346",
+    "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/gateway/NativeBudgetController.java": "85daff928b913709b488b6aedc4281b30ebf40b4eb9aa30db815f8612cd24ade",
+    "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/gateway/NativeBudgetQueryService.java": "d401549a679bfdcb87b1ae11864538e22a38ff78e4233a03ed0ba5d3878d059d",
+    "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/EnterpriseContractIT.java": "32b05764018aad4890e52c05d60807fafa83761956fe82f9158078f4edbd8fa1",
+    "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/gateway/NativeBudgetQueryIT.java": "1e389ccde7444ee31eb709fa296f43978cb105a426583591726ceee43ec7f5e8",
+    "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/gateway/NativeManagementPublicHttpIT.java": "cb2031a1d75f8064c988e0559c3e3f76fe089a7a6f2904aad1a5b9ff3ede6ee0",
+    "docs/specs/litellm-a04-t01-contract-checklist.md": "c39436865672b10451c44ad443c84fe1ffb23a4cf2edfa2f64b60b75d2ff2d5a",
+    "docs/specs/litellm-management-frontend-design.md": "ced2c81247b1d8e90d6da614dfdf1842fb26a7f94d70f5b8f6e99aa83fbb1cc6",
+    "docs/specs/litellm-a04-implementation-plan.md": "a7a1f87dfe3c31854857b00de68554a61ab1d0f6a7c2a12cabe933dfb595b552",
+    "docs/specs/litellm-a04-feature-api-mapping.md": "aacf76a50f7adee6ff6ff1344d45e3948b383030140a464555dfe941a69a2740",
+    "management/testing/README.md": "9d655c212d1e6b09db2104566e73640370724777a7dad977cd093439276a3f24"
+  }
+}

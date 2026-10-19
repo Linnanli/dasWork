@@ -14,7 +14,7 @@
 计划必须做到：
 
 - 完整记录参考包中可见的固定运行时指令，并为每个模块给出“迁移、条件迁移或暂缓”的明确结论。
-- 复用 DasCowork 已有的 `system -> developerInstructions` 协议路径，不新增模型 HTTP client，不绕过 app-server。
+- 复用 DasWork 已有的 `system -> developerInstructions` 协议路径，不新增模型 HTTP client，不绕过 app-server。
 - 只有工具、UI 解析器或后台能力真实存在时，才注入引用该能力的指令。
 - 保留已有 Plan collaboration mode、Code Review 面板和 app-server/core 基础指令，不在桌面端复制 core 内置提示词。
 
@@ -41,9 +41,9 @@
 
 参考客户端的默认组合顺序为 Desktop context、Workspace Dependencies、Automations、Thread Coordination、Non-technical UI、Inline Code Comments、Heartbeat、Git；Writing blocks 与 Projectless Chat 作为附加开发者指令按场景追加。组合时统一保留现有基础指令，并用 `<app-context>` 包裹桌面上下文。[`src-HagpvBpE.js`](../../reference-projects/codex-electron-26.707.72221-beautified/.vite/build/src-HagpvBpE.js:43140)
 
-| 模块 | 参考项目行为与证据 | DasCowork 前置能力 | 决策 |
+| 模块 | 参考项目行为与证据 | DasWork 前置能力 | 决策 |
 | --- | --- | --- | --- |
-| Desktop context | 固定说明本地媒体使用绝对路径、工作区文件使用绝对路径、URL 使用 Markdown，并提示 Mermaid 和图片展示。[`src-HagpvBpE.js`](../../reference-projects/codex-electron-26.707.72221-beautified/.vite/build/src-HagpvBpE.js:43143) | 无额外工具依赖。 | **第一阶段迁移，默认注入。** 根据 DasCowork 实际可展示的媒体类型调整措辞，不声称不存在的能力。 |
+| Desktop context | 固定说明本地媒体使用绝对路径、工作区文件使用绝对路径、URL 使用 Markdown，并提示 Mermaid 和图片展示。[`src-HagpvBpE.js`](../../reference-projects/codex-electron-26.707.72221-beautified/.vite/build/src-HagpvBpE.js:43143) | 无额外工具依赖。 | **第一阶段迁移，默认注入。** 根据 DasWork 实际可展示的媒体类型调整措辞，不声称不存在的能力。 |
 | Projectless output | 指明生成工作区、临时文件与用户交付物目录，最终只链接输出目录文件。[`src-HagpvBpE.js`](../../reference-projects/codex-electron-26.707.72221-beautified/.vite/build/src-HagpvBpE.js:14898) | 当前 `projectless` assignment 已保存 `cwd`、`workspaceRoot`、`outputDirectory`，[`ProjectService.ts`](../../desktop-app/src/main/projects/ProjectService.ts:155) 且运行时会创建 `out`。[`projectRuntimeServices.ts`](../../desktop-app/src/main/projects/projectRuntimeServices.ts:103) | **第一阶段迁移，仅 Projectless 注入。** 使用实际绝对路径，不硬编码 `work/`/`out/` 名称。 |
 | Inline Code Comments | 固定要求输出 `::code-comment{...}`，并定义文件、行号和优先级字段。[`src-HagpvBpE.js`](../../reference-projects/codex-electron-26.707.72221-beautified/.vite/build/src-HagpvBpE.js:43165) | Renderer 已有全局解析器。[`codeCommentDirectives.ts`](../../desktop-app/src/renderer/src/lib/codeCommentDirectives.ts:18) | **第一阶段迁移，默认注入。** 同步用契约测试锁定字段格式。 |
 | Workspace Dependencies | Office 文档任务优先调用 `load_workspace_dependencies`。[`src-HagpvBpE.js`](../../reference-projects/codex-electron-26.707.72221-beautified/.vite/build/src-HagpvBpE.js:43154) | main 必须能确认当前线程工具目录存在该工具。 | **第二阶段条件迁移。** 工具不可用时不得注入。 |
@@ -60,7 +60,7 @@
 
 | 提示词 | 类型 | 决策 |
 | --- | --- | --- |
-| Side conversation boundary | 侧边对话专用 developer instructions，限制其只回答局部问题，不接管主任务。[`thread-overflow-menu-Co-VIJCM.js`](../../reference-projects/codex-electron-26.707.72221-beautified/webview/assets/thread-overflow-menu-Co-VIJCM.js:209) | DasCowork 有等价侧边对话产品后再迁移；不得全局注入。 |
+| Side conversation boundary | 侧边对话专用 developer instructions，限制其只回答局部问题，不接管主任务。[`thread-overflow-menu-Co-VIJCM.js`](../../reference-projects/codex-electron-26.707.72221-beautified/webview/assets/thread-overflow-menu-Co-VIJCM.js:209) | DasWork 有等价侧边对话产品后再迁移；不得全局注入。 |
 | Conversational onboarding | 引导流程专用 developer instructions，要求立即执行、避免追问、使用简单语言并调用完成工具。[`app-initial~app-main~onboarding-page-DWQ2hD55.js`](../../reference-projects/codex-electron-26.707.72221-beautified/webview/assets/app-initial~app-main~onboarding-page-DWQ2hD55.js:80373) | 仅在存在相同引导状态和完成工具时迁移。 |
 | Review Guidelines | Code Review 发出的用户提示，包含发现标准和 `::code-comment` 输出约定。[`review-mode-content-CRO4r5jd.js`](../../reference-projects/codex-electron-26.707.72221-beautified/webview/assets/review-mode-content-CRO4r5jd.js:96) | 作为 Code Review 流程的提示正文单独对照；不是隐藏开发者指令。 |
 

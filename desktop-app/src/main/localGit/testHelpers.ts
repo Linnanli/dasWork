@@ -28,7 +28,7 @@ export async function createGitFixture(): Promise<{
   projectService: ProjectService
 }> {
   const template = await getGitFixtureTemplate()
-  const parent = await mkdtemp(join(tmpdir(), 'dascowork-local-git-'))
+  const parent = await mkdtemp(join(tmpdir(), 'daswork-local-git-'))
   const fixturePath = join(parent, 'repo')
   try {
     await cp(template.repo, fixturePath, { recursive: true })
@@ -83,7 +83,7 @@ async function getGitFixtureTemplate(): Promise<GitFixtureTemplate> {
 }
 
 async function createGitFixtureTemplate(): Promise<GitFixtureTemplate> {
-  const parent = await mkdtemp(join(tmpdir(), 'dascowork-local-git-template-'))
+  const parent = await mkdtemp(join(tmpdir(), 'daswork-local-git-template-'))
   const repo = await realpath(parent)
   try {
     git(repo, ['init', '-b', 'master'])

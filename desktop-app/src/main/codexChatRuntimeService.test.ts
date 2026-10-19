@@ -49,8 +49,7 @@ import {
   mcpElicitationResponseFromApprovalResponse,
   permissionsApprovalResponseFromApprovalResponse,
   type CodexPortLike,
-  type CodexChatRuntimeServiceOptions,
-  type ModelCatalogLike
+  type CodexChatRuntimeServiceOptions
 } from './codexChatRuntimeService'
 import type {
   CodexChatStreamEnvelope,
@@ -65,6 +64,7 @@ import type {
 } from './followUps/ConversationFollowUpQueueService'
 import { ProjectStore, createDefaultProjectState } from './projects/ProjectStore'
 import { DesktopHostCapabilityRuntime } from './appTools/DesktopHostCapabilityRuntime'
+import { PrimaryRuntimeCapabilityPolicy } from './primaryRuntime'
 
 class FakePort implements CodexPortLike {
   readonly messages: unknown[] = []
@@ -343,26 +343,10 @@ describe('CodexChatRuntimeService', () => {
       cwd: '/repo',
       workspaceRoots: ['/repo']
     }))
+    nativeDriverState.listModels.mockResolvedValue([
+      { id: 'gpt-test', displayName: 'Test', inputModalities: [], isDefault: true }
+    ])
     const service = new CodexChatRuntimeService({
-      modelCatalog: {
-        listModels: vi.fn(async () => ({
-          models: [{ id: 'gpt-test', displayName: 'Test', inputModalities: [], isDefault: true }],
-          selectedModelId: 'gpt-test'
-        })),
-        setSelectedModel: vi.fn(async (modelId: string) => ({ selectedModelId: modelId })),
-        resolveClientModel: vi.fn(async () => ({
-          model_id: 'gpt-test',
-          display_name: 'Test',
-          description: null,
-          provider: 'test',
-          is_default: true,
-          capabilities: [],
-          api_base_url: null,
-          api_key: null,
-          api_format: 'responses',
-          source: 'test'
-        }))
-      } satisfies ModelCatalogLike,
       projectService: { resolveExistingThreadTarget } as never,
       runDriver: streamText
     })
@@ -492,7 +476,7 @@ describe('CodexChatRuntimeService', () => {
     const modelInput = recordedRunInput(streamText)
     expect(modelInput?.request.body?.system).toContain('Preserve these existing instructions.')
     expect(modelInput?.request.body?.system).toContain('<app-context>')
-    expect(modelInput?.request.body?.system).toContain('# DasCowork desktop context')
+    expect(modelInput?.request.body?.system).toContain('# DasWork desktop context')
     expect(modelInput?.request.body?.system).toContain('### Inline Code Comments')
     expect(modelInput?.request.body?.system).not.toContain('### Projectless Chat')
     expect(modelInput?.request.body?.system).not.toContain('automation_update')
@@ -504,9 +488,9 @@ describe('CodexChatRuntimeService', () => {
     const runDriver = runDriverWithStartedThread('thread-capability-snapshot')
     const hostCapabilities = new DesktopHostCapabilityRuntime({})
     const threadConfig = {
-      mcp_servers: { codex_app: { command: '/runtime/launch_codex_app_tools_mcp' } }
+      mcp_servers: { daswork_app: { command: '/runtime/launch_daswork_app_tools_mcp' } }
     }
-    hostCapabilities.setCodexAppMcp({ status: 'ready', threadConfig })
+    hostCapabilities.setDasWorkAppMcp({ status: 'ready', threadConfig })
     const service = new CodexChatRuntimeService({
       cwd: '/repo',
       hostCapabilities,
@@ -524,6 +508,61 @@ describe('CodexChatRuntimeService', () => {
     )
 
     expect(recordedRunInput(runDriver)?.threadConfig).toEqual(threadConfig)
+  })
+
+  it('does not add a Runtime-specific admission gate while resuming a thread', async () => {
+    const port = new FakePort()
+    const policy = new PrimaryRuntimeCapabilityPolicy(true)
+    const hostCapabilities = new DesktopHostCapabilityRuntime({
+      workspaceDependencies: {
+        diagnoseDependencies: async () => ({
+          status: 'ready',
+          manifest: {
+            bundleFormatVersion: 2,
+            bundleVersion: 'v2',
+            target: { platform: process.platform, arch: process.arch },
+            node: { path: 'dependencies/node/bin/node' },
+            nodePackages: []
+          },
+          issues: []
+        }),
+        loadDependencies: async () => ({ node: '/runtime/node' })
+      },
+      primaryRuntimeCapabilities: policy
+    })
+    hostCapabilities.updatePrimaryRuntimeState({
+      diagnostic: {
+        status: 'ready',
+        manifest: {
+          bundleFormatVersion: 2,
+          bundleVersion: 'v2',
+          target: { platform: process.platform, arch: process.arch },
+          node: { path: 'dependencies/node/bin/node' },
+          nodePackages: []
+        },
+        issues: []
+      },
+      runtimePluginsSynchronized: true
+    })
+    const runDriver = vi.fn()
+    const service = new CodexChatRuntimeService({
+      cwd: '/repo',
+      hostCapabilities,
+      runDriver: runDriver as unknown as RecordedRunDriver
+    })
+
+    await service.startChatStream(
+      {
+        chatId: 'chat-legacy-runtime-thread',
+        trigger: 'submit-message',
+        messages: [],
+        modelId: 'gpt-test',
+        body: { threadId: 'legacy-runtime-thread' }
+      },
+      port
+    )
+
+    expect(runDriver).toHaveBeenCalledOnce()
   })
 
   it('binds dynamic tool calls to the active thread instead of trusting a supplied thread id', async () => {
@@ -574,14 +613,14 @@ describe('CodexChatRuntimeService', () => {
     const projectService = {
       resolveNewThreadTarget: vi.fn().mockResolvedValue({
         hostId: 'local',
-        cwd: '/tmp/dascowork/projectless/task-1',
-        workspaceRoots: ['/tmp/dascowork/projectless/task-1'],
+        cwd: '/tmp/daswork/projectless/task-1',
+        workspaceRoots: ['/tmp/daswork/projectless/task-1'],
         workspaceKind: 'projectless',
         projectAssignment: {
           projectKind: 'projectless',
-          cwd: '/tmp/dascowork/projectless/task-1',
-          workspaceRoot: '/tmp/dascowork/projectless/task-1',
-          outputDirectory: '/tmp/dascowork/projectless/task-1/out'
+          cwd: '/tmp/daswork/projectless/task-1',
+          workspaceRoot: '/tmp/daswork/projectless/task-1',
+          outputDirectory: '/tmp/daswork/projectless/task-1/out'
         }
       }),
       resolveExistingThreadTarget: vi.fn()
@@ -605,9 +644,9 @@ describe('CodexChatRuntimeService', () => {
 
     const instructions = recordedRunInput(streamText)?.request.body?.system
     expect(instructions).toContain('### Projectless Chat')
-    expect(instructions).toContain('Workspace root: /tmp/dascowork/projectless/task-1.')
-    expect(instructions).toContain('Working directory: /tmp/dascowork/projectless/task-1.')
-    expect(instructions).toContain('deliverables directory: /tmp/dascowork/projectless/task-1/out.')
+    expect(instructions).toContain('Workspace root: /tmp/daswork/projectless/task-1.')
+    expect(instructions).toContain('Working directory: /tmp/daswork/projectless/task-1.')
+    expect(instructions).toContain('deliverables directory: /tmp/daswork/projectless/task-1/out.')
   })
 
   it('maps approval mode kinds into provider approval and sandbox settings', () => {
@@ -1221,33 +1260,6 @@ describe('CodexChatRuntimeService', () => {
     expect(port.messages).toEqual([])
   })
 
-  it('returns catalog unavailability instead of provider fallback when catalog is configured', async () => {
-    nativeDriverState.listModels.mockResolvedValue([])
-    const modelCatalog: ModelCatalogLike = {
-      listModels: vi.fn().mockResolvedValue({
-        models: [],
-        unavailableReason: 'backend down'
-      }),
-      setSelectedModel: vi.fn().mockRejectedValue(new Error('model catalog unavailable')),
-      resolveClientModel: vi.fn().mockRejectedValue(new Error('model catalog unavailable'))
-    }
-    const service = new CodexChatRuntimeService({
-      cwd: '/repo',
-      launch: {
-        command: '/bin/codex-app-server',
-        args: ['--listen', 'stdio://'],
-        displayBinary: '/bin/codex-app-server --listen stdio://'
-      },
-      modelCatalog
-    })
-
-    await expect(service.listModels()).resolves.toEqual({
-      models: [],
-      unavailableReason: 'backend down'
-    })
-    expect(nativeDriverState.listModels).not.toHaveBeenCalled()
-  })
-
   it('replays a recent failed terminal to a renderer that detached before it arrived', async () => {
     const firstPort = new FakePort()
     const replacementPort = new FakePort()
@@ -1295,59 +1307,6 @@ describe('CodexChatRuntimeService', () => {
       { type: 'chunk', chunk: { type: 'text-delta', id: 'retained-text', delta: 'partial' } },
       { type: 'error', error: 'upstream disconnected' }
     ])
-  })
-
-  it('keeps catalog validation required after an unavailable catalog list', async () => {
-    const port = new FakePort()
-    const streamText = vi.fn(async (input: RuntimeRunDriverInput) => {
-      await completeCanonicalTurn(input)
-      return { toUIMessageStream: () => emptyUiMessageStream() }
-    })
-    nativeDriverState.listModels.mockResolvedValue([
-      {
-        id: 'provider-model',
-        displayName: 'Provider Model',
-        inputModalities: ['text'],
-        isDefault: true
-      }
-    ])
-    const modelCatalog: ModelCatalogLike = {
-      listModels: vi.fn().mockResolvedValue({
-        models: [],
-        unavailableReason: 'backend down'
-      }),
-      setSelectedModel: vi.fn().mockRejectedValue(new Error('model catalog unavailable')),
-      resolveClientModel: vi.fn().mockRejectedValue(new Error('model catalog unavailable'))
-    }
-    const service = new CodexChatRuntimeService({
-      cwd: '/repo',
-      launch: {
-        command: '/bin/codex-app-server',
-        args: ['--listen', 'stdio://'],
-        displayBinary: '/bin/codex-app-server --listen stdio://'
-      },
-      modelCatalog,
-      runDriver: streamText
-    })
-
-    await service.listModels()
-    await expect(service.setSelectedModel('provider-model')).rejects.toThrow(
-      'model catalog unavailable'
-    )
-    await service.startChatStream(
-      {
-        chatId: 'chat-1',
-        trigger: 'submit-message',
-        messages: [],
-        modelId: 'provider-model'
-      },
-      port
-    )
-
-    expect(modelCatalog.setSelectedModel).toHaveBeenCalledWith('provider-model')
-    expect(modelCatalog.resolveClientModel).toHaveBeenCalledWith('provider-model')
-    expect(streamText).not.toHaveBeenCalled()
-    expect(port.messages).toEqual([{ type: 'error', error: 'model catalog unavailable' }])
   })
 
   it('restores app media URLs only in the model-input request copy', async () => {
@@ -1485,9 +1444,9 @@ describe('CodexChatRuntimeService', () => {
             parts: [
               {
                 type: 'file',
-                mediaType: 'application/vnd.dascowork.local-file',
+                mediaType: 'application/vnd.daswork.local-file',
                 filename: 'missing.txt',
-                url: 'file:///definitely-missing-dascowork-runtime.txt'
+                url: 'file:///definitely-missing-daswork-runtime.txt'
               }
             ]
           }
@@ -1506,203 +1465,103 @@ describe('CodexChatRuntimeService', () => {
     ])
   })
 
-  it('uses the configured model catalog for listModels', async () => {
-    const catalogList = {
-      models: [
-        {
-          id: 'backend-model',
-          displayName: 'Backend Model',
-          description: 'Catalog model',
-          inputModalities: ['text'],
-          isDefault: true
-        }
-      ],
-      selectedModelId: 'backend-model'
+  it('merges the static app-server catalog with local models and selects a newly added model', async () => {
+    nativeDriverState.listModels.mockResolvedValue([
+      {
+        id: 'gpt-5.5',
+        model: 'gpt-5.5',
+        displayName: 'GPT-5.5',
+        inputModalities: ['text', 'image'],
+        isDefault: true
+      },
+      {
+        id: 'custom-model',
+        model: 'custom-model',
+        displayName: 'custom-model',
+        inputModalities: ['text'],
+        isDefault: false
+      }
+    ])
+    const localModel = {
+      id: 'local:one',
+      modelId: 'custom-model',
+      displayName: 'custom-model · 自定义',
+      inputModalities: ['text'],
+      isDefault: false
     }
-    const modelCatalog: ModelCatalogLike = {
-      listModels: vi.fn().mockResolvedValue(catalogList),
-      setSelectedModel: vi.fn(),
-      resolveClientModel: vi.fn()
+    const localModels = {
+      listModels: vi.fn().mockResolvedValue([localModel]),
+      resolveClientModel: vi.fn(),
+      addModel: vi.fn().mockResolvedValue('local:one')
     }
     const service = new CodexChatRuntimeService({
       cwd: '/repo',
-      launch: {
-        command: '/bin/codex-app-server',
-        args: ['--listen', 'stdio://'],
-        displayBinary: '/bin/codex-app-server --listen stdio://'
-      },
-      modelCatalog
+      localModels
     })
 
-    await expect(service.listModels()).resolves.toEqual(catalogList)
-    expect(modelCatalog.listModels).toHaveBeenCalledTimes(1)
+    await expect(service.listModels()).resolves.toMatchObject({
+      models: [expect.objectContaining({ id: 'gpt-5.5' }), localModel],
+      selectedModelId: 'gpt-5.5'
+    })
+    await expect(
+      service.addLocalModel({
+        platform: 'custom',
+        baseUrl: 'https://models.example.test/v1',
+        fullUrl: false,
+        apiKey: 'secret',
+        modelId: 'custom-model',
+        imageInput: 'auto',
+        apiMode: 'auto'
+      })
+    ).resolves.toMatchObject({ selectedModelId: 'local:one' })
   })
 
-  it('uses the catalog selected model when chat requests omit modelId', async () => {
+  it('routes a local selection to its raw model ID and provider configuration', async () => {
+    nativeDriverState.listModels.mockResolvedValue([])
     const port = new FakePort()
     const streamText = runDriverWithStartedThread()
-    const modelCatalog: ModelCatalogLike = {
-      listModels: vi.fn().mockResolvedValue({
-        models: [
-          {
-            id: 'backend-default',
-            displayName: 'Backend Default',
-            inputModalities: ['text'],
-            isDefault: true
-          }
-        ],
-        selectedModelId: 'backend-default'
-      }),
-      setSelectedModel: vi.fn(),
+    const localModels = {
+      listModels: vi.fn().mockResolvedValue([
+        {
+          id: 'local:one',
+          displayName: 'custom-model',
+          inputModalities: ['text'],
+          isDefault: false
+        }
+      ]),
       resolveClientModel: vi.fn().mockResolvedValue({
-        model_id: 'backend-default',
-        display_name: 'Backend Default',
+        model_id: 'custom-model',
+        display_name: 'custom-model',
         description: null,
-        provider: 'openai',
+        provider: 'local_provider_one',
+        is_default: false,
         capabilities: ['text'],
-        is_default: true,
-        api_base_url: 'https://models.example.test',
+        api_base_url: 'https://models.example.test/v1',
         api_key: 'secret',
         api_format: 'openai',
-        source: 'admin'
-      })
+        source: 'local'
+      }),
+      addModel: vi.fn()
     }
     const service = new CodexChatRuntimeService({
       cwd: '/repo',
-      launch: {
-        command: '/bin/codex-app-server',
-        args: ['--listen', 'stdio://'],
-        displayBinary: '/bin/codex-app-server --listen stdio://'
-      },
-      runDriver: streamText,
-      modelCatalog
+      localModels,
+      runDriver: streamText
     })
 
     await service.listModels()
     await service.startChatStream(
-      {
-        chatId: 'chat-1',
-        trigger: 'submit-message',
-        messages: []
-      },
+      { chatId: 'chat-1', trigger: 'submit-message', modelId: 'local:one', messages: [] },
       port
     )
 
-    expect(modelCatalog.resolveClientModel).toHaveBeenCalledWith('backend-default')
+    expect(localModels.resolveClientModel).toHaveBeenCalledWith('local:one')
     expect(streamText).toHaveBeenCalledWith(
       expect.objectContaining({
-        modelId: 'backend-default'
+        modelId: 'custom-model',
+        clientModel: expect.objectContaining({ provider: 'local_provider_one' })
       })
     )
-    expect(port.messages).toContainEqual({ type: 'thread-bound', threadId: 'thread-prestarted' })
-    expect(port.messages.at(-1)).toEqual({ type: 'finish', threadId: 'thread-prestarted' })
-  })
-
-  it('rejects chat request modelId values that are not in the catalog', async () => {
-    const port = new FakePort()
-    const streamText = vi.fn(async () => ({
-      toUIMessageStream: () => emptyUiMessageStream()
-    }))
-    const modelCatalog: ModelCatalogLike = {
-      listModels: vi.fn(),
-      setSelectedModel: vi.fn(),
-      resolveClientModel: vi.fn().mockRejectedValue(new Error('Unknown model: unknown-model'))
-    }
-    const service = new CodexChatRuntimeService({
-      cwd: '/repo',
-      launch: {
-        command: '/bin/codex-app-server',
-        args: ['--listen', 'stdio://'],
-        displayBinary: '/bin/codex-app-server --listen stdio://'
-      },
-      runDriver: streamText,
-      modelCatalog
-    })
-
-    await service.startChatStream(
-      {
-        chatId: 'chat-1',
-        trigger: 'submit-message',
-        messages: [],
-        modelId: 'unknown-model'
-      },
-      port
-    )
-
-    expect(streamText).not.toHaveBeenCalled()
-    expect(port.messages).toEqual([{ type: 'error', error: 'Unknown model: unknown-model' }])
-  })
-
-  it('streams with the canonical catalog model id after resolving padded request values', async () => {
-    const port = new FakePort()
-    const streamText = runDriverWithStartedThread()
-    const modelCatalog: ModelCatalogLike = {
-      listModels: vi.fn(),
-      setSelectedModel: vi.fn(),
-      resolveClientModel: vi.fn().mockResolvedValue({
-        model_id: 'canonical-model',
-        display_name: 'Canonical Model',
-        description: null,
-        provider: 'openai',
-        capabilities: ['text'],
-        is_default: false,
-        api_base_url: 'https://models.example.test',
-        api_key: 'secret',
-        api_format: 'openai',
-        source: 'admin'
-      })
-    }
-    const service = new CodexChatRuntimeService({
-      cwd: '/repo',
-      launch: {
-        command: '/bin/codex-app-server',
-        args: ['--listen', 'stdio://'],
-        displayBinary: '/bin/codex-app-server --listen stdio://'
-      },
-      runDriver: streamText,
-      modelCatalog
-    })
-
-    await service.startChatStream(
-      {
-        chatId: 'chat-1',
-        trigger: 'submit-message',
-        messages: [],
-        modelId: '  canonical-model  '
-      },
-      port
-    )
-
-    expect(modelCatalog.resolveClientModel).toHaveBeenCalledWith('  canonical-model  ')
-    expect(streamText).toHaveBeenCalledWith(
-      expect.objectContaining({
-        modelId: 'canonical-model'
-      })
-    )
-    expect(port.messages).toContainEqual({ type: 'thread-bound', threadId: 'thread-prestarted' })
-    expect(port.messages.at(-1)).toEqual({ type: 'finish', threadId: 'thread-prestarted' })
-  })
-
-  it('delegates selected model validation to the catalog', async () => {
-    const modelCatalog: ModelCatalogLike = {
-      listModels: vi.fn(),
-      setSelectedModel: vi.fn().mockResolvedValue({ selectedModelId: 'backend-model' }),
-      resolveClientModel: vi.fn()
-    }
-    const service = new CodexChatRuntimeService({
-      cwd: '/repo',
-      launch: {
-        command: '/bin/codex-app-server',
-        args: ['--listen', 'stdio://'],
-        displayBinary: '/bin/codex-app-server --listen stdio://'
-      },
-      modelCatalog
-    })
-
-    await expect(service.setSelectedModel('backend-model')).resolves.toEqual({
-      selectedModelId: 'backend-model'
-    })
-    expect(modelCatalog.setSelectedModel).toHaveBeenCalledWith('backend-model')
   })
 
   it('streams UI message chunks to the provided port', async () => {
@@ -2458,6 +2317,152 @@ describe('CodexChatRuntimeService', () => {
     })
     expect(JSON.stringify(port.messages)).not.toContain('aggregatedOutput')
   })
+
+  it.each([
+    new Error(
+      '{"error":{"message":"NATIVE_AUTHENTICATION_TERMINATED","type":"fixture_gate_rejected"}}'
+    ),
+    Object.assign(new Error('upstream rejected the request'), {
+      code: 'NATIVE_AUTHENTICATION_TERMINATED'
+    })
+  ])('ends with a clear authentication failure for a native terminal error: %s', async (error) => {
+    const port = new FakePort()
+    const runDriver = vi.fn(async () => ({
+      toUIMessageStream: (options: { onError?: (value: unknown) => string } = {}) =>
+        (async function* () {
+          yield { type: 'error', errorText: options.onError?.(error) ?? 'missing error' } as never
+        })()
+    }))
+    const service = new CodexChatRuntimeService({ cwd: '/repo', runDriver })
+    await service.startChatStream(
+      { chatId: 'chat-auth-failure', trigger: 'submit-message', messages: [], modelId: 'gpt-test' },
+      port
+    )
+    expect(runDriver).toHaveBeenCalledOnce()
+    expect(port.messages).toEqual([
+      { type: 'error', error: '认证失败，本次调用已中断。请修复认证后重新发起。' }
+    ])
+    expect(port.closed).toBe(true)
+    expect(service.isConversationRunning('chat-auth-failure')).toBe(false)
+  })
+
+  it('does not recover a native authentication failure after an earlier transport error hint', async () => {
+    const port = new FakePort()
+    const runDriver = vi.fn(async (input: RuntimeRunDriverInput) => {
+      input.onSessionCreated?.(activeSession('thread-auth', 'turn-auth', async () => undefined))
+      input.onExistingTurnRecoveryState?.({
+        turnId: 'turn-auth',
+        textByItemId: {},
+        emittedProviderToolCallIds: [],
+        completedProviderToolCallIds: []
+      })
+      await input.onTurnLifecycle?.({
+        type: 'turn-started',
+        sequence: 1,
+        threadId: 'thread-auth',
+        turnId: 'turn-auth'
+      })
+      return {
+        toUIMessageStream: (options: { onError?: (error: unknown) => string } = {}) =>
+          (async function* () {
+            options.onError?.({ code: 'app_server_transport_closed' })
+            yield {
+              type: 'error',
+              errorText:
+                'HTTP 400 NATIVE_AUTHENTICATION_TERMINATED Authorization: Bearer secret-token'
+            } as never
+          })()
+      }
+    })
+    const service = new CodexChatRuntimeService({ cwd: '/repo', runDriver })
+    await service.startChatStream(
+      { chatId: 'chat-auth', trigger: 'submit-message', messages: [], modelId: 'gpt-test' },
+      port
+    )
+    expect(runDriver).toHaveBeenCalledOnce()
+    expect(port.messages).toContainEqual({
+      type: 'error',
+      error: '认证失败，本次调用已中断。请修复认证后重新发起。'
+    })
+    expect(JSON.stringify(port.messages)).not.toContain('secret-token')
+    expect(service.isConversationRunning('chat-auth')).toBe(false)
+    const attached = new FakePort()
+    expect(service.attachChatStream('chat-auth', 'auth-replay', attached).status).toBe('attached')
+    expect(attached.messages).toContainEqual({
+      type: 'error',
+      error: '认证失败，本次调用已中断。请修复认证后重新发起。'
+    })
+    expect(runDriver).toHaveBeenCalledOnce()
+  })
+
+  it('uses the authentication failure explanation from a canonical failed turn without leaking upstream detail', async () => {
+    const port = new FakePort()
+    const runDriver = vi.fn(async (input: RuntimeRunDriverInput) => {
+      await input.onTurnLifecycle?.({
+        type: 'turn-started',
+        sequence: 1,
+        threadId: 'thread-auth-canonical',
+        turnId: 'turn-auth-canonical'
+      })
+      await input.onTurnLifecycle?.({
+        type: 'turn-completed',
+        sequence: 2,
+        threadId: 'thread-auth-canonical',
+        turnId: 'turn-auth-canonical',
+        outcome: 'failed',
+        error: 'HTTP 400 NATIVE_AUTHENTICATION_TERMINATED sk-secret123'
+      } as CodexTurnLifecycleEvent)
+      return { toUIMessageStream: () => emptyUiMessageStream() }
+    })
+    const service = new CodexChatRuntimeService({ cwd: '/repo', runDriver })
+    await service.startChatStream(
+      {
+        chatId: 'chat-auth-canonical',
+        trigger: 'submit-message',
+        messages: [],
+        modelId: 'gpt-test'
+      },
+      port
+    )
+    expect(port.messages).toContainEqual({
+      type: 'error',
+      error: '认证失败，本次调用已中断。请修复认证后重新发起。'
+    })
+    expect(JSON.stringify(port.messages)).not.toContain('sk-secret123')
+    expect(port.messages.some((message) => (message as { type?: string }).type === 'finish')).toBe(
+      false
+    )
+  })
+
+  it.each([
+    'HTTP 401 Authentication failed',
+    'NATIVE_AUTHENTICATION_TERMINATED_OTHER',
+    'OTHER_NATIVE_AUTHENTICATION_TERMINATED'
+  ])(
+    'preserves other provider errors without treating a similar marker as this terminal policy: %s',
+    async (message) => {
+      const port = new FakePort()
+      const service = new CodexChatRuntimeService({
+        cwd: '/repo',
+        runDriver: async () => ({
+          toUIMessageStream: () =>
+            (async function* () {
+              yield { type: 'error', errorText: message } as never
+            })()
+        })
+      })
+      await service.startChatStream(
+        {
+          chatId: 'chat-other-error',
+          trigger: 'submit-message',
+          messages: [],
+          modelId: 'gpt-test'
+        },
+        port
+      )
+      expect(port.messages).toEqual([{ type: 'error', error: message }])
+    }
+  )
 
   it('redacts credentials, explains a missing Codex CLI, and supplies a fallback before forwarding stream errors', async () => {
     const errors = [

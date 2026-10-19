@@ -1,0 +1,494 @@
+{
+  "schemaVersion": 1,
+  "stage": "NATIVE_SIGNED_TURN_ACTIVATION",
+  "date": "2026-10-16",
+  "status": "DEVELOPMENT_COMPONENT_VALIDATED_PRODUCTION_UNWIRED",
+  "goalStatus": "active",
+  "objective": "按照你的建议顺序完成接下来的开发工作",
+  "progressClassification": "PROGRESS",
+  "createdAt": "2026-10-16T04:48:49.923348+00:00",
+  "baseline": {
+    "referenceCommit": "246c0e126b6ef09654af058a9f0cb966ad78c18d",
+    "core": "1.106.0",
+    "enterprise": "0.1.76",
+    "referenceClean": true,
+    "licenseChecksUnmodified": true,
+    "appServerUnmodified": true,
+    "indexEntries": 561,
+    "indexAdditions": 507,
+    "indexModifications": 54,
+    "indexSha256": "19c979c5abb3b49c0dd3abecde67423bb0cc6c11d3e15fb5529dcadfab8c7c17",
+    "committed": false,
+    "staged": false,
+    "deployed": false
+  },
+  "implemented": {
+    "migration": "V051__ai_native_turn_activation.sql; prior versioned migrations unchanged",
+    "activation": "After Main possession signature verification, hold confirmation hash/state, immutable activation receipt, original generation actual turn, binding activation and task version transition commit together. Every late source failure rolls back the entire confirmation.",
+    "preservation": "Original preparation/challenge/receipt, issued/claimed Key metadata, lease and cumulative task clock remain retained. No new monetary ledger or cost result.",
+    "continuation": "Only the original actual turn can continue. Each trusted logical request still requires its own hold/signature and committed one-way claim; activation receipt and task version are reused. Closed generations cannot reopen.",
+    "currentSources": "Real PG preparation, native claimed credential, expiry, full organization binding, live Desktop origin/key, independent runtime qualification reference/version/scope/time, current catalog/grants/model price/policy and frozen limits. Rechecked at commit.",
+    "catalog": "ModelGrantPolicy parses Native PriceView and uses the exact native model/provider credential association and acknowledged nonfenced original write, preserving independent model qualification.",
+    "scopeBoundary": "No affirmative production runtime qualifier, process/logical ID issuer, GatewayRequestHoldStore Authority, controller or network hook is added. Internal activation is not a production dispatch integration."
+  },
+  "verification": {
+    "uniqueTests": 135,
+    "newTestMethods": 16,
+    "unitTests": 8,
+    "integrationTests": 127,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "suites": [
+      {
+        "name": "org.dromara.web.enterprise.execution.ExecutionRuntimeQualificationGateTest",
+        "tests": 2,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "time": "0.108",
+        "xml": "/Users/nallylin/Documents/Codex/2026-10-15/bash-docs-specs-litellm-integration-architecture/work/native-turn-activation/verified-xml/TEST-org.dromara.web.enterprise.execution.ExecutionRuntimeQualificationGateTest.xml",
+        "xmlSha256": "30b6339ac00a350baad60e57f2fd488ddd56701006a2f22f064e2fd7e1427a00"
+      },
+      {
+        "name": "org.dromara.web.enterprise.execution.DesktopCredentialProofTest",
+        "tests": 2,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "time": "0.912",
+        "xml": "/Users/nallylin/Documents/Codex/2026-10-15/bash-docs-specs-litellm-integration-architecture/work/native-turn-activation/verified-xml/TEST-org.dromara.web.enterprise.execution.DesktopCredentialProofTest.xml",
+        "xmlSha256": "87a6e49f7a9d4099af067d1f36f8f894d81aa9004cc4f922c9fe2dc9500ce61a"
+      },
+      {
+        "name": "org.dromara.web.enterprise.execution.TaskExecutionLimitServiceTest",
+        "tests": 4,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "time": "0.025",
+        "xml": "/Users/nallylin/Documents/Codex/2026-10-15/bash-docs-specs-litellm-integration-architecture/work/native-turn-activation/verified-xml/TEST-org.dromara.web.enterprise.execution.TaskExecutionLimitServiceTest.xml",
+        "xmlSha256": "24fa63b051fe5ffa5d03758a95267e2c0f3bfee2ea6c256c3d7d7d984117149e"
+      },
+      {
+        "name": "org.dromara.web.enterprise.gateway.NativeTurnActivationIT",
+        "tests": 14,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "time": "222.214",
+        "xml": "/Users/nallylin/Documents/Codex/2026-10-15/bash-docs-specs-litellm-integration-architecture/work/native-turn-activation/verified-xml/TEST-org.dromara.web.enterprise.gateway.NativeTurnActivationIT.xml",
+        "xmlSha256": "36e5ba391b5866a6aaa10468f33b3541e48e750e5be021b5f3a407ffffe67559"
+      },
+      {
+        "name": "org.dromara.web.enterprise.gateway.NativeTurnActivationMigrationIT",
+        "tests": 2,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "time": "21.141",
+        "xml": "/Users/nallylin/Documents/Codex/2026-10-15/bash-docs-specs-litellm-integration-architecture/work/native-turn-activation/verified-xml/TEST-org.dromara.web.enterprise.gateway.NativeTurnActivationMigrationIT.xml",
+        "xmlSha256": "d1e2a94f78d53dcca21e699db49370790bc28bf601d0e22a044810874df06a3d"
+      },
+      {
+        "name": "org.dromara.web.enterprise.gateway.GatewayRequestHoldIT",
+        "tests": 37,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "time": "62.657",
+        "xml": "/Users/nallylin/Documents/Codex/2026-10-15/bash-docs-specs-litellm-integration-architecture/work/native-turn-activation/verified-xml/TEST-org.dromara.web.enterprise.gateway.GatewayRequestHoldIT.xml",
+        "xmlSha256": "bfccf6a070172e6e0ab58a1d6e0327ffbb9249a12ec712a65dc0ad4b0fd0e71f"
+      },
+      {
+        "name": "org.dromara.web.enterprise.gateway.GatewayNativeHoldLimitMigrationIT",
+        "tests": 2,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "time": "23.241",
+        "xml": "/Users/nallylin/Documents/Codex/2026-10-15/bash-docs-specs-litellm-integration-architecture/work/native-turn-activation/verified-xml/TEST-org.dromara.web.enterprise.gateway.GatewayNativeHoldLimitMigrationIT.xml",
+        "xmlSha256": "9730472d3218b186052cab54f708145d652fc7a64c24fa56b0023036345877a3"
+      },
+      {
+        "name": "org.dromara.web.enterprise.gateway.GatewayRequestHoldMigrationIT",
+        "tests": 2,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "time": "21.807",
+        "xml": "/Users/nallylin/Documents/Codex/2026-10-15/bash-docs-specs-litellm-integration-architecture/work/native-turn-activation/verified-xml/TEST-org.dromara.web.enterprise.gateway.GatewayRequestHoldMigrationIT.xml",
+        "xmlSha256": "4ac890d730c087418df41b6f6f69ce24ed0c81306f184bd38194205399527cec"
+      },
+      {
+        "name": "org.dromara.web.enterprise.gateway.GatewayBindingLeaseIT",
+        "tests": 9,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "time": "18.661",
+        "xml": "/Users/nallylin/Documents/Codex/2026-10-15/bash-docs-specs-litellm-integration-architecture/work/native-turn-activation/verified-xml/TEST-org.dromara.web.enterprise.gateway.GatewayBindingLeaseIT.xml",
+        "xmlSha256": "8f2e58786296fabaaed0df8472b8df98f1dabb81067a904e65f62e453adf7b5e"
+      },
+      {
+        "name": "org.dromara.web.enterprise.execution.TaskExecutionLimitIT",
+        "tests": 11,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "time": "30.089",
+        "xml": "/Users/nallylin/Documents/Codex/2026-10-15/bash-docs-specs-litellm-integration-architecture/work/native-turn-activation/verified-xml/TEST-org.dromara.web.enterprise.execution.TaskExecutionLimitIT.xml",
+        "xmlSha256": "677f2a173f1e4e05297d226612fde2f16e2a213b1857f5e219187b1fc6ae8b45"
+      },
+      {
+        "name": "org.dromara.web.enterprise.model.ModelGrantIT",
+        "tests": 8,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "time": "27.501",
+        "xml": "/Users/nallylin/Documents/Codex/2026-10-15/bash-docs-specs-litellm-integration-architecture/work/native-turn-activation/verified-xml/TEST-org.dromara.web.enterprise.model.ModelGrantIT.xml",
+        "xmlSha256": "00b99d121c94374d83bdecdf30d4ac9602c69211fc19b7e7696c22e25a92548e"
+      },
+      {
+        "name": "org.dromara.web.enterprise.execution.DesktopGenerationPreparationIT",
+        "tests": 12,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "time": "32.188",
+        "xml": "/Users/nallylin/Documents/Codex/2026-10-15/bash-docs-specs-litellm-integration-architecture/work/native-turn-activation/verified-xml/TEST-org.dromara.web.enterprise.execution.DesktopGenerationPreparationIT.xml",
+        "xmlSha256": "2618bdba5e0770118fee56d33bb4373797d2537ab2d4aff8b19ebe453957767f"
+      },
+      {
+        "name": "org.dromara.web.enterprise.gateway.GatewayNativeCredentialIT",
+        "tests": 30,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "time": "264.529",
+        "xml": "/Users/nallylin/Documents/Codex/2026-10-15/bash-docs-specs-litellm-integration-architecture/work/native-turn-activation/verified-xml/TEST-org.dromara.web.enterprise.gateway.GatewayNativeCredentialIT.xml",
+        "xmlSha256": "ed9e30e921fbe5fbd99e02b8651b3e8b2b2ab6c01a8b8fae19948b75880cf978"
+      }
+    ],
+    "logs": [
+      {
+        "path": "/Users/nallylin/Documents/Codex/2026-10-15/bash-docs-specs-litellm-integration-architecture/work/native-turn-activation-first.log",
+        "sha256": "f116a34016599f35e335a382401f47f8af0ecbca93c6988ecf11aad9383858fb",
+        "bytes": 61413
+      },
+      {
+        "path": "/Users/nallylin/Documents/Codex/2026-10-15/bash-docs-specs-litellm-integration-architecture/work/native-turn-activation-regression.log",
+        "sha256": "90a419421be44a608426a8c50afd3656c0b8149d5dd1eeed582fada04b04be0c",
+        "bytes": 50011
+      }
+    ],
+    "build": "SUCCESS",
+    "runs": 2,
+    "keyCompatibilityRuntime": {
+      "containerId": "bf8dd309431a9bc6c560681b77cc03ad72cf611a1526b4a6e56f27c1cf852302",
+      "image": "ghcr.io/berriai/litellm@sha256:3d88bd757134a00e8c00237b85a021ab1f6d54abb9c1df750f411dbe7256a500",
+      "core": "1.104.2",
+      "enterprise": "0.1.71",
+      "versionSource": "importlib.metadata.version in the exact test container",
+      "scope": "Unchanged pre-existing GatewayNativeCredentialIT Key/Redis compatibility regression, no inference. Not acceptance of the target core 1.106.0 / enterprise 0.1.76 or licensed enterprise budgets."
+    },
+    "coverage": [
+      "Atomic signed activation preserves original preparation/Key/delivery/clock",
+      "No send before activation",
+      "Invalidated original credential delivery cannot activate",
+      "Wrong possession signature",
+      "Independent qualification absent/changed/withdrawn at commit",
+      "Grant revocation before confirmation/at commit/before send",
+      "Live Desktop revocation",
+      "Same-turn tool continuation requires separate single-send request",
+      "Different turn and raw rebind refused",
+      "Immutable receipt and no reopen after stopping/closed",
+      "Concurrent confirmation one receipt/version increment",
+      "Native catalog association and independent qualification",
+      "V050-to-V051 upgrade/repeat and transactional late DDL rollback",
+      "Prior native hold/task limit, lease, preparation, native credential and model grant regressions"
+    ],
+    "notVerified": [
+      "Production Main/app-server turn and current OS/process/logical ID bridge",
+      "Production LiteLLM authenticated hold/send/revocation hook",
+      "Actual licensed core 1.106.0 / enterprise 0.1.76 enterprise budget and CNY cost acceptance",
+      "Desktop/frontend/client unchanged in this stage; their checks not rerun"
+    ],
+    "cwd": "/Users/nallylin/Documents/code/dasCowork/management/backend",
+    "commands": [
+      "env JAVA_HOME=/Users/nallylin/Library/Java/JavaVirtualMachines/temurin-21.jdk/Contents/Home DOCKER_HOST=unix:///Users/nallylin/.docker/run/docker.sock ./mvnw -B -ntp -Pdev,gen,integration-tests -pl ruoyi-admin -am -Dtest=TaskExecutionLimitServiceTest,DesktopCredentialProofTest,ExecutionRuntimeQualificationGateTest -Dsurefire.failIfNoSpecifiedTests=false -Dit.test=NativeTurnActivationIT,NativeTurnActivationMigrationIT,GatewayRequestHoldIT,GatewayNativeHoldLimitMigrationIT,GatewayRequestHoldMigrationIT,GatewayBindingLeaseIT,TaskExecutionLimitIT verify",
+      "env JAVA_HOME=/Users/nallylin/Library/Java/JavaVirtualMachines/temurin-21.jdk/Contents/Home DOCKER_HOST=unix:///Users/nallylin/.docker/run/docker.sock ./mvnw -B -ntp -Pdev,gen,integration-tests -pl ruoyi-admin -am -Dtest=TaskExecutionLimitServiceTest,DesktopCredentialProofTest,ExecutionRuntimeQualificationGateTest -Dsurefire.failIfNoSpecifiedTests=false -Dit.test=ModelGrantIT,DesktopGenerationPreparationIT,GatewayNativeCredentialIT verify"
+    ],
+    "exitCodes": [
+      0,
+      0
+    ],
+    "uniqueCountScope": "Union of the named suites at these unchanged source hashes; 8 repeated unit tests counted once. New activation PG uses explicit fixture runtime, native API and CNY price evidence; separate unchanged Key compatibility fixture uses an older pinned image."
+  },
+  "cleanup": {
+    "networks": [
+      {
+        "id": "c1dd4120a2638c9366e25cbbb1c9387c4fb3b1a1b1d625aacb5c091fe7c2734f",
+        "present": false
+      }
+    ],
+    "observedNetworks": [
+      "c1dd4120a2638c9366e25cbbb1c9387c4fb3b1a1b1d625aacb5c091fe7c2734f"
+    ],
+    "logs": [
+      "/Users/nallylin/Documents/Codex/2026-10-15/bash-docs-specs-litellm-integration-architecture/work/native-turn-activation-regression.log",
+      "/Users/nallylin/Documents/Codex/2026-10-15/bash-docs-specs-litellm-integration-architecture/work/native-turn-activation-first.log"
+    ],
+    "containers": [
+      {
+        "id": "21f20ba44be44a42e6b81d5133bded16bce836c49122737992ea8568c32a28f8",
+        "present": false
+      },
+      {
+        "id": "2b433f233f6a147a0bb075e6e268215a31d5c2b960d8ece3959b10d7ca782e2d",
+        "present": false
+      },
+      {
+        "id": "2e09da967c7526ecc64438ad165e3aef91f926fed0790061d6536b6a94c6dcf9",
+        "present": false
+      },
+      {
+        "id": "3b5ffd584f876ae51b4316d9afb707ae7b27b8dd5a2c6896b94fdde06979b5f0",
+        "present": false
+      },
+      {
+        "id": "3c8109b577f1acecc828ea012a5238fe67b1206f75032b21b5a6078997932839",
+        "present": false
+      },
+      {
+        "id": "3ca5066831eba908c32e58aa99b3bfe4c3b379800ffc21d6701c498acb8bee23",
+        "present": false
+      },
+      {
+        "id": "3d44970f2fb38ff95fd8bc449f729abcb0b331455449204e6b96ba652287414b",
+        "present": false
+      },
+      {
+        "id": "5eed617a2af20100cbd3de35754ed05ca98e2c9b0658d1413f03713b03395dcf",
+        "present": false
+      },
+      {
+        "id": "6bc6539c814a9890afe005aac3af9a341e8c19d3493c5038ff0768b309b625fa",
+        "present": false
+      },
+      {
+        "id": "702d15096a4dcef3b3a78bf8be1f3876b0916a41d0c823591edf09f2fd303cdf",
+        "present": false
+      },
+      {
+        "id": "93e2f86f9149460e971e05b2007249bbf02af33e00f6c2d994693ecbbfad3ae1",
+        "present": false
+      },
+      {
+        "id": "95d83e33de4d9ae515775872fbe9eb2fbdd5b01f6852df64678f2e804a4e7bf8",
+        "present": false
+      },
+      {
+        "id": "ae35ad9436cb73c313a271c1232beea122dafd4cb6e862261c80d3dfcd820be8",
+        "present": false
+      },
+      {
+        "id": "bb52570489862f9d26e80a2c0ce99c8a40a1cf1eee0481c5fdb8f2177bc18a6c",
+        "present": false
+      },
+      {
+        "id": "bb80f49bcd8c6962afb096560282435afd085e99520f4b3b1416885f6a59eb2e",
+        "present": false
+      },
+      {
+        "id": "bbfd9b6dbd309bcebc1142ed68c7b4717e45d63097a9d11971300fcdf5adca54",
+        "present": false
+      },
+      {
+        "id": "bf8dd309431a9bc6c560681b77cc03ad72cf611a1526b4a6e56f27c1cf852302",
+        "present": false
+      },
+      {
+        "id": "c239835b5c9ce294cf9d34942e14d515555d7c43c8b44cdae625ee80a2cce218",
+        "present": false
+      },
+      {
+        "id": "c5e7cc029d3acc3ad9822bca4884c8a9310b65ad14f28414095e6f6a773ac987",
+        "present": false
+      },
+      {
+        "id": "ca113cd0b46b937e79104b593e09172063139cb511053bdcf794941a3e4dfc8e",
+        "present": false
+      },
+      {
+        "id": "d15ce5337a877112d1a107614875e529c17dc3ea97e660eece0f4f641ab65859",
+        "present": false
+      },
+      {
+        "id": "f7b0eba058f41579a727e2d6c5899e4ec7b6f2d0dade89fc250b73e27ab83377",
+        "present": false
+      }
+    ],
+    "observedVolumes": [
+      "02e6c11d18bad73f4f4cbf1942174ce70a345db3c9aa5003b8ae008ebf809969",
+      "3a0d899cc066e93d7e189467aa5584d712879035ba6cde1d7a776928cf3fc69a",
+      "4070c85b93bc009afca2b0d404a034be74468bba0cd5e954b0afe64f33fcc93e",
+      "a9040d5eb65f64905bbf46c8f72a5b1fbddd9180ccac8870bf03d1000b74f9b0"
+    ],
+    "volumes": [
+      {
+        "name": "02e6c11d18bad73f4f4cbf1942174ce70a345db3c9aa5003b8ae008ebf809969",
+        "present": false
+      },
+      {
+        "name": "3a0d899cc066e93d7e189467aa5584d712879035ba6cde1d7a776928cf3fc69a",
+        "present": false
+      },
+      {
+        "name": "4070c85b93bc009afca2b0d404a034be74468bba0cd5e954b0afe64f33fcc93e",
+        "present": false
+      },
+      {
+        "name": "a9040d5eb65f64905bbf46c8f72a5b1fbddd9180ccac8870bf03d1000b74f9b0",
+        "present": false
+      }
+    ],
+    "scope": "Only exact IDs parsed from these test logs; no global scan or prune.",
+    "protectedTlsDirectories": [
+      "deployment-tls-17864017762390939797",
+      "deployment-tls-5089155494205003528"
+    ],
+    "tlsScope": "Pre-existing directory names only, not read or removed.",
+    "activeBuildSessions": 0
+  },
+  "evidence": {
+    "sources": [
+      {
+        "path": "/Users/nallylin/Documents/code/dasCowork/management/database/enterprise/migrations/V051__ai_native_turn_activation.sql",
+        "sha256": "b9d45631b9de6550f5c5d3034ab9dd362eb95cd895b3a1343b60304b361f51ba",
+        "bytes": 10141
+      },
+      {
+        "path": "/Users/nallylin/Documents/code/dasCowork/management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/gateway/GatewayRequestHoldStore.java",
+        "sha256": "eff456f7b036f0656fd682104e3892013f91f7f15a03be6c2c9c091d27f16f12",
+        "bytes": 13938
+      },
+      {
+        "path": "/Users/nallylin/Documents/code/dasCowork/management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/execution/NativeTurnActivationService.java",
+        "sha256": "5ca36ab06d913700333a0493e8eb3d4c816f37444defe70f31866e2773654662",
+        "bytes": 9548
+      },
+      {
+        "path": "/Users/nallylin/Documents/code/dasCowork/management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/model/ModelGrantPolicy.java",
+        "sha256": "fe154e8183b5f18b7e18792c4cfe09672a85f2db5c60b4b5ea46cca45b5b84c1",
+        "bytes": 15163
+      },
+      {
+        "path": "/Users/nallylin/Documents/code/dasCowork/management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/execution/DesktopPreparedCredentialFixture.java",
+        "sha256": "56d9ffea3b6292f0da5324914cd5407a629c43c33fe89415d9bbc325668afcc9",
+        "bytes": 8019
+      },
+      {
+        "path": "/Users/nallylin/Documents/code/dasCowork/management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/gateway/NativeTurnActivationIT.java",
+        "sha256": "1cc005f3398f750b2caf5bdd770cae22e66650e5910b4909dc444c384d92e31b",
+        "bytes": 26267
+      },
+      {
+        "path": "/Users/nallylin/Documents/code/dasCowork/management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/gateway/NativeTurnActivationMigrationIT.java",
+        "sha256": "f470e0dcf833407dc5496a824f25e437c7d0d1f8140367600143b8c4cb0dc229",
+        "bytes": 6008
+      }
+    ],
+    "documents": [
+      {
+        "path": "/Users/nallylin/Documents/code/dasCowork/docs/specs/litellm-integration-architecture.md",
+        "sha256": "09866e4d37ad35def7a6cc0af345748a5a24a7acfe43ade87ed636ae480d6d9e",
+        "bytes": 60352
+      },
+      {
+        "path": "/Users/nallylin/Documents/code/dasCowork/docs/specs/litellm-execution-proof-v1.md",
+        "sha256": "c5e03cfd8107e2ffffede2b7720f4a856c453ac8d6fe2c4b0809adc7a2449071",
+        "bytes": 45919
+      },
+      {
+        "path": "/Users/nallylin/Documents/code/dasCowork/docs/specs/litellm-a04-t01-contract-checklist.md",
+        "sha256": "868bc981b605fb2683fdb152a35c0171a9e4da4da662f8ae2cb8b4f722ad9e71",
+        "bytes": 105945
+      },
+      {
+        "path": "/Users/nallylin/Documents/code/dasCowork/docs/specs/litellm-a04-implementation-plan.md",
+        "sha256": "ed7834ff5fe1c85ccda5ea2e025c8424ce816ac0562eb978901623f36581996f",
+        "bytes": 137642
+      },
+      {
+        "path": "/Users/nallylin/Documents/code/dasCowork/docs/product/v1.0/implementation-readiness.md",
+        "sha256": "72c5946afeb256bf732ef328fbc9be91b14c3bec2df4c9ec3f07b68aca8c8d18",
+        "bytes": 54039
+      },
+      {
+        "path": "/Users/nallylin/Documents/code/dasCowork/management/testing/README.md",
+        "sha256": "9e402391d33962a4e4601a26733ae4590a5d25ad2e03985fa919803ffd0444a8",
+        "bytes": 74873
+      }
+    ],
+    "frozenSourceRoot": "/Users/nallylin/Documents/Codex/2026-10-15/bash-docs-specs-litellm-integration-architecture/work/native-turn-activation/final-source",
+    "unchangedDependencies": [
+      {
+        "path": "/Users/nallylin/Documents/code/dasCowork/management/database/enterprise/migrations/V036__ai_desktop_generation_preparation.sql",
+        "sha256": "e388a42337806619487cbe518850b93c1aae714d381a9f136df5f806e3272d49",
+        "bytes": 19313
+      },
+      {
+        "path": "/Users/nallylin/Documents/code/dasCowork/management/database/enterprise/migrations/V037__ai_prepared_credential_delivery.sql",
+        "sha256": "9878e79bf5584d0e80e3248a6ddec871f32539fa2e5231b054d07ef9da8c4a5b",
+        "bytes": 11074
+      },
+      {
+        "path": "/Users/nallylin/Documents/code/dasCowork/management/database/enterprise/migrations/V047__ai_native_execution_key_contract.sql",
+        "sha256": "7c7c1402300ab5b788e041aaee7c9e6cd825143e0e406e6d47ed91b1c81b824e",
+        "bytes": 11352
+      },
+      {
+        "path": "/Users/nallylin/Documents/code/dasCowork/management/database/enterprise/migrations/V049__ai_native_request_hold.sql",
+        "sha256": "a97a0e53430c7c45614fbb4b652a689754e645a067cf832736b212e9d3dcf321",
+        "bytes": 6570
+      },
+      {
+        "path": "/Users/nallylin/Documents/code/dasCowork/management/database/enterprise/migrations/V050__ai_native_hold_task_limits.sql",
+        "sha256": "d3d005deb7f746952b7d4c51161548dccdd0c1443d54906e0c0b95e51e65b0d3",
+        "bytes": 9041
+      },
+      {
+        "path": "/Users/nallylin/Documents/code/dasCowork/management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/gateway/GatewayNativeCredentialIT.java",
+        "sha256": "750c20cc7726c4cdb233801cce8d209b968baf62ed2492cc44cc3b3ba534d651",
+        "bytes": 47683
+      }
+    ]
+  },
+  "pending": [
+    "Trusted production runtime/build/OS/process qualification and logical-request source",
+    "Current live bearer and service Authority / public signed Main original-result API",
+    "Main private bootstrap and real app-server turn binding through AI-free client",
+    "LiteLLM native authenticated request hold/one-send hook and authoritative outcomes",
+    "End-to-end restart/revocation/UNKNOWN proof",
+    "Formal enterprise licensing, native CNY pricing/budget acceptance and remaining full-goal scope"
+  ],
+  "cost": {
+    "paidInferenceCalls": 0,
+    "currency": "CNY",
+    "cost": "0.00",
+    "originalCumulativeCap": "1.00",
+    "capReset": false
+  },
+  "repository": {
+    "cachedDiffSha256": "19c979c5abb3b49c0dd3abecde67423bb0cc6c11d3e15fb5529dcadfab8c7c17",
+    "stagedByThisStage": false,
+    "committed": false,
+    "deployed": false
+  },
+  "priorEvidence": {
+    "path": "/Users/nallylin/Documents/Codex/2026-10-15/bash-docs-specs-litellm-integration-architecture/outputs/litellm-native-request-hold-limits-20261016.json",
+    "scope": "Historical V050 snapshot; not added to the current unique test count."
+  }
+}

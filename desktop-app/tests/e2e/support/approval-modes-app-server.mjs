@@ -3,13 +3,14 @@
 
 import { appendFileSync, readFileSync, writeFileSync } from 'node:fs'
 import { createInterface } from 'node:readline'
+import { pinnedAppServerVersion } from './pinned-app-server-version.mjs'
 
 if (process.argv.includes('--version')) {
-  process.stdout.write('codex-cli 0.148.0-alpha.21\n')
+  process.stdout.write(`codex-cli ${pinnedAppServerVersion}\n`)
   process.exit(0)
 }
 
-const rpcLogPath = process.env.DASCOWORK_E2E_APPROVAL_RPC_LOG_PATH
+const rpcLogPath = process.env.DASWORK_E2E_APPROVAL_RPC_LOG_PATH
 if (!rpcLogPath) throw new Error('Approval mode E2E app-server requires an RPC log path.')
 
 let turnSequence = 0

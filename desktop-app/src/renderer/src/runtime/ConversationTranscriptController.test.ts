@@ -1279,6 +1279,42 @@ describe('ConversationTranscriptController', () => {
     })
   })
 
+  it('settles an original Main finish terminal without requiring a synthetic native lifecycle', async () => {
+    const transport = new ControlledTransport()
+    const controller = createController(transport)
+    const resume = controller.resumeStream()
+    await vi.waitFor(() => expect(transport.sendCount).toBe(1))
+    controller.handleStreamAccepted()
+    transport.enqueue({ type: 'text-start', id: 'replayed-text' })
+    transport.enqueue({
+      type: 'text-delta',
+      id: 'replayed-text',
+      delta: 'Original completed answer.'
+    })
+    controller.handleStreamFinished()
+    transport.close()
+    await expect(resume).resolves.toBe(true)
+    expect(controller.getSnapshot().status).toBe('ready')
+    expect(controller.getSnapshot().messages.at(-1)?.parts).toContainEqual(
+      expect.objectContaining({ type: 'text', text: 'Original completed answer.' })
+    )
+  })
+
+  it('does not overwrite an authoritative interruption with a later stream finish notification', async () => {
+    const transport = new ControlledTransport()
+    const controller = createController(transport)
+    const resume = controller.resumeStream()
+    await vi.waitFor(() => expect(transport.sendCount).toBe(1))
+    controller.handleStreamAccepted()
+    controller.handleStreamAborted()
+    controller.handleStreamFinished()
+    transport.close()
+    await expect(resume).resolves.toBe(true)
+    expect(controller.getSnapshot().messages.at(-1)?.metadata).toMatchObject({
+      codexTurn: { status: 'interrupted' }
+    })
+  })
+
   it('leaves initial no-active-run recovery as a no-op', async () => {
     const transport = new ControlledTransport()
     transport.nextReconnectResult = 'null'
@@ -1464,7 +1500,9 @@ describe('ConversationTranscriptController', () => {
     expect(
       controller
         .getSnapshot()
-        .messages.filter((message) => message.renderId === 'message:assistant:turn-one:replayed-text')
+        .messages.filter(
+          (message) => message.renderId === 'message:assistant:turn-one:replayed-text'
+        )
     ).toHaveLength(1)
   })
 

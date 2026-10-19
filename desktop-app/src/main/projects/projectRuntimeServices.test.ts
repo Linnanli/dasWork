@@ -8,7 +8,7 @@ import { createBlankProjectRoot, createProjectRuntimeServices } from './projectR
 
 describe('createProjectRuntimeServices', () => {
   it('creates blank projects under Documents with deterministic conflict suffixes', async () => {
-    const tempRoot = await mkdtemp(join(tmpdir(), 'dascowork-project-runtime-'))
+    const tempRoot = await mkdtemp(join(tmpdir(), 'daswork-project-runtime-'))
 
     try {
       const documentsPath = join(tempRoot, 'Documents')
@@ -38,7 +38,7 @@ describe('createProjectRuntimeServices', () => {
   })
 
   it('suffixes both directory and display name for a deliberate duplicate project', async () => {
-    const tempRoot = await mkdtemp(join(tmpdir(), 'dascowork-project-runtime-'))
+    const tempRoot = await mkdtemp(join(tmpdir(), 'daswork-project-runtime-'))
 
     try {
       const documentsPath = join(tempRoot, 'Documents')
@@ -71,7 +71,7 @@ describe('createProjectRuntimeServices', () => {
   })
 
   it('propagates directory creation errors without registering project state', async () => {
-    const tempRoot = await mkdtemp(join(tmpdir(), 'dascowork-project-runtime-'))
+    const tempRoot = await mkdtemp(join(tmpdir(), 'daswork-project-runtime-'))
 
     try {
       const documentsPath = join(tempRoot, 'missing', 'Documents')
@@ -91,7 +91,7 @@ describe('createProjectRuntimeServices', () => {
   })
 
   it('retries registration with the same directory after creation already succeeded', async () => {
-    const tempRoot = await mkdtemp(join(tmpdir(), 'dascowork-project-runtime-'))
+    const tempRoot = await mkdtemp(join(tmpdir(), 'daswork-project-runtime-'))
 
     try {
       const documentsPath = join(tempRoot, 'Documents')
@@ -119,7 +119,7 @@ describe('createProjectRuntimeServices', () => {
   })
 
   it('creates a requested directory atomically when no conflict exists', async () => {
-    const tempRoot = await mkdtemp(join(tmpdir(), 'dascowork-project-runtime-'))
+    const tempRoot = await mkdtemp(join(tmpdir(), 'daswork-project-runtime-'))
 
     try {
       const documentsPath = join(tempRoot, 'Documents')
@@ -134,7 +134,7 @@ describe('createProjectRuntimeServices', () => {
   })
 
   it('creates production project services backed by app-owned storage', async () => {
-    const tempRoot = await mkdtemp(join(tmpdir(), 'dascowork-project-runtime-'))
+    const tempRoot = await mkdtemp(join(tmpdir(), 'daswork-project-runtime-'))
 
     try {
       const repo = join(tempRoot, 'repo')
@@ -171,7 +171,7 @@ describe('createProjectRuntimeServices', () => {
   })
 
   it('uses the configured app-server thread reader to recover an existing local cwd', async () => {
-    const tempRoot = await mkdtemp(join(tmpdir(), 'dascowork-project-runtime-'))
+    const tempRoot = await mkdtemp(join(tmpdir(), 'daswork-project-runtime-'))
 
     try {
       const repo = join(tempRoot, 'repo')
@@ -200,7 +200,7 @@ describe('createProjectRuntimeServices', () => {
   })
 
   it('rejects local roots that are not directories', async () => {
-    const tempRoot = await mkdtemp(join(tmpdir(), 'dascowork-project-runtime-'))
+    const tempRoot = await mkdtemp(join(tmpdir(), 'daswork-project-runtime-'))
 
     try {
       const filePath = join(tempRoot, 'not-a-directory')

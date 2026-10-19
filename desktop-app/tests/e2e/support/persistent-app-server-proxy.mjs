@@ -7,11 +7,11 @@ import { existsSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import net from 'node:net'
 
-const socketPath = process.env.DASCOWORK_E2E_PERSISTENT_RELAY_SOCKET
-const readyPath = process.env.DASCOWORK_E2E_RELAY_READY_PATH
-const relayPidPath = process.env.DASCOWORK_E2E_RELAY_PID_PATH
-const proxyPidPath = process.env.DASCOWORK_E2E_APP_SERVER_PID_PATH
-const codexCommand = process.env.DASCOWORK_E2E_REAL_CODEX_BIN || 'codex'
+const socketPath = process.env.DASWORK_E2E_PERSISTENT_RELAY_SOCKET
+const readyPath = process.env.DASWORK_E2E_RELAY_READY_PATH
+const relayPidPath = process.env.DASWORK_E2E_RELAY_PID_PATH
+const proxyPidPath = process.env.DASWORK_E2E_APP_SERVER_PID_PATH
+const codexCommand = process.env.DASWORK_E2E_REAL_CODEX_BIN || 'codex'
 
 if (process.argv.includes('--version')) {
   const versionExitCode = await new Promise((resolve) => {

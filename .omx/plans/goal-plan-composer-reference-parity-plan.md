@@ -378,7 +378,7 @@ Goal shared type 保留 `objective/status/tokenBudget/tokensUsed/timeUsedSeconds
 
 涉及文件：
 
-- `docs/ai-sdk-provider-codex-asp-api.md`
+- `docs/codex-app-server-client-api.md`
 - `docs/codex-app-server-official-notes.md:180-223`
 - `docs/codex-electron-conversation-gap-checklist.md:269-278`
 - `desktop-app/tests/e2e/composer-commands.e2e.ts`

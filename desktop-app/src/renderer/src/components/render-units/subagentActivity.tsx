@@ -19,7 +19,7 @@ export function SubagentActivityGroup({
   onOpenConversation
 }: {
   unit: SubagentActivityGroupUnit
-  onOpenConversation: OpenSubagentConversation
+  onOpenConversation?: OpenSubagentConversation
 }): React.JSX.Element {
   const visibleAgents = unit.agents.slice(0, MAX_VISIBLE_AGENTS)
   const hiddenCount = Math.max(0, unit.agents.length - visibleAgents.length)
@@ -46,7 +46,7 @@ export function SubagentActivityGroup({
           </>
         )
 
-        return threadId ? (
+        return threadId && onOpenConversation ? (
           <button
             key={agent.eventId}
             type="button"
@@ -82,7 +82,7 @@ export function MultiAgentToolItemDetails({
   onOpenConversation
 }: {
   item: ToolItem
-  onOpenConversation: OpenSubagentConversation
+  onOpenConversation?: OpenSubagentConversation
 }): React.JSX.Element {
   const rawItem = item.rawItem
   const input = recordValue(item.input)
@@ -142,7 +142,7 @@ export function MultiAgentToolItemDetails({
           </>
         )
 
-        return agent.threadId ? (
+        return agent.threadId && onOpenConversation ? (
           <button
             key={agent.threadId}
             type="button"

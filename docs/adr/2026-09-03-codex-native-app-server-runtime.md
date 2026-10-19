@@ -10,7 +10,7 @@ recovery. Renderer, preload, and shared IPC remain a narrow, business-level
 API; they will not expose an arbitrary app-server method/params bridge.
 
 The production chat path will move from the AI SDK provider to a main-owned
-`CodexRunDriver` backed by an AI-free `@dascowork/codex-app-server-client`.
+`CodexRunDriver` backed by an AI-free `@daswork/codex-app-server-client`.
 The provider is an independently tested compatibility package only and is not
 in the desktop production dependency graph. `UIMessage` and `UIMessageChunk`
 remain the renderer contract, while input and output adapters live at the

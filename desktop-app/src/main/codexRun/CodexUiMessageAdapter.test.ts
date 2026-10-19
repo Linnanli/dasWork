@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { CodexRunEventNormalizer } from '@dascowork/codex-app-server-client'
+import { CodexRunEventNormalizer } from '@daswork/codex-app-server-client'
 import { createVitestPlanAssertionRecorder } from '../../../scripts/lib/test-plan-assertions.mjs'
 import { CodexUiMessageAdapter } from './CodexUiMessageAdapter'
 

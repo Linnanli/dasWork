@@ -3,14 +3,15 @@
 
 import { appendFileSync } from 'node:fs'
 import { createInterface } from 'node:readline'
+import { pinnedAppServerVersion } from './pinned-app-server-version.mjs'
 
 if (process.argv.includes('--version')) {
-  process.stdout.write('codex-cli 0.148.0-alpha.21\n')
+  process.stdout.write(`codex-cli ${pinnedAppServerVersion}\n`)
   process.exit(0)
 }
 
-const scenario = process.env.DASCOWORK_E2E_APPROVAL_SCENARIO
-const responsePath = process.env.DASCOWORK_E2E_APPROVAL_RESPONSE_PATH
+const scenario = process.env.DASWORK_E2E_APPROVAL_SCENARIO
+const responsePath = process.env.DASWORK_E2E_APPROVAL_RESPONSE_PATH
 const threadId = 'e2e-approval-thread'
 const turnId = 'e2e-approval-turn'
 const approvalRequestId = 9_001

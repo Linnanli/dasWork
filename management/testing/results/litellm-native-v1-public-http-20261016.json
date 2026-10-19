@@ -1,0 +1,316 @@
+{
+  "status": "PARTIAL_PUBLIC_HTTP_NATIVE_WRITE_VERIFIED",
+  "recordedAt": "2026-10-15T20:33:13.782916+00:00",
+  "scope": "REAL_SPRING_PUBLIC_HTTP_TO_PINNED_NATIVE_HTTPS_AND_INDEPENDENT_PG_DATABASES",
+  "reference": {
+    "commit": "246c0e126b6ef09654af058a9f0cb966ad78c18d",
+    "core": "1.106.0",
+    "enterprise": "0.1.76",
+    "extras": "0.4.108",
+    "clean": true
+  },
+  "runtime": {
+    "imageId": "sha256:d28bef044eefe86d97ea3ffa3669e62ca15e2dd063ad63497864b4a10195ef12",
+    "nativeContainerId": "f3cbfc9fbc4334292dcbe0fad14704d1de0a95c0d0ee682a8c11012e400d3d1e",
+    "profile": "LITELLM_NATIVE_RUNTIME_V1",
+    "localPatch": "daswork-router-cost-replay-v1",
+    "strictInstalledManifest": "PASS"
+  },
+  "validation": {
+    "status": "PASS",
+    "mavenSession": 75313,
+    "exitCode": 0,
+    "publicHttpTests": 1,
+    "regressions": [
+      {
+        "class": "org.dromara.web.enterprise.gateway.NativeModelApiAdapterTest",
+        "tests": 12,
+        "xmlSha256": "86d29d3b1e4b7d031f33e34877a9fcff4957aab3c809ee29671db5fb602cc6ca",
+        "status": "PASS"
+      },
+      {
+        "class": "org.dromara.web.enterprise.model.NativeModelCatalogContractsTest",
+        "tests": 5,
+        "xmlSha256": "bfd7d3a4956759b82d2ca9c459166cf2202f41adaeb80f23b079cc84ec4518e7",
+        "status": "PASS"
+      },
+      {
+        "class": "org.dromara.web.enterprise.integration.AiJsonTest",
+        "tests": 3,
+        "xmlSha256": "c0ff5769f5fcf7a9ae1b72da123bc53fe8ae8808a90c0fd863d1758d63596555",
+        "status": "PASS"
+      },
+      {
+        "class": "org.dromara.web.enterprise.model.NativeModelRegistrationIT",
+        "tests": 38,
+        "xmlSha256": "936caf18c6751cde11cc06ee73a00684a28a1dea8ab9e4aadfd29c95cc0b6560",
+        "status": "PASS"
+      }
+    ],
+    "totalGreenTests": 59,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "cases": [
+      "publicNativeWritesKeepOriginalReceiptsAndUnverifiedAdoption"
+    ],
+    "xmlSha256": "c4bcbdbc746a9dfaff6a8ddd258972a23b4cdcf1ae8cc0590d917f99673c8b09",
+    "logSha256": "1c3ee373a7ce8e65974c8b51909ddd53376299d9e94124b9d0476f1376711445",
+    "artifactAndDocumentAudit": {
+      "status": "PASS",
+      "recordedAt": "2026-10-15T20:33:29.564297+00:00",
+      "fileHashesChecked": 12,
+      "localLinksChecked": 170,
+      "terminalLogHashesChecked": 3,
+      "artifactCopiesEqual": true,
+      "imageStillMatches": true,
+      "referenceClean": true,
+      "stagedPatchUnchanged": true,
+      "cleanedContainers": 14
+    }
+  },
+  "preservedFailures": [
+    {
+      "mavenSession": 72868,
+      "exitCode": 1,
+      "publicHttpTests": 1,
+      "failures": 1,
+      "errors": 0,
+      "failure": "Price POST returned 409 instead of 202 after credential/mapping public HTTP passed",
+      "xmlSha256": "cf97dbb0af408d2630f4e8efab9052b96e5b7b932c950943c332eaffe1f52550",
+      "logSha256": "d35c6c7d56c0655989cf506901fef9352e17cf88eedd6a5dda2fe670b6040034"
+    },
+    {
+      "mavenSession": 57037,
+      "exitCode": 1,
+      "regressionTests": 1,
+      "failures": 0,
+      "errors": 1,
+      "failure": "Production Jackson module reproduces numeric snapshot type rejection at NativeModelIntentRepository.resolve",
+      "xmlSha256": "d1ea662399ef93a58230bc1a3225798260495cf35d711f6343aa1cf3d63aa649",
+      "logSha256": "fced8382e243f2e7c70608263cf76162b807a9bc7be117611af28f46617efb34"
+    }
+  ],
+  "fix": {
+    "rootCause": "Global BigDecimal presentation serializer emitted strings into native numeric snapshots",
+    "scope": "Private exact numeric codec for native model requests, frozen cost fields and observations; public amount strings unchanged"
+  },
+  "verified": [
+    "Real setup/login and Redis origin session, optional native-management production configuration",
+    "Public Provider credential replacement, native ACK and masked lookup, independent native encryption",
+    "Unauthenticated/unknown field/missing native contract rejection and correlation IDs",
+    "Original credential and price POST replay retain original accepted receipts with only two operations",
+    "Public M07 mapping references acknowledged native credential; legacy lists exclude native rows",
+    "Public M11 three declared synthetic CNY prices register a real native candidate and record matching cost sample",
+    "No secret in public views/business metadata/application logs, no legacy secret record or price item",
+    "Credential adoption, currency source and freeze remain unverified, model disabled, activation rejected",
+    "Original Organization enterprise check without license returns 403"
+  ],
+  "licenseMock": false,
+  "formalLicensedEnterpriseAcceptance": false,
+  "providerInferenceCalls": 0,
+  "paidSpend": "CNY 0.00",
+  "cumulativeCap": "CNY 1.00_UNCHANGED",
+  "cleanup": {
+    "containerCount": 7,
+    "capturedMetadataCount": 7,
+    "volumes": [
+      "1e8063edb1448e64b6a3708349f86b167fb2739befbea2644ee97bbf323c1cff",
+      "53f51658664cfc2fceed18e888c76dfa0055af62c54ecadc4cf3af32d2360493",
+      "963187f482d168ce7cf68176f9a3af0e3a6dab5594647d01386947b66ca46e01",
+      "bfe8a38056f9c1419cb6c7e1e99065c4ee8e3eabeb865317a0ca478462125223"
+    ],
+    "networks": [
+      "17e2496d5b264d28d9d06d164153787395b80cb6c6e3a0d7d68586f6ec446e3a"
+    ],
+    "remaining": [],
+    "verificationOnly": true
+  },
+  "resourceIdentities": {
+    "66a54e93c6534d52166e6c01d105f80d5d7a4aa6ce7c84bb163b26640c81ecd3": {
+      "id": "66a54e93c6534d52166e6c01d105f80d5d7a4aa6ce7c84bb163b26640c81ecd3",
+      "image": "testcontainers/ryuk:0.14.0",
+      "imageId": "sha256:7c1a8a9a47c780ed0f983770a662f80deb115d95cce3e2daa3d12115b8cd28f0",
+      "volumes": [],
+      "networks": []
+    },
+    "cefc76a00f7bf18e95b6e0eb42ccccb0a51485f47866a13141ca6a885c1551aa": {
+      "id": "cefc76a00f7bf18e95b6e0eb42ccccb0a51485f47866a13141ca6a885c1551aa",
+      "image": "postgres:17-alpine",
+      "imageId": "sha256:b0f9560a2de083e2cc7382e75f808c7381a32852a7ec49117deedb300e552b24",
+      "volumes": [
+        "bfe8a38056f9c1419cb6c7e1e99065c4ee8e3eabeb865317a0ca478462125223"
+      ],
+      "networks": []
+    },
+    "03fc173ffb7b36da4345be60c3df2950b6140a4ae90fa0db1fe2c8e813bf7823": {
+      "id": "03fc173ffb7b36da4345be60c3df2950b6140a4ae90fa0db1fe2c8e813bf7823",
+      "image": "redis:7.4-alpine",
+      "imageId": "sha256:858f009f9709ce576febc734aa78b8f6d624b82571f9ddb6bda4377c833b3499",
+      "volumes": [
+        "963187f482d168ce7cf68176f9a3af0e3a6dab5594647d01386947b66ca46e01"
+      ],
+      "networks": []
+    },
+    "c9a9e50442652e9a26eeec94bdde4df0d7bbd1d9dbdbc34f55863fa45782c4af": {
+      "id": "c9a9e50442652e9a26eeec94bdde4df0d7bbd1d9dbdbc34f55863fa45782c4af",
+      "image": "testcontainers/ryuk:0.14.0",
+      "imageId": "sha256:7c1a8a9a47c780ed0f983770a662f80deb115d95cce3e2daa3d12115b8cd28f0",
+      "volumes": [],
+      "networks": []
+    },
+    "3eefd2a05575b943746372dbeca3f420e4126069d4bb0717cba4a8f5a37c50c1": {
+      "id": "3eefd2a05575b943746372dbeca3f420e4126069d4bb0717cba4a8f5a37c50c1",
+      "image": "postgres:17-alpine",
+      "imageId": "sha256:b0f9560a2de083e2cc7382e75f808c7381a32852a7ec49117deedb300e552b24",
+      "volumes": [
+        "53f51658664cfc2fceed18e888c76dfa0055af62c54ecadc4cf3af32d2360493"
+      ],
+      "networks": [
+        "17e2496d5b264d28d9d06d164153787395b80cb6c6e3a0d7d68586f6ec446e3a"
+      ]
+    },
+    "5ab32bb521a95e3253398485f98a8d666ff85623955ecd37137209c7c70b68c5": {
+      "id": "5ab32bb521a95e3253398485f98a8d666ff85623955ecd37137209c7c70b68c5",
+      "image": "redis:7.4-alpine",
+      "imageId": "sha256:858f009f9709ce576febc734aa78b8f6d624b82571f9ddb6bda4377c833b3499",
+      "volumes": [
+        "1e8063edb1448e64b6a3708349f86b167fb2739befbea2644ee97bbf323c1cff"
+      ],
+      "networks": []
+    },
+    "f3cbfc9fbc4334292dcbe0fad14704d1de0a95c0d0ee682a8c11012e400d3d1e": {
+      "id": "f3cbfc9fbc4334292dcbe0fad14704d1de0a95c0d0ee682a8c11012e400d3d1e",
+      "image": "daswork/litellm-native-runtime:246c0e12-cost-replay-v1",
+      "imageId": "sha256:d28bef044eefe86d97ea3ffa3669e62ca15e2dd063ad63497864b4a10195ef12",
+      "volumes": [],
+      "networks": [
+        "17e2496d5b264d28d9d06d164153787395b80cb6c6e3a0d7d68586f6ec446e3a"
+      ]
+    }
+  },
+  "previousInvocationCleanup": [
+    {
+      "namespace": "native_public_http",
+      "resources": {
+        "a890ee28a373a20f6e0b6f09db02fe6c2910395e1efc1056676e621c7c1ffb87": {
+          "id": "a890ee28a373a20f6e0b6f09db02fe6c2910395e1efc1056676e621c7c1ffb87",
+          "image": "redis:7.4-alpine",
+          "imageId": "sha256:858f009f9709ce576febc734aa78b8f6d624b82571f9ddb6bda4377c833b3499",
+          "volumes": [
+            "446b46af9c8b734dad050d4ca9b97353b080b4e7f9eec0372d6cd3007c04794d"
+          ],
+          "networks": []
+        },
+        "9758e167483fc02fd31fdad574751bcd3698a9d050c7e876bbcb6cfde98f1df6": {
+          "id": "9758e167483fc02fd31fdad574751bcd3698a9d050c7e876bbcb6cfde98f1df6",
+          "image": "testcontainers/ryuk:0.14.0",
+          "imageId": "sha256:7c1a8a9a47c780ed0f983770a662f80deb115d95cce3e2daa3d12115b8cd28f0",
+          "volumes": [],
+          "networks": []
+        },
+        "6667ba7f044bd8ec775effed0c07d9fecd93d685a40d9cdaca47e10fd4607de1": {
+          "id": "6667ba7f044bd8ec775effed0c07d9fecd93d685a40d9cdaca47e10fd4607de1",
+          "image": "postgres:17-alpine",
+          "imageId": "sha256:b0f9560a2de083e2cc7382e75f808c7381a32852a7ec49117deedb300e552b24",
+          "volumes": [
+            "16f2c5ec5540c8008e71b9ab55f3370c0608755fe5e7b5441d4990ed60b994d0"
+          ],
+          "networks": [
+            "438aca8461935c2c7f14b03bdccc7e20b5f71a4d091a47ac9e0b35fd44b0de54"
+          ]
+        },
+        "881dc5e433fc216ae3314f9702c9d74875af7e3f533500c1c9e6d2177c33b7d8": {
+          "id": "881dc5e433fc216ae3314f9702c9d74875af7e3f533500c1c9e6d2177c33b7d8",
+          "image": "redis:7.4-alpine",
+          "imageId": "sha256:858f009f9709ce576febc734aa78b8f6d624b82571f9ddb6bda4377c833b3499",
+          "volumes": [
+            "f1b468496ce0fab6a94eb5a82929ef8ef2e3c55485372e87920d6b3005935c7d"
+          ],
+          "networks": []
+        },
+        "56ec1834d3fd9fda4a4068cac66f1277b382d1370278395227b1b39ea9f87c46": {
+          "id": "56ec1834d3fd9fda4a4068cac66f1277b382d1370278395227b1b39ea9f87c46",
+          "image": "daswork/litellm-native-runtime:246c0e12-cost-replay-v1",
+          "imageId": "sha256:d28bef044eefe86d97ea3ffa3669e62ca15e2dd063ad63497864b4a10195ef12",
+          "volumes": [],
+          "networks": [
+            "438aca8461935c2c7f14b03bdccc7e20b5f71a4d091a47ac9e0b35fd44b0de54"
+          ]
+        }
+      },
+      "cleanup": {
+        "containerCount": 5,
+        "capturedMetadataCount": 5,
+        "volumes": [
+          "16f2c5ec5540c8008e71b9ab55f3370c0608755fe5e7b5441d4990ed60b994d0",
+          "446b46af9c8b734dad050d4ca9b97353b080b4e7f9eec0372d6cd3007c04794d",
+          "f1b468496ce0fab6a94eb5a82929ef8ef2e3c55485372e87920d6b3005935c7d"
+        ],
+        "networks": [
+          "438aca8461935c2c7f14b03bdccc7e20b5f71a4d091a47ac9e0b35fd44b0de54"
+        ],
+        "remaining": [],
+        "verificationOnly": true
+      }
+    },
+    {
+      "namespace": "native_numeric_red",
+      "resources": {
+        "65ec183e2db6dbeb3ab7011131cb1820a27110472d6a0c278d3c48e95d51c76f": {
+          "id": "65ec183e2db6dbeb3ab7011131cb1820a27110472d6a0c278d3c48e95d51c76f",
+          "image": "testcontainers/ryuk:0.14.0",
+          "imageId": "sha256:7c1a8a9a47c780ed0f983770a662f80deb115d95cce3e2daa3d12115b8cd28f0",
+          "volumes": [],
+          "networks": []
+        },
+        "93faf6f1c3103f883604fc1800c858d6dacba4b6559a58b7b1669fc0db6c0202": {
+          "id": "93faf6f1c3103f883604fc1800c858d6dacba4b6559a58b7b1669fc0db6c0202",
+          "image": "postgres:17-alpine",
+          "imageId": "sha256:b0f9560a2de083e2cc7382e75f808c7381a32852a7ec49117deedb300e552b24",
+          "volumes": [
+            "83fc3fb8f6ef6bdd1ad84878f8b4ae9523a2dec2d45ad92029cfbd08839c8dfd"
+          ],
+          "networks": []
+        }
+      },
+      "cleanup": {
+        "containerCount": 2,
+        "capturedMetadataCount": 2,
+        "volumes": [
+          "83fc3fb8f6ef6bdd1ad84878f8b4ae9523a2dec2d45ad92029cfbd08839c8dfd"
+        ],
+        "networks": [],
+        "remaining": [],
+        "verificationOnly": true
+      }
+    }
+  ],
+  "preservedIndex": {
+    "files": 417,
+    "added": 364,
+    "modified": 53,
+    "binaryPatchSha256": "0076254664285bc83b01253c5c0bd0c624d08b7bacfe24c79ff843daf12f539d"
+  },
+  "changedFileHashes": {
+    "docs/specs/litellm-a04-implementation-plan.md": "632e7c87f7bdd63a2ea1865285801da88da798a21db60dfc23500e71ebf5ca77",
+    "docs/specs/litellm-a04-t01-contract-checklist.md": "9541e4011c601bd4851e43b1c76b7f7248cfb967cd32c7424cec7d7e89cdf776",
+    "docs/specs/litellm-a04-feature-api-mapping.md": "6a90a1495c19804efab78d857f6dbfb303fbe67f32951680d2037bc52c16049d",
+    "management/testing/README.md": "be8767001285349e2f4e8490d0173c21bbbca7846e2f221012dac19d69ad41a3",
+    "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/gateway/NativeCostSchema.java": "062ed88ff5a75d96d282f5c4e28130c2070dd145ddb5a6657246b861075f9021",
+    "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/gateway/NativeModelApiAdapter.java": "3e29b3caf84d911937ca5ce239c14211afdd0b8e07b9889f20788dfea9a14d77",
+    "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/model/NativeModelCatalogService.java": "643d09f79138dd83c14d31436b2462f5b36baa845f71e50014380dfd055a3800",
+    "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/model/NativeModelIntentRepository.java": "3030c4d6b0e1a4f760e35776b819791b51d6a56ad61c9d05ff53502780508754",
+    "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/gateway/NativeManagementPublicHttpIT.java": "75d051cdcc03b0b6479012d1fcbd2be3563c8ed2d00f6bd8e19b192c7b712342",
+    "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/gateway/NativeModelApiAdapterTest.java": "ed491557d2db4a9bd8a8831bd9fb6b2d0deaf59481a19da17f331c76a186bb53",
+    "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/model/NativeModelRegistrationIT.java": "78f6cb534959a539805d42f2d293c33bc55f07682ec2fba3b0d135f675b85a9e",
+    "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/model/NativeModelCatalogContractsTest.java": "7d2b5ad15a40edddaaadf4e99939096e1a210f288cd79245b2a250a7d9fb0a7b"
+  },
+  "remaining": [
+    "Real browser positive native write path",
+    "Valid license EB01–EB06",
+    "CNY actual/full effective cost and serving-set adoption",
+    "Native subject/Key production wiring and trusted Main/client/real app-server bootstrap",
+    "Diagnostics, activation, full references/retirement, remaining pages and T13"
+  ]
+}

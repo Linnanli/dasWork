@@ -1,0 +1,160 @@
+{
+  "schemaVersion": "1",
+  "recordedAt": "2026-10-15T11:54:05.470747+00:00",
+  "status": "CONTRACT_FOUNDATION_PARTIAL",
+  "goalStatus": "IN_PROGRESS",
+  "target": {
+    "core": "1.106.0",
+    "enterprise": "0.1.76",
+    "commit": "246c0e126b6ef09654af058a9f0cb966ad78c18d",
+    "contractVersion": "LITELLM_NATIVE_V1",
+    "currency": "CNY"
+  },
+  "implemented": [
+    "Explicit legacy/native backend and cost-source contracts; legacy records default to legacy semantics",
+    "CNY LIMIT/REMOVE validation, zero REQUIREMENT_GAP, Shanghai calendar-month initialization, amount-only entity updates",
+    "Thin native budget, Organization, Tag, User, Team and bound Key API adapter with metadata readback",
+    "Stable budget-subject mapping with admin command receipt, audit reason and individually claimed native create steps",
+    "Persistent single-send claim committed before external I/O; UNKNOWN only queries original intent",
+    "Trusted Java root-to-leaf department resolution, same-enterprise mapping validation and current binding recheck",
+    "V041 incremental migration and immutable model/price/catalog/effective-cost reference foundation"
+  ],
+  "verification": {
+    "distinctJUnitTests": 24,
+    "suites": [
+      {
+        "suite": "NativeV1ContractsTest",
+        "origin": "CONTRACT",
+        "tests": 4,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "cases": [
+          "adjustmentNeverResetsCycleOrSpendAndRemovalSendsExplicitNull",
+          "keyHasNonemptyPriceVersionRouteAllAncestorsAndNativePrincipals",
+          "explicitCalendarMonthCrossesShanghaiMidnightAndYear",
+          "zeroNullAndRemoveRemainDistinctAndEnterpriseCannotRemove"
+        ]
+      },
+      {
+        "suite": "NativeV1AdminAdapterTest",
+        "origin": "TLS_JSON_FIXTURE",
+        "tests": 7,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "cases": [
+          "acceptedWriteWithLostResponseRemainsUnknownAndIsSentOnce",
+          "keyCreateChecksNativePrincipalsAllTagsAndOnlyDeliversTemporaryMaterial",
+          "tagReadDoesNotInventSpendFromItsBudgetAndRemovalSendsExplicitNullOnly",
+          "missingAncestorOrChangedPrincipalPreventsPlaintextDeliveryWithoutRetry",
+          "userInitializationCannotCreateAnImplicitKey",
+          "limitChangeRetainsSixtySpentAndRejectsReadbackThatClearsIt",
+          "nativeCallsCannotRunInsideAnOwnerTransaction"
+        ]
+      },
+      {
+        "suite": "NativeV1MigrationIT",
+        "origin": "REAL_POSTGRESQL_WITH_NATIVE_ADAPTER_TEST_DOUBLE_FOR_BUSINESS_CASES",
+        "tests": 8,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "cases": [
+          "concurrentClaimsAllowExactlyOneSendAndUnknownCanOnlyBecomeObserved",
+          "failedLateMigrationRollsBackSchemaAndHistoricalChecksums",
+          "stableSubjectCannotChangeBudgetIdentityResetCycleOrBecomeReadyWithoutEvidence",
+          "coordinatorCommitsBeforeIoAndOnlyOneConcurrentCallerOwnsTheSend",
+          "upgradeIsRepeatableRetainsChecksumsAndDoesNotInventNativeReadinessOrMoney",
+          "unknownNativeCreateCanOnlyQueryItsOriginalBudgetAfterServiceRestart",
+          "bindingUsesRootAndAllParentsAndRejectsMovementOrMissingAncestor",
+          "originalCommandReplayKeepsStableBudgetAndAllStepsMustBeObserved"
+        ]
+      },
+      {
+        "suite": "LiteLlmNativeKeyIT",
+        "origin": "LEGACY_REAL_LITELLM_1_104_2",
+        "tests": 5,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "cases": [
+          "nativeCreateHasFixedFiveMinuteExpiryNonemptyMappingAndNoManagementAuthority",
+          "exactAliasLookupDoesNotCaptureOtherBindingsAndHashDeletionIsVerified",
+          "wrongCertificatePinRejectsBeforeAnyCreateRequest",
+          "acceptedCreateWithLostReplyIsQueriedAndNotAutomaticallyRetried",
+          "managementRedirectIsRejectedWithoutFollowingOrRepeatingPost"
+        ]
+      }
+    ],
+    "compile": "PASS",
+    "diffCheck": "PASS",
+    "historicalMigrationsV001ToV040": "UNCHANGED_FROM_EXISTING_INDEX"
+  },
+  "developmentRuntimeProbe": {
+    "officialImageTag": "ghcr.io/berriai/litellm:v1.106.0",
+    "officialImageTagResult": "manifest unknown",
+    "readOnlyPinnedSourceImports": "PASS",
+    "importedModules": [
+      "litellm",
+      "litellm_enterprise",
+      "budget_management_endpoints",
+      "organization_endpoints",
+      "tag_management_endpoints"
+    ],
+    "probeBaseImage": "ghcr.io/berriai/litellm@sha256:3d88bd757134a00e8c00237b85a021ab1f6d54abb9c1df750f411dbe7256a500",
+    "probeBaseDistributionVersions": {
+      "core": "1.104.2",
+      "enterprise": "0.1.71"
+    },
+    "scope": "Import probe only; no target server startup, target management API response or target enterprise acceptance was validated"
+  },
+  "notYetImplementedOrVerified": [
+    "Public API schema/controller wiring and production native-control activation",
+    "Complete native credential secret-content HMAC, WAITING_FOR_SECRET/resubmit and immutable send intent",
+    "DB model CRUD, full effective CNY cost snapshot capture, worker adoption and active CAS",
+    "Persisted native Key binding/price route snapshot integrated into real generation preparation and credential issuance",
+    "Trusted desktop bootstrap/auth.command, app-server adoption and once-only turn dispatch",
+    "Native target version real API samples, all-worker cache confirmation, Redis failure and concurrent budget enforcement",
+    "A04/A05/A03/A01/A09 frontend migration and current-source observations",
+    "Native exact-resource retirement and formal enterprise/Electron acceptance with a valid license"
+  ],
+  "excludedCurrentScope": [
+    "A11 reliable body/archive/download chain",
+    "new cross-system reliable call-event collection",
+    "historical budget snapshots",
+    "manual cost reconciliation tickets"
+  ],
+  "providerTraffic": {
+    "inferenceCallsThisChange": 0,
+    "costThisChangeCny": "0.00",
+    "acceptanceLimitCny": "1.00",
+    "existingAcceptanceEnvelopeReset": false
+  },
+  "productionDeploymentChanged": false,
+  "gitCommitCreated": false,
+  "gitIndexModifiedByThisChange": false,
+  "correctedTestFailure": {
+    "run": "initial V041 integration run",
+    "reason": "test psql did not explicitly select PostgreSQL role/database",
+    "productionMigrationFailure": false,
+    "finalResult": "all corrected tests pass"
+  },
+  "nextOrder": [
+    "Run isolated fixed-source target server and collect genuine native API samples",
+    "Complete native credential/model operation contracts and persisted Key integration",
+    "Proceed with trusted desktop execution chain, then diagnostics/CAS, frontend and retirement acceptance"
+  ],
+  "sourceSha256": {
+    "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/gateway/LiteLlmAdminAdapter.java": "b30a266b5e6e73677576b36a796140dbe2f53563855f333855dfb808b775f9a9",
+    "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/gateway/NativeV1Contracts.java": "d9a197cd72a0ee72dc0a3f3593cab57228569aeec43a215ad27a92bd233ff035",
+    "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/gateway/NativeV1AdminAdapter.java": "6428eb873db4590ca64926fc99f25664834124ed509c6c643d7a350d6557d250",
+    "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/gateway/NativeWriteCoordinator.java": "5ef4b5f5790fcc538d23b63e5f85a1ad5dfb8608c694e904d3fa50a5fc566aa7",
+    "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/gateway/NativeSubjectService.java": "0e34d497e7c3ca1b4644669919d99872790bb057c33aa596663def6fb71ba34a",
+    "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/gateway/NativeKeyBindingResolver.java": "96104f0e6ba28c7c6991fd623a318c0cc1b01e8b5cee71bd99a3acf5ac5d591a",
+    "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/gateway/NativeV1ContractsTest.java": "6045098e9572ebd4e5ffa1cfa7792349c0f06f26ec989f4c1511f273cda192f7",
+    "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/gateway/NativeV1AdminAdapterTest.java": "fae50c4c70a55ca55fbbd4769efdb736830ba174f8ca6791b963cbaa4ebd19c6",
+    "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/gateway/NativeV1MigrationIT.java": "5f3cbdf2bac2e9bb9daccd3e0492fae6f9905dfd855a6ef9da1116538a02a4a7",
+    "management/database/enterprise/migrations/V041__ai_native_contract_and_subjects.sql": "c61a897d343b3b71202460aea1d9239cf2f9a3e9226d28b1a65fb839f3675d3c"
+  }
+}

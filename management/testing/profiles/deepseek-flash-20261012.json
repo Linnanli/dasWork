@@ -1,0 +1,52 @@
+{
+  "schemaVersion": 1,
+  "scope": "A04_ISOLATED_ACCEPTANCE_ONLY",
+  "model": "deepseek-flash",
+  "providerModel": "openai/deepseek-flash",
+  "endpoint": "https://api.deepseek.com",
+  "currency": "CNY",
+  "cumulativeBudget": "1.00",
+  "budgetScope": "NEW_A04_T08_T13_X01_X03_ACCEPTANCE",
+  "budgetAuthority": "USER_CONFIRMED_2026_10_12",
+  "persistentAcceptanceEnvelope": {
+    "required": true,
+    "id": "a04-new-20261012",
+    "authorizationScope": "NEW_A04_T08_T13_X01_X03_ACCEPTANCE",
+    "currency": "CNY",
+    "limit": "1.00",
+    "accountingBasis": "SHARED_ATTEMPTS_ALL_ENROLLED_GATEWAYS_NO_MONTHLY_RESET",
+    "provisioningState": "IMPLEMENTED_NOT_LIVE_PROVISIONED"
+  },
+  "priceSource": {
+    "url": "https://api-docs.deepseek.com/zh-cn/quick_start/pricing/",
+    "capturedDate": "2026-10-12",
+    "unit": "TOKEN",
+    "unitSize": "1000000",
+    "tariffs": {
+      "OFF_PEAK": {
+        "INPUT_TOKENS": "1",
+        "OUTPUT_TOKENS": "4",
+        "CACHE_READ_TOKENS": "0.02"
+      },
+      "PEAK": {
+        "INPUT_TOKENS": "2",
+        "OUTPUT_TOKENS": "8",
+        "CACHE_READ_TOKENS": "0.04"
+      }
+    },
+    "peakTimezone": "Asia/Shanghai",
+    "peakWeekdays": ["MONDAY", "TUESDAY", "WEDNESDAY", "THURSDAY", "FRIDAY"],
+    "peakIntervals": [["09:00", "12:00"], ["14:00", "18:00"]],
+    "excludeChinesePublicHolidays": true
+  },
+  "reservationTariff": "PEAK",
+  "unknownFeesKeepReservation": true,
+  "qualification": "NOT_YET_VERIFIED",
+  "liveAttemptsPerformed": 0,
+  "notes": [
+    "No secret material is included. Load the credential from the user-designated private configuration.",
+    "Reserve a conservative upper bound before each actual attempt; retries and restarts share one persistent CNY 1.00 budget.",
+    "Peak prices provide the reservation upper bound, not proof of the actual charge. Freeze the applicable tariff and retain provider usage evidence for settlement.",
+    "The native protocol, output bound, cancellation charges, reliable bodies and billing evidence still require X01/X02/T09 qualification."
+  ]
+}

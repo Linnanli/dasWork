@@ -1,11 +1,14 @@
+import { readMigratedStorageValue } from './storageMigration'
 import type { DynamicToolUIPart, UIMessage } from 'ai'
 
 import {
+  isLocalFileAttachmentMediaType,
+  isLocalFolderAttachmentMediaType,
   LOCAL_FILE_ATTACHMENT_MEDIA_TYPE,
   LOCAL_FOLDER_ATTACHMENT_MEDIA_TYPE
 } from '../../../shared/composerContext'
 
-const recoveryStorageKey = 'das-cowork.transcript-recovery.v1'
+const recoveryStorageKey = 'daswork.transcript-recovery.v1'
 const recoveryStorageVersion = 8
 const ACTIVE_TEXT_PERSIST_INTERVAL_MS = 250
 export const TRANSCRIPT_RECOVERY_MAX_CONVERSATIONS = 100
@@ -122,6 +125,13 @@ type ActiveTextRecoverySource = Pick<UIMessage, 'id' | 'role' | 'parts'>
 type PendingActiveTextFallback = {
   messages: readonly ActiveTextRecoverySource[]
   baseRevision?: string | null
+}
+
+export function latestAssistantTurnFailedOrInterrupted(
+  messages: readonly Pick<UIMessage, 'role' | 'metadata'>[]
+): boolean {
+  const latestAssistant = messages.findLast((message) => message.role === 'assistant')
+  return latestAssistant ? Boolean(terminalFromMetadata(latestAssistant.metadata)) : false
 }
 
 /**
@@ -365,6 +375,7 @@ export class ConversationTranscriptRecoveryStore {
     const remainingAttachments = { ...recovery.attachmentsByMessageId }
     const remainingTerminals = { ...recovery.terminalByMessageId }
     const remainingTools = { ...recovery.toolsByMessageId }
+    const remainingActiveText = { ...recovery.activeTextByMessageId }
     for (const messageId of terminalMessageIdsSupersededByCanonicalHistory(
       remainingTerminals,
       clonedHistory
@@ -388,7 +399,7 @@ export class ConversationTranscriptRecoveryStore {
       if (attachments && missingAttachments.length === 0) delete remainingAttachments[message.id]
       else if (attachments) remainingAttachments[message.id] = missingAttachments
 
-      return mergeTerminalFallbackIntoMessage(
+      const messageWithTerminalFallback = mergeTerminalFallbackIntoMessage(
         missingAttachments.length === 0
           ? message
           : {
@@ -398,6 +409,11 @@ export class ConversationTranscriptRecoveryStore {
         recoveryMessageIdsByHistoryIndex.get(index),
         remainingTerminals,
         remainingTools
+      )
+      return mergeActiveTextIntoCanonicalTerminal(
+        messageWithTerminalFallback,
+        remainingActiveText,
+        clonedHistory
       )
     })
 
@@ -415,14 +431,15 @@ export class ConversationTranscriptRecoveryStore {
     if (
       resolvedRecoveryOverlay ||
       revisionChanged ||
-      !sameRecoveryKeys(recovery, remainingTerminals, remainingTools)
+      !sameRecoveryKeys(recovery, remainingTerminals, remainingTools) ||
+      !sameKeys(recovery.activeTextByMessageId, remainingActiveText)
     ) {
       const next = { ...this.recoveries }
       if (
         Object.keys(remainingAttachments).length === 0 &&
         Object.keys(remainingTerminals).length === 0 &&
         Object.keys(remainingTools).length === 0 &&
-        Object.keys(recovery.activeTextByMessageId).length === 0
+        Object.keys(remainingActiveText).length === 0
       ) {
         delete next[identity]
       } else {
@@ -432,7 +449,7 @@ export class ConversationTranscriptRecoveryStore {
           attachmentsByMessageId: remainingAttachments,
           terminalByMessageId: remainingTerminals,
           toolsByMessageId: remainingTools,
-          activeTextByMessageId: recovery.activeTextByMessageId
+          activeTextByMessageId: remainingActiveText
         }
       }
       this.recoveries = next
@@ -489,7 +506,7 @@ function readRecoveries(
 ): Record<string, RecoveryRecord> {
   if (!storage) return {}
   try {
-    const raw = storage.getItem(recoveryStorageKey)
+    const raw = readMigratedStorageValue(storage, recoveryStorageKey)
     if (!raw) return {}
     const parsed = JSON.parse(raw) as unknown
     if (isRecoveryPayload(parsed)) return pruneRecoveries(parsed.recoveries, now())
@@ -611,8 +628,8 @@ function isLocalAttachmentOverlay(value: unknown): value is LocalAttachmentOverl
   const attachment = value as Partial<LocalAttachmentOverlay>
   return (
     attachment.type === 'file' &&
-    (attachment.mediaType === LOCAL_FILE_ATTACHMENT_MEDIA_TYPE ||
-      attachment.mediaType === LOCAL_FOLDER_ATTACHMENT_MEDIA_TYPE) &&
+    (isLocalFileAttachmentMediaType(attachment.mediaType) ||
+      isLocalFolderAttachmentMediaType(attachment.mediaType)) &&
     typeof attachment.url === 'string' &&
     (attachment.filename === undefined || typeof attachment.filename === 'string')
   )
@@ -843,8 +860,8 @@ function toLocalAttachmentOverlay(part: unknown): LocalAttachmentOverlay[] {
   const candidate = part as Partial<LocalAttachmentOverlay>
   if (
     candidate.type !== 'file' ||
-    (candidate.mediaType !== LOCAL_FILE_ATTACHMENT_MEDIA_TYPE &&
-      candidate.mediaType !== LOCAL_FOLDER_ATTACHMENT_MEDIA_TYPE) ||
+    (!isLocalFileAttachmentMediaType(candidate.mediaType) &&
+      !isLocalFolderAttachmentMediaType(candidate.mediaType)) ||
     typeof candidate.url !== 'string' ||
     (candidate.filename !== undefined && typeof candidate.filename !== 'string')
   ) {
@@ -853,7 +870,9 @@ function toLocalAttachmentOverlay(part: unknown): LocalAttachmentOverlay[] {
   return [
     {
       type: 'file',
-      mediaType: candidate.mediaType,
+      mediaType: isLocalFolderAttachmentMediaType(candidate.mediaType)
+        ? LOCAL_FOLDER_ATTACHMENT_MEDIA_TYPE
+        : LOCAL_FILE_ATTACHMENT_MEDIA_TYPE,
       ...(candidate.filename === undefined ? {} : { filename: candidate.filename }),
       url: candidate.url
     }
@@ -1142,6 +1161,42 @@ function mergeTerminalFallbackIntoMessage(
         }
       : {})
   }
+}
+
+function mergeActiveTextIntoCanonicalTerminal(
+  message: UIMessage,
+  remainingActiveText: Record<string, string>,
+  canonicalHistory: readonly UIMessage[]
+): UIMessage {
+  const terminal = terminalFromMetadata(message.metadata)
+  if (!terminal) return message
+
+  const recoveredTexts = Object.entries(remainingActiveText).flatMap(([messageId, text]) => {
+    if (turnIdFromAssistantSourceMessageId(messageId) !== terminal.turnId) return []
+    delete remainingActiveText[messageId]
+    const textIsCanonical = canonicalHistory.some(
+      (candidate) =>
+        candidate.role === 'assistant' &&
+        (canonicalTurnId(candidate.metadata) === terminal.turnId ||
+          turnIdFromAssistantSourceMessageId(candidate.id) === terminal.turnId) &&
+        candidate.parts.some((part) => part.type === 'text' && part.text.includes(text))
+    )
+    return textIsCanonical ||
+      message.parts.some((part) => part.type === 'text' && part.text.includes(text))
+      ? []
+      : [text]
+  })
+  return recoveredTexts.length === 0
+    ? message
+    : {
+        ...message,
+        parts: [...message.parts, { type: 'text' as const, text: recoveredTexts.join('') }]
+      }
+}
+
+function turnIdFromAssistantSourceMessageId(messageId: string): string | undefined {
+  const match = /^assistant:([^:]+):/u.exec(messageId)
+  return match?.[1]
 }
 
 function recoveryFallbackMessage(

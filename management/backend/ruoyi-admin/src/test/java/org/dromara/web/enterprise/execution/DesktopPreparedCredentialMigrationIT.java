@@ -1,0 +1,66 @@
+package org.dromara.web.enterprise.execution;
+
+import org.junit.jupiter.api.*;
+import org.testcontainers.containers.GenericContainer;
+import org.testcontainers.containers.wait.strategy.Wait;
+import org.testcontainers.junit.jupiter.*;
+import org.testcontainers.utility.MountableFile;
+import java.nio.file.Path;
+import java.util.*;
+import static org.junit.jupiter.api.Assertions.*;
+
+/** Real V036 upgrade/repeat and late DDL rollback. Prepared material cannot activate a binding or become qualification. */
+@Tag("integration") @Testcontainers
+class DesktopPreparedCredentialMigrationIT {
+    @Container static final GenericContainer<?> postgres=new GenericContainer<>("postgres:17-alpine")
+        .withEnv("POSTGRES_DB","migration_test").withEnv("POSTGRES_USER","migration_test").withEnv("POSTGRES_PASSWORD",UUID.randomUUID().toString())
+        .withCopyToContainer(MountableFile.forHostPath(Path.of("../../database/enterprise").toAbsolutePath().normalize()),"/opt/enterprise-database")
+        .waitingFor(Wait.forLogMessage(".*database system is ready to accept connections.*\\n",2));
+    private String database,directory,history;
+    private final Map<String,String> original=new LinkedHashMap<>();
+    @BeforeEach void baseline() throws Exception {
+        database="prepared_credential_upgrade_"+UUID.randomUUID().toString().replace("-","");directory="/tmp/"+database;
+        assertEquals(0,postgres.execInContainer("createdb","-U","migration_test",database).getExitCode());
+        var prepare=new StringBuilder("mkdir -p "+directory+"/migrations && cp /opt/enterprise-database/migrate.sh "+directory+"/ && cp");
+        for(int i=1;i<=36;i++)prepare.append(" /opt/enterprise-database/migrations/V%03d__*.sql".formatted(i));
+        prepare.append(" ").append(directory).append("/migrations/ && ").append(environment()).append(" bash ").append(directory).append("/migrate.sh");
+        var result=shell(prepare.toString());assertEquals(0,result.getExitCode(),result.getStderr());
+        sql("""
+            begin;
+            insert into enterprise_ai_provider(id,name,current_config_version) values(20,'historical-commit-source',1);
+            insert into enterprise_ai_provider_config_revision(provider_id,revision,protocol_profile_id,endpoint) values(20,1,'OPENAI_CHAT_COMPLETIONS_V1','https://provider.test/v1');
+            insert into enterprise_ai_model(id,alias,display_name) values(100,'historical-commit-source','Historical');
+            insert into enterprise_ai_model_revision(model_id,revision,provider_id,provider_config_version,config_digest,snapshot) values(100,1,20,1,repeat('a',64),'{}');
+            insert into enterprise_ai_task(id,instance_id,subject_type,subject_id,created_session_ref,created_instance_id)
+            values('00000000-0000-4000-8000-000000000005',1,'USER','42','00000000-0000-4000-8000-000000000001','00000000-0000-4000-8000-000000000004');
+            insert into enterprise_ai_generation(task_id,generation,session_ref,execution_instance_id,model_id,model_revision,policy_epoch,state,thread_id)
+            values('00000000-0000-4000-8000-000000000005',1,'00000000-0000-4000-8000-000000000001','00000000-0000-4000-8000-000000000004',100,1,1,'READY','historical-native');
+            commit;
+            """);
+        history=sql("select string_agg(version||':'||checksum,',' order by version) from enterprise_schema_history");original.clear();
+        for(String table:List.of("enterprise_ai_task","enterprise_ai_generation","enterprise_ai_control_state","enterprise_ai_desktop_identity"))original.put(table,sql("select row_to_json(s)::text from "+table+" s"));
+        assertEquals(0,shell("cp /opt/enterprise-database/migrations/V037__ai_prepared_credential_delivery.sql "+directory+"/migrations/").getExitCode());
+    }
+    @Test void upgradeAndRepeatRetainOriginalMetadataWithoutQualificationOrPreparation(){
+        migrate();migrate();preserved();assertEquals("37",sql("select count(*) from enterprise_schema_history"));
+        for(String table:List.of("enterprise_ai_generation_preparation","enterprise_ai_task_execution_limit","enterprise_ai_task_execution_pointer","enterprise_ai_task_generation_clock","enterprise_ai_desktop_task_owner","enterprise_ai_native_credential","enterprise_ai_binding_lease"))assertEquals("0",sql("select count(*) from "+table));
+        assertEquals("6",sql("select count(*) from pg_trigger where tgname in ('enterprise_ai_prepared_binding_guard','enterprise_ai_prepared_native_credential_guard','enterprise_ai_prepared_native_delivery_guard','enterprise_ai_prepared_binding_commit','enterprise_ai_prepared_native_credential_commit','enterprise_ai_prepared_native_delivery_commit')"));
+        assertTrue(function("enterprise_ai_native_credential_guard").contains("enterprise_ai_prepared_credential_source_is_current"));
+    }
+    @Test void lateDdlFailureRestoresOriginalNativeGuardAndHistoryWithoutAnyNewSourceFunction(){
+        String originalGuard=function("enterprise_ai_native_credential_guard");
+        sql("create constraint trigger enterprise_ai_prepared_native_delivery_commit after insert or update on enterprise_ai_native_delivery deferrable initially deferred for each row execute function enterprise_ai_native_history_guard()");
+        var outcome=shell(environment()+" bash "+directory+"/migrate.sh");assertNotEquals(0,outcome.getExitCode());assertTrue(outcome.getStderr().contains("enterprise_ai_prepared_native_delivery_commit"));
+        preserved();assertEquals(originalGuard,function("enterprise_ai_native_credential_guard"));
+        assertEquals("f",sql("select to_regprocedure('enterprise_ai_prepared_credential_source_is_current(uuid)') is not null"));
+        assertEquals("f",sql("select to_regprocedure('enterprise_ai_prepared_credential_guard()') is not null"));
+        assertEquals("0",sql("select count(*) from pg_trigger where tgname in ('enterprise_ai_prepared_binding_guard','enterprise_ai_prepared_native_credential_guard','enterprise_ai_prepared_native_delivery_guard','enterprise_ai_prepared_binding_commit','enterprise_ai_prepared_native_credential_commit')"));
+        sql("drop trigger enterprise_ai_prepared_native_delivery_commit on enterprise_ai_native_delivery");migrate();migrate();preserved();
+    }
+    private String function(String name){return sql("select pg_get_functiondef('"+name+"()'::regprocedure)");}
+    private void preserved(){assertEquals(history,sql("select string_agg(version||':'||checksum,',' order by version) from enterprise_schema_history where version<>'V037'"));original.forEach((table,value)->assertEquals(value,sql("select row_to_json(s)::text from "+table+" s"),table));}
+    private String environment(){return "POSTGRES_HOST=/var/run/postgresql POSTGRES_DB="+database;}
+    private void migrate(){var result=shell(environment()+" bash "+directory+"/migrate.sh");assertEquals(0,result.getExitCode(),result.getStderr());}
+    private org.testcontainers.containers.Container.ExecResult shell(String command){try{return postgres.execInContainer("bash","-c",command);}catch(Exception failure){throw new IllegalStateException(failure);}}
+    private String sql(String statement){try{var result=postgres.execInContainer("psql","-X","-At","-v","ON_ERROR_STOP=1","-U","migration_test","-d",database,"-c",statement);assertEquals(0,result.getExitCode(),result.getStderr());return result.getStdout().strip();}catch(Exception failure){throw new IllegalStateException(failure);}}
+}

@@ -223,8 +223,8 @@ git diff --name-only HEAD -- codex/codex-rs/app-server
 执行：
 
 ```bash
-DASCOWORK_RELEASE_LLM_SMOKE=1 \
-DASCOWORK_RELEASE_ADMIN_BACKEND_URL=<url> \
+DASWORK_RELEASE_LLM_SMOKE=1 \
+DASWORK_RELEASE_ADMIN_BACKEND_URL=<url> \
 npm --prefix desktop-app run test:e2e:release-llm
 ```
 
@@ -232,7 +232,7 @@ npm --prefix desktop-app run test:e2e:release-llm
 
 1. `desktop-app/scripts/run-release-llm-smoke.mjs:8-21` 必须先构建 unpacked artifact 并启动真实 packaged executable。
 2. `desktop-app/scripts/run-release-llm-smoke.mjs:69-80` 必须清除开发态 app-server override，不能使用 `CODEX_APP_SERVER_BIN` 或 Rust workspace fallback。
-3. R01–R06 必须整套通过；只有确认外部服务故障时允许设置 `DASCOWORK_RELEASE_EXTERNAL_RETRY=1`，且整套最多重跑一次。
+3. R01–R06 必须整套通过；只有确认外部服务故障时允许设置 `DASWORK_RELEASE_EXTERNAL_RETRY=1`，且整套最多重跑一次。
 4. 成功后把 `desktop-app/tests/test-plan-coverage.json:3996-4164` 的六项状态统一改为 `covered`，再运行覆盖校验器。
 5. 若外部条件缺失或套件失败，R01–R06 保持 `partial`，总体结论不得写“全部完成”。
 

@@ -1,0 +1,194 @@
+{
+  "schemaVersion": 1,
+  "recordedAt": "2026-10-15T19:19:48.182018+00:00",
+  "status": "PARTIAL_NATIVE_MAPPING_INPUT_VERIFIED",
+  "scope": "P05 immutable Provider configuration source and M07 metadata draft editor; native positive public/browser write and M11 remain open",
+  "reference": {
+    "commit": "246c0e126b6ef09654af058a9f0cb966ad78c18d",
+    "core": "1.106.0",
+    "enterprise": "0.1.76",
+    "clean": true
+  },
+  "behavior": [
+    "P05 projects original provider_config_version from native credential, never current provider configuration",
+    "M07 explicitly uses LITELLM_NATIVE_V1 / LITELLM_DB_API and native credential reads only",
+    "Credential source requires same configuration and original ACK, without claiming serving adoption",
+    "Provider/configuration changes clear dependent fields; protocol comes from selected historical configuration",
+    "409 explicit reread preserves non-secret input; unknown result uses original command query and original-content explicit retry",
+    "Saving creates mapping metadata only; no registration, activation or paid inference"
+  ],
+  "validation": {
+    "lintAndApplicationTypes": {
+      "status": "PASS",
+      "exitCode": 0
+    },
+    "testTypes": {
+      "status": "PASS",
+      "exitCode": 0
+    },
+    "testLint": {
+      "status": "PASS",
+      "exitCode": 0
+    },
+    "productionBuild": {
+      "status": "PASS",
+      "exitCode": 0
+    },
+    "pgAndUnit": {
+      "status": "PASS_LATEST_PER_CASE_ACROSS_TWO_RUNS",
+      "distinctCases": 33,
+      "totalExecutionsIncludingInitialFailure": 39,
+      "initialFailures": [
+        {
+          "phase": "first-pg",
+          "className": "org.dromara.web.enterprise.credential.NativeProviderCredentialIT",
+          "name": "nativeVersionQueryKeepsOriginalConfigurationAfterProviderChanges"
+        }
+      ],
+      "cause": "New test fixture used nonexistent next_config_revision; production schema/code unchanged by repair",
+      "retry": {
+        "integrationTests": 2,
+        "unitTests": 4,
+        "exitCode": 0
+      }
+    },
+    "browser": {
+      "status": "PASS",
+      "exitCode": 0,
+      "tests": 7,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "scopeCounts": {
+        "realNativeEmptyReadOrInputGate": 3,
+        "explicitNativeResponseFixture": 3,
+        "legacyPositiveRegression": 1
+      },
+      "cases": [
+        "新增模型、缺字段映射和精确价格均保存草稿，三种状态分开展示",
+        "LiteLLM 凭据页使用真实独立查询，刷新和切换历史凭据均不创建写操作",
+        "状态展示夹具：存在记录不等于写入确认或采用，未知引用保留，失败后不回落历史接口",
+        "原生映射输入使用真实来源空查询，无原生凭据时不允许保存",
+        "响应夹具：配置来源筛选、版本冲突重读及未知结果原编号恢复均使用原生映射合同",
+        "LiteLLM 模型和价格页使用真实独立空查询，切换历史合同不写入",
+        "目录响应夹具：原生详情保留精度和未核验状态，503 保留原记录且不回落旧合同"
+      ],
+      "xmlSha256": "3f1f7acfe2bc15debac371548de17a44659af0b617c310ab7cb5983b4466f97d",
+      "nativePositiveBrowserWrite": "NOT_RUN"
+    },
+    "sourceTargetHttpConfigAssertion": "COMPILED_NOT_EXECUTED_THIS_PHASE"
+  },
+  "cleanup": {
+    "browser": {
+      "runId": "c479654c",
+      "containerCount": 5,
+      "volumeCount": 2,
+      "networkCount": 1,
+      "allContainerIdsFullLength": true,
+      "remaining": [],
+      "labelInventories": {
+        "container": [],
+        "volume": [],
+        "network": []
+      },
+      "verificationOnly": true
+    },
+    "pg": [
+      {
+        "containerCount": 2,
+        "capturedMetadataCount": 2,
+        "volumes": [
+          "7764593f56e48dc5fb4a60f8b9b2edabe98c4085372413eb707252677e9ced37"
+        ],
+        "networks": [],
+        "remaining": [],
+        "verificationOnly": true
+      },
+      {
+        "containerCount": 2,
+        "capturedMetadataCount": 2,
+        "volumes": [
+          "250a0788c6a50e8e0eb571d962cf9775c935f1fc8f784d102c8adebdff5e0b90"
+        ],
+        "networks": [],
+        "remaining": [],
+        "verificationOnly": true
+      }
+    ]
+  },
+  "preservation": {
+    "stagedFiles": 417,
+    "stagedAdded": 364,
+    "stagedModified": 53,
+    "stagedPatchSha256": "0076254664285bc83b01253c5c0bd0c624d08b7bacfe24c79ff843daf12f539d",
+    "referenceClean": true,
+    "stagedCommittedOrDeployedByThisWork": false,
+    "licenseChecks": "UNCHANGED"
+  },
+  "acceptance": {
+    "formalLicensedEnterpriseAcceptance": "NOT_PASSED",
+    "currencyEvidence": "UNVERIFIED",
+    "freezeState": "UNVERIFIED",
+    "serviceSetAdoption": "UNVERIFIED",
+    "modelActivated": false
+  },
+  "paidInference": {
+    "cumulativeCalls": 0,
+    "cumulativeCny": "0.00",
+    "originalCapCny": "1.00",
+    "capReset": false
+  },
+  "remaining": [
+    "M11 native price input and real positive public HTTP/browser native writes",
+    "Exact target runtime verification and explicit target HTTP contracts",
+    "Valid enterprise license and EB01–EB06",
+    "Complete CNY cost source/freeze and serving-set adoption; native subject and Key enforcement",
+    "Trusted Main/client/real app-server, diagnostics, activation, references/retirement and T13"
+  ],
+  "files": {
+    "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/credential/NativeProviderCredentialContracts.java": "6e152d1d19ff880683fa97f95e4852579ce22780efb4a84c902fda4e2ad720ac",
+    "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/credential/NativeProviderCredentialQueryService.java": "210701036292cf73df9d0329ee3a0669929c00f4317a096f991117aeb74e8fbd",
+    "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/credential/NativeProviderCredentialIT.java": "96004d071e93b4a0fb62a13ab49f9a5f78ea8afb286ae90b59498c5aac898adf",
+    "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/gateway/NativeV1SourceContractIT.java": "1d513256988166a7ffdcddd924536b1348f8f0437b3f24b6e9f15aec513b86fc",
+    "management/frontend/src/api/enterprise/aiTypes.ts": "f75926fd5fbbae25261e58d7bef175ffabfce7629f21520d32647199b11f7f51",
+    "management/frontend/src/pages/admin/ai-catalog/NativeCredentialVersions.tsx": "aa6b496a1de6d503df986e5df3d7a1af5fb467ea89296d05a0f781376fcd2c95",
+    "management/frontend/src/pages/admin/ai-catalog/NativeModelCatalog.tsx": "a558f7ac39293e12ee97f62b17d38b929ce859417430484c7d874490994e4cc1",
+    "management/frontend/src/pages/admin/ai-catalog/NativeModelRevisionEditor.tsx": "a448120ee80dcc157e3246a076b68ec29f15f7c7e7aeb967f7c317a6d64d2cc4",
+    "management/frontend/src/pages/admin/ai-catalog/ModelDetail.tsx": "35816c9f8705d65c1bab2f6b8264f1e9f9ea789f39acd350ad52ffdd7a81c1fa",
+    "management/frontend/tests/e2e/ai-native-credential-read.spec.ts": "c09e437260348b238f1a94327e5bfc6ae9f127eecf2d313d1aca114a72f161b6",
+    "management/frontend/tests/e2e/ai-native-model-input.spec.ts": "82bd3f7a6960223b4d9f8bb72647479117d79f48908d285607934ef43106f69b",
+    "docs/specs/litellm-a04-implementation-plan.md": "b14b0f1ec01d17ba1264d1b73aaf47d96bb4c742f803a9274049b10b32fb956d",
+    "docs/specs/litellm-a04-t01-contract-checklist.md": "25a09f2968781f093d7d4fe390409a032409de482044dc18c0bbdc8a48a63b2c",
+    "docs/specs/litellm-a04-feature-api-mapping.md": "751a19eebfbee2a06ca6476d3ea13b93c53b5398035a2b18ccc75dd160f3a361"
+  },
+  "logs": {
+    "lintAndApplicationTypes": {
+      "path": "/private/tmp/daswork-native-model-input-lint.log",
+      "sha256": "15d132db14eb7c796fb4e580b39caca49a5f780d5ddf7a1955672e4e8227b1cc"
+    },
+    "testTypes": {
+      "path": "/private/tmp/daswork-native-model-input-test-types.log",
+      "sha256": "daae68a924beb71d4fc4342de2599f778ac066f6750c7d652b40ab9c9d4f7fab"
+    },
+    "testLint": {
+      "path": "/private/tmp/daswork-native-model-input-test-lint.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "productionBuild": {
+      "path": "/private/tmp/daswork-native-model-input-build.log",
+      "sha256": "88125ea4a82d21a99283b1164d7da73bd24ce6b36c84335e717eb6864d312404"
+    },
+    "browser": {
+      "path": "/private/tmp/daswork-native-model-input-browser.log",
+      "sha256": "65c6c8b37de96d73fdb88351ba1cb76dd3ef64470b79b26eeed172b153f9dc39"
+    },
+    "initialPg": {
+      "path": "/private/tmp/daswork-native-credential-config-pg.log",
+      "sha256": "377fb3898863990f7adb51554b7e73109be918f06275f3a6432da8e2fef9e92c"
+    },
+    "retryPg": {
+      "path": "/private/tmp/daswork-native-credential-config-retry.log",
+      "sha256": "b5a57f246369788e1cc110fe5462e2f65a97abcf8dbb862c5dc3e20a5a53bd04"
+    }
+  }
+}

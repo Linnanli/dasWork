@@ -7,9 +7,9 @@ import { existsSync, rmSync, writeFileSync } from 'node:fs'
 import net from 'node:net'
 
 const [socketPath, codexCommand, ...appServerArgs] = process.argv.slice(2)
-const readyPath = process.env.DASCOWORK_E2E_RELAY_READY_PATH
-const relayPidPath = process.env.DASCOWORK_E2E_RELAY_PID_PATH
-const restartPath = process.env.DASCOWORK_E2E_RELAY_RESTART_PATH
+const readyPath = process.env.DASWORK_E2E_RELAY_READY_PATH
+const relayPidPath = process.env.DASWORK_E2E_RELAY_PID_PATH
+const restartPath = process.env.DASWORK_E2E_RELAY_RESTART_PATH
 
 if (!socketPath || !codexCommand || !readyPath || !relayPidPath) {
   throw new Error(

@@ -278,13 +278,13 @@ describe('conversation follow-up coordinator', () => {
         {
           type: 'file',
           filename: 'implementation.ts',
-          mediaType: 'application/vnd.dascowork.local-file',
+          mediaType: 'application/vnd.daswork.local-file',
           url: 'file:///repo/src/implementation.ts'
         },
         {
           type: 'file',
           filename: 'docs',
-          mediaType: 'application/vnd.dascowork.local-folder',
+          mediaType: 'application/vnd.daswork.local-folder',
           url: 'file:///repo/docs'
         }
       ]

@@ -39,7 +39,7 @@ Renderer 插件卡片
 
 - 参考项目路由携带 pluginId、remotePluginId、source；本项目的 plugin/read 协议以 marketplacePath/remoteMarketplaceName + pluginName 定位，因此 Renderer 只携带安全的 pluginId + marketplaceId，Main 再解析成 provider locator。
 - 参考项目的详情页拥有分享、Try in Chat、打开插件、应用连接、设置、Hook 审核、定时任务等完整动作矩阵；本轮只保留现有安装、启停、卸载和默认提示词入口。
-- 参考项目使用自己的主视觉背景与 ChatGPT 法律说明；本项目改用插件截图/品牌色/主题渐变和 dasCowork 的事实性中性文案。
+- 参考项目使用自己的主视觉背景与 ChatGPT 法律说明；本项目改用插件截图/品牌色/主题渐变和 DasWork 的事实性中性文案。
 - 详情头部“安装插件”在本轮保持安装后原地更新状态，不自动跳转对话；默认提示词入口才执行“确保安装/启用 → 新对话预填”的流程。
 
 ## 2. 参考附图
@@ -59,7 +59,7 @@ Renderer 插件卡片
 5. 默认提示词下面展示长描述。
 6. “应用 N”按实际数量展示插件包含的应用；每项包含图标、名称和说明。
 7. “信息”使用两列定义列表，展示功能、开发者、类别、版本和三个安全外链。
-8. 页面底部在插件包含应用时展示数据使用/隐私说明；文案必须适配 dasCowork 的真实能力，不能照抄参考项目对 ChatGPT 记忆、训练偏好等产品能力的声明。
+8. 页面底部在插件包含应用时展示数据使用/隐私说明；文案必须适配 DasWork 的真实能力，不能照抄参考项目对 ChatGPT 记忆、训练偏好等产品能力的声明。
 9. 深色背景、弱分隔线、次级文字、圆角和留白复用现有主题 token，不硬编码独立色板。
 
 ## 3. 需求摘要
@@ -508,7 +508,7 @@ AppSurface 可改为 conversation | ({ kind: pluginCenter } & PluginCenterSurfac
 | 详情缓存未随安装/卸载失效 | 页面展示旧状态 | mutation 成功后同时失效 detail、installed、catalog 合并缓存 |
 | 直接透传 PluginDetail | 暴露路径、未知字段或未来协议数据 | Main 建立显式安全 DTO，shared 使用 strict Zod |
 | 远程截图或链接协议不安全 | XSS、任意协议打开 | 图片复用现有 allowlist；外链只接受 HTTP(S) 且走 main 校验 |
-| 附图法律文案与 dasCowork 能力不一致 | 产品和合规误导 | 只复刻排版，使用本项目事实性中性文案 |
+| 附图法律文案与 DasWork 能力不一致 | 产品和合规误导 | 只复刻排版，使用本项目事实性中性文案 |
 | startNewConversation 后直接 setActiveDraft | React 闭包仍指向旧 activeEntry，提示词写进旧会话 | runtime 提供 startNewConversationWithDraft，并对返回 entry 原子写草稿/空附件 |
 | 把“参考复刻”理解为完整功能 parity | 执行范围膨胀到分享、连接、Hook、定时任务 | 第 1.1 节固定 P0 对齐矩阵和明确裁剪，验收只覆盖本轮范围 |
 | 当前插件中心文件仍在工作树中 | 执行时误覆盖用户已有改动 | 在当前工作树上增量修改，禁止 reset/checkout，实施前重读最新 diff |

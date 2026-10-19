@@ -164,7 +164,7 @@ describe('LocalGitService integration', { timeout: 45_000 }, () => {
     {
       label: 'outside repository cwd',
       createBatch: async (repo: string) => ({
-        cwd: await mkdtemp(join(tmpdir(), 'dascowork-turn-patch-outside-')),
+        cwd: await mkdtemp(join(tmpdir(), 'daswork-turn-patch-outside-')),
         gitRoot: repo,
         diff: patchFor('tracked.txt', 'one', 'two')
       }),
@@ -173,7 +173,7 @@ describe('LocalGitService integration', { timeout: 45_000 }, () => {
     {
       label: 'same host different repository cwd',
       createBatch: async () => {
-        const otherRepo = await mkdtemp(join(tmpdir(), 'dascowork-turn-patch-other-'))
+        const otherRepo = await mkdtemp(join(tmpdir(), 'daswork-turn-patch-other-'))
         git(otherRepo, ['init'])
         return { cwd: otherRepo, gitRoot: otherRepo, diff: patchFor('tracked.txt', 'one', 'two') }
       },

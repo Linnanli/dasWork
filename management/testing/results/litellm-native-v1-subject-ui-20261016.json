@@ -1,0 +1,712 @@
+{
+  "schemaVersion": 1,
+  "status": "PARTIAL_NATIVE_SUBJECT_INITIALIZATION_UI_VERIFIED",
+  "recordedAt": "2026-10-16T01:03:09.826663+00:00",
+  "source": {
+    "commit": "246c0e126b6ef09654af058a9f0cb966ad78c18d",
+    "core": "1.106.0",
+    "enterprise": "0.1.76",
+    "referenceWorktreeClean": true,
+    "runtimeImageId": "sha256:d28bef044eefe86d97ea3ffa3669e62ca15e2dd063ad63497864b4a10195ef12",
+    "runtimePatch": "Previously disclosed local cost replay patch; original enterprise license validation preserved"
+  },
+  "uiContract": {
+    "route": "/admin/native-subjects",
+    "role": "Current ACTIVE NORMAL enterprise Web administrator",
+    "contractVersion": "LITELLM_NATIVE_V1",
+    "executionBackend": "LITELLM_DB_API",
+    "managementVersionHeader": "X-Daswork-AI-Contract",
+    "moneyInput": "plain positive decimal string, 20 integer / 18 fractional digits; explicit LIMIT/REMOVE; zero unresolved",
+    "readOnlyMetadata": [
+      "native IDs",
+      "organization/budget/team relations",
+      "original initialLimit",
+      "original initialResetAt",
+      "original step send claims and observations"
+    ],
+    "unknownResultRecovery": "Original command GET only; 404 does not permit replay; no POST callback retained",
+    "preflight": "Reread full original subject and step facts; changes require explicit reread, input clearing and new confirmation",
+    "accessAndLifetime": "401/403 unmount data/forms, 404 clear detail; object/session/identity generations reject late results; foreground 60s reads",
+    "qualification": "VERIFIED means initialization association only, never CNY, enterprise execution, cache or Key readiness"
+  },
+  "changes": [
+    "Added business subject plan form and readonly retained metadata",
+    "Separated explicit provision from query-only reconcile; no budget adjustment disguised as initial intent",
+    "Added original immutable command lookup navigation with validated native result references",
+    "Kept departments/users in existing business selectors, including disabled choice restrictions",
+    "Fixed React hook usage and stable accessible names after loading icons; validation remains synchronously guarded against double-clicks"
+  ],
+  "verification": {
+    "distinctPassedTests": 78,
+    "newTests": 20,
+    "unit": {
+      "passed": 64,
+      "new": 14,
+      "failed": 0
+    },
+    "browser": {
+      "passed": 14,
+      "newSubjectTests": 6,
+      "budgetAndModelRegressions": 8,
+      "cases": [
+        {
+          "name": "真实后端：企业管理员可逐层查询当前业务对象，缺失来源保持未知且不写入原生主体",
+          "class": "e2e/ai-native-budget-read.spec.ts",
+          "failed": false,
+          "error": false,
+          "skipped": false
+        },
+        {
+          "name": "真实后端：部门管理员仅选择授权对象，隐藏祖先保留限制占位，员工消费不可见",
+          "class": "e2e/ai-native-budget-read.spec.ts",
+          "failed": false,
+          "error": false,
+          "skipped": false
+        },
+        {
+          "name": "页面响应夹具：精度、零、不限额和未知分别显示，手机宽度无横向溢出",
+          "class": "e2e/ai-native-budget-read.spec.ts",
+          "failed": false,
+          "error": false,
+          "skipped": false
+        },
+        {
+          "name": "页面响应夹具：503 保留原时间，409 清除旧值后重查，404 清除对象且停止自动观察",
+          "class": "e2e/ai-native-budget-read.spec.ts",
+          "failed": false,
+          "error": false,
+          "skipped": false
+        },
+        {
+          "name": "页面响应夹具：切换对象时迟到响应不回填，403 清除预算及对象列表",
+          "class": "e2e/ai-native-budget-read.spec.ts",
+          "failed": false,
+          "error": false,
+          "skipped": false
+        },
+        {
+          "name": "页面响应夹具：401 清除当前会话，迟到预算不能恢复页面",
+          "class": "e2e/ai-native-budget-read.spec.ts",
+          "failed": false,
+          "error": false,
+          "skipped": false
+        },
+        {
+          "name": "LiteLLM 模型和价格页使用真实独立空查询，切换历史合同不写入",
+          "class": "e2e/ai-native-model-read.spec.ts",
+          "failed": false,
+          "error": false,
+          "skipped": false
+        },
+        {
+          "name": "目录响应夹具：原生详情保留精度和未核验状态，503 保留原记录且不回落旧合同",
+          "class": "e2e/ai-native-model-read.spec.ts",
+          "failed": false,
+          "error": false,
+          "skipped": false
+        },
+        {
+          "name": "真实后端：未配置原生管理时可读空列表，503 与原命令 404 不会重发",
+          "class": "e2e/ai-native-subjects.spec.ts",
+          "failed": false,
+          "error": false,
+          "skipped": false
+        },
+        {
+          "name": "真实后端：部门管理员没有主体菜单和直接页面权限",
+          "class": "e2e/ai-native-subjects.spec.ts",
+          "failed": false,
+          "error": false,
+          "skipped": false
+        },
+        {
+          "name": "页面响应夹具：创建保留十进制精度，零值不提交，原生关联只读",
+          "class": "e2e/ai-native-subjects.spec.ts",
+          "failed": false,
+          "error": false,
+          "skipped": false
+        },
+        {
+          "name": "页面响应夹具：步骤变化先清除输入，未知结果只查原编号，顶部查询可找回主体",
+          "class": "e2e/ai-native-subjects.spec.ts",
+          "failed": false,
+          "error": false,
+          "skipped": false
+        },
+        {
+          "name": "页面响应夹具：404 清除旧详情，403 清除页面及表单",
+          "class": "e2e/ai-native-subjects.spec.ts",
+          "failed": false,
+          "error": false,
+          "skipped": false
+        },
+        {
+          "name": "真实固定原生运行时：浏览器保存计划、初始化、只读核对，保留企业授权拒绝且不重发",
+          "class": "e2e/ai-native-subject-positive.spec.ts",
+          "failed": false,
+          "error": false,
+          "skipped": false
+        }
+      ]
+    },
+    "lint": "PASS",
+    "testTypecheck": "PASS",
+    "productionBuild": "PASS",
+    "javaDesktopOrMigrationTestsRerun": false,
+    "historicalBackendTestsNotCounted": true,
+    "failureHistory": [
+      {
+        "phase": "initial lint",
+        "exitCode": 1,
+        "details": "React hook reference and effect dependencies; source and logs archived before fixes"
+      },
+      {
+        "phase": "first browser",
+        "exitCode": 1,
+        "passed": 10,
+        "failed": 1,
+        "notRunAfterMaxFailures": 2,
+        "details": "Button loading icon changed accessible name after validation; fixed explicit accessible button labels and prepared only after validation, then all 5 subject cases passed. The 8 unrelated budget/model cases from this run remain passed; they were unchanged by the fix."
+      },
+      {
+        "phase": "first native browser",
+        "exitCode": 1,
+        "failed": 1,
+        "details": "Incorrect test expected unscaled 100.01; existing V041 numeric(38,18) correctly returns string 100.010000000000000000. Corrected only the test literal; production exact decimal matching already handles scale. Failed source/log/XML retained before rerun."
+      }
+    ]
+  },
+  "runtimeProof": {
+    "containerId": "9deb0d9cb137d5e62925a9755875df0ad608c9d1409f0c66a0180c062602e2ff",
+    "imageId": "sha256:d28bef044eefe86d97ea3ffa3669e62ca15e2dd063ad63497864b4a10195ef12",
+    "manifest": {
+      "profileId": "LITELLM_NATIVE_RUNTIME_V1",
+      "sourceCommit": "246c0e126b6ef09654af058a9f0cb966ad78c18d",
+      "runtimePatch": "daswork-router-cost-replay-v1",
+      "packages": {
+        "litellm": "1.106.0",
+        "litellm-enterprise": "0.1.76",
+        "litellm-proxy-extras": "0.4.108"
+      },
+      "python": "3.13.16",
+      "rustc": "rustc 1.98.0 (88d9e12ae 2026-08-18)",
+      "installedDistributionCount": 200,
+      "status": "PASS"
+    },
+    "originalMapping": {
+      "contractVersion": "LITELLM_NATIVE_V1",
+      "id": "3b8601b3-79af-4647-9bb4-7eeffe04a254",
+      "subject": "ORGANIZATION",
+      "subjectId": "1",
+      "nativeId": "dw-organization-3b8601b3-79af-4647-9bb4-7eeffe04a254",
+      "organizationId": "dw-organization-3b8601b3-79af-4647-9bb4-7eeffe04a254",
+      "budgetId": "dw-budget-3b8601b3-79af-4647-9bb4-7eeffe04a254",
+      "teamId": null,
+      "initialLimit": "100.010000000000000000",
+      "initialResetAt": "2026-10-31T16:00:00Z",
+      "createdAt": "2026-10-16T01:00:22.514969Z",
+      "state": "PLANNED",
+      "version": "1"
+    },
+    "originalReceipt": {
+      "contractVersion": "LITELLM_NATIVE_V1",
+      "executionBackend": "LITELLM_DB_API",
+      "commandId": "358e4a1a-3414-460e-89dc-9b76afea2af0",
+      "subjectRef": "3b8601b3-79af-4647-9bb4-7eeffe04a254",
+      "action": "PROVISION",
+      "expectedVersion": "1",
+      "state": "ACCEPTED"
+    },
+    "latestSteps": [
+      {
+        "action": "CREATE_BUDGET",
+        "state": "OBSERVED",
+        "version": "3",
+        "claimedAt": "2026-10-16T01:00:23.814179Z",
+        "observedAt": "2026-10-16T01:00:25.072797Z"
+      },
+      {
+        "action": "CREATE_ENTITY",
+        "state": "UNKNOWN",
+        "version": "3",
+        "claimedAt": "2026-10-16T01:00:25.083419Z",
+        "observedAt": null
+      }
+    ],
+    "originalOrganizationCreateCount": 1,
+    "nativeOrganizationCreateStatus": 403,
+    "nativeBudgetCount": 1,
+    "nativeOrganizationCount": 0,
+    "nativeExecutionKeyCount": 0,
+    "paidInferenceCalls": 0,
+    "formalLicensedEnterpriseAcceptance": false
+  },
+  "evidence": {
+    "unit": {
+      "path": "/Users/nallylin/Documents/Codex/2026-10-15/bash-docs-specs-litellm-integration-architecture/work/native_subject_ui_unit_first.log",
+      "sha256": "82de9b3ce09542424f38c3bc1b43b9a50db66959d01cef800175a5493f05e8b8",
+      "exitCode": 0
+    },
+    "lint": {
+      "path": "/Users/nallylin/Documents/Codex/2026-10-15/bash-docs-specs-litellm-integration-architecture/work/native_subject_ui_lint_verified.log",
+      "sha256": "f9dd0ef4a3803694b313ce2438237ecfcda47d95aafb0254554b5e977322bf80",
+      "exitCode": 0
+    },
+    "testTypecheck": {
+      "path": "/Users/nallylin/Documents/Codex/2026-10-15/bash-docs-specs-litellm-integration-architecture/work/native_subject_ui_testtypecheck_verified.log",
+      "sha256": "daae68a924beb71d4fc4342de2599f778ac066f6750c7d652b40ab9c9d4f7fab",
+      "exitCode": 0
+    },
+    "build": {
+      "path": "/Users/nallylin/Documents/Codex/2026-10-15/bash-docs-specs-litellm-integration-architecture/work/native_subject_ui_build_verified.log",
+      "sha256": "e02c78ec048aaaf5842fbe9067221c43a6296d51ff82396f8b50ea72dc58c8f9",
+      "exitCode": 0
+    },
+    "subjectBrowser": {
+      "path": "/Users/nallylin/Documents/Codex/2026-10-15/bash-docs-specs-litellm-integration-architecture/work/native_subject_ui_browser_final.log",
+      "sha256": "18d6856d5ec7e08bf3ad3c6e8e4887363d79bf3874656bcc51105990d89f5921",
+      "exitCode": 0
+    },
+    "nativeBrowser": {
+      "path": "/Users/nallylin/Documents/Codex/2026-10-15/bash-docs-specs-litellm-integration-architecture/work/native_subject_ui_native_browser.log",
+      "sha256": "f701db9e8d86b12ead9142580f98e1718de0e7cb72fec18582ce74628b3440f0",
+      "exitCode": 0
+    },
+    "initialBrowser": {
+      "path": "/Users/nallylin/Documents/Codex/2026-10-15/bash-docs-specs-litellm-integration-architecture/work/native_subject_ui_browser_first_evidence/summary.json",
+      "sha256": "b356807f462c8473d865bcd565e0604a94e77f80245c3bf9691b30d929bde0a9",
+      "exitCode": 1
+    },
+    "initialNativeBrowser": {
+      "path": "/Users/nallylin/Documents/Codex/2026-10-15/bash-docs-specs-litellm-integration-architecture/work/native_subject_ui_native_browser_first_evidence/summary.json",
+      "sha256": "c8262e8c6d34cc59504b52138d36288c7f581f5d2b1915c9349bc00f08f71fb5",
+      "exitCode": 1
+    }
+  },
+  "sourceSha256": {
+    "management/frontend/config/config.ts": "bae941e26bd641e214c69911c6b58670f08d42919a33d5943f327e5df967e643",
+    "management/frontend/src/utils/enterpriseMenus.ts": "80ebd8b3547162a2aef6e3d302568049da961945a608712bd0ff2d484b8efe3e",
+    "management/frontend/src/pages/admin/CommandLookup.tsx": "49b32952989c493d05107a8e57913647559baa92b9c30239fc7494a03f7f9647",
+    "management/frontend/src/api/enterprise/nativeSubjectTypes.ts": "d4afdade79297b1e2bb688bc965284e3e04acaecae0d7c089c842d24a2d186b6",
+    "management/frontend/src/api/enterprise/nativeSubjects.ts": "0cfa904b1e2f2afc1d178a2a09749476d031d9a00fa6bf43f2975c1069fc2f79",
+    "management/frontend/src/pages/admin/native-subjects/index.tsx": "721a0e108de5ebb863185a6d40b6a5e50490861b78cf350fb266ec67239d89d5",
+    "management/frontend/src/pages/admin/native-subjects/SubjectEditor.tsx": "024f604dfb1ecc3a87a415eaa07522183da30895538494b161ed9e4372818f07",
+    "management/frontend/src/pages/admin/native-subjects/subjectCommand.ts": "77d559bf5315649a1e36840db38f3fa43c5dcf751ab40305e52693833501357c",
+    "management/frontend/src/pages/admin/native-subjects/subjects.less": "b58929f1bf7b9a77010a9a10935f4d976caaebd09eb11cdf99e79db17f275bec",
+    "management/frontend/tests/unit/native-subject-command.spec.ts": "062acf940060cb5b1cdf3077f775fdf31e5aabe91a8be96a77fe53cef178ac01",
+    "management/frontend/tests/e2e/ai-native-subjects.spec.ts": "01fb275f2ae5ebbb499b2de89ad5dfca784b8432673b3e944468bdc35fb1d2a4",
+    "management/frontend/tests/e2e/ai-native-subject-positive.spec.ts": "75a99d1256ff0b98fa19346b2b1c871743847083205ac638dcf11c1e82c4e0a0",
+    "management/frontend/tests/e2e/ai-native-budget-read.spec.ts": "13be7e080109f9938216b589bcdfdf72e38f1608b0bb3218fe344c58130d56a6",
+    "management/frontend/tests/e2e/ai-native-model-read.spec.ts": "3147bf646bc9340859a3ce79df3f2d3460fa90d6eb5dbce711fa232501cb31e0",
+    "management/frontend/tests/fixtures/enterprise.ts": "b62da4faf34f804dd4c3cb2e60774c5f9afc685149a5af5852fc8a66fd093c61",
+    "management/frontend/tests/fixtures/native-management.ts": "a814137aa5beb2e253f5eaf1d81c1c2123fe907b0280763e202b73f8ae99a8b8",
+    "management/frontend/playwright.config.ts": "323def88b16193dd4d3a8b1919ae055c3d7ae7fa171da2761d8bb55ce852053a",
+    "management/frontend/tests/unit/playwright.config.ts": "9eadfa4252e4f7172e4f27e3b0389115e451ce6ba146e88944fcf11e7bbf7043",
+    "docs/specs/litellm-a04-implementation-plan.md": "408717cf9e083a34231e86a51dfcb4ad6e98238e06f83096324e917c58f1f924",
+    "docs/specs/litellm-a04-feature-api-mapping.md": "0e0d5f961e7460deaa39ae23379fee26c49f7fae0049ad7da590e0c2658f54a2",
+    "docs/specs/litellm-a04-t01-contract-checklist.md": "d650ec147858aba48938d3bb572bf9b541bb532e4bdd89d0c59d840cbbf72b31",
+    "docs/specs/litellm-management-frontend-design.md": "547dddbade027a0206e05a537d9549497f461eb49a82c3de99d913554df665d0",
+    "management/testing/README.md": "aa21adf57f826a7bf17a94fb3c64829bdda678dbcfcc65cfd1c75f8368ca568f"
+  },
+  "cleanup": {
+    "runId": "e64ef36a",
+    "resources": {
+      "containers": [
+        {
+          "recordedId": "b3f0ceeb2890",
+          "id": "b3f0ceeb2890",
+          "absent": true,
+          "evidence": "NO_SUCH_RESOURCE"
+        },
+        {
+          "recordedId": "57ffc67386ea",
+          "id": "57ffc67386ea",
+          "absent": true,
+          "evidence": "NO_SUCH_RESOURCE"
+        },
+        {
+          "recordedId": "c3f730674a83",
+          "id": "c3f730674a83",
+          "absent": true,
+          "evidence": "NO_SUCH_RESOURCE"
+        },
+        {
+          "recordedId": "3630e06ca0c0",
+          "id": "3630e06ca0c0",
+          "absent": true,
+          "evidence": "NO_SUCH_RESOURCE"
+        },
+        {
+          "recordedId": "f1c35f13f8d4",
+          "id": "f1c35f13f8d4",
+          "absent": true,
+          "evidence": "NO_SUCH_RESOURCE"
+        },
+        {
+          "recordedId": "b38e7051f555",
+          "id": "b38e7051f55521f76074bbe421ef3ccdcdb9a22a5c210a657fae95bdf5ae42c6",
+          "absent": true,
+          "evidence": "NO_SUCH_RESOURCE"
+        },
+        {
+          "recordedId": "ddf2c154a835",
+          "id": "ddf2c154a83576a9ae384d602c9f70a704e54895fbe226944b8fddb22b1dde07",
+          "absent": true,
+          "evidence": "NO_SUCH_RESOURCE"
+        },
+        {
+          "recordedId": "70d6fea0b975",
+          "id": "70d6fea0b975ae9ae3ffc4315b67b5bd9ac38c2b5f6046f1204c6d27cc31b0b1",
+          "absent": true,
+          "evidence": "NO_SUCH_RESOURCE"
+        },
+        {
+          "recordedId": "42002da1cf58",
+          "id": "42002da1cf589d7fe163cb5763c8f63f3c824bcc09d4b6f9fa6760afb7620670",
+          "absent": true,
+          "evidence": "NO_SUCH_RESOURCE"
+        },
+        {
+          "recordedId": "5d33fda81a7b",
+          "id": "5d33fda81a7b824e907770df3dff3d12f7a4f2b7fd6bc14c25e4b1a5076a0c9a",
+          "absent": true,
+          "evidence": "NO_SUCH_RESOURCE"
+        },
+        {
+          "recordedId": "7da9caae6c4c",
+          "id": "7da9caae6c4cb8a2bd29e71f39dc1735dcaa53a4114101adfd0f7940f97ddef3",
+          "absent": true,
+          "evidence": "NO_SUCH_RESOURCE"
+        },
+        {
+          "recordedId": "62cdcb75aedf",
+          "id": "62cdcb75aedf3c75b4686e1cfc120b0cf88b82350cb865bbf8400b4386fa4f8f",
+          "absent": true,
+          "evidence": "NO_SUCH_RESOURCE"
+        },
+        {
+          "recordedId": "3498d44e0f6b",
+          "id": "3498d44e0f6bdf8336deae2b56255c4e8d747ff98279895d1f903660305a4120",
+          "absent": true,
+          "evidence": "NO_SUCH_RESOURCE"
+        },
+        {
+          "recordedId": "7dd9e6c92759",
+          "id": "7dd9e6c92759de3b9915ccebe29c09d32fb6d9ba37b019ee66a2f1d2a8a91c99",
+          "absent": true,
+          "evidence": "NO_SUCH_RESOURCE"
+        },
+        {
+          "recordedId": "a5b457ba8bc4",
+          "id": "a5b457ba8bc4f5df79e990fa1b533c2f868a558bc282f0e48fabca1a6e082473",
+          "absent": true,
+          "evidence": "NO_SUCH_RESOURCE"
+        },
+        {
+          "recordedId": "23e3e15e3639",
+          "id": "23e3e15e36395299b9e6420d4ea4ab2747cbe274a93b4a8db82c16f972a5a093",
+          "absent": true,
+          "evidence": "NO_SUCH_RESOURCE"
+        },
+        {
+          "recordedId": "f2a8b0b009fa",
+          "id": "f2a8b0b009fa3d1402ad4c3a0d60e4c4732d1844f0ee2955df7e978e34b632e5",
+          "absent": true,
+          "evidence": "NO_SUCH_RESOURCE"
+        },
+        {
+          "recordedId": "69530c6363aa",
+          "id": "69530c6363aae7b4efaaa4eeab75931f2bbd6047fdc1d5247e93505e75ba275e",
+          "absent": true,
+          "evidence": "NO_SUCH_RESOURCE"
+        },
+        {
+          "recordedId": "fc2d76268f78",
+          "id": "fc2d76268f78b03bf720678a7f81c6c144abb46db5644942198e42d11ffb5c27",
+          "absent": true,
+          "evidence": "NO_SUCH_RESOURCE"
+        },
+        {
+          "recordedId": "6addf4bb7183",
+          "id": "6addf4bb7183bf16ac3205b7aded4021872b1254002217cdfca1f6a0e0a8d774",
+          "absent": true,
+          "evidence": "NO_SUCH_RESOURCE"
+        },
+        {
+          "recordedId": "7a6422bb1d43",
+          "id": "7a6422bb1d436f74e2a30a82f28efaa7e1e68e306ea25af3e6eb6d6a47e39a21",
+          "absent": true,
+          "evidence": "NO_SUCH_RESOURCE"
+        },
+        {
+          "recordedId": "33ac767d2656",
+          "id": "33ac767d2656b954a0fd9dd6cb87b4d470551c5172940653d13add58bc0754ad",
+          "absent": true,
+          "evidence": "NO_SUCH_RESOURCE"
+        },
+        {
+          "recordedId": "ec28da516662",
+          "id": "ec28da516662fa8e8167d8c6636f68a6f342fd8af4a01fe5cb661afaf71113c8",
+          "absent": true,
+          "evidence": "NO_SUCH_RESOURCE"
+        },
+        {
+          "recordedId": "9deb0d9cb137",
+          "id": "9deb0d9cb137d5e62925a9755875df0ad608c9d1409f0c66a0180c062602e2ff",
+          "absent": true,
+          "evidence": "NO_SUCH_RESOURCE"
+        }
+      ],
+      "volumes": [
+        {
+          "recordedId": "daswork-test-2c61eda8_test-database",
+          "id": "daswork-test-2c61eda8_test-database",
+          "absent": true,
+          "evidence": "NO_SUCH_RESOURCE"
+        },
+        {
+          "recordedId": "daswork-test-2c61eda8_test-provider-secrets",
+          "id": "daswork-test-2c61eda8_test-provider-secrets",
+          "absent": true,
+          "evidence": "NO_SUCH_RESOURCE"
+        },
+        {
+          "recordedId": "daswork-test-80d71086_test-database",
+          "id": "daswork-test-80d71086_test-database",
+          "absent": true,
+          "evidence": "NO_SUCH_RESOURCE"
+        },
+        {
+          "recordedId": "daswork-test-80d71086_test-provider-secrets",
+          "id": "daswork-test-80d71086_test-provider-secrets",
+          "absent": true,
+          "evidence": "NO_SUCH_RESOURCE"
+        },
+        {
+          "recordedId": "daswork-test-c2cb6538_test-database",
+          "id": "daswork-test-c2cb6538_test-database",
+          "absent": true,
+          "evidence": "NO_SUCH_RESOURCE"
+        },
+        {
+          "recordedId": "daswork-test-c2cb6538_test-provider-secrets",
+          "id": "daswork-test-c2cb6538_test-provider-secrets",
+          "absent": true,
+          "evidence": "NO_SUCH_RESOURCE"
+        },
+        {
+          "recordedId": "daswork-test-ee533c35_test-database",
+          "id": "daswork-test-ee533c35_test-database",
+          "absent": true,
+          "evidence": "NO_SUCH_RESOURCE"
+        },
+        {
+          "recordedId": "daswork-test-ee533c35_test-provider-secrets",
+          "id": "daswork-test-ee533c35_test-provider-secrets",
+          "absent": true,
+          "evidence": "NO_SUCH_RESOURCE"
+        }
+      ],
+      "networks": [
+        {
+          "recordedId": "014455b84650",
+          "id": "014455b84650",
+          "absent": true,
+          "evidence": "NO_SUCH_RESOURCE"
+        },
+        {
+          "recordedId": "491bc712b446",
+          "id": "491bc712b446",
+          "absent": true,
+          "evidence": "NO_SUCH_RESOURCE"
+        },
+        {
+          "recordedId": "a76a8391ced0",
+          "id": "a76a8391ced0",
+          "absent": true,
+          "evidence": "NO_SUCH_RESOURCE"
+        },
+        {
+          "recordedId": "a87ed424c76f",
+          "id": "a87ed424c76f",
+          "absent": true,
+          "evidence": "NO_SUCH_RESOURCE"
+        }
+      ]
+    },
+    "allAbsent": true,
+    "labelInventory": {
+      "container": {
+        "querySucceeded": true,
+        "empty": true
+      },
+      "volume": {
+        "querySucceeded": true,
+        "empty": true
+      },
+      "network": {
+        "querySucceeded": true,
+        "empty": true
+      }
+    },
+    "temporaryTlsRoots": [
+      {
+        "path": "/private/var/folders/wd/cvfh5tnd4ds4027l2dhdhzbr0000gn/T/daswork-native-browser-32oyHI",
+        "absent": true
+      },
+      {
+        "path": "/private/var/folders/wd/cvfh5tnd4ds4027l2dhdhzbr0000gn/T/daswork-native-browser-VNpD1B",
+        "absent": true
+      }
+    ],
+    "fullContainerMetadata": {
+      "70d6fea0b975ae9ae3ffc4315b67b5bd9ac38c2b5f6046f1204c6d27cc31b0b1": {
+        "image": "postgres:17-alpine",
+        "project": "daswork-test-c2cb6538",
+        "temporaryTlsRoots": []
+      },
+      "42002da1cf589d7fe163cb5763c8f63f3c824bcc09d4b6f9fa6760afb7620670": {
+        "image": "redis:7.4-alpine",
+        "project": "daswork-test-c2cb6538",
+        "temporaryTlsRoots": []
+      },
+      "5d33fda81a7b824e907770df3dff3d12f7a4f2b7fd6bc14c25e4b1a5076a0c9a": {
+        "image": "redis:7.4-alpine",
+        "project": "daswork-test-c2cb6538",
+        "temporaryTlsRoots": []
+      },
+      "b38e7051f55521f76074bbe421ef3ccdcdb9a22a5c210a657fae95bdf5ae42c6": {
+        "image": "daswork-test-c2cb6538-frontend",
+        "project": "daswork-test-c2cb6538",
+        "temporaryTlsRoots": []
+      },
+      "ddf2c154a83576a9ae384d602c9f70a704e54895fbe226944b8fddb22b1dde07": {
+        "image": "daswork-test-c2cb6538-backend",
+        "project": "daswork-test-c2cb6538",
+        "temporaryTlsRoots": []
+      },
+      "7da9caae6c4cb8a2bd29e71f39dc1735dcaa53a4114101adfd0f7940f97ddef3": {
+        "image": "daswork/litellm-native-runtime:246c0e12-cost-replay-v1",
+        "project": "daswork-test-2c61eda8",
+        "temporaryTlsRoots": [
+          "/var/folders/wd/cvfh5tnd4ds4027l2dhdhzbr0000gn/T/daswork-native-browser-VNpD1B"
+        ]
+      },
+      "62cdcb75aedf3c75b4686e1cfc120b0cf88b82350cb865bbf8400b4386fa4f8f": {
+        "image": "postgres:17-alpine",
+        "project": "daswork-test-2c61eda8",
+        "temporaryTlsRoots": []
+      },
+      "3498d44e0f6bdf8336deae2b56255c4e8d747ff98279895d1f903660305a4120": {
+        "image": "postgres:17-alpine",
+        "project": "daswork-test-2c61eda8",
+        "temporaryTlsRoots": []
+      },
+      "7dd9e6c92759de3b9915ccebe29c09d32fb6d9ba37b019ee66a2f1d2a8a91c99": {
+        "image": "redis:7.4-alpine",
+        "project": "daswork-test-2c61eda8",
+        "temporaryTlsRoots": []
+      },
+      "a5b457ba8bc4f5df79e990fa1b533c2f868a558bc282f0e48fabca1a6e082473": {
+        "image": "redis:7.4-alpine",
+        "project": "daswork-test-2c61eda8",
+        "temporaryTlsRoots": []
+      },
+      "23e3e15e36395299b9e6420d4ea4ab2747cbe274a93b4a8db82c16f972a5a093": {
+        "image": "daswork-test-2c61eda8-frontend",
+        "project": "daswork-test-2c61eda8",
+        "temporaryTlsRoots": []
+      },
+      "f2a8b0b009fa3d1402ad4c3a0d60e4c4732d1844f0ee2955df7e978e34b632e5": {
+        "image": "daswork-test-2c61eda8-backend",
+        "project": "daswork-test-2c61eda8",
+        "temporaryTlsRoots": [
+          "/var/folders/wd/cvfh5tnd4ds4027l2dhdhzbr0000gn/T/daswork-native-browser-VNpD1B"
+        ]
+      },
+      "69530c6363aae7b4efaaa4eeab75931f2bbd6047fdc1d5247e93505e75ba275e": {
+        "image": "postgres:17-alpine",
+        "project": "daswork-test-ee533c35",
+        "temporaryTlsRoots": []
+      },
+      "fc2d76268f78b03bf720678a7f81c6c144abb46db5644942198e42d11ffb5c27": {
+        "image": "postgres:17-alpine",
+        "project": "daswork-test-ee533c35",
+        "temporaryTlsRoots": []
+      },
+      "6addf4bb7183bf16ac3205b7aded4021872b1254002217cdfca1f6a0e0a8d774": {
+        "image": "redis:7.4-alpine",
+        "project": "daswork-test-ee533c35",
+        "temporaryTlsRoots": []
+      },
+      "7a6422bb1d436f74e2a30a82f28efaa7e1e68e306ea25af3e6eb6d6a47e39a21": {
+        "image": "redis:7.4-alpine",
+        "project": "daswork-test-ee533c35",
+        "temporaryTlsRoots": []
+      },
+      "33ac767d2656b954a0fd9dd6cb87b4d470551c5172940653d13add58bc0754ad": {
+        "image": "daswork-test-ee533c35-frontend",
+        "project": "daswork-test-ee533c35",
+        "temporaryTlsRoots": []
+      },
+      "ec28da516662fa8e8167d8c6636f68a6f342fd8af4a01fe5cb661afaf71113c8": {
+        "image": "daswork-test-ee533c35-backend",
+        "project": "daswork-test-ee533c35",
+        "temporaryTlsRoots": [
+          "/host_mnt/private/var/folders/wd/cvfh5tnd4ds4027l2dhdhzbr0000gn/T/daswork-native-browser-32oyHI"
+        ]
+      },
+      "9deb0d9cb137d5e62925a9755875df0ad608c9d1409f0c66a0180c062602e2ff": {
+        "image": "daswork/litellm-native-runtime:246c0e12-cost-replay-v1",
+        "project": "daswork-test-ee533c35",
+        "temporaryTlsRoots": [
+          "/var/folders/wd/cvfh5tnd4ds4027l2dhdhzbr0000gn/T/daswork-native-browser-32oyHI"
+        ]
+      }
+    },
+    "temporaryTlsRootMountAliases": [
+      "/host_mnt/private/var/folders/wd/cvfh5tnd4ds4027l2dhdhzbr0000gn/T/daswork-native-browser-32oyHI",
+      "/var/folders/wd/cvfh5tnd4ds4027l2dhdhzbr0000gn/T/daswork-native-browser-32oyHI",
+      "/var/folders/wd/cvfh5tnd4ds4027l2dhdhzbr0000gn/T/daswork-native-browser-VNpD1B"
+    ]
+  },
+  "preserved": {
+    "stagedCount": 417,
+    "stagedBinaryDiffSha256": "0076254664285bc83b01253c5c0bd0c624d08b7bacfe24c79ff843daf12f539d",
+    "appServerUnmodified": true,
+    "referenceAndLicenseChecksUnmodified": true,
+    "javaAndMigrationsUnmodifiedThisStage": true,
+    "noStageCommitOrDeployment": true,
+    "priorBudgetUIReportSha256": "04c4a241db37f54393bdbcf255efb6d56fae8d8548c88d6e95488cca354e303b",
+    "unchangedPriorBudgetSources": {
+      "management/frontend/src/api/enterprise/budgets.ts": "f36e0be4ae40f95e6fcab8bd4ade612fd05c22f164b525f1092d92609de8b012",
+      "management/frontend/src/api/enterprise/budgetTypes.ts": "b2e5ca6744a6fc0168192ca8aad5a3da693937cea4856ac646b44ed624b8dbff",
+      "management/frontend/src/pages/admin/budgets/index.tsx": "b136e9ac1e10ebb104a2316e159ba6b0ba0bf47492968944b714f61e512cddb7",
+      "management/frontend/src/pages/admin/budgets/budgets.less": "41d12cee073e3909346aa4d2d823532a36f125d91273717dd75025147208fb97",
+      "management/frontend/src/pages/admin/budgets/useBudgetRead.ts": "87443a142c4cab78dbf4c8b2694c94ab8ac27a7c998914c4e98dc8f49e214dbc",
+      "management/frontend/src/pages/admin/budgets/budgetObservation.ts": "0aa58341417f759375a8308051279171a8a69a31b648b88a11b433cd1b7c2a04",
+      "management/frontend/tests/unit/native-budget-read.spec.ts": "659c95c9f34385ddc488b4da9ab25545ca327690d50283f4bd8d446dd080cba4",
+      "management/frontend/tests/e2e/ai-native-budget-read.spec.ts": "13be7e080109f9938216b589bcdfdf72e38f1608b0bb3218fe344c58130d56a6",
+      "management/frontend/tests/e2e/ai-native-model-read.spec.ts": "3147bf646bc9340859a3ce79df3f2d3460fa90d6eb5dbce711fa232501cb31e0",
+      "management/frontend/tests/fixtures/enterprise.ts": "b62da4faf34f804dd4c3cb2e60774c5f9afc685149a5af5852fc8a66fd093c61",
+      "management/frontend/playwright.config.ts": "323def88b16193dd4d3a8b1919ae055c3d7ae7fa171da2761d8bb55ce852053a",
+      "management/frontend/tests/unit/playwright.config.ts": "9eadfa4252e4f7172e4f27e3b0389115e451ce6ba146e88944fcf11e7bbf7043",
+      "management/frontend/package.json": "6ffe68a031c0962d2c980e754cf8cbadd3e05612d2081fcacfb9d73a2892721a",
+      "management/frontend/pnpm-lock.yaml": "69459dcadcefacdb421026ffebe88fece415d6259196e2336450c791bb00dfff",
+      "management/testing/compose.yml": "99704f9774e426ac27af2e178a750ba2e83821146ab7d86bc4a63b27c5752023",
+      "management/testing/Dockerfile.backend": "49a09ef226da84cf462cc8d5e65d01b1f564d6a6de1701d247d921ada4b2581a",
+      "management/testing/Dockerfile.frontend": "a4cb1d3e1338199475ce711239fa99d275eaf99aae5a1b091c79d1c7b73efe43"
+    },
+    "paidInferenceCallsCumulative": 0,
+    "paidSpendCNYCumulative": "0.00",
+    "originalPaidSpendCapCNY": "1.00"
+  },
+  "remaining": [
+    "Native budget adjustment and cache synchronization workflow",
+    "Effective licensed enterprise EB01-EB06 acceptance",
+    "Full CNY cost sources, freeze and all serving instance adoption",
+    "Trusted Main/client/real app-server broker, adoption and dispatch flow; proposed startup order change remains unapproved",
+    "Native diagnostics, activation, dependency retirement and T13; A11 deferred",
+    "Goal remains active and incomplete"
+  ]
+}

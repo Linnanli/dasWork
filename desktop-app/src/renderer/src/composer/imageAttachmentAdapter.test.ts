@@ -3,6 +3,8 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import {
+  artifactSourceAttachmentIdentityFromId,
+  artifactSourceIdFromUrl,
   createLocalImageAttachment,
   createLocalPathAttachment,
   imageAttachmentAdapter,
@@ -16,6 +18,23 @@ describe('imageAttachmentAdapter', () => {
   afterEach(() => {
     vi.unstubAllGlobals()
   })
+
+  it.each(['daswork', 'dascowork'])(
+    'restores %s Artifact identities without accepting another source',
+    (brand) => {
+      const identity = {
+        sourceId: 'source-id-12345678',
+        url: `${brand}-artifact://source-id-12345678/attachment-id-12345678`
+      }
+      const id = (value: typeof identity): string =>
+        `artifact-source:${encodeURIComponent(JSON.stringify(value))}`
+      expect(artifactSourceIdFromUrl(identity.url)).toBe(identity.sourceId)
+      expect(artifactSourceAttachmentIdentityFromId(id(identity))).toEqual(identity)
+      expect(
+        artifactSourceAttachmentIdentityFromId(id({ ...identity, sourceId: 'another-source-id' }))
+      ).toBeUndefined()
+    }
+  )
 
   it('creates a completed image attachment from a local media URL', () => {
     expect(

@@ -1,0 +1,26 @@
+# 管理项目边界
+
+- `frontend/` 为官方 RuoYi React 管理端；`backend/` 为 RuoYi-Vue-Plus Java 后端，主数据库只使用 PostgreSQL。
+- 上游来源与固定提交记录在 `upstream.json`。保留开源许可，升级时记录提交和本地改动。
+- 业务规则以 `../docs/product/v1.0/prd.md` 及附件为准；上游演示账号、角色和部门不代表 PRD 已实现。
+- AI 网关目标采用 LiteLLM 企业版原生能力，固定参考 core 1.106.0 + enterprise 0.1.76；代码和部署尚未完成迁移，模拟授权开发测试不代表正式企业能力可用。企业为 Organization + Budget，部门及全部祖先为稳定 Tag + 独立 Budget，员工为 User，Team 仅表示直接部门并归属企业；执行 Key 绑定受信完整路径。首期仅人民币结算国内模型，价格/预算/消费统一 CNY，须核对原生实际定价。模型/Provider 凭据、Virtual Key、费用、预算执行及估算/释放使用原生能力；Java 保留企业身份/组织映射、模型授权、周期初始化、Key 绑定/撤权、必要同步及薄 API 适配，不再自研通用计价/金额账本或按模型配置包/容器发布。边界见[接入架构](../docs/specs/litellm-integration-architecture.md)、[企业预算设计](../docs/specs/litellm-enterprise-budget-design.md)及[管理前端字段合同](../docs/specs/litellm-management-frontend-design.md)；旧[原生能力 ADR](../docs/adr/2026-10-14-litellm-oss-native-capabilities.md)保留其历史 OSS 范围。不得把 Snail-AI、Spring AI 或新 LLM client 接入现有桌面推理链。
+- 桌面推理仍经 Codex app server；任何桌面能力遵守根目录 AGENTS.md 的 Main/preload/client 边界。
+- 用户已确定 PostgreSQL；不得恢复 MySQL 默认驱动或引入双主数据库。
+- 不将模拟授权、预算、扫描或治理结果作为生产接口。新增真实业务模块后补充相应验证。
+
+## 本期 LiteLLM 范围
+
+A11 可靠正文链和模型调用跨系统可信事件采集保留设计、延后开发，本期不做，不计本期验收/发布门禁。本期 A01/A03/A05/A09 只使用已核验原生统计/日志和现有受信业务来源；完整 Provider 尝试/重试、业务端到端百分位、逻辑结果全量分布及采集水位无来源时显示未接入/未知，不新建采集链填齐。可核验原生网关耗时/TTFT 仍可展示，原生调用成功率不能改名为业务完成成功率。预算/Key 受信绑定、授权/撤权、一次发送、UNKNOWN 原结果查回以及原有 AGT 安全治理职责继续执行。本期不开放 A11 正文/下载 API，也不因新正文容量链未建设阻断普通请求；历史预算快照和人工费用核对工单继续删除。完整设计及分期以[管理前端合同](../docs/specs/litellm-management-frontend-design.md)为准。
+
+## 开发技能
+
+- 修改管理端后端 CRUD、查询、权限、公共模块或配套 React 页面、API、类型时，先读取项目内的 [ruoyi-plus-ai-coding 技能](../.agents/skills/ruoyi-plus-ai-coding/SKILL.md)。技能来自官方 RuoYi-Vue-Plus `6.X` 分支，使用时以 `upstream.json` 固定版本和本项目真实代码为准。
+- 按任务读取对应参考：后端用 [backend.md](../.agents/skills/ruoyi-plus-ai-coding/references/backend.md)，前端用 [frontend.md](../.agents/skills/ruoyi-plus-ai-coding/references/frontend.md)；需要调用示例时再读 [examples.md](../.agents/skills/ruoyi-plus-ai-coding/references/examples.md)。
+- 技能中的 `ruoyi-admin/`、`ruoyi-common/`、`ruoyi-modules/` 等后端路径相对本目录的 `backend/`；前端 `src/` 路径相对 `frontend/`。生成器模板位于 `backend/ruoyi-modules/ruoyi-gen/src/main/resources/fm/`，当前前端使用 React 模板和已有 React 页面约定。
+- 技能用于管理端开发，执行时同时遵守本文件的 PostgreSQL、PRD 和桌面推理边界。
+
+## 自动化测试
+
+- 业务用例使用 JUnit 5/Mockito、Testcontainers 集成测试及项目内 Playwright Test；命令和隔离环境见 [测试说明](testing/README.md)。不要新增依赖 Codex 缓存路径、固定共享数据库或私有登录交接文件的测试脚本。
+- 后端单元测试默认启用；真实服务集成验证运行 `./mvnw -B -ntp -Pdev,gen,integration-tests -pl ruoyi-admin -am verify`。前端运行 `pnpm test:typecheck`、`pnpm test`，同时保留原 `pnpm lint` 和生产构建检查。
+- 部署、迁移和恢复操作留在 `scripts/`；不要为测试改变生产业务规则、生产迁移或恢复包发布指纹。

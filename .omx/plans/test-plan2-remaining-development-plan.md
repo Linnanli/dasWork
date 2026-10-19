@@ -32,7 +32,7 @@
 - 禁止修改：`codex/codex-rs/app-server/`。
 - 不新增模型请求路径，不绕过 Provider 和 Codex App Server。
 - 不新增依赖；覆盖校验器使用 Node 内置能力实现。
-- E2E 专用状态只在 `DASCOWORK_E2E_USER_DATA_DIR` 存在时暴露，且只包含计数、终态和不透明 ID，不包含 prompt、工具参数、模型配置或凭据。
+- E2E 专用状态只在 `DASWORK_E2E_USER_DATA_DIR` 存在时暴露，且只包含计数、终态和不透明 ID，不包含 prompt、工具参数、模型配置或凭据。
 - 每个行为修复先补能失败的回归测试，再修改实现。
 - 本计划不把“测试文件存在”或“测试名存在”视为完成，必须核对测试层级和断言内容。
 
@@ -272,8 +272,8 @@
 执行：
 
 ```bash
-DASCOWORK_RELEASE_LLM_SMOKE=1 \
-DASCOWORK_RELEASE_ADMIN_BACKEND_URL=<url> \
+DASWORK_RELEASE_LLM_SMOKE=1 \
+DASWORK_RELEASE_ADMIN_BACKEND_URL=<url> \
 npm --prefix desktop-app run test:e2e:release-llm
 ```
 

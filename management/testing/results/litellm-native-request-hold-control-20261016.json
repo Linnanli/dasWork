@@ -1,0 +1,297 @@
+{
+  "schemaVersion": 1,
+  "stage": "NATIVE_REQUEST_HOLD_MAIN_CONTROL",
+  "date": "2026-10-16",
+  "status": "DEVELOPMENT_CONTROL_VALIDATED_RUNTIME_UNWIRED",
+  "installation": "INSTALLED_UNCOMMITTED",
+  "goalStatus": "active",
+  "objective": "按照你的建议顺序完成接下来的开发工作",
+  "progressClassification": "PROGRESS",
+  "createdAt": "2026-10-16T05:27:48.908545+00:00",
+  "baseline": {
+    "referenceCommit": "246c0e126b6ef09654af058a9f0cb966ad78c18d",
+    "core": "1.106.0",
+    "enterprise": "0.1.76",
+    "referenceClean": true,
+    "licenseChecksUnmodified": true,
+    "appServerUnmodified": true,
+    "indexSha256": "19c979c5abb3b49c0dd3abecde67423bb0cc6c11d3e15fb5529dcadfab8c7c17",
+    "staged": false,
+    "committed": false,
+    "deployed": false
+  },
+  "implemented": {
+    "desktopApi": "GET /desktop/ai/native-request-holds/{id}; POST /desktop/ai/native-request-holds/{id}:confirm, strict bounded UTF-8 signature envelope and query allowlist. No claim endpoint.",
+    "authentication": "NORMAL Desktop audience and current live bearer/origin outside PG; PG actor/session/proof and permanent task ownership rechecked at commit. Confirmation retains original enterprise/session/auth/instance scope. Current owner may read original metadata without inheriting original signing rights.",
+    "gatewayIdentity": "Main confirmation checks retained LIVE gateway registration without constructing or impersonating a gateway TLS Principal. Only actual gateway authentication can claim dispatch. Revoked gateway still allows legal owner metadata recovery.",
+    "main": "Private Main signing key; match the complete caller-retained owner, real thread/turn and content digest, current proof key, nonce and original microsecond timestamps; sign once for this control request. Lost/rejected POST queries only its original ID. Logout discards late receipts. No Renderer/preload exposure.",
+    "defaultAuthority": "Gateway store is registered only when enterprise and gateway are enabled. No Authority denies observation/confirmation/send. Multiple authorities fail configuration. No affirmative production issuer is added.",
+    "preserved": "Existing atomic turn activation, one-way gateway claim, 10-second deadline, immutable original identity and UNKNOWN semantics. No A11 body collection, monetary ledger, license bypass or direct model client."
+  },
+  "verification": {
+    "backend": {
+      "uniqueTests": 69,
+      "unitTests": 13,
+      "integrationTests": 56,
+      "newUnitTests": 5,
+      "newIntegrationTests": 5,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "suites": [
+        {
+          "name": "org.dromara.web.enterprise.execution.DesktopCredentialProofTest",
+          "tests": 2,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0,
+          "xml": "/Users/nallylin/Documents/Codex/2026-10-15/bash-docs-specs-litellm-integration-architecture/work/native-hold-control/verified-xml/TEST-org.dromara.web.enterprise.execution.DesktopCredentialProofTest.xml",
+          "sha256": "638cb717ad384279d5ca408468debf322517514a77c3f344a9f6758c1afb85f7"
+        },
+        {
+          "name": "org.dromara.web.enterprise.execution.ExecutionRuntimeQualificationGateTest",
+          "tests": 2,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0,
+          "xml": "/Users/nallylin/Documents/Codex/2026-10-15/bash-docs-specs-litellm-integration-architecture/work/native-hold-control/verified-xml/TEST-org.dromara.web.enterprise.execution.ExecutionRuntimeQualificationGateTest.xml",
+          "sha256": "d46f90770b55e523916bcd221171272a24989bdbd23c0a8f3dcdefb991622190"
+        },
+        {
+          "name": "org.dromara.web.enterprise.execution.TaskExecutionLimitServiceTest",
+          "tests": 4,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0,
+          "xml": "/Users/nallylin/Documents/Codex/2026-10-15/bash-docs-specs-litellm-integration-architecture/work/native-hold-control/verified-xml/TEST-org.dromara.web.enterprise.execution.TaskExecutionLimitServiceTest.xml",
+          "sha256": "7b92a10b4e6c17c3f28fa333e20801e64b48562793035b2268937029d55ab933"
+        },
+        {
+          "name": "org.dromara.web.enterprise.gateway.DesktopRequestHoldControllerTest",
+          "tests": 5,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0,
+          "xml": "/Users/nallylin/Documents/Codex/2026-10-15/bash-docs-specs-litellm-integration-architecture/work/native-hold-control/verified-xml/TEST-org.dromara.web.enterprise.gateway.DesktopRequestHoldControllerTest.xml",
+          "sha256": "73a2264353002a9842f807c2874f5b6650ed3d68d6bfd69c7b34d37528e94800"
+        },
+        {
+          "name": "org.dromara.web.enterprise.gateway.GatewayRequestHoldIT",
+          "tests": 37,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0,
+          "xml": "/Users/nallylin/Documents/Codex/2026-10-15/bash-docs-specs-litellm-integration-architecture/work/native-hold-control/verified-xml/TEST-org.dromara.web.enterprise.gateway.GatewayRequestHoldIT.xml",
+          "sha256": "b545ee1c9cc2f567369f1dba4dd938b584671ac978b2a21b639a2c2bde4b5f39"
+        },
+        {
+          "name": "org.dromara.web.enterprise.gateway.NativeTurnActivationIT",
+          "tests": 19,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0,
+          "xml": "/Users/nallylin/Documents/Codex/2026-10-15/bash-docs-specs-litellm-integration-architecture/work/native-hold-control/verified-xml/TEST-org.dromara.web.enterprise.gateway.NativeTurnActivationIT.xml",
+          "sha256": "b0f4f259a91ad9af5810c889735a810fc1eaa42f83eb68dd87fedaf24f436975"
+        }
+      ]
+    },
+    "desktop": {
+      "unitPassed": 2925,
+      "unitSkipped": 3,
+      "newUnitTests": 9,
+      "typecheck": "PASS",
+      "lint": "PASS_WITH_EXISTING_WARNINGS",
+      "releaseContract": [
+        {
+          "tests": 44,
+          "suites": 0,
+          "passed": 44,
+          "failed": 0,
+          "cancelled": 0,
+          "skipped": 0
+        }
+      ],
+      "referenceAndNativeContracts": [
+        {
+          "tests": 10,
+          "suites": 0,
+          "passed": 10,
+          "failed": 0,
+          "cancelled": 0,
+          "skipped": 0
+        },
+        {
+          "tests": 33,
+          "suites": 0,
+          "passed": 33,
+          "failed": 0,
+          "cancelled": 0,
+          "skipped": 0
+        }
+      ]
+    },
+    "newTestMethodsTotal": 19,
+    "candidateFiles": 11,
+    "isolatedRoot": "/Users/nallylin/Documents/Codex/2026-10-15/bash-docs-specs-litellm-integration-architecture/work/native-hold-control/verification-repo",
+    "earlierAttempts": "First install was rejected by automatic approval review before compilation. Isolated validation corrected one new test fixture return annotation and restored omitted read-only baseline test resources. Sandboxed socket tests failed EPERM. During concurrent full checks one renderer test timed out and six activation commit/source checks failed; final checks used permitted local sockets and backend-only execution, preserving exact source and the original deadline. These earlier attempts are retained separately, not counted as passing evidence.",
+    "patchCheck": "git apply --check PASS against original working tree before installation",
+    "logs": [
+      {
+        "path": "/Users/nallylin/Documents/Codex/2026-10-15/bash-docs-specs-litellm-integration-architecture/work/native-hold-control/maven.log",
+        "sha256": "f68aee0bffa228e6343a39c2d2ed77b5d68ed8105a373404cf93d24ae609c5a9"
+      },
+      {
+        "path": "/Users/nallylin/Documents/Codex/2026-10-15/bash-docs-specs-litellm-integration-architecture/work/native-hold-control/maven-final.log",
+        "sha256": "1446a4591a6b0c656c2f0539e7527b74ee5ecbbf3b9319b9a1d76dcaff2f10f1"
+      },
+      {
+        "path": "/Users/nallylin/Documents/Codex/2026-10-15/bash-docs-specs-litellm-integration-architecture/work/native-hold-control/desktop-unit-verified.log",
+        "sha256": "2eaab8c14b24b6e52ae78a5025572bb640c92b3ce1898f5013f5bc34cc8e21ab"
+      },
+      {
+        "path": "/Users/nallylin/Documents/Codex/2026-10-15/bash-docs-specs-litellm-integration-architecture/work/native-hold-control/desktop-unit-final.log",
+        "sha256": "2d8aa0710c0bed71a165e40f9e4c93391cde19602e968d57b0b1fe4dc1731630"
+      },
+      {
+        "path": "/Users/nallylin/Documents/Codex/2026-10-15/bash-docs-specs-litellm-integration-architecture/work/native-hold-control/typecheck-final.log",
+        "sha256": "a9dd368070515dd8569732b675fac2d8a1e7e240fe4a8d48434430962674554d"
+      },
+      {
+        "path": "/Users/nallylin/Documents/Codex/2026-10-15/bash-docs-specs-litellm-integration-architecture/work/native-hold-control/lint-verified.log",
+        "sha256": "927a14987be2d01b1ee88f0455f2e48a3c105a5b0ebe17bbea3c9b42d59f0acb"
+      },
+      {
+        "path": "/Users/nallylin/Documents/Codex/2026-10-15/bash-docs-specs-litellm-integration-architecture/work/native-hold-control/release-contract-complete.log",
+        "sha256": "9736ede0bc15c0d8625aea3b905ca9dfa45adcba5c487771f3e66c2dc7aa385b"
+      },
+      {
+        "path": "/Users/nallylin/Documents/Codex/2026-10-15/bash-docs-specs-litellm-integration-architecture/work/native-hold-control/desktop-contracts.log",
+        "sha256": "938beded1b84ceed57afe7b3f7f31b8b809c094bd1cd1b48c1e5bdd1fa1b0923"
+      }
+    ]
+  },
+  "sourceChanges": [
+    {
+      "path": "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/gateway/GatewayRequestHoldStore.java",
+      "beforeSha256": "eff456f7b036f0656fd682104e3892013f91f7f15a03be6c2c9c091d27f16f12",
+      "candidateSha256": "35099fd5fed8820bcb4c522c600c049cdc59bb0c55eb41a7f45924312f842358"
+    },
+    {
+      "path": "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/EnterpriseGateFilter.java",
+      "beforeSha256": "528e9e791794bd65eb74c70d4c22baf7a6d820ce57d9d1d4d7690dc518c0ffde",
+      "candidateSha256": "dc4e99e37b5d006eb525d02359ce69a34b64383a4618ec0ed75b748dda9e0dab"
+    },
+    {
+      "path": "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/gateway/GatewayServiceIdentity.java",
+      "beforeSha256": "1c331602932dcef6747a3e23a3d5b258470832449c0a88063180dcbaf70a2e7a",
+      "candidateSha256": "abdf91d6ab69284c614599c22dc0492206e02d3bade81e6e58e576e038942310"
+    },
+    {
+      "path": "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/gateway/GatewayServiceConfiguration.java",
+      "beforeSha256": "d09abaeb087b2839192f1407f755b52acf87a641f3d1a23e8dcdfb41fddf2a84",
+      "candidateSha256": "fbd3abfdd6e5eb2f35c7c962e48e8eaa6555f25d752e5ee4125f17608292d76d"
+    },
+    {
+      "path": "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/gateway/DesktopRequestHoldService.java",
+      "beforeSha256": null,
+      "candidateSha256": "37bc464b96bcdfff42b318e68f6f23456dace1782fd109866b89d4de63644352"
+    },
+    {
+      "path": "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/gateway/DesktopRequestHoldController.java",
+      "beforeSha256": null,
+      "candidateSha256": "e59c4405a85bef1b03c74f8d0ce4947e59975af845d5ceb86a920031e39df0bf"
+    },
+    {
+      "path": "desktop-app/src/main/enterprise/EnterpriseNativeRequestHoldProof.ts",
+      "beforeSha256": null,
+      "candidateSha256": "a82e232ed9805fd0db7f6ad8ed4a7be42879b6175d89669cae06cc1f3a7fca7e"
+    },
+    {
+      "path": "desktop-app/src/main/enterprise/EnterpriseExecutionIdentity.ts",
+      "beforeSha256": "8aac930a12754dc6111f179e1060eed4fa93d8d69c51bfcdc83d72ee365c35c2",
+      "candidateSha256": "5d8aa9c60b7a82c1fb28742f89f64ea35a452d99c9ff478ea4c76842d91dba54"
+    },
+    {
+      "path": "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/gateway/NativeTurnActivationIT.java",
+      "beforeSha256": "1cc005f3398f750b2caf5bdd770cae22e66650e5910b4909dc444c384d92e31b",
+      "candidateSha256": "a671e601830857dad7fc984cfbb5edd66649f9856fe58020d8183ad3e5a1c57a"
+    },
+    {
+      "path": "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/gateway/DesktopRequestHoldControllerTest.java",
+      "beforeSha256": null,
+      "candidateSha256": "a5fb7d76da91c14731dae1cb60983a92859fff32098a4412bdb17449a1e4b5ad"
+    },
+    {
+      "path": "desktop-app/src/main/enterprise/EnterpriseNativeRequestHoldProof.test.ts",
+      "beforeSha256": null,
+      "candidateSha256": "8086ceb435fb4c341c44305406dce07201656b2326dd0578f2ed668896272dd2"
+    }
+  ],
+  "scopeLimits": [
+    "No independent production OS/build/process qualification or logical-request issuer exists. Caller context and native metadata are not grants.",
+    "Main control methods and backend routes are present; a production trusted real-turn caller, LiteLLM authenticated hook and complete native bootstrap/adoption wiring remain pending.",
+    "Explicit runtime/price/native API/login fixtures validate components only. No real inference, fixed-target enterprise acceptance, CNY price acceptance or licensed budget acceptance is claimed.",
+    "Remaining T08–T13 and full-scope acceptance stay open; A11 remains deferred."
+  ],
+  "approvalReview": {
+    "initialInstallation": "REJECTED_BEFORE_VERIFICATION",
+    "verifiedSameInstaller": "ACCEPTED"
+  },
+  "paidInference": {
+    "calls": 0,
+    "cny": "0.00",
+    "cumulativeCapCny": "1.00"
+  },
+  "patch": {
+    "path": "/Users/nallylin/Documents/Codex/2026-10-15/bash-docs-specs-litellm-integration-architecture/outputs/litellm-native-request-hold-control-20261016.patch",
+    "sha256": "98f750534216a42931008633bd52918a8ebb227feded27f678b39080d6b19ebd"
+  },
+  "resourceCleanup": {
+    "containerIdsFromOwnLogs": [
+      {
+        "id": "0bb2c02e8a0fd98611a38129e5caf4e87a88a54baa3ad5154713f57ff62c0499",
+        "present": false
+      },
+      {
+        "id": "20c95641c664a6478999ce1d4ee34205329a49578bf9c91f67ba64c7ba1a0067",
+        "present": false
+      },
+      {
+        "id": "32f56e1c3da1869f38295dfc60d580e74c1f637cc51956f0b976b6cd37ec4cb4",
+        "present": false
+      },
+      {
+        "id": "45c1a055030d7adc51c02a24d741c018e5f0f9061f91b87bee80a7adebb6faa1",
+        "present": false
+      },
+      {
+        "id": "91ccd3aa94b2d03c167ee77fbce377c286daa2580880f15e87dd02874bee0af5",
+        "present": false
+      },
+      {
+        "id": "aa1523a4e601ac0bbeb649a8104c1215f781b94d7be3def1c401b41dc3b75ef8",
+        "present": false
+      },
+      {
+        "id": "c611b5b50b2821bd5e3d472d271e85108cf66f0a95f8af45078564b155fd11b9",
+        "present": false
+      },
+      {
+        "id": "e7a561039516f1a4dcb23fe147c1ffea8113b5cd53278bd2dda159cda46f72a1",
+        "present": false
+      }
+    ],
+    "observedVolumes": [
+      "8582bfecebb2372648db3cf3b720a001d3f6311ed363a7165e74281d1b991b55"
+    ],
+    "volumeChecks": [
+      {
+        "name": "8582bfecebb2372648db3cf3b720a001d3f6311ed363a7165e74281d1b991b55",
+        "present": false
+      }
+    ],
+    "allObservedContainersAbsent": true,
+    "allObservedVolumesAbsent": true,
+    "scope": "Exact IDs from these two runs only. No global list/prune. Volumes of already removed first-run containers were not observed and are not asserted."
+  }
+}

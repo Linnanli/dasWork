@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1600" height="1180" viewBox="0 0 1600 1180" role="img" aria-labelledby="title desc">
-  <title id="title">dasCowork Codex 风格右侧工作区 UI 设计板</title>
+  <title id="title">DasWork Codex 风格右侧工作区 UI 设计板</title>
   <desc id="desc">入口、多标签终端、文件、浏览器和审阅五种右侧工作区状态的深色界面线框图。</desc>
   <defs>
     <style>
@@ -70,7 +70,7 @@
     <rect class="surface" x="714" y="152" width="232" height="38" rx="12"/>
     <rect class="icon" x="730" y="161" width="20" height="20" rx="4"/>
     <path class="icon" d="M736 167l4 4-4 4M742 175h3"/>
-    <text class="text body" x="762" y="178">dasCowork</text>
+    <text class="text body" x="762" y="178">DasWork</text>
     <text class="muted" x="919" y="178" font-size="20">×</text>
     <rect class="surface" x="954" y="152" width="38" height="38" rx="12"/>
     <text class="text" x="964" y="179" font-size="26">＋</text>
@@ -79,7 +79,7 @@
       <rect class="surface2" x="34" y="-8" width="38" height="34" rx="10"/>
       <path class="icon" d="M45 2h16v13H45zM47 14h12"/>
     </g>
-    <text class="mono body" x="714" y="232">(base) nallylin@MacBook-Pro dasCowork %</text>
+    <text class="mono body" x="714" y="232">(base) nallylin@MacBook-Pro DasWork %</text>
     <text class="mono body" x="714" y="262">█</text>
     <g filter="url(#shadow)">
       <rect fill="#2b2b2b" stroke="#444" x="1002" y="204" width="300" height="174" rx="16"/>
@@ -103,7 +103,7 @@
     <text class="text body" x="84" y="666">▯　.gitmodules</text>
     <text class="muted" x="258" y="666" font-size="20">×</text>
     <text class="text" x="304" y="668" font-size="25">＋</text>
-    <text class="muted small" x="72" y="718">dasCowork　›　</text>
+    <text class="muted small" x="72" y="718">DasWork　›　</text>
     <text class="text small" x="170" y="718">.gitmodules</text>
     <rect class="surface2" x="836" y="696" width="96" height="34" rx="10"/>
     <text class="text small" x="856" y="718">打开　⌄</text>

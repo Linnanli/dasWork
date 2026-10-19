@@ -28,7 +28,7 @@ test('IR-E2E-01 routes streamed Markdown references into the workspace and survi
   test.skip(browserName !== 'chromium', 'Electron E2E runs through Chromium')
   test.setTimeout(120_000)
 
-  const projectRoot = await mkdtemp(join(tmpdir(), 'dascowork-e2e-inline-routing-'))
+  const projectRoot = await mkdtemp(join(tmpdir(), 'daswork-e2e-inline-routing-'))
   const releaseCompletion = deferred()
   const responseText = [
     '[preview fixture](src/fixture.ts:2-3)',

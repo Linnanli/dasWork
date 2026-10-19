@@ -1,0 +1,294 @@
+{
+  "schemaVersion": 1,
+  "stage": "MAIN_PRE_THREAD_BOOTSTRAP_CONFIGURATION_SOURCE",
+  "date": "2026-10-16",
+  "scope": {
+    "firstPhaseAdmission": "TRUSTED_MAIN_V1",
+    "independentDeviceProcessEvidence": "DEFERRED_NOT_CLAIMED",
+    "codexCoreChanges": false,
+    "codexAppServerChanges": false,
+    "liteLLMRuntimeChanges": false,
+    "licenseChecksBypassed": false,
+    "newDatabaseMigrations": 0,
+    "rendererOrPreloadChanges": false,
+    "nativeHostWired": false
+  },
+  "behavior": {
+    "endpoint": "GET /desktop/ai/native-bootstrap-config",
+    "query": [
+      "schemaVersion=1",
+      "creationOperationId",
+      "clientTaskId",
+      "executionInstanceId"
+    ],
+    "profile": "NATIVE_THREAD_BOOTSTRAP_CONFIG_V1",
+    "inferenceProperty": "enterprise.ai.native-credential.inference-base-url",
+    "inferencePropertyDefault": "EMPTY_DENY_NO_ADMIN_ORIGIN_FALLBACK",
+    "wireApi": "responses",
+    "providerId": "daswork_enterprise",
+    "requestMaxRetries": 0,
+    "streamMaxRetries": 0,
+    "supportsWebsockets": false,
+    "requiresOpenaiAuth": false,
+    "requiresExplicitModelAtTurnStart": true,
+    "maximumObservationLifetimeSeconds": 60,
+    "deadlineAlsoCappedByOriginalSessionAndProof": true,
+    "mainMethod": "EnterpriseExecutionIdentity.prepareNativeThreadBootstrap",
+    "intentPersistenceBeforeGet": true,
+    "configurationPersistenceBeforeNativeThreadAssociation": true,
+    "originalIntentAndConfigImmutable": true,
+    "legacyThreadBootstrapBackfill": false,
+    "automaticGetRetry": false,
+    "keyOrAdminSecretReturned": false,
+    "createsThreadOrTaskOrCredential": false,
+    "grantsExecutionOrSendPermission": false,
+    "claimsIndependentProcessQualification": false
+  },
+  "verification": {
+    "java": [
+      {
+        "suite": "NativeTurnActivationIT",
+        "passed": 10,
+        "errors": 0,
+        "failures": 0,
+        "skipped": 0
+      },
+      {
+        "suite": "NativeThreadBootstrapControllerTest",
+        "passed": 5,
+        "errors": 0,
+        "failures": 0,
+        "skipped": 0
+      },
+      {
+        "suite": "DesktopRequestHoldControllerTest",
+        "passed": 5,
+        "errors": 0,
+        "failures": 0,
+        "skipped": 0
+      },
+      {
+        "suite": "DesktopRequestHoldDiscoveryControllerTest",
+        "passed": 4,
+        "errors": 0,
+        "failures": 0,
+        "skipped": 0
+      },
+      {
+        "suite": "ExecutionAdmissionPolicyTest",
+        "passed": 4,
+        "errors": 0,
+        "failures": 0,
+        "skipped": 0
+      },
+      {
+        "suite": "ExecutionRuntimeQualificationGateTest",
+        "passed": 2,
+        "errors": 0,
+        "failures": 0,
+        "skipped": 0
+      }
+    ],
+    "javaPassed": 30,
+    "mainFocusedPassed": 136,
+    "newMainCases": 35,
+    "mainFocusIncludedInDesktopTotal": true,
+    "desktopPassed": 2987,
+    "desktopExistingSkipped": 3,
+    "contracts": [
+      {
+        "log": "release-contract.log",
+        "passed": 44
+      },
+      {
+        "log": "reference-analysis.log",
+        "passed": 10
+      },
+      {
+        "log": "codex-verifiers.log",
+        "passed": 35
+      }
+    ],
+    "distinctAcceptedChecks": 3106,
+    "typecheck": "PASSED",
+    "fullLint": {
+      "errors": 0,
+      "existingWarnings": 580
+    },
+    "changedDesktopFilesLint": "ZERO_ERRORS_ZERO_WARNINGS",
+    "sourceDiffReviewed": true,
+    "pythonRecheck": "NOT_RUN_NO_PYTHON_CHANGE"
+  },
+  "covered": [
+    "Exact servlet fields, duplicate rejection, literal wire version, NORMAL Desktop audience and no-store; other methods and suffixes remain closed.",
+    "Real PG current account/authentication version, original session, Main possession proof and current LIVE gateway ownership.",
+    "Independent inference target configuration, missing/unsafe URL rejection, no admin target inference, fixed non-secret provider parameters.",
+    "No task for the new creation operation is needed; read preserves task/generation/preparation/credential/hold/activation/proof rows.",
+    "Actual immutable short-lived session/proof insertion, observation expiry capped to the original deadline, unknown/foreign/expired origin denial.",
+    "Main persists original scope before GET, rejects response retargeting, wrong authority/secret fields and invalid deadlines.",
+    "Logout before send or during reply, stale proof, lost read reply and disk failure do not create native effects or retry the read.",
+    "Encrypted owner-journal contract retains immutable intent/config; native association requires previously persisted config; legacy thread cannot gain new bootstrap evidence."
+  ],
+  "attempts": [
+    {
+      "step": "concurrent full Desktop run",
+      "outcome": "Three existing cases exceeded their original deadlines while Java compilation/integration and static checks ran concurrently: reviewFileContent, App historical replay and r07RenderMetrics. Retained the log; sent SIGINT only to the verified vitest process in this verification cwd, exit 130. Reran unchanged suite separately after other checks exited; no assertion, production rule or timeout altered."
+    },
+    {
+      "step": "initial Main focus",
+      "outcome": "35 new cases failed at fixture registration because its proof expiry differed from the session expiry; existing 101 cases passed. Corrected the fixture to obey the original session/proof contract, then 136 passed."
+    },
+    {
+      "step": "initial Java compile",
+      "outcome": "Two test-only compilation errors: a stale mock method name and incorrect snapshot map value type. Corrected before the final unit/PG run; production source compiled."
+    },
+    {
+      "step": "initial changed-file lint",
+      "outcome": "One unused fixture destructuring binding. Removed it; final focused and full lint have zero errors."
+    },
+    {
+      "step": "expiry fixtures",
+      "outcome": "Review caught that planned updates would violate immutable session/proof histories. Tests now insert a fresh short-lived origin through the original SQL contracts and let it expire; no trigger/deadline/schema is weakened."
+    }
+  ],
+  "evidenceLimitations": [
+    "Configuration is a read-only observation of host-provisioned settings; this does not probe an inference endpoint, its certificate, runtime readiness or model adoption.",
+    "Java integration uses an explicit preauthentication spy for Desktop login transport. Session/account/proof/gateway and transactions are actual PostgreSQL; earlier catalog/price/native Key provisioning remains an explicit fixture.",
+    "Main tests use an explicit synthetic HTTP service and plaintext unit codec, not OS safeStorage or a live enterprise service.",
+    "EnterpriseNativeThreadHost remains metadata-only and does not call/apply this source. No authenticated auth.command channel, real native thread/turn/Key adoption or automatic hold confirmation is completed by this stage.",
+    "Original hold confirmation journal, full Electron/native/gateway chain, other model entry constraints and T08-T13/X01-X03 acceptance remain open.",
+    "The existing three real Runtime checks stay skipped; licensed enterprise, actual CNY prices and budget acceptance remain open."
+  ],
+  "sourceReference": {
+    "litellmCore": "1.106.0",
+    "litellmEnterprise": "0.1.76",
+    "commit": "246c0e126b6ef09654af058a9f0cb966ad78c18d",
+    "unchangedAndClean": true
+  },
+  "paidInference": {
+    "cumulativeCalls": 0,
+    "cumulativeCNY": "0.00",
+    "originalTotalCapCNY": "1.00",
+    "capReset": false
+  },
+  "evidence": {
+    "java-final.log": "bf93d0d5c9540f5b1675d74dcf2fe6a40b2ebc5f0fd4f021c7a78727bee310b7",
+    "main-focused-final.log": "f49ae944e42de0db7268413ec3e2ae6aa6aca35af3d0ad30ac912eabcd74327f",
+    "desktop-unit-concurrent-aborted.log": "5ea8744905c00aad24ffb1807fc9d3535b5b2255eae5180ff98feed394b53dd7",
+    "desktop-unit.log": "fb50329eb63cff307bb80dce4ce7b745f2dbcea4ce35cfae41f4848af4359c52",
+    "typecheck-final.log": "a9dd368070515dd8569732b675fac2d8a1e7e240fe4a8d48434430962674554d",
+    "lint-full.log": "b05d2b8b14fe1df68206a26d817d4685e51d967bd94f26f8bab81298938e4605",
+    "lint-changed-final.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "release-contract.log": "ebd30daa12266a682ad972759f64b765d61071781721b37713565dd094540867",
+    "reference-analysis.log": "38349a318be5c724a8e454f8c53af3a7593fdc8bacee940a9855f9232c74866d",
+    "codex-verifiers.log": "38b3ec32c59550d85f61cf010b4af903122dc58b1e798b1bb77bc87e27fd5302",
+    "verification-tree-audit.json": "ddbdaab10435a4c0ac1524e42a8daec09577963be9c5f7247a8aa1302010d2de",
+    "tested-source-hashes.json": "1b670be1e0343c6dd981a877879f1506ecb6e2aafab873613476fe0db66af58b",
+    "cleanup.json": "09ff7c8adbd319d85b4571a111a2c8b2738c60e86f83b4e106e012dadc24a6f4"
+  },
+  "javaReportHashes": {
+    "TEST-org.dromara.web.enterprise.execution.ExecutionRuntimeQualificationGateTest.xml": "a2bc4f096af360b876bfef22dfc6306566282d5ae16daba4f3006b3756fd4499",
+    "TEST-org.dromara.web.enterprise.execution.ExecutionAdmissionPolicyTest.xml": "cb7c2a623c79c272fca0a69c512f425f2193219fa7ccd2de388b9328cb52469e",
+    "TEST-org.dromara.web.enterprise.execution.NativeThreadBootstrapControllerTest.xml": "e66ec28d93592d7b874bf4ee91543f7a768c9e95eaf73c296b68d8b06b9fb4a0",
+    "TEST-org.dromara.web.enterprise.gateway.DesktopRequestHoldDiscoveryControllerTest.xml": "28745240c8fdb92a18959cce01b49246d3b38bd87c9df13c10bd5a70811ccf3a",
+    "TEST-org.dromara.web.enterprise.gateway.DesktopRequestHoldControllerTest.xml": "9e1f18ea48d6b838b25380859464ece120e2f8269252153b880bafe64fb2f4a9",
+    "TEST-org.dromara.web.enterprise.gateway.NativeTurnActivationIT.xml": "89431c534d6c2293f7a00d4b3b9b6ff93ef925e1b5a8b1086b4f21bc7dd1aa94"
+  },
+  "changes": [
+    {
+      "path": "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/gateway/GatewayCredentialOwnership.java",
+      "before": "821579f7b15b8d7f488c0c78f16c54c9fe1a0db8c68d3e20db4da9db48599211",
+      "after": "cb6d822fbbe14fff49b304200aafbaf56ee85cae3e2207b949e390bf0fe4fe41"
+    },
+    {
+      "path": "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/EnterpriseGateFilter.java",
+      "before": "3ea9c456309601155761d05d07209ad2162c2258a057ca826453b5237479370e",
+      "after": "0e88c3c18a723380ba441951ad8a5396adfbc12be9651dae28b070d9c9f66042"
+    },
+    {
+      "path": "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/gateway/NativeTurnActivationIT.java",
+      "before": "a8801b8906f55406535db873f4f28ad15094b5264ac67f9f0d9d925202a8dd55",
+      "after": "969be7e456cd89736477abca991e4cf3977000e3a815197311af4cd3ffab1ba7"
+    },
+    {
+      "path": "desktop-app/src/main/enterprise/EnterpriseExecutionIdentity.ts",
+      "before": "c4e4a347add026a9bd3f6d56ff364fbf8b19b7c4e18b7ea07fd1563a8be849b3",
+      "after": "940932ab34e94dd107057ac0fcc6e3aabae6b2c6503ff56614830860c375629c"
+    },
+    {
+      "path": "desktop-app/src/main/enterprise/EnterpriseThreadOwnerStore.ts",
+      "before": "0b833f21302f159ef71aa2574599b47e1be62534bf927468eda3a4ae03df3e15",
+      "after": "45fa9551fe54491152db8de4d76c77671128a208a2f6a66ce5601ad4a349e912"
+    },
+    {
+      "path": "docs/specs/litellm-integration-architecture.md",
+      "before": "1622e750982f3cbe53816b70869e50f422455d2355195dd1f0c864a7cd0dd78a",
+      "after": "4eca04d58e3a1093599792c93c5f3cce2a9516bc26e8ec9ab1173546e2e788d0"
+    },
+    {
+      "path": "docs/specs/litellm-a04-implementation-plan.md",
+      "before": "a9507788e74c711113657a2e3d14184878bc4db56972c9c21470f0a7cc0793fe",
+      "after": "760888b616c0c56bb10abaf6abfbd2972bbb3df8b67ff203767b756acfb56c94"
+    },
+    {
+      "path": "docs/product/v1.0/implementation-readiness.md",
+      "before": "c0f1bc7a7e88cb0584b190d717584ea325de653555e89bf412931d0359a3c5ba",
+      "after": "2fcb1219f76a73dab5d8330bcdb728a55319b18f23e5e0b6827a78e7c6cf1d94"
+    },
+    {
+      "path": "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/execution/NativeThreadBootstrapService.java",
+      "before": null,
+      "after": "cf86ae0cc34b9594d3e529e2f520d957afa44e743bb07622cb286f430a2e39b1"
+    },
+    {
+      "path": "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/execution/NativeThreadBootstrapController.java",
+      "before": null,
+      "after": "0ce216600d1291d1f8a88b9c0af3c06acc1a6a9250925006649a0786c1641e03"
+    },
+    {
+      "path": "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/execution/NativeThreadBootstrapControllerTest.java",
+      "before": null,
+      "after": "8771dc5d5a4c7cb577bb3d361c91419e0365e8f9c55caaf311b37e64fbb3d590"
+    },
+    {
+      "path": "desktop-app/src/main/enterprise/EnterpriseNativeThreadBootstrap.ts",
+      "before": null,
+      "after": "848bcd7c81ca7970314ae29a5d009e34ee9940bb147453bcbcc6aaea8b0d1637"
+    },
+    {
+      "path": "desktop-app/src/main/enterprise/EnterpriseNativeThreadBootstrap.test.ts",
+      "before": null,
+      "after": "96661093c63f332a602431cf28aeba44f06116b5162da4988fad96ee4ac26558"
+    }
+  ],
+  "protected": {
+    "index": "7a66cfce3725a6187f4f43f8655c8b2d44efca943fa01c19b34a37b9740f3526",
+    "reference": "246c0e126b6ef09654af058a9f0cb966ad78c18d",
+    "codex/codex-rs/core/src/client.rs": "e619a85307d07681c299c824a9925d650ba80b64b7c469d2a6ac8117d1d53b03",
+    "codex/codex-rs/rollout-trace/src/inference.rs": "c68e1e5caab09b441a7e6a80f0892354d9775e34795e63b9ad9d07b5831bf2b9"
+  },
+  "resourceCleanup": {
+    "containersCreatedByStage": [
+      "c80b54a54739b8711811b97f12adca046483272a36c35cfbcc751f89e15ba3e7",
+      "d1b5622397034440486d83fcd62c734befd6b66a97b68c29c4ba5a9601964aae"
+    ],
+    "remainingContainers": [],
+    "observedVolumes": [],
+    "observedVolumeEvents": [],
+    "remainingObservedVolumes": [],
+    "readOnlyVerification": true,
+    "resourceRemovalBy": "TESTCONTAINERS_ON_TEST_JVM_EXIT",
+    "volumeEvidenceLimitation": "No volume IDs retained in the daemon event window; do not claim a verified per-volume deletion."
+  },
+  "next": [
+    "Implement an authenticated Main-private auth.command channel with per-creation/task isolation and no Renderer credential access; then apply the verified config before native thread/start.",
+    "Wire the original ISSUE/CLAIM recipient, actual native turn source and the complete original hold-confirmation intent journal before a single signature POST.",
+    "Validate the production Main/Java/gateway path and full employee inference before closing X03; do not use independent-proof deferral to claim process attestation."
+  ],
+  "deployment": {
+    "performed": false,
+    "gitIndexChanged": false,
+    "gitCommitCreated": false,
+    "providerConfigurationRead": false
+  }
+}

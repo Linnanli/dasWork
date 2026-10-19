@@ -1,0 +1,759 @@
+{
+  "schemaVersion": 1,
+  "generatedAt": "2026-10-12T06:45:24.106840+00:00",
+  "scope": "LOCAL_T08_D05_CURRENT_ACTUAL_PROXY_TARGET_REGISTRY_AUTHORITY_AND_V021",
+  "status": "D05_PROXY_TARGET_REGISTRY_AUTHORITY_AND_V021_PASSED_T08_IN_PROGRESS",
+  "t08AcceptanceComplete": false,
+  "sourceSnapshotIsHistorical": true,
+  "predecessorReport": "management/testing/results/a04-t08-node-observer-worker-20261012.json",
+  "sources": [
+    {
+      "path": "docs/specs/litellm-a04-detailed-design.md",
+      "sha256": "3370bce75bc2fe5973491722ef40c2f1df97b066a676390d86f7b331b934bf1e"
+    },
+    {
+      "path": "docs/specs/litellm-a04-implementation-plan.md",
+      "sha256": "43b172460eddec652784510abe640fe7a283e4c6113c57e7ac110e055c51df62"
+    },
+    {
+      "path": "docs/specs/litellm-a04-t01-contract-checklist.md",
+      "sha256": "96c1c4f1c6a1c9e05daf99e4c02159f5d259a1d1ce21b86d67b590e44088403f"
+    },
+    {
+      "path": "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/EnterpriseGateFilter.java",
+      "sha256": "7841950520cde276e64460f278f4238dd5f961768bc909fca08ff9c66ad1a021"
+    },
+    {
+      "path": "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/credential/DeploymentSecretSource.java",
+      "sha256": "821c2a59aad1c8239a4c5d4c9d66868c2b112d3a9e2fef4b22bd71c779af1da7"
+    },
+    {
+      "path": "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/credential/EncryptedVolumeSecretStore.java",
+      "sha256": "f98879517f5a2679736f00ecefb178950c6ccd6702fdb3d47cddcda976c42730"
+    },
+    {
+      "path": "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/deployment/DeploymentArtifactConfiguration.java",
+      "sha256": "3403da7063cdc4c9296e8b7e01b13fc35b9030f88d6857377930100a172f44ff"
+    },
+    {
+      "path": "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/deployment/DeploymentCoordinatorController.java",
+      "sha256": "17837b1a32cb50220a9b6b9667a3d52c9e3405565e4fbd7384082270c352b788"
+    },
+    {
+      "path": "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/deployment/DeploymentCoordinatorService.java",
+      "sha256": "c645ae8142be6151672562388d76942cac85875be478c67b8f99c02793c0a993"
+    },
+    {
+      "path": "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/deployment/DeploymentCoordinatorWorker.java",
+      "sha256": "2178e52013e78308492ef45cd949cf03af325d765970ff0832e4b7b273d1eda9"
+    },
+    {
+      "path": "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/deployment/DeploymentEvidenceVerifier.java",
+      "sha256": "1cd523f33079cc975216f4db4adbc5a6a72e976141125c03448e202fbec678f2"
+    },
+    {
+      "path": "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/deployment/DeploymentExecutorConfiguration.java",
+      "sha256": "6850c279265c6548721be7639d69475cdd5db735d5191e38da2c58193b308d8e"
+    },
+    {
+      "path": "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/deployment/DeploymentLeaseService.java",
+      "sha256": "d3fb90b9307a2460ac76abebf60b39b4cfea455db90fef95ab8a5ff0beeba506"
+    },
+    {
+      "path": "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/deployment/DeploymentLoadAuthority.java",
+      "sha256": "6af593e5ae00edb9d3f046d41e7edb11acfedbef01c8a43542a44f904cbc8ab4"
+    },
+    {
+      "path": "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/deployment/DeploymentManifest.java",
+      "sha256": "5da649d0e105c81caa400d21c75a85b198daec063c2c913cfff094f8e1d120d3"
+    },
+    {
+      "path": "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/deployment/DeploymentNodeObserver.java",
+      "sha256": "fc96d980e36449a20daf795c95c9aea97d3ec618236a1344c7d39e8e2321ace4"
+    },
+    {
+      "path": "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/deployment/DeploymentPackageService.java",
+      "sha256": "e055ea7aacc698d9c79cbe57ba8fd3292b65b26f0dd4014970e5a5ac2243891c"
+    },
+    {
+      "path": "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/deployment/DeploymentServiceConfiguration.java",
+      "sha256": "32cf474b881b0a8f3bbdaa1829e74e93ed78cb558885e068574dcead0ded25f0"
+    },
+    {
+      "path": "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/deployment/DeploymentServiceFilter.java",
+      "sha256": "82257d3bca3785d1c1fcec06f17debb8e10925f2f66571be47829c2a1739fb6a"
+    },
+    {
+      "path": "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/deployment/DeploymentServiceIdentity.java",
+      "sha256": "60da600bbdedca6008f5e2d5bfc9d81216000f7fb625f92f6159394c6109c559"
+    },
+    {
+      "path": "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/deployment/DeploymentTlsTransport.java",
+      "sha256": "74e8f1a4fdfb8fa2b56523924a1285a3a3caf4b379f9199c29b3635fb2623bf8"
+    },
+    {
+      "path": "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/deployment/DockerPackageLoader.java",
+      "sha256": "74b460b83905ea4287e67bdebd974590972d5b27d7a27e323dbf915c30bf7def"
+    },
+    {
+      "path": "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/deployment/ResourceReferenceService.java",
+      "sha256": "e42dc81afeb35dbf2e6f6493c7478c2d0f5bee94e5d00355e6669fe04fc5a161"
+    },
+    {
+      "path": "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/deployment/ServingSetService.java",
+      "sha256": "088204ea843f5d98779a35193f3ba14c843a13245c5a6126e481888baf1cff25"
+    },
+    {
+      "path": "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/deployment/SignedArtifactStore.java",
+      "sha256": "52e5c3b35abe61da9b471eb3a81c9a18d02c1c0ae5d07b75170cf01cda15ee2e"
+    },
+    {
+      "path": "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/EnterpriseContractIT.java",
+      "sha256": "85bd661e397b60ce3b0728747496abf5c9bf82bd09881a0226ababd1308331c5"
+    },
+    {
+      "path": "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/credential/CredentialMetadataIT.java",
+      "sha256": "47280e98a5ee46016c3c9b14318e7f7460bb8fdc610569bf96104887d03f1161"
+    },
+    {
+      "path": "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/credential/EncryptedVolumeSecretStoreTest.java",
+      "sha256": "5ad6fc32c973203ad5f9b4f9093f83fa4e29a0c835702d3ad85492e1e31321da"
+    },
+    {
+      "path": "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/credential/SecretVolumeIT.java",
+      "sha256": "980c7a382ae411473153a6a13f831e14b80c71b0ebda94c5489132c78e534b42"
+    },
+    {
+      "path": "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/deployment/AiDeploymentResourceMigrationIT.java",
+      "sha256": "e47c3867c896cfe108d8b4eebf9a9d29336edddf6d065c219c3f95b6f8bbbd35"
+    },
+    {
+      "path": "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/deployment/DeploymentArtifactConfigurationTest.java",
+      "sha256": "5e6ee4e0e4ea5602949f3ee779e52dc136f2ec179542cf06a7b0b9e2e76f6621"
+    },
+    {
+      "path": "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/deployment/DeploymentCoordinatorIT.java",
+      "sha256": "246febafdef32856613b52150f0b5d1dea1b8fa734ce44096007f40f108df466"
+    },
+    {
+      "path": "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/deployment/DeploymentEvidenceVerifierTest.java",
+      "sha256": "dc5d2287482a51cd6a544b6aa2c772f1dda686f524479097fc6780708c5421d6"
+    },
+    {
+      "path": "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/deployment/DeploymentExecutionHttpIT.java",
+      "sha256": "a1db784266d30bac03fd435177c017e21448968475716fb8b6768f37ff2fcdc0"
+    },
+    {
+      "path": "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/deployment/DeploymentPackageIT.java",
+      "sha256": "0da51c8f95946446271931eb9561936daf840d6303361183689e07d3678aa411"
+    },
+    {
+      "path": "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/deployment/DeploymentPhysicalLoaderIT.java",
+      "sha256": "8c332dd1a8723fe1d0be817552da5a38ca01c75370c1074c67300ffeaab638a4"
+    },
+    {
+      "path": "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/deployment/DeploymentTestTls.java",
+      "sha256": "892952564548371bd817b196e04e437bf6dddad9d757e4556a7bbd59df809b7d"
+    },
+    {
+      "path": "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/deployment/DeploymentTlsTransportTest.java",
+      "sha256": "7b2b6576dbfc3273656620e56c85d182793f8c3c462b87da279a119a74ca4fdd"
+    },
+    {
+      "path": "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/deployment/DeploymentWorkerCrashFixture.java",
+      "sha256": "bc5aa8cb23e9facd0de04a14ded1c3041db8d2036daa075e23f4042bc6833e00"
+    },
+    {
+      "path": "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/deployment/ResourceAuthorityIT.java",
+      "sha256": "e620566511434fecf4e5de8f996c46b37acb2d7cbfc237dc8423a364bd929fe0"
+    },
+    {
+      "path": "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/deployment/ServingSetIT.java",
+      "sha256": "a8f9d1b38a7df260754def5c5d5b33635c65bfeee3b3d4e5eae4acc77d6f5956"
+    },
+    {
+      "path": "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/deployment/SignedArtifactStoreTest.java",
+      "sha256": "cc04358ebbba98a0ea4fbf0b54f67551112fda7e781b67c56f050c10cb6aa649"
+    },
+    {
+      "path": "management/database/enterprise/README.md",
+      "sha256": "b0a871d0515bc5cf12a5372a247b70a17fd7fb6dbefd28653111f05b9de37b29"
+    },
+    {
+      "path": "management/database/enterprise/migrations/V016__ai_deployment_resource_authority.sql",
+      "sha256": "2622aad28be1d106b9e933adeb3dabf5338ceda2e7cdf4fc5a27defa20fe79e9"
+    },
+    {
+      "path": "management/database/enterprise/migrations/V017__ai_immutable_deployment_packages.sql",
+      "sha256": "4e2a8b06b4dd2fe4b6443d1a776807f380bd0089654542a61e790f6700fd9827"
+    },
+    {
+      "path": "management/database/enterprise/migrations/V018__ai_serving_set_evidence.sql",
+      "sha256": "5e7f05b9371ef8f13fddbcf83fbe587c0fd88d945f5b7e22031a6a71c5106a4e"
+    },
+    {
+      "path": "management/database/enterprise/migrations/V019__ai_deployment_service_identity.sql",
+      "sha256": "188d282b69d2b18453dc9995f37ddab09459a0c34cded9c0c58ed6104a200aff"
+    },
+    {
+      "path": "management/database/enterprise/migrations/V020__ai_deployment_desired_intent.sql",
+      "sha256": "4a6188ee28c1a6a06e6432a2efb203b6598f2bfd09c075070eed8e70572b4248"
+    },
+    {
+      "path": "management/database/enterprise/migrations/V021__ai_serving_proxy_target_authority.sql",
+      "sha256": "a1205dda9866fa4414d801566d4496c4b63b7c00a715b7793a3cf7baf5b890f7"
+    },
+    {
+      "path": "management/scripts/deployment-coordinator",
+      "sha256": "b9b8dd27cf1641949cce88cf82e2b6a001a68cec4c28bd524957f2b46d3d7d6b"
+    },
+    {
+      "path": "management/testing/README.md",
+      "sha256": "7cc76b7d5d782aa3dec34653ee48fe533fbe9298d888d03679dc7ba64ee3ec30"
+    },
+    {
+      "path": "management/testing/profiles/deepseek-flash-20261012.json",
+      "sha256": "99a5eb93940110d7e1f36c704136f0ec90e8b5680ce3c74c1d1e812e0fd41661"
+    }
+  ],
+  "image": {
+    "repository": "ghcr.io/berriai/litellm",
+    "releaseTag": "v1.104.2",
+    "runtimeDependencyVersion": "1.104.2",
+    "ociIndexDigest": "sha256:3d88bd757134a00e8c00237b85a021ab1f6d54abb9c1df750f411dbe7256a500",
+    "actualArchitecture": "amd64",
+    "actualChildDigest": "sha256:ff11074add7b1cee63759b90eb2a9e4072763e520297761ea05a911b4a5b251d",
+    "releaseSource": "https://litellm.vercel.app/release_notes/v1.104.2/v1-104-2",
+    "localCostMapOnly": true,
+    "healthSource": "https://docs.litellm.ai/docs/proxy/health",
+    "localCostMapSource": "https://github.com/BerriAI/litellm-docs/blob/main/docs/proxy/config_settings.md"
+  },
+  "validationRuns": [
+    {
+      "log": "/private/tmp/dascowork-a04-proxy-target-gate-20261012.log",
+      "logSha256": "9bf5b7022814803996cc3958dea1f597d926723d6337dcec406e5333fb65514d",
+      "result": "BUILD_SUCCESS",
+      "unitTestsPassed": 4,
+      "realIntegrationTestsPassed": 27,
+      "skipped": 0,
+      "classes": {
+        "ServingSetIT": 17,
+        "DeploymentCoordinatorIT": 10
+      },
+      "scopeNote": "Initial D05 latest actual target guard before V021."
+    },
+    {
+      "log": "/private/tmp/dascowork-a04-proxy-target-authority-20261012.log",
+      "logSha256": "e2069ac934cc254b552f5f90818cfee853070e498e9439a4d4a1baa9d5723899",
+      "result": "BUILD_SUCCESS",
+      "unitTestsPassed": 31,
+      "realIntegrationTestsPassed": 45,
+      "skipped": 0,
+      "classes": {
+        "DeploymentExecutionHttpIT": 2,
+        "DeploymentCoordinatorIT": 10,
+        "DeploymentPhysicalLoaderIT": 4,
+        "ServingSetIT": 17,
+        "AiDeploymentResourceMigrationIT": 12
+      },
+      "scopeNote": "Intermediate source/fixtures; precedes final complete-target commit guard, locale-independent ordering and additional assertions. Not the final source evidence."
+    },
+    {
+      "log": "/private/tmp/dascowork-a04-proxy-target-authority-final-20261012.log",
+      "logSha256": "9fb71e33366ac6f7525ab71950a4151947d16839750cca66a37a00a3f737b53c",
+      "result": "BUILD_SUCCESS",
+      "unitTestsPassed": 31,
+      "realIntegrationTestsPassed": 47,
+      "skipped": 0,
+      "classes": {
+        "DeploymentExecutionHttpIT": 2,
+        "DeploymentCoordinatorIT": 10,
+        "DeploymentPhysicalLoaderIT": 4,
+        "ServingSetIT": 18,
+        "AiDeploymentResourceMigrationIT": 13
+      },
+      "scopeNote": "Final frozen Java/test/V021 source. Real isolated PG/Redis/Jetty mTLS, actual pinned LiteLLM, actual external worker JVM termination/recovery; no paid Provider inference."
+    }
+  ],
+  "finalJUnitCases": [
+    {
+      "class": "EncryptedVolumeSecretStoreTest",
+      "tests": 14,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "report": "management/backend/ruoyi-admin/target/surefire-reports/TEST-org.dromara.web.enterprise.credential.EncryptedVolumeSecretStoreTest.xml",
+      "reportSha256": "b49592e18ea18747275c26a48b1bed16b816123ce625a806b00c1e339d1ccaa6",
+      "cases": [
+        {
+          "name": "fieldDeletionRetainsOtherValuesAndDestroyLostAcknowledgementNeverRecreatesSecret",
+          "status": "PASSED"
+        },
+        {
+          "name": "authenticatedBackupsRestoreFixedVersionsAndCannotResurrectPgOrLocalTombstones",
+          "status": "PASSED"
+        },
+        {
+          "name": "prepareDoesNotWriteSnapshotAndRecoveryScanIsBounded",
+          "status": "PASSED"
+        },
+        {
+          "name": "killedJvmAfterDurableStagingLeavesSameSnapshotForReconciliation",
+          "status": "PASSED"
+        },
+        {
+          "name": "originalFingerprintAndEncryptionHistorySurviveIndependentRotations",
+          "status": "PASSED"
+        },
+        {
+          "name": "separateJvmWritersShareTheOsLockAndOriginalStamp",
+          "status": "PASSED"
+        },
+        {
+          "name": "acceptedHistoryVerificationNeedsNoVolumeOrEncryptionKeyAndNeverStagesNewMaterial",
+          "status": "PASSED"
+        },
+        {
+          "name": "missingHistoricalKeysConflictAndMalformedInputsHaveNoNewSnapshotSideEffects",
+          "status": "PASSED"
+        },
+        {
+          "name": "unsafePermissionsSymlinksHardlinksAndReusedKeysAreRejectedWithoutDisablingOtherCapabilities",
+          "status": "PASSED"
+        },
+        {
+          "name": "concurrentSeparateAdaptersResolveOneImmutableSnapshotAndRejectActorMismatch",
+          "status": "PASSED"
+        },
+        {
+          "name": "onlyClaimRecoveryUsesOriginalInnerKeyAndVersionBeforeAnySnapshotSideEffect",
+          "status": "PASSED"
+        },
+        {
+          "name": "restoreAlsoAppliesPgTombstonesToLocalRecordsCreatedAfterBackup",
+          "status": "PASSED"
+        },
+        {
+          "name": "fixedVersionsPreserveExactValuesAndKeepWithoutReturningMaterial",
+          "status": "PASSED"
+        },
+        {
+          "name": "tamperedCiphertextSwappedFilesAndTamperedBackupFailAuthentication",
+          "status": "PASSED"
+        }
+      ],
+      "scopeNote": "Final frozen source run, actual PostgreSQL/mTLS and isolated pinned LiteLLM where applicable; synthetic PROXY fixtures do not prove a physical proxy."
+    },
+    {
+      "class": "SignedArtifactStoreTest",
+      "tests": 7,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "report": "management/backend/ruoyi-admin/target/surefire-reports/TEST-org.dromara.web.enterprise.deployment.SignedArtifactStoreTest.xml",
+      "reportSha256": "f26b79eb49625dbf5557b67f4dbf7bba65e4766333ea32ba7ec307c723d03356",
+      "cases": [
+        {
+          "name": "restartReadsOriginalSignatureAndReferenceWithoutCredentialValues",
+          "status": "PASSED"
+        },
+        {
+          "name": "sameReleaseIgnoresRouteOrderButCannotReplaceAnyChangedContent",
+          "status": "PASSED"
+        },
+        {
+          "name": "tamperingDigestPayloadKeyIdentityAndSignatureIsRejected",
+          "status": "PASSED"
+        },
+        {
+          "name": "wrongVersionOriginsArbitraryParametersAndLatestSecretAreNotAccepted",
+          "status": "PASSED"
+        },
+        {
+          "name": "twoWritersPublishOneDurableArtifactAndCannotOverwriteDifferentContent",
+          "status": "PASSED"
+        },
+        {
+          "name": "keyRotationRetainsOriginalStampAndRequiresHistoricalVerificationKey",
+          "status": "PASSED"
+        },
+        {
+          "name": "symbolicLinksPermissiveFilesAndMismatchedSigningKeyFailClosed",
+          "status": "PASSED"
+        }
+      ],
+      "scopeNote": "Final frozen source run, actual PostgreSQL/mTLS and isolated pinned LiteLLM where applicable; synthetic PROXY fixtures do not prove a physical proxy."
+    },
+    {
+      "class": "DeploymentArtifactConfigurationTest",
+      "tests": 3,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "report": "management/backend/ruoyi-admin/target/surefire-reports/TEST-org.dromara.web.enterprise.deployment.DeploymentArtifactConfigurationTest.xml",
+      "reportSha256": "c43e2d2c88ec75f1300e873dd2f2f0736f2cc6115b3a98ff8abb5002f0b69ac1",
+      "cases": [
+        {
+          "name": "configuredIndependentKeyWritesAndVerifiesRealArtifact",
+          "status": "PASSED"
+        },
+        {
+          "name": "nodeAndProxyTrustConfigurationCannotBeMissingDuplicatedOrAnotherAlgorithm",
+          "status": "PASSED"
+        },
+        {
+          "name": "missingIdentityWrongKeyOrUncontrolledOriginCannotEnableArtifactWriter",
+          "status": "PASSED"
+        }
+      ],
+      "scopeNote": "Final frozen source run, actual PostgreSQL/mTLS and isolated pinned LiteLLM where applicable; synthetic PROXY fixtures do not prove a physical proxy."
+    },
+    {
+      "class": "DeploymentEvidenceVerifierTest",
+      "tests": 4,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "report": "management/backend/ruoyi-admin/target/surefire-reports/TEST-org.dromara.web.enterprise.deployment.DeploymentEvidenceVerifierTest.xml",
+      "reportSha256": "f78820be05342bc7116ec6194b84a48f108182f00685dd2e986b6c4ce814bb19",
+      "cases": [
+        {
+          "name": "canonicalMapOrderingDoesNotChangeSignedContentAndEachSourceHasItsOwnTrust",
+          "status": "PASSED"
+        },
+        {
+          "name": "completeRouteDigestChangesWhenCredentialVersionOrAdapterInputChanges",
+          "status": "PASSED"
+        },
+        {
+          "name": "boundedCanonicalEvidenceRejectsOverlongWindowMalformedSignatureAndAmbiguousJson",
+          "status": "PASSED"
+        },
+        {
+          "name": "proxyReceiversRequireSortedUniqueExactIdentitiesAndIndependentSignature",
+          "status": "PASSED"
+        }
+      ],
+      "scopeNote": "Final frozen source run, actual PostgreSQL/mTLS and isolated pinned LiteLLM where applicable; synthetic PROXY fixtures do not prove a physical proxy."
+    },
+    {
+      "class": "DeploymentTlsTransportTest",
+      "tests": 3,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "report": "management/backend/ruoyi-admin/target/surefire-reports/TEST-org.dromara.web.enterprise.deployment.DeploymentTlsTransportTest.xml",
+      "reportSha256": "c02cfc5b066805e5773369800ca2c0238f05881fb56757d684a8841b5937bbd8",
+      "cases": [
+        {
+          "name": "serverAndTrustMaterialCannotExchangeRoles",
+          "status": "PASSED"
+        },
+        {
+          "name": "permissionsAndCanonicalNonSymlinkPathsAreMandatory",
+          "status": "PASSED"
+        },
+        {
+          "name": "missingPortOrPasswordNeverFallsBackToAnOrdinaryHttpService",
+          "status": "PASSED"
+        }
+      ],
+      "scopeNote": "Final frozen source run, actual PostgreSQL/mTLS and isolated pinned LiteLLM where applicable; synthetic PROXY fixtures do not prove a physical proxy."
+    },
+    {
+      "class": "DeploymentExecutionHttpIT",
+      "tests": 2,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "report": "management/backend/ruoyi-admin/target/failsafe-reports/TEST-org.dromara.web.enterprise.deployment.DeploymentExecutionHttpIT.xml",
+      "reportSha256": "5fd697554748d5cdef6bcb54634434bee4c7ac9dbd094a0dc88da18214782131",
+      "cases": [
+        {
+          "name": "signingKeyMustBePrivateCanonicalAndMatchTheIndependentNodeTrustRing",
+          "status": "PASSED"
+        },
+        {
+          "name": "actualHttpLoadAndHostSignatureReplayRequireFreshAuthorityAndActualReadback",
+          "status": "PASSED"
+        }
+      ],
+      "scopeNote": "Final frozen source run, actual PostgreSQL/mTLS and isolated pinned LiteLLM where applicable; synthetic PROXY fixtures do not prove a physical proxy."
+    },
+    {
+      "class": "DeploymentCoordinatorIT",
+      "tests": 10,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "report": "management/backend/ruoyi-admin/target/failsafe-reports/TEST-org.dromara.web.enterprise.deployment.DeploymentCoordinatorIT.xml",
+      "reportSha256": "efa746769798c0f6be63bed42bdb970de51295663ed7e7c55a046a5dff14db51",
+      "cases": [
+        {
+          "name": "fixedLoaderGrantOwnsExactMaterialAndWipesBorrowedCopiesEvenWhenConsumerFails",
+          "status": "PASSED"
+        },
+        {
+          "name": "tamperedSignaturesAndReusedEventsCannotReplaceAcceptedNodeFacts",
+          "status": "PASSED"
+        },
+        {
+          "name": "cancellationStopsReceivingAdvancementWhileRetainingAuthenticatedObservationAudit",
+          "status": "PASSED"
+        },
+        {
+          "name": "pgScopeAndIdentityRevocationApplyToExistingTlsSessionsAndArePermanent",
+          "status": "PASSED"
+        },
+        {
+          "name": "concurrentNodeAndProxyEventCollisionCommitsOneFactAndReturnsConflictForTheOther",
+          "status": "PASSED"
+        },
+        {
+          "name": "d05RequiresExactActualProxyTargetsAndRejectsAnOldReadyReplayAfterARecentFailure",
+          "status": "PASSED"
+        },
+        {
+          "name": "higherFenceAfterCoordinatorRestartAuditsLateWorkerWithoutAdvancingReceivers",
+          "status": "PASSED"
+        },
+        {
+          "name": "environmentWorkerAndStrictBodyChecksDoNotCreateUnauthorizedClaims",
+          "status": "PASSED"
+        },
+        {
+          "name": "actualD01ThroughD05PreservesFixedArtifactRequiresEpochReprobeAndNeverEnablesModel",
+          "status": "PASSED"
+        },
+        {
+          "name": "clientCertificateAndPhysicalServicePortAreRequiredRegardlessOfHeadersOrWebRoute",
+          "status": "PASSED"
+        }
+      ],
+      "scopeNote": "Final frozen source run, actual PostgreSQL/mTLS and isolated pinned LiteLLM where applicable; synthetic PROXY fixtures do not prove a physical proxy."
+    },
+    {
+      "class": "DeploymentPhysicalLoaderIT",
+      "tests": 4,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "report": "management/backend/ruoyi-admin/target/failsafe-reports/TEST-org.dromara.web.enterprise.deployment.DeploymentPhysicalLoaderIT.xml",
+      "reportSha256": "8d028d9177bb4ed881ff62e813007eb194675b3c32e432087a2ffc7d37073662",
+      "cases": [
+        {
+          "name": "oneActualReplicaExitSupersedesReadyEvidenceAndCannotAdvanceTheWholeReceivingSet",
+          "status": "PASSED"
+        },
+        {
+          "name": "unknownAcceptedCreateWithNoVisibleContainerBlocksRetryAndOtherReplicaEffects",
+          "status": "PASSED"
+        },
+        {
+          "name": "actualFixedPackageLoadsAndRestartResumesOriginalContainerWhileOldFenceAndCancelAreRejected",
+          "status": "PASSED"
+        },
+        {
+          "name": "lostCreateAndStartRepliesReconcileActualContainerWithoutRepeatingEitherEffect",
+          "status": "PASSED"
+        }
+      ],
+      "scopeNote": "Final frozen source run, actual PostgreSQL/mTLS and isolated pinned LiteLLM where applicable; synthetic PROXY fixtures do not prove a physical proxy."
+    },
+    {
+      "class": "ServingSetIT",
+      "tests": 18,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "report": "management/backend/ruoyi-admin/target/failsafe-reports/TEST-org.dromara.web.enterprise.deployment.ServingSetIT.xml",
+      "reportSha256": "566ce780acc99e2ee7d31bc0a9cd488d6d9c6003fa7a77d702c70075551d61b6",
+      "cases": [
+        {
+          "name": "freshNodesCannotAdvanceTheRegistryWithoutTheLatestRecordedActualProxyTargetSet",
+          "status": "PASSED"
+        },
+        {
+          "name": "confirmedSpecificResourceDeletionIsRequiredToRemoveDrainedMemberAndReleaseCapacity",
+          "status": "PASSED"
+        },
+        {
+          "name": "latePointerWriteFailureRollsBackObservationAndKeepsOldReadyFact",
+          "status": "PASSED"
+        },
+        {
+          "name": "fixedReplicaCountPartialFailureAndEpochReprobePreventPrematureReadiness",
+          "status": "PASSED"
+        },
+        {
+          "name": "higherFenceAndRestartRequireFreshProofAndRetainTheOriginalTargetPlan",
+          "status": "PASSED"
+        },
+        {
+          "name": "authenticPackageMismatchAndLaterFailureInvalidateAnEarlierReadyReceipt",
+          "status": "PASSED"
+        },
+        {
+          "name": "cancellationStopsNewReplicaAdmissionSwitchAndReadinessButAllowsIsolationForCleanup",
+          "status": "PASSED"
+        },
+        {
+          "name": "proxyIdentityRotationAndMembershipExitInvalidateOldEpochWithoutFreeingProcess",
+          "status": "PASSED"
+        },
+        {
+          "name": "expiredAndOutOfOrderEvidenceCannotRestoreReadinessAndRealExpiryBlocksCas",
+          "status": "PASSED"
+        },
+        {
+          "name": "actualProxyReceivingSetMustHaveEveryExactIncarnationAndNoExtraNode",
+          "status": "PASSED"
+        },
+        {
+          "name": "rawSqlCannotReleaseReceivingOwnerReviveDrainingNodeOrAlterCapacity",
+          "status": "PASSED"
+        },
+        {
+          "name": "sameEventIsIdempotentDifferentContentConflictsAndConcurrentDeliveryIsSingleFact",
+          "status": "PASSED"
+        },
+        {
+          "name": "expiredProxyTargetsAndCachedProofsFromARotatedTrustRingCannotAdvanceReceivers",
+          "status": "PASSED"
+        },
+        {
+          "name": "reusingAKeyAliasWithDifferentPublicKeyCannotImpersonateARegisteredIncarnation",
+          "status": "PASSED"
+        },
+        {
+          "name": "proxyTargetsUseTheWireIdentityOrderRegardlessOfDatabaseLocale",
+          "status": "PASSED"
+        },
+        {
+          "name": "tamperedSignaturesWrongDomainAndAnotherNodesKeyCannotChangeAuthority",
+          "status": "PASSED"
+        },
+        {
+          "name": "replacementIncarnationsCoexistWithOldDrainAndExhaustedCapacityRejectsAnotherPackage",
+          "status": "PASSED"
+        },
+        {
+          "name": "lateEpochHistoryFailureRollsBackWholeStagingAdmissionAndAllNewProcessOwnership",
+          "status": "PASSED"
+        }
+      ],
+      "scopeNote": "Final frozen source run, actual PostgreSQL/mTLS and isolated pinned LiteLLM where applicable; synthetic PROXY fixtures do not prove a physical proxy."
+    },
+    {
+      "class": "AiDeploymentResourceMigrationIT",
+      "tests": 13,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "report": "management/backend/ruoyi-admin/target/failsafe-reports/TEST-org.dromara.web.enterprise.deployment.AiDeploymentResourceMigrationIT.xml",
+      "reportSha256": "64038a97895c6062b3dd312f9e3b4a9575232325a50b74629bd1efefd44ed34b",
+      "cases": [
+        {
+          "name": "proxyTargetGuardLateFailureRollsBackItsFunctionsAndResumesWithoutChangingExistingAuthority(String)[1]",
+          "status": "PASSED"
+        },
+        {
+          "name": "proxyTargetGuardLateFailureRollsBackItsFunctionsAndResumesWithoutChangingExistingAuthority(String)[2]",
+          "status": "PASSED"
+        },
+        {
+          "name": "repeatedUpgradeRetainsOriginalMetadataAndCreatesNoDeploymentSuccess(int)[1]",
+          "status": "PASSED"
+        },
+        {
+          "name": "repeatedUpgradeRetainsOriginalMetadataAndCreatesNoDeploymentSuccess(int)[2]",
+          "status": "PASSED"
+        },
+        {
+          "name": "repeatedUpgradeRetainsOriginalMetadataAndCreatesNoDeploymentSuccess(int)[3]",
+          "status": "PASSED"
+        },
+        {
+          "name": "repeatedUpgradeRetainsOriginalMetadataAndCreatesNoDeploymentSuccess(int)[4]",
+          "status": "PASSED"
+        },
+        {
+          "name": "repeatedUpgradeRetainsOriginalMetadataAndCreatesNoDeploymentSuccess(int)[5]",
+          "status": "PASSED"
+        },
+        {
+          "name": "repeatedUpgradeRetainsOriginalMetadataAndCreatesNoDeploymentSuccess(int)[6]",
+          "status": "PASSED"
+        },
+        {
+          "name": "lateDdlFailureRollsBackWholeFileAndUpgradeResumesWithoutDataReset(int)[1]",
+          "status": "PASSED"
+        },
+        {
+          "name": "lateDdlFailureRollsBackWholeFileAndUpgradeResumesWithoutDataReset(int)[2]",
+          "status": "PASSED"
+        },
+        {
+          "name": "lateDdlFailureRollsBackWholeFileAndUpgradeResumesWithoutDataReset(int)[3]",
+          "status": "PASSED"
+        },
+        {
+          "name": "lateDdlFailureRollsBackWholeFileAndUpgradeResumesWithoutDataReset(int)[4]",
+          "status": "PASSED"
+        },
+        {
+          "name": "lateDdlFailureRollsBackWholeFileAndUpgradeResumesWithoutDataReset(int)[5]",
+          "status": "PASSED"
+        }
+      ],
+      "scopeNote": "Final frozen source run, actual PostgreSQL/mTLS and isolated pinned LiteLLM where applicable; synthetic PROXY fixtures do not prove a physical proxy."
+    }
+  ],
+  "verifiedBehaviors": [
+    "Current ready node facts alone, null or unrecorded verified proxy facts cannot advance the Java registry.",
+    "Latest independently verified PROXY facts must contain every exact fixed target, expected package, registered proxy identity and current trust fingerprint, fence/lease/epoch and validity. Empty/partial/wrong-incarnation sets, failed/unknown, wrong package/identity/epoch and expired facts cannot advance.",
+    "An original READY replay after a newer authentic UNKNOWN returns its immutable receipt but does not restore the current pointer or permit a switch.",
+    "Before the first switch, applied actual full target evidence may differ from the old registry and remain unqualified; exact target validation permits the atomic registry transition. The new epoch invalidates earlier node/proxy proofs and requires all fresh evidence before ReadyProof.",
+    "V021 repeats the current actual complete proxy target gate during SQL state admission, and a deferred constraint rejects partial admission or retained old receivers. Failed partial SQL admission rolls back membership, epoch and history.",
+    "ASCII identity wire ordering is independent of database locale; mixed-case fixed targets are admitted using the same canonical order.",
+    "Sequential V015-to-V021 upgrades and repeated execution preserve historical command/secret/service metadata and checksums. Failure at either V021 trigger creation rolls back all new functions/triggers/history; retry succeeds without data reset or deployment success.",
+    "Actual pinned LiteLLM node load/readback, fixed instance reuse, node exit invalidation, unknown accepted actions and lost replies remain covered by four real loader regressions. Actual D06/D07/D04 and worker JVM termination after signed persistence recover the original event/container through the packaged build JAR.",
+    "No model enabled/activity binding was changed by receiving registry reconciliation."
+  ],
+  "evidenceScope": {
+    "proxyPayloads": "Synthetic independent Ed25519 PROXY fixtures against real PostgreSQL and actual Jetty mTLS. No actual physical proxy query or mutation in this batch.",
+    "actualNodes": "Actual pinned LiteLLM containers on UUID internal networks with synthetic Provider secrets. No provider inference calls.",
+    "worker": "Actual separate JVM termination after signed event persistence/before D04; recovery from the same private journal through the packaged build JAR."
+  },
+  "unverified": [
+    "Host executor/observer process crash, real Docker daemon long pending commands/late writes and multi-host fencing.",
+    "External worker long-expired event rotation, renewal transport failure after server commit, live TLS/scope revocation during in-flight steps and multi-replica worker process crash recovery.",
+    "Actual proxy receiving set conditional mutation/query, new epoch all-node/proxy re-observation and stable route admission.",
+    "Actual resource conditional deletion with reserved/executing/UNKNOWN claims and retained secret dependency release; test teardown is not business cleanup.",
+    "T09/T10 actual operation stages, native diagnostic executor, qualification/current authorization and business activity CAS.",
+    "X01 durable cumulative CNY 1.00 budget/body ledger and member dispatch, X02 native checker, X03 desktop managed calls, T11/T12/T13 full chain."
+  ],
+  "paidProviderCalls": 0,
+  "paidProviderCostCurrency": "CNY",
+  "paidProviderCost": "0.00",
+  "userAuthorizedNewAcceptanceLimit": "1.00",
+  "budgetScope": "NEW_A04_T08_T13_X01_X03_ACCEPTANCE",
+  "budgetEnforcementReady": false,
+  "productionOrExistingDeploymentUpgraded": false,
+  "finalQa": {
+    "sourceHashesVerified": 52,
+    "unstagedDiffWhitespacePassed": true,
+    "newMigrationWhitespacePassed": true,
+    "stagedBaselineWhitespaceWarning": "Existing staged docs/specs/litellm-a04-detailed-design.md:445 has a blank line at EOF; prior staged work is preserved.",
+    "launcherPythonSyntaxPassed": true,
+    "ownedPhysicalTestContainersAndNetworksReaped": true,
+    "testcontainersReaped": true,
+    "existingDeploymentContainersAndJarPreserved": true,
+    "existingJarSha256": "4fb891895831245c6e14bbfa223a05578048c7a9c0cf49c661ec17df6a8fb25a",
+    "desktopAndClientChecksRun": false,
+    "desktopAndClientScopeNote": "No desktop/client or forbidden app-server source changes in this batch.",
+    "localDocumentLinksVerified": 75,
+    "budgetJsonFilesVerified": 7
+  },
+  "supersededBy": "management/testing/results/a04-t08-physical-proxy-worker-20261012.json"
+}

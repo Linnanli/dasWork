@@ -4,11 +4,11 @@
 import { spawn } from 'node:child_process'
 import { appendFileSync } from 'node:fs'
 
-const appServer = process.env.DASCOWORK_E2E_REMOTE_GIT_APP_SERVER_BIN
-const sshLog = process.env.DASCOWORK_E2E_REMOTE_GIT_SSH_LOG
+const appServer = process.env.DASWORK_E2E_REMOTE_GIT_APP_SERVER_BIN
+const sshLog = process.env.DASWORK_E2E_REMOTE_GIT_SSH_LOG
 
 if (!appServer) {
-  throw new Error('Fake SSH requires DASCOWORK_E2E_REMOTE_GIT_APP_SERVER_BIN.')
+  throw new Error('Fake SSH requires DASWORK_E2E_REMOTE_GIT_APP_SERVER_BIN.')
 }
 
 const [hostId] = process.argv.slice(2)

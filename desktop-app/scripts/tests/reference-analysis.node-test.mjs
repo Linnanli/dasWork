@@ -249,7 +249,7 @@ test('labels files missing from a partial raw mirror as beautified fallback', as
 })
 
 async function createReferenceFixture({ createRawMirror = true } = {}) {
-  const root = await mkdtemp(join(tmpdir(), 'dascowork-reference-analysis-'))
+  const root = await mkdtemp(join(tmpdir(), 'daswork-reference-analysis-'))
   await mkdir(join(root, '.vite/build'), { recursive: true })
   await mkdir(join(root, 'webview/assets'), { recursive: true })
   await mkdir(join(root, '_analysis'), { recursive: true })

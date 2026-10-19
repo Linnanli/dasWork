@@ -195,7 +195,7 @@ export function threadIdFromTaskReference(path: string): string | null
 function restoreMarkdownContextLinks(text: string): string
 {
     return text.replace(
-        /\[([^\]\n]{1,1024})\]\((?:<([^>\n]{1,4096})>|([^\s)\n]{1,4096}))(?:\s+"(dascowork-folder)")?\)/gu,
+        /\[([^\]\n]{1,1024})\]\((?:<([^>\n]{1,4096})>|([^\s)\n]{1,4096}))(?:\s+"(daswork-folder|dascowork-folder)")?\)/gu,
         (
             raw,
             rawLabel: string,
@@ -205,7 +205,7 @@ function restoreMarkdownContextLinks(text: string): string
         ) =>
         {
             const path = anglePath ?? plainPath ?? "";
-            const type = marker === "dascowork-folder"
+            const type = marker === "daswork-folder" || marker === "dascowork-folder"
                 ? "folder"
                 : directiveTypeForMarkdownPath(path);
             if (!type)

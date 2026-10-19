@@ -122,7 +122,7 @@
 
 - `desktop-app/vendors/codex-app-server-client/src/client/app-server-client.ts`
 - `desktop-app/vendors/codex-app-server-client/src/errors.ts`
-- `docs/ai-sdk-provider-codex-asp-api.md`
+- `docs/codex-app-server-client-api.md`
 
 实现要求：
 

@@ -1,0 +1,52 @@
+{
+  "checkedAt": "2026-10-05T12:09:18.569Z",
+  "commit": "5233029078c6d90ed2d9e4bc6875e87e504291dd",
+  "packageVersion": "5.0.0",
+  "scope": "selected-official-source-modules",
+  "hashes": {
+    "policy": "b16169b4cf4e6baa789d04954ee579326e34e20ab46e8ba19678446b42c430d2",
+    "types": "4ebd3e9f9f5ecc668d6f277c02fc4cb0d87371acd956971060a85ce70da3cdda",
+    "lifecycle": "00b7fc699dbb04b2fdf14f058626c8087be6962e86595d68202a0897068446d7",
+    "kill-switch": "11b693534648f684a1dca18d6d17159c4a561452bf8949d0accec14d02c0c4f2",
+    "mcp": "2efb9d672eb2e10c6e93f1f433de083c511bbf52da5be75cfce178bbfd8a97c6",
+    "metrics": "5a4a5c19bc7815e51af9e9f081d4989f8901f7460695785c09baece70d21f3f0"
+  },
+  "checks": [
+    {
+      "id": "A01 default priority can beat deny",
+      "passed": true
+    },
+    {
+      "id": "A02 explicit deny overrides",
+      "passed": true
+    },
+    {
+      "id": "A03 deny overrides alone does not rank confirmation above allow",
+      "passed": true
+    },
+    {
+      "id": "A04 no policy defaults deny",
+      "passed": true
+    },
+    {
+      "id": "A05 suspend records lifecycle only",
+      "passed": true
+    },
+    {
+      "id": "A06 kill without handler does not prove termination",
+      "passed": true
+    },
+    {
+      "id": "A07 kill reports callback completion",
+      "passed": true
+    }
+  ],
+  "error": "AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:\n\ntrue !== false\n",
+  "notProven": [
+    "full-package-installation",
+    "Electron-packaging",
+    "enterprise-enforcement",
+    "OS-termination",
+    "durable-events"
+  ]
+}

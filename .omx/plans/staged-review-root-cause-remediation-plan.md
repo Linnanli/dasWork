@@ -154,7 +154,7 @@ canonical-settled
 
 ### 3.3 测试隔离
 
-13. `desktop-app/src` 中不再出现 `DASCOWORK_E2E_CHECKPOINT`、`DASCOWORK_E2E_FORCE_STEER_REJECTION`、`DASCOWORK_E2E_CLOSE_MESSAGE_PORT_AFTER_FIRST_TEXT_DELTA`、`DASCOWORK_E2E_CRASH_APP_SERVER_AFTER_FIRST_TEXT_DELTA`、`DASCOWORK_RELEASE_LLM_SMOKE` 的业务判断。
+13. `desktop-app/src` 中不再出现 `DASWORK_E2E_CHECKPOINT`、`DASWORK_E2E_FORCE_STEER_REJECTION`、`DASWORK_E2E_CLOSE_MESSAGE_PORT_AFTER_FIRST_TEXT_DELTA`、`DASWORK_E2E_CRASH_APP_SERVER_AFTER_FIRST_TEXT_DELTA`、`DASWORK_RELEASE_LLM_SMOKE` 的业务判断。
 14. 删除 `e2eCheckpointGate.ts`、对应生产依赖和 `terminatePhysicalTransportForTest()`；测试目录可以拥有独立的 wrapper/gate，但生产 bundle 不引用它们。
 15. steer rejection 集成测试断言：真实 `turn/steer` 请求次数为 1、server rejection 次数为 1、队列恢复/暂停次数为 1；不得断言 RPC 次数为 0。
 16. MessagePort E2E 通过真实 reload/teardown 制造故障，并断言 app-server turn 最终 canonical completed；测试不能只断言 UI error。
@@ -293,7 +293,7 @@ canonical-settled
 4. app-server crash 测试使用测试目录中的 wrapper executable 或测试进程外部终止子进程；生产 provider 不提供 test-only kill API。
 5. checkpoint restart 用后端已收到请求、磁盘 queue state 或测试持有的 I/O promise 作为 gate。无法外部观察的阶段降级为明确标注的 integration test，并同步修改 coverage required layer，不能保留虚假 E2E 标签。
 6. release smoke 删除假 `read_thread_terminal`；工具场景改为 disposable workspace 内的正式只读工具和真实审批。开发 smoke 也不再强制 smoke 专用生产配置。
-7. 对 `desktop-app/src` 中所有 `DASCOWORK_E2E_*`/`DASCOWORK_RELEASE_*` 做审计；仅保留外部资源选择，记录保留理由。
+7. 对 `desktop-app/src` 中所有 `DASWORK_E2E_*`/`DASWORK_RELEASE_*` 做审计；仅保留外部资源选择，记录保留理由。
 
 退出条件：
 
@@ -437,7 +437,7 @@ canonical-settled
 ```bash
 git diff --check
 git diff --name-only -- codex/codex-rs/app-server
-rg -n 'DASCOWORK_E2E_(CHECKPOINT|FORCE_STEER_REJECTION|CLOSE_MESSAGE_PORT_AFTER_FIRST_TEXT_DELTA|CRASH_APP_SERVER_AFTER_FIRST_TEXT_DELTA)|DASCOWORK_RELEASE_LLM_SMOKE|terminatePhysicalTransportForTest|e2eCheckpointGate' desktop-app/src
+rg -n 'DASWORK_E2E_(CHECKPOINT|FORCE_STEER_REJECTION|CLOSE_MESSAGE_PORT_AFTER_FIRST_TEXT_DELTA|CRASH_APP_SERVER_AFTER_FIRST_TEXT_DELTA)|DASWORK_RELEASE_LLM_SMOKE|terminatePhysicalTransportForTest|e2eCheckpointGate' desktop-app/src
 ```
 
 预期：

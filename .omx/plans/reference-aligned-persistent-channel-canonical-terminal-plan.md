@@ -261,7 +261,7 @@ running
 - `desktop-app/src/shared/codexIpcApi.ts`
 - `desktop-app/tests/e2e/diagnostics.e2e.ts`
 - `desktop-app/tests/e2e/release-llm.e2e.ts:301-373`
-- `docs/ai-sdk-provider-codex-asp-api.md:513-525`
+- `docs/codex-app-server-client-api.md`
 
 行动：
 

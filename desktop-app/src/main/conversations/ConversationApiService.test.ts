@@ -32,17 +32,17 @@ const baseProjectState: ProjectState = {
     },
     'thread-quick': {
       projectKind: 'projectless',
-      cwd: '/tmp/dascowork/thread-quick',
-      workspaceRoot: '/tmp/dascowork/thread-quick',
-      outputDirectory: '/tmp/dascowork/thread-quick/out'
+      cwd: '/tmp/daswork/thread-quick',
+      workspaceRoot: '/tmp/daswork/thread-quick',
+      outputDirectory: '/tmp/daswork/thread-quick/out'
     }
   },
   threadWritableRoots: {},
   threadWorkspaceRootHints: { 'thread-path': ['/repo/cli'] },
-  threadProjectlessOutputDirectories: { 'thread-quick': '/tmp/dascowork/thread-quick' },
+  threadProjectlessOutputDirectories: { 'thread-quick': '/tmp/daswork/thread-quick' },
   projectlessThreadIds: ['thread-quick'],
   projectlessHints: {
-    'thread-quick': { workspaceRoot: null, outputDirectory: '/tmp/dascowork/thread-quick' }
+    'thread-quick': { workspaceRoot: null, outputDirectory: '/tmp/daswork/thread-quick' }
   }
 }
 
@@ -77,7 +77,7 @@ function createClient(): ConversationThreadClientLike {
         updatedAt: '2026-06-30T03:05:00.000Z',
         archived: false,
         running: false,
-        cwd: '/tmp/dascowork/thread-quick'
+        cwd: '/tmp/daswork/thread-quick'
       }
     ]),
     readThread: vi.fn(),
@@ -173,7 +173,7 @@ describe('ConversationApiService', () => {
           threadId: 'thread-quick',
           title: null,
           projectAssignment: { projectKind: 'projectless' },
-          cwd: '/tmp/dascowork/thread-quick'
+          cwd: '/tmp/daswork/thread-quick'
         }
       ]
     })

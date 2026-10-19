@@ -128,7 +128,7 @@ describe('LocalBranchSwitcher', () => {
           role="dialog"
           ariaLabel="Summary branch switcher"
           className="w-80"
-          searchPlaceholder="搜索 dasCowork 分支"
+          searchPlaceholder="搜索 DasWork 分支"
         />
       )
       await flush()
@@ -136,7 +136,7 @@ describe('LocalBranchSwitcher', () => {
 
     expect(git.listBranches).toHaveBeenCalledWith({ target })
     expect(document.body.querySelector('[aria-label="Summary branch switcher"]')).not.toBeNull()
-    expect(inputByLabel('Search branches').placeholder).toBe('搜索 dasCowork 分支')
+    expect(inputByLabel('Search branches').placeholder).toBe('搜索 DasWork 分支')
     expect(document.body.textContent).toContain('feature/a')
   })
 

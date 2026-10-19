@@ -1,0 +1,73 @@
+{
+  "schemaVersion": 1,
+  "profileId": "LITELLM_NATIVE_RUNTIME_V1",
+  "sourceCommit": "246c0e126b6ef09654af058a9f0cb966ad78c18d",
+  "packages": {
+    "litellm": "1.106.0",
+    "litellm-enterprise": "0.1.76",
+    "litellm-proxy-extras": "0.4.108"
+  },
+  "pythonMinor": "3.13",
+  "rustToolchain": "1.98.0",
+  "baseImage": "cgr.dev/chainguard/wolfi-base@sha256:1d95114038f76513a9ace6fca107d5582b08c65981f81f61cb56bf7fd2ef216d",
+  "uvImage": "ghcr.io/astral-sh/uv:0.11.7@sha256:240fb85ab0f263ef12f492d8476aa3a2e4e1e333f7d67fbdd923d00a506a516a",
+  "extras": [
+    "proxy",
+    "proxy-runtime",
+    "extra_proxy",
+    "semantic-router",
+    "saml",
+    "bedrock-realtime"
+  ],
+  "groups": [
+    "admin-mcp"
+  ],
+  "buildPolicy": {
+    "python": "uv sync --frozen --no-editable",
+    "rust": "official 1.98.0 components pinned by SHA256; maturin release/extension-module defaults with --locked",
+    "ui": "Committed upstream bundle; product management UI is separate. No additional admin-agent application is bundled."
+  },
+  "files": [
+    {
+      "path": "pyproject.toml",
+      "sha256": "5a0cee5a33f8791dcbb2cdd5b7013b7ae9cc58381f9a2fda2db18e6c3bc8181b"
+    },
+    {
+      "path": "uv.lock",
+      "sha256": "5ed51a95e82c22563b4a9fd6d7f87eacce3db48d7b7cb0da9b03d69f830519d7"
+    },
+    {
+      "path": "enterprise/pyproject.toml",
+      "sha256": "e63f879f7ca2d0db8c482c56b9a391f98029ab36e3a19b770538338b049dfc71"
+    },
+    {
+      "path": "litellm-proxy-extras/pyproject.toml",
+      "sha256": "eb17bea7353839fd74482eef4cc7ca02fa89601b0fcfc61f0475ea086789a212"
+    },
+    {
+      "path": "rust-toolchain.toml",
+      "sha256": "e879701472a698533f43f54989bbf5f3101eb0503472159d32633f3bb8a13fdf"
+    },
+    {
+      "path": ".cargo/config.toml",
+      "sha256": "4385ad3dd56ec011ad8a4e679ccf44da189045c0870a21618090b860473775bd"
+    },
+    {
+      "path": "litellm-rust/Cargo.toml",
+      "sha256": "a3ea1036043dbb3f988747f556a93e284409d5c54eaea98e451fbb59106bc9a5"
+    },
+    {
+      "path": "litellm-rust/Cargo.lock",
+      "sha256": "59e38e09498249ece0744572dee3618bc44d6e3294c38706e6d109e94dc4403b"
+    },
+    {
+      "path": "schema.prisma",
+      "sha256": "5b22a31d7bdc032222468749c9e0bfddfd20febad1c0be470f0e23fc5f6cb99e"
+    },
+    {
+      "path": "litellm/model_prices_and_context_window_backup.json",
+      "sha256": "9142d8a7a80cfd3f32aa797286157ca9ac81addabbca40ff043051052a2d4482"
+    }
+  ],
+  "rustArtifactsSha256": "2879669623306b84d7b0e0e2d4580061610b7674a94255eb5a92b210afea6f1a"
+}

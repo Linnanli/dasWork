@@ -48,7 +48,7 @@ export type ReviewPerformanceMetrics = {
 export async function createReviewPerformanceFixture(
   smallFileCount: ReviewPerformanceSmallFileCount
 ): Promise<ReviewPerformanceFixture> {
-  const projectRoot = await mkdtemp(join(tmpdir(), `dascowork-review-perf-${smallFileCount}-`))
+  const projectRoot = await mkdtemp(join(tmpdir(), `daswork-review-perf-${smallFileCount}-`))
   await execFile('git', ['init'], { cwd: projectRoot })
   await execFile('git', ['config', 'user.email', 'e2e@example.test'], { cwd: projectRoot })
   await execFile('git', ['config', 'user.name', 'E2E'], { cwd: projectRoot })

@@ -4,22 +4,23 @@
 import { appendFileSync, existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { createInterface } from 'node:readline'
+import { pinnedAppServerVersion } from './pinned-app-server-version.mjs'
 
 if (process.argv.includes('--version')) {
-  process.stdout.write('codex-cli 0.148.0-alpha.21\n')
+  process.stdout.write(`codex-cli ${pinnedAppServerVersion}\n`)
   process.exit(0)
 }
 
-const statePath = process.env.DASCOWORK_E2E_PLUGIN_CENTER_STATE_PATH
-const rpcLogPath = process.env.DASCOWORK_E2E_PLUGIN_CENTER_RPC_LOG_PATH
-const pluginListDelayMs = nonNegativeInteger(process.env.DASCOWORK_E2E_PLUGIN_CENTER_LIST_DELAY_MS)
-const appReadUnsupported = process.env.DASCOWORK_E2E_PLUGIN_CENTER_APP_READ_UNSUPPORTED === '1'
+const statePath = process.env.DASWORK_E2E_PLUGIN_CENTER_STATE_PATH
+const rpcLogPath = process.env.DASWORK_E2E_PLUGIN_CENTER_RPC_LOG_PATH
+const pluginListDelayMs = nonNegativeInteger(process.env.DASWORK_E2E_PLUGIN_CENTER_LIST_DELAY_MS)
+const appReadUnsupported = process.env.DASWORK_E2E_PLUGIN_CENTER_APP_READ_UNSUPPORTED === '1'
 const extraPluginCount = nonNegativeInteger(
-  process.env.DASCOWORK_E2E_PLUGIN_CENTER_EXTRA_PLUGIN_COUNT
+  process.env.DASWORK_E2E_PLUGIN_CENTER_EXTRA_PLUGIN_COUNT
 )
-const mcpWriteDelayMs = nonNegativeInteger(process.env.DASCOWORK_E2E_PLUGIN_CENTER_MCP_WRITE_DELAY_MS)
+const mcpWriteDelayMs = nonNegativeInteger(process.env.DASWORK_E2E_PLUGIN_CENTER_MCP_WRITE_DELAY_MS)
 let remainingMcpWriteFailures = nonNegativeInteger(
-  process.env.DASCOWORK_E2E_PLUGIN_CENTER_MCP_WRITE_FAILURES
+  process.env.DASWORK_E2E_PLUGIN_CENTER_MCP_WRITE_FAILURES
 )
 
 if (!statePath || !rpcLogPath) {
@@ -237,7 +238,7 @@ function pluginsForState(state) {
         shortDescription: 'Install target from the app-server fixture.',
         longDescription: 'Use the E2E fixture to inspect a repository.',
         category: 'Developer',
-        developerName: 'DasCowork E2E',
+        developerName: 'DasWork E2E',
         capabilities: ['Repository access', 'Pull request review'],
         defaultPrompt: ['Review this repository'],
         websiteUrl: 'https://example.test/e2e-plugin',
@@ -261,7 +262,7 @@ function pluginsForState(state) {
         shortDescription: 'Manage target from the app-server fixture.',
         longDescription: 'Manage the installed E2E fixture plugin.',
         category: 'Developer',
-        developerName: 'DasCowork E2E',
+        developerName: 'DasWork E2E',
         capabilities: ['Repository access'],
         defaultPrompt: ['Inspect the installed plugin'],
         websiteUrl: 'https://example.test/e2e-plugin',
