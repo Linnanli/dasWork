@@ -182,7 +182,7 @@ public final class GatewayAccountingService {
     private static long number(Map<String,Object> row,String field){return EnterpriseStore.number(row.get(field));}
     private static BigDecimal decimal(Map<String,Object> row,String field){return (BigDecimal)row.get(field);}
     private static String uuid(){return UUID.randomUUID().toString();}
-    public static String hash(byte[] bytes){try{return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(bytes));}catch(Exception failure){throw new IllegalStateException(failure);}}
+    public static String hash(byte[] bytes){return org.dromara.web.enterprise.integration.AiContentHash.sha256(bytes);}
     private static BigDecimal money(String input){return GatewayPricing.money(input);}
     private static void period(String period){try{if(period==null || !period.matches("[0-9]{4}-(0[1-9]|1[0-2])"))throw AiJson.invalid();YearMonth.parse(period);}catch(Exception failure){throw AiJson.invalid();}}
     private static Object canonical(Object value){if(value instanceof Map<?,?> map){var ordered=new TreeMap<String,Object>();map.forEach((key,item)->ordered.put(key.toString(),canonical(item)));return ordered;}if(value instanceof List<?> values)return values.stream().map(GatewayAccountingService::canonical).toList();return value;}

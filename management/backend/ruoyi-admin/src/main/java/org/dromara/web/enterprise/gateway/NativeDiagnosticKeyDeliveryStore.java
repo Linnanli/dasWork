@@ -51,7 +51,7 @@ public final class NativeDiagnosticKeyDeliveryStore {
         try {
             Duration remaining = Duration.between(Instant.now(), context.expiresAt());
             if (remaining.isNegative() || remaining.isZero() || remaining.compareTo(Duration.ofSeconds(30)) > 0
-                || !GatewayAccountingService.hash(plaintext).equals(context.fingerprint())) throw unavailable();
+                || !org.dromara.web.enterprise.integration.AiContentHash.sha256(plaintext).equals(context.fingerprint())) throw unavailable();
             Cipher cipher = Cipher.getInstance("AES/GCM/NoPadding");
             cipher.init(Cipher.ENCRYPT_MODE, key, new GCMParameterSpec(128, nonce));
             cipher.updateAAD(context.aad());
@@ -63,7 +63,7 @@ public final class NativeDiagnosticKeyDeliveryStore {
             String encoded = Base64.getEncoder().encodeToString(envelope);
             if (!redis.<String>getBucket(name(context.operationId()), StringCodec.INSTANCE)
                 .setIfAbsent(encoded, remaining)) throw unavailable();
-            return GatewayAccountingService.hash(encoded.getBytes(StandardCharsets.US_ASCII));
+            return org.dromara.web.enterprise.integration.AiContentHash.sha256(encoded.getBytes(StandardCharsets.US_ASCII));
         } catch (EnterpriseException failure) {
             throw failure;
         } catch (Exception failure) {
@@ -84,7 +84,7 @@ public final class NativeDiagnosticKeyDeliveryStore {
         try {
             String encoded = redis.<String>getBucket(name(context.operationId()), StringCodec.INSTANCE).getAndDelete();
             if (encoded == null || encoded.length() > 1600
-                || !GatewayAccountingService.hash(encoded.getBytes(StandardCharsets.US_ASCII)).equals(ciphertextHash))
+                || !org.dromara.web.enterprise.integration.AiContentHash.sha256(encoded.getBytes(StandardCharsets.US_ASCII)).equals(ciphertextHash))
                 throw unavailable();
             byte[] envelope = Base64.getDecoder().decode(encoded);
             if (envelope.length < 32 || envelope[0] != 1) throw unavailable();
@@ -94,7 +94,7 @@ public final class NativeDiagnosticKeyDeliveryStore {
             cipher.updateAAD(context.aad());
             plaintext = cipher.doFinal(envelope, 13, envelope.length - 13);
             if (!context.expiresAt().isAfter(Instant.now())
-                || !GatewayAccountingService.hash(plaintext).equals(context.fingerprint())) throw unavailable();
+                || !org.dromara.web.enterprise.integration.AiContentHash.sha256(plaintext).equals(context.fingerprint())) throw unavailable();
             material = new char[plaintext.length];
             for (int index = 0; index < plaintext.length; index++) material[index] = (char) (plaintext[index] & 255);
             byte[] checked = bytes(material);

@@ -176,13 +176,11 @@ public class ProviderCredentialService {
         return List.copyOf(sorted.values());
     }
     static List<String> fieldNames(List<String> input) {
-        if(input==null || input.isEmpty() || input.size()>32 || input.stream().anyMatch(Objects::isNull)
-            || new HashSet<>(input).size()!=input.size())throw AiJson.invalid();return input.stream().sorted().toList();
+        return ProviderCredentialPreview.fieldNames(input);
     }
     static PreviewRequest preview(ImpactAction action,String id,String version,Long credential,List<Field> fields,List<String> names,String scope) {
         var actions=fields==null?null:fields.stream().map(field->new FieldChange(field.field(),FieldAction.valueOf(field.action().name()))).toList();
-        return new PreviewRequest(action,id,version,new Proposed(null,null,credential==null?null:String.valueOf(credential),actions,names,scope,
-            null,null,null,null,null,null,null,null,null,null,null,null,null,null,null));
+        return ProviderCredentialPreview.create(action,id,version,credential,actions,names,scope);
     }
     private static Outer outer(String command,String reason,String expected,String preview,Long base,List<Field> fields,List<String> names,String scope,Metadata metadata) {
         return new Outer(command,reason,expected,preview,base==null?null:String.valueOf(base),

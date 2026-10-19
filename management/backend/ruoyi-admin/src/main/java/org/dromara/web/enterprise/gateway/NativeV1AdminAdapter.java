@@ -119,7 +119,7 @@ public final class NativeV1AdminAdapter {
         try {
             if(response.status()!=200)throw unknown();var body=map(decode(response.body()));String key=text(body.get("key"));
             if(!key.matches("sk-[A-Za-z0-9_-]{16,256}"))throw unknown();material=key.toCharArray();
-            String fingerprint=GatewayAccountingService.hash(key.getBytes(StandardCharsets.UTF_8));var found=lookup(spec).orElseThrow(NativeV1AdminAdapter::unknown);
+            String fingerprint=org.dromara.web.enterprise.integration.AiContentHash.sha256(key.getBytes(StandardCharsets.UTF_8));var found=lookup(spec).orElseThrow(NativeV1AdminAdapter::unknown);
             if(!fingerprint.equals(found.fingerprint()) || !found.expiresAt().isAfter(clock.instant()))throw unknown();consumer.accept(found,material);
         }finally{if(material!=null)Arrays.fill(material,'\0');Arrays.fill(response.body(),(byte)0);}
     }
@@ -155,7 +155,7 @@ public final class NativeV1AdminAdapter {
         try {
             if(response.status()!=200)throw unknown();String key=text(map(decode(response.body())).get("key"));
             if(!key.matches("sk-[A-Za-z0-9_-]{16,256}"))throw unknown();material=key.toCharArray();
-            String fingerprint=GatewayAccountingService.hash(key.getBytes(StandardCharsets.UTF_8));
+            String fingerprint=org.dromara.web.enterprise.integration.AiContentHash.sha256(key.getBytes(StandardCharsets.UTF_8));
             var observed=observeDiagnostic(spec).orElseThrow(NativeV1AdminAdapter::unknown);
             if(!fingerprint.equals(observed.key().fingerprint()) || !observed.key().expiresAt().isAfter(clock.instant()))throw unknown();
             consumer.accept(observed.key(),material);

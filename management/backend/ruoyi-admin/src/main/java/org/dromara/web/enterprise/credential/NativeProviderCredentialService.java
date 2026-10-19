@@ -125,8 +125,8 @@ public final class NativeProviderCredentialService {
             throw new EnterpriseException("VERSION_CONFLICT",409,"Provider 或凭据基准版本已变化");return row;
     }
     static PreviewRequest preview(String id,String expected,Long base){
-        return ProviderCredentialService.preview(ImpactAction.CREDENTIAL_REPLACE,id,expected,base,
-            List.of(new SecretVersionStore.Field("apiKey",SecretVersionStore.Action.REPLACE,null)),null,null);
+        return ProviderCredentialPreview.create(ImpactAction.CREDENTIAL_REPLACE,id,expected,base,
+            List.of(new FieldChange("apiKey",FieldAction.REPLACE)),null,null);
     }
     private NativeCredentialApiAdapter requireApi(){var adapter=api.getIfAvailable();if(adapter==null)throw new EnterpriseException("NATIVE_MANAGEMENT_UNAVAILABLE",503,"原生管理通道尚未配置");return adapter;}
     private void authorize(EnterpriseActor actor){actor.requireAiAdmin();store.requireCurrentActor(actor);}

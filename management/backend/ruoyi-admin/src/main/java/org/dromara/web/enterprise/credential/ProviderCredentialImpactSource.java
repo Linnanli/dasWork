@@ -42,7 +42,7 @@ public class ProviderCredentialImpactSource implements AiImpactSource {
         } else {
             if(version==null)throw AiJson.invalid();boolean all="ALL".equals(proposed.scope());
             if(all?proposed.fieldNames()!=null:proposed.scope()!=null)throw AiJson.invalid();
-            names=all?List.of():ProviderCredentialService.fieldNames(proposed.fieldNames());
+            names=all?List.of():ProviderCredentialPreview.fieldNames(proposed.fieldNames());
         }
         var profile=policy.profile(row.get("protocol_profile_id").toString());
         if(!profile.credentialFields().stream().map(AiCatalogContracts.CredentialField::name).toList().containsAll(names))

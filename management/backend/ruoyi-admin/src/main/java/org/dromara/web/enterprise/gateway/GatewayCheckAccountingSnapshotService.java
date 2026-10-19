@@ -75,7 +75,7 @@ public final class GatewayCheckAccountingSnapshotService {
                 // V026 has no verified Provider final-bill owner. A usage settlement must not be promoted to final-bill verification.
                 attempts.add(new Attempt(id,row.get("request_id").toString(),number(row,"ordinal"),currency,upper.toPlainString(),confirmed==null?null:confirmed.toPlainString(),dispatch,state,number(row,"version"),"UNVERIFIED",bodies,budgets));
             }
-            long catalog=number(control,"catalog_version");String version=GatewayAccountingService.hash(json.write(new Watermark(checkId,catalog,bindings,requests,attempts)).getBytes(StandardCharsets.UTF_8));
+            long catalog=number(control,"catalog_version");String version=org.dromara.web.enterprise.integration.AiContentHash.sha256(json.write(new Watermark(checkId,catalog,bindings,requests,attempts)).getBytes(StandardCharsets.UTF_8));
             var money=totals.entrySet().stream().map(e->new Money(e.getKey(),e.getValue()[0].toPlainString(),e.getValue()[1].toPlainString())).toList();
             return new Snapshot(checkId,version,catalog,asOf,bindings,requests,attempts,money,execution,accounting,unknown,review,incomplete);
         });}catch(EnterpriseException failure){if(failure.code().equals("CHECK_ACCOUNTING_SNAPSHOT_UNAVAILABLE"))throw failure;throw unavailable();}

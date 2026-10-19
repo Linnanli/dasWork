@@ -52,7 +52,7 @@ public final class GatewayPricing {
                 output=quantity(fields.get("completion_tokens"));total=quantity(fields.get("total_tokens"));reasoning=reasoning(fields.get("completion_tokens_details"));
             }else throw denied("USAGE_PROFILE_UNSUPPORTED");
             if(cache>input || total!=Math.addExact(input,output) || (reasoning!=null && reasoning>output))throw denied("USAGE_INCOMPLETE");
-            return new Usage(profile,input,cache,output,reasoning,GatewayAccountingService.hash(raw.getBytes(StandardCharsets.UTF_8)));
+            return new Usage(profile,input,cache,output,reasoning,org.dromara.web.enterprise.integration.AiContentHash.sha256(raw.getBytes(StandardCharsets.UTF_8)));
         }catch(EnterpriseException failure){if("USAGE_PROFILE_UNSUPPORTED".equals(failure.code()))throw failure;throw denied("USAGE_INCOMPLETE");}
         catch(RuntimeException failure){throw denied("USAGE_INCOMPLETE");}
     }

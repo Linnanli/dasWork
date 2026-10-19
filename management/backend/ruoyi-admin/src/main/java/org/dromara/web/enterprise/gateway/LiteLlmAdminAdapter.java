@@ -40,7 +40,7 @@ public final class LiteLlmAdminAdapter implements AutoCloseable {
         if(result.status()!=200)throw unknown();
         var body=decode(result.body());Object keyValue=body.get("key");if(!(keyValue instanceof String key) || !key.matches("sk-[A-Za-z0-9_-]{16,256}"))throw unknown();
         char[] material=key.toCharArray();
-        try {String fingerprint=GatewayAccountingService.hash(key.getBytes(StandardCharsets.UTF_8));var observed=lookup(specification).orElseThrow(LiteLlmAdminAdapter::unknown);
+        try {String fingerprint=org.dromara.web.enterprise.integration.AiContentHash.sha256(key.getBytes(StandardCharsets.UTF_8));var observed=lookup(specification).orElseThrow(LiteLlmAdminAdapter::unknown);
             if(!fingerprint.equals(observed.fingerprint()))throw unknown();consumer.accept(observed,material);
         }finally{Arrays.fill(material,'\0');Arrays.fill(result.body(),(byte)0);}
     }
@@ -70,7 +70,7 @@ public final class LiteLlmAdminAdapter implements AutoCloseable {
     record Response(int status,byte[] body) { }
     /** Non-secret identity of the configured pinned endpoint. It is not a fleet or process identity. */
     String channelDigest() {
-        return GatewayAccountingService.hash(("DASWORK_NATIVE_MANAGEMENT_CHANNEL_V1\n"+origin.getHost().toLowerCase(Locale.ROOT)+"\n"
+        return org.dromara.web.enterprise.integration.AiContentHash.sha256(("DASWORK_NATIVE_MANAGEMENT_CHANNEL_V1\n"+origin.getHost().toLowerCase(Locale.ROOT)+"\n"
             +(origin.getPort()<0?443:origin.getPort())+"\n"+certificatePin).getBytes(StandardCharsets.UTF_8));
     }
     Response exchange(String method,String path,String body) {

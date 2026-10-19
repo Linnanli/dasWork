@@ -33,7 +33,7 @@ public final class GatewayCredentialDeliveryStore {
             byte[] envelope=new byte[1+nonce.length+encrypted.length];envelope[0]=1;System.arraycopy(nonce,0,envelope,1,nonce.length);System.arraycopy(encrypted,0,envelope,13,encrypted.length);
             String encoded=Base64.getEncoder().encodeToString(envelope);
             if(!redis.<String>getBucket(name(context.deliveryId()),StringCodec.INSTANCE).setIfAbsent(encoded,remaining))throw unavailable();
-            return GatewayAccountingService.hash(encoded.getBytes(StandardCharsets.US_ASCII));
+            return org.dromara.web.enterprise.integration.AiContentHash.sha256(encoded.getBytes(StandardCharsets.US_ASCII));
         }catch(EnterpriseException failure){throw failure;}catch(Exception ignored){throw unavailable();}finally{Arrays.fill(plaintext,(byte)0);}
     }
     /** PG must have irreversibly committed CLAIMING before this atomic GETDEL. A failed confirmation never restores plaintext. */
@@ -41,11 +41,11 @@ public final class GatewayCredentialDeliveryStore {
         external();byte[] plaintext=null;char[] material=null;boolean returned=false;
         try {
             String encoded=redis.<String>getBucket(name(context.deliveryId()),StringCodec.INSTANCE).getAndDelete();
-            if(encoded==null || encoded.length()>1600 || !GatewayAccountingService.hash(encoded.getBytes(StandardCharsets.US_ASCII)).equals(ciphertextHash))throw unavailable();
+            if(encoded==null || encoded.length()>1600 || !org.dromara.web.enterprise.integration.AiContentHash.sha256(encoded.getBytes(StandardCharsets.US_ASCII)).equals(ciphertextHash))throw unavailable();
             byte[] envelope=Base64.getDecoder().decode(encoded);if(envelope.length<32 || envelope[0]!=1)throw unavailable();
             Cipher cipher=Cipher.getInstance("AES/GCM/NoPadding");cipher.init(Cipher.DECRYPT_MODE,key,new GCMParameterSpec(128,Arrays.copyOfRange(envelope,1,13)));cipher.updateAAD(context.aad());
             plaintext=cipher.doFinal(envelope,13,envelope.length-13);
-            if(!context.expiresAt().isAfter(Instant.now()) || !GatewayAccountingService.hash(plaintext).equals(context.fingerprint()))throw unavailable();
+            if(!context.expiresAt().isAfter(Instant.now()) || !org.dromara.web.enterprise.integration.AiContentHash.sha256(plaintext).equals(context.fingerprint()))throw unavailable();
             material=new char[plaintext.length];for(int i=0;i<plaintext.length;i++)material[i]=(char)(plaintext[i]&255);
             byte[] validated=bytes(material);Arrays.fill(validated,(byte)0);returned=true;return material;
         }catch(EnterpriseException failure){throw failure;}catch(Exception ignored){throw unavailable();}finally{if(plaintext!=null)Arrays.fill(plaintext,(byte)0);if(material!=null && !returned)Arrays.fill(material,'\0');}
