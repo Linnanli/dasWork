@@ -340,13 +340,24 @@ describe('shared image preview', () => {
         revokeObjectURL: vi.fn()
       })
     )
-    const read = vi.spyOn(FileReader.prototype, 'readAsDataURL')
+    const nativeRead = FileReader.prototype.readAsDataURL
+    let finishRead!: () => void
+    const readingFinished = new Promise<void>((resolve) => {
+      finishRead = resolve
+    })
+    const read = vi.spyOn(FileReader.prototype, 'readAsDataURL').mockImplementation(function (
+      this: FileReader,
+      value: Blob
+    ): void {
+      this.addEventListener('loadend', finishRead, { once: true })
+      nativeRead.call(this, value)
+    })
     const file = new File(['original pixels'], 'original.png', { type: 'image/png' })
     await open([descriptor({ source: 'owned file', file })])
     expect(read).not.toHaveBeenCalled()
     await act(async () => {
       button('保存图片').click()
-      await new Promise((resolve) => setTimeout(resolve, 20))
+      await readingFinished
     })
     expect(read).toHaveBeenCalledExactlyOnceWith(file)
     expect(saveImage).toHaveBeenCalledWith(
