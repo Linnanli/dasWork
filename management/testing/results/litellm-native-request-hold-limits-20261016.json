@@ -1,0 +1,585 @@
+{
+  "schemaVersion": 1,
+  "stage": "NATIVE_REQUEST_HOLD_TASK_LIMITS",
+  "date": "2026-10-16",
+  "status": "DEVELOPMENT_COMPONENT_VALIDATED_PRODUCTION_UNWIRED",
+  "goalStatus": "active",
+  "objective": "按照你的建议顺序完成接下来的开发工作",
+  "progressClassification": "PROGRESS",
+  "createdAt": "2026-10-16T04:16:20.362967+00:00",
+  "baseline": {
+    "referenceCommit": "246c0e126b6ef09654af058a9f0cb966ad78c18d",
+    "core": "1.106.0",
+    "enterprise": "0.1.76",
+    "referenceClean": true,
+    "licenseChecksUnmodified": true,
+    "appServerUnmodified": true,
+    "indexEntries": 561,
+    "indexAdditions": 507,
+    "indexModifications": 54,
+    "indexSha256": "19c979c5abb3b49c0dd3abecde67423bb0cc6c11d3e15fb5529dcadfab8c7c17",
+    "committed": false,
+    "staged": false,
+    "deployed": false
+  },
+  "implemented": {
+    "migration": "V050__ai_native_hold_task_limits.sql; original V034/V035/V049 remain unchanged.",
+    "scope": "TaskExecutionLimitService and PG guards include original native holds in the frozen task-wide call, active-time and conservative failure limits. No production hold Authority, controller or gateway hook is registered.",
+    "countSource": "enterprise_ai_task_call_counts(task,PG asOf) is shared by Java snapshots and legacy/native PG writers, with READ COMMITTED control/task locks.",
+    "pending": "Unsent HELD/CONFIRMED occupies a slot only before its original PG deadline; cancellation/rejection/expiry releases room without changing original identity or reopening it.",
+    "consumed": "Any native send_claimed_at permanently consumes one cumulative call and unresolved-result room. UNKNOWN and transport UPSTREAM_FINISHED cannot reset it; later legacy success cannot erase native uncertainty.",
+    "failureBoundary": "No authoritative native logical outcome owner exists in this component. Until separately implemented, every consumed native call remains unresolved, including finished transport. This is conservative, not a production business-success claim.",
+    "send": "Original generation must be RUNNING. Frozen policy, task/pointer/thread/clock and task-wide call/time/failure room are checked before the claim and at deferred commit; original hold deadline is checked again at commit.",
+    "missingPolicy": "New native holds always require an original frozen task limit; historical V049 rows are retained but cannot claim without the original policy. No backfilled zero history.",
+    "preparation": "PREPARED can reserve room but cannot send. V036 GENERATION_ACTIVATION_UNAVAILABLE remains; real turn activation is not implemented here.",
+    "exclusions": [
+      "No enterprise license bypass",
+      "No app-server change",
+      "No native cost reservation or money ledger",
+      "No A11/body collection",
+      "No test qualification or activation callback registered in production"
+    ]
+  },
+  "verification": {
+    "command": "env JAVA_HOME=/Users/nallylin/Library/Java/JavaVirtualMachines/temurin-21.jdk/Contents/Home DOCKER_HOST=unix:///Users/nallylin/.docker/run/docker.sock ./mvnw -B -ntp -Pdev,gen,integration-tests -pl ruoyi-admin -am -Dtest=TaskExecutionLimitServiceTest,DesktopCredentialProofTest,ExecutionRuntimeQualificationGateTest -Dsurefire.failIfNoSpecifiedTests=false -Dit.test=GatewayRequestHoldIT,GatewayNativeHoldLimitMigrationIT,GatewayRequestHoldMigrationIT,GatewayBindingLeaseIT,TaskExecutionLimitIT verify",
+    "cwd": "/Users/nallylin/Documents/code/dasCowork/management/backend",
+    "exitCode": 0,
+    "build": "SUCCESS",
+    "uniqueTests": 69,
+    "integrationTests": 61,
+    "unitTests": 8,
+    "newTestMethods": 15,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "runs": 1,
+    "firstRunPassed": true,
+    "suites": [
+      {
+        "name": "ExecutionRuntimeQualificationGateTest",
+        "tests": 2,
+        "sha256": "ba1c70b37d433ed632f5407fe593209acea8ff0720ec5f044f1e1086f7bf9ecc",
+        "file": "/Users/nallylin/Documents/code/dasCowork/management/backend/ruoyi-admin/target/surefire-reports/TEST-org.dromara.web.enterprise.execution.ExecutionRuntimeQualificationGateTest.xml",
+        "cases": [
+          {
+            "name": "emptyNullFailedOrMismatchedLocalEvidenceNeverQualifies",
+            "classname": "org.dromara.web.enterprise.execution.ExecutionRuntimeQualificationGateTest"
+          },
+          {
+            "name": "absentOrAmbiguousSourcesRemainClosedAndRequireOriginalTransaction",
+            "classname": "org.dromara.web.enterprise.execution.ExecutionRuntimeQualificationGateTest"
+          }
+        ]
+      },
+      {
+        "name": "DesktopCredentialProofTest",
+        "tests": 2,
+        "sha256": "7d94688567d30532f9ab5121d025339ce0cf9125bb3f65de9cb3df72d2f3ada3",
+        "file": "/Users/nallylin/Documents/code/dasCowork/management/backend/ruoyi-admin/target/surefire-reports/TEST-org.dromara.web.enterprise.execution.DesktopCredentialProofTest.xml",
+        "cases": [
+          {
+            "name": "fixedCanonicalVectorAndStrictActionVersionHaveOneRepresentation",
+            "classname": "org.dromara.web.enterprise.execution.DesktopCredentialProofTest"
+          },
+          {
+            "name": "realSignatureCannotCrossIssueClaimTaskOrChallengeBytes",
+            "classname": "org.dromara.web.enterprise.execution.DesktopCredentialProofTest"
+          }
+        ]
+      },
+      {
+        "name": "TaskExecutionLimitServiceTest",
+        "tests": 4,
+        "sha256": "0fcca211faa28165584f1358cf06725b7b20211e74201fe142492935c6c4066d",
+        "file": "/Users/nallylin/Documents/code/dasCowork/management/backend/ruoyi-admin/target/surefire-reports/TEST-org.dromara.web.enterprise.execution.TaskExecutionLimitServiceTest.xml",
+        "cases": [
+          {
+            "name": "mutationAndCurrentAuthorityChecksRequireOriginalShortTransaction",
+            "classname": "org.dromara.web.enterprise.execution.TaskExecutionLimitServiceTest"
+          },
+          {
+            "name": "missingAllPolicyValuesIsNotAnImplicitExecutionDefault",
+            "classname": "org.dromara.web.enterprise.execution.TaskExecutionLimitServiceTest"
+          },
+          {
+            "name": "partialPolicyInvalidPrecisionAndOverflowNeverBecomeDefaults",
+            "classname": "org.dromara.web.enterprise.execution.TaskExecutionLimitServiceTest"
+          },
+          {
+            "name": "freezesCanonicalTaskWidePolicyWithoutClientOrSessionInputs",
+            "classname": "org.dromara.web.enterprise.execution.TaskExecutionLimitServiceTest"
+          }
+        ]
+      },
+      {
+        "name": "TaskExecutionLimitIT",
+        "tests": 11,
+        "sha256": "277a973cdde7b27c830e66a9d614baf508a25e2c93a7f1c65d7e517203cbe315",
+        "file": "/Users/nallylin/Documents/code/dasCowork/management/backend/ruoyi-admin/target/failsafe-reports/TEST-org.dromara.web.enterprise.execution.TaskExecutionLimitIT.xml",
+        "cases": [
+          {
+            "name": "originalRequestReplayHoldsOnceAndOnlyConfirmedUnsentRejectionReleasesSlot",
+            "classname": "org.dromara.web.enterprise.execution.TaskExecutionLimitIT"
+          },
+          {
+            "name": "latePolicyCannotManufactureZeroHistoryAndHalfWrittenLimitCannotCommit",
+            "classname": "org.dromara.web.enterprise.execution.TaskExecutionLimitIT"
+          },
+          {
+            "name": "concurrentLastSlotCompetitionRollsBackBodyBudgetAndAttemptTogether",
+            "classname": "org.dromara.web.enterprise.execution.TaskExecutionLimitIT"
+          },
+          {
+            "name": "frozenPolicyAndOriginalPointerSurviveServiceReconstructionAndConfigurationChange",
+            "classname": "org.dromara.web.enterprise.execution.TaskExecutionLimitIT"
+          },
+          {
+            "name": "laterKnownSuccessCannotEraseEarlierUnknownCallFromFailureRoom",
+            "classname": "org.dromara.web.enterprise.execution.TaskExecutionLimitIT"
+          },
+          {
+            "name": "realPgTimeUpperBoundBlocksNewReservationAndReservedDispatchWithoutReset",
+            "classname": "org.dromara.web.enterprise.execution.TaskExecutionLimitIT"
+          },
+          {
+            "name": "knownSuccessResetsConsecutiveFailureOnlyAndUnresolvedCallsContinueToOccupyFailureRoom",
+            "classname": "org.dromara.web.enterprise.execution.TaskExecutionLimitIT"
+          },
+          {
+            "name": "realBodyWriteFailureRollsBackPreviouslyCreatedCallSlotAndAllReservations",
+            "classname": "org.dromara.web.enterprise.execution.TaskExecutionLimitIT"
+          },
+          {
+            "name": "taskClosureAloneBlocksOriginalHeldDispatchWithoutClosingClockOrReleasingCall",
+            "classname": "org.dromara.web.enterprise.execution.TaskExecutionLimitIT"
+          },
+          {
+            "name": "dispatchConsumesOnceAndUnknownSettlementOrRawWritersCannotResetCumulativeCalls",
+            "classname": "org.dromara.web.enterprise.execution.TaskExecutionLimitIT"
+          },
+          {
+            "name": "closedMetadataRetainsUnknownClockAndCannotAuthorizeAnotherGenerationOrPointer",
+            "classname": "org.dromara.web.enterprise.execution.TaskExecutionLimitIT"
+          }
+        ]
+      },
+      {
+        "name": "GatewayNativeHoldLimitMigrationIT",
+        "tests": 2,
+        "sha256": "f44ef1109330e15f2407b57e566f61f4763c80b79461bfb66815e696de4909f9",
+        "file": "/Users/nallylin/Documents/code/dasCowork/management/backend/ruoyi-admin/target/failsafe-reports/TEST-org.dromara.web.enterprise.gateway.GatewayNativeHoldLimitMigrationIT.xml",
+        "cases": [
+          {
+            "name": "upgradeAndRepeatRetainHistoryAndCreateNoAdmissionAuthority",
+            "classname": "org.dromara.web.enterprise.gateway.GatewayNativeHoldLimitMigrationIT"
+          },
+          {
+            "name": "lateFunctionCollisionRestoresOriginalLegacyGuardAndAllHistory",
+            "classname": "org.dromara.web.enterprise.gateway.GatewayNativeHoldLimitMigrationIT"
+          }
+        ]
+      },
+      {
+        "name": "GatewayRequestHoldMigrationIT",
+        "tests": 2,
+        "sha256": "75c97c7b4738059c68f71c865134cd1faad2abe62b401390f0e2abe1a4f689b4",
+        "file": "/Users/nallylin/Documents/code/dasCowork/management/backend/ruoyi-admin/target/failsafe-reports/TEST-org.dromara.web.enterprise.gateway.GatewayRequestHoldMigrationIT.xml",
+        "cases": [
+          {
+            "name": "upgradeAndRepeatRetainHistoryAndCreateNoAdmissionAuthority",
+            "classname": "org.dromara.web.enterprise.gateway.GatewayRequestHoldMigrationIT"
+          },
+          {
+            "name": "lateFunctionCollisionRollsBackAllNewTablesConstraintsAndHistory",
+            "classname": "org.dromara.web.enterprise.gateway.GatewayRequestHoldMigrationIT"
+          }
+        ]
+      },
+      {
+        "name": "GatewayBindingLeaseIT",
+        "tests": 9,
+        "sha256": "f43b496687931a9186236a334bbaa08ff361a9913c7136d10e374c7d64e4ee3a",
+        "file": "/Users/nallylin/Documents/code/dasCowork/management/backend/ruoyi-admin/target/failsafe-reports/TEST-org.dromara.web.enterprise.gateway.GatewayBindingLeaseIT.xml",
+        "cases": [
+          {
+            "name": "stoppingGenerationRefusesRenewalAndCurrentAccessWithoutWaitingForNativeKeyCleanup",
+            "classname": "org.dromara.web.enterprise.gateway.GatewayBindingLeaseIT"
+          },
+          {
+            "name": "pendingPreparationCanHoldLeaseWithoutBecomingAdmissionAuthority",
+            "classname": "org.dromara.web.enterprise.gateway.GatewayBindingLeaseIT"
+          },
+          {
+            "name": "concurrentRenewalsUseSequenceCasWithExactlyOneWinnerAndOneHistoryEntry",
+            "classname": "org.dromara.web.enterprise.gateway.GatewayBindingLeaseIT"
+          },
+          {
+            "name": "matchingReferenceCannotBorrowAnotherBindingSessionOrExecutionInstance",
+            "classname": "org.dromara.web.enterprise.gateway.GatewayBindingLeaseIT"
+          },
+          {
+            "name": "newPolicyEpochIsObservedOnRenewalWhileGenerationSnapshotAndOwnerRemainFrozen",
+            "classname": "org.dromara.web.enterprise.gateway.GatewayBindingLeaseIT"
+          },
+          {
+            "name": "sqlCannotRebindExtendBackdateOmitHistoryOrInventExpiryAndFailedTransactionLeavesOriginalLease",
+            "classname": "org.dromara.web.enterprise.gateway.GatewayBindingLeaseIT"
+          },
+          {
+            "name": "revocationIsPermanentAcrossNewJavaObjectsAndCannotProduceAnotherLeaseForTheSameBinding",
+            "classname": "org.dromara.web.enterprise.gateway.GatewayBindingLeaseIT"
+          },
+          {
+            "name": "issueFreezesExistingGenerationOwnerAndReplayCannotResetOriginalFiveMinuteClock",
+            "classname": "org.dromara.web.enterprise.gateway.GatewayBindingLeaseIT"
+          },
+          {
+            "name": "directSqlAccountingWriterWaitsForInstanceBeforeHoldingSharedAiControl",
+            "classname": "org.dromara.web.enterprise.gateway.GatewayBindingLeaseIT"
+          }
+        ]
+      },
+      {
+        "name": "GatewayRequestHoldIT",
+        "tests": 37,
+        "sha256": "aa0257dc02f12e070959d861951c635db69d4aece471276ff82fc2e081fb08d9",
+        "file": "/Users/nallylin/Documents/code/dasCowork/management/backend/ruoyi-admin/target/failsafe-reports/TEST-org.dromara.web.enterprise.gateway.GatewayRequestHoldIT.xml",
+        "cases": [
+          {
+            "name": "expiredUnsentHoldReleasesEffectiveRoomWithoutRewritingOrReopeningOriginal",
+            "classname": "org.dromara.web.enterprise.gateway.GatewayRequestHoldIT"
+          },
+          {
+            "name": "absentAuthorityCannotConfirmOrClaimAnExistingFixtureReceipt",
+            "classname": "org.dromara.web.enterprise.gateway.GatewayRequestHoldIT"
+          },
+          {
+            "name": "missingAuthorityCannotObserveOrCreateAnyRuntimeOrDispatchGrant",
+            "classname": "org.dromara.web.enterprise.gateway.GatewayRequestHoldIT"
+          },
+          {
+            "name": "nativeClaimRequiresRunningGenerationAndOriginalCurrentTask",
+            "classname": "org.dromara.web.enterprise.gateway.GatewayRequestHoldIT"
+          },
+          {
+            "name": "directSqlCannotChangeScopeClockOrHistoryOrReopenTerminalAttempt",
+            "classname": "org.dromara.web.enterprise.gateway.GatewayRequestHoldIT"
+          },
+          {
+            "name": "transportCompletionDoesNotClearNativeFailureRoom",
+            "classname": "org.dromara.web.enterprise.gateway.GatewayRequestHoldIT"
+          },
+          {
+            "name": "duplicateSemanticIdentityRetainsOriginalNonceDeadlineAndAttemptAfterRestart",
+            "classname": "org.dromara.web.enterprise.gateway.GatewayRequestHoldIT"
+          },
+          {
+            "name": "claimReplyLossAndUnknownRetainOriginalSlotAcrossRestartAndLateCompletion",
+            "classname": "org.dromara.web.enterprise.gateway.GatewayRequestHoldIT"
+          },
+          {
+            "name": "signatureBindsOriginalGatewayScopeTurnDigestNonceAndDeadline",
+            "classname": "org.dromara.web.enterprise.gateway.GatewayRequestHoldIT"
+          },
+          {
+            "name": "expirationWhileWaitingForDispatchAuthorityCommitsNoPermission",
+            "classname": "org.dromara.web.enterprise.gateway.GatewayRequestHoldIT"
+          },
+          {
+            "name": "rejectedTurnAuthorityRollsBackSignatureAndAllLocalWrites",
+            "classname": "org.dromara.web.enterprise.gateway.GatewayRequestHoldIT"
+          },
+          {
+            "name": "concurrentConfirmationsConsumeTheSignatureOnce",
+            "classname": "org.dromara.web.enterprise.gateway.GatewayRequestHoldIT"
+          },
+          {
+            "name": "lateConfiguredPolicyCannotCreateZeroHistoryForAnOldUnboundedNativeTask",
+            "classname": "org.dromara.web.enterprise.gateway.GatewayRequestHoldIT"
+          },
+          {
+            "name": "nativeHeldConsumedAndUnresolvedCountsUseTheOriginalFrozenPolicyAfterRestart",
+            "classname": "org.dromara.web.enterprise.gateway.GatewayRequestHoldIT"
+          },
+          {
+            "name": "originalHoldDeadlineIsCheckedAgainAtCommitBeforeAnyPermissionCanReturn",
+            "classname": "org.dromara.web.enterprise.gateway.GatewayRequestHoldIT"
+          },
+          {
+            "name": "oneMultiRowNativeInsertCannotBypassTheFinalTaskSlot",
+            "classname": "org.dromara.web.enterprise.gateway.GatewayRequestHoldIT"
+          },
+          {
+            "name": "concurrentClaimsCommitExactlyOneEphemeralPermission",
+            "classname": "org.dromara.web.enterprise.gateway.GatewayRequestHoldIT"
+          },
+          {
+            "name": "lateHistoryFailureRollsBackClaimBeforeItCanReturnTrue",
+            "classname": "org.dromara.web.enterprise.gateway.GatewayRequestHoldIT"
+          },
+          {
+            "name": "rejectedDispatchAuthorityLeavesNoSendClaim",
+            "classname": "org.dromara.web.enterprise.gateway.GatewayRequestHoldIT"
+          },
+          {
+            "name": "cancellationBeforeSendAndAfterClaimNeverReopensSlot",
+            "classname": "org.dromara.web.enterprise.gateway.GatewayRequestHoldIT"
+          },
+          {
+            "name": "originalPgActiveTimeBlocksNativeObservationAndConfirmedClaimWithoutReset",
+            "classname": "org.dromara.web.enterprise.gateway.GatewayRequestHoldIT"
+          },
+          {
+            "name": "concurrentNativeLastSlotCompetitionCommitsOneOriginalHoldAndOneHistory",
+            "classname": "org.dromara.web.enterprise.gateway.GatewayRequestHoldIT"
+          },
+          {
+            "name": "anOriginalLogicalIdCannotBeReusedForDifferentRequestContent",
+            "classname": "org.dromara.web.enterprise.gateway.GatewayRequestHoldIT"
+          },
+          {
+            "name": "wrongSignatureCannotConsumeOrInvokeTrustedTurnBinding",
+            "classname": "org.dromara.web.enterprise.gateway.GatewayRequestHoldIT"
+          },
+          {
+            "name": "toolContinuationWithNewTrustedLogicalIdCanRepeatFullContent",
+            "classname": "org.dromara.web.enterprise.gateway.GatewayRequestHoldIT"
+          },
+          {
+            "name": "laterLegacySuccessCannotEraseEarlierNativeUnknownFromFailureRoom",
+            "classname": "org.dromara.web.enterprise.gateway.GatewayRequestHoldIT"
+          },
+          {
+            "name": "gatewayOwnerAndCertificateRevocationAreRecheckedBeforeEveryOperation",
+            "classname": "org.dromara.web.enterprise.gateway.GatewayRequestHoldIT"
+          },
+          {
+            "name": "concurrentRegistrationsShareOneOriginalAcrossIndependentConnections",
+            "classname": "org.dromara.web.enterprise.gateway.GatewayRequestHoldIT"
+          },
+          {
+            "name": "nativeAndLegacyCallsCompeteForTheSameTaskSlotsInBothDirections",
+            "classname": "org.dromara.web.enterprise.gateway.GatewayRequestHoldIT"
+          },
+          {
+            "name": "expiryBeforeConfirmationCannotResetOriginalAttemptOrDeadline",
+            "classname": "org.dromara.web.enterprise.gateway.GatewayRequestHoldIT"
+          },
+          {
+            "name": "enclosingTransactionCannotObtainAnUncommittedDispatchPermission",
+            "classname": "org.dromara.web.enterprise.gateway.GatewayRequestHoldIT"
+          },
+          {
+            "name": "onlyUnsentCancellationReleasesRoomAndPostClaimCancellationRemainsConsumed",
+            "classname": "org.dromara.web.enterprise.gateway.GatewayRequestHoldIT"
+          },
+          {
+            "name": "aReplacementPossessionKeyCannotBorrowTheOriginalConfirmationScope",
+            "classname": "org.dromara.web.enterprise.gateway.GatewayRequestHoldIT"
+          },
+          {
+            "name": "originalMetadataQueriesWorkWithoutTurnAuthorityAndContainNoBodyKeyOrAmount",
+            "classname": "org.dromara.web.enterprise.gateway.GatewayRequestHoldIT"
+          },
+          {
+            "name": "everyFrozenOwnerFieldIsComparedAgainBeforeAcceptingConfirmation",
+            "classname": "org.dromara.web.enterprise.gateway.GatewayRequestHoldIT"
+          },
+          {
+            "name": "differentCredentialOnSameBindingCannotCreateASecondAttemptForTheSameRequest",
+            "classname": "org.dromara.web.enterprise.gateway.GatewayRequestHoldIT"
+          },
+          {
+            "name": "taskClosureAfterClaimStatementRollsBackWholeTransactionAtCommit",
+            "classname": "org.dromara.web.enterprise.gateway.GatewayRequestHoldIT"
+          }
+        ]
+      }
+    ],
+    "log": {
+      "path": "/Users/nallylin/Documents/Codex/2026-10-15/bash-docs-specs-litellm-integration-architecture/work/native-hold-limits-first.log",
+      "sha256": "a135c6c1f5debc942c89b684057aad5cd0a4aa52ea8d8ae52d31ca908c652c0b",
+      "bytes": 54888
+    },
+    "coverage": [
+      "Native last-slot concurrency",
+      "Multi-row insert atomic rollback",
+      "Original frozen limits across service reconstruction",
+      "Legacy/native mutual exclusion",
+      "Unsent effective expiry/cancellation release",
+      "Native UNKNOWN and transport completion retain consumed/unresolved counts",
+      "Later legacy success retains native UNKNOWN",
+      "PG active time blocks observe and claim",
+      "READY/closed source cannot claim",
+      "Late task closure and hold expiry roll back at commit",
+      "Missing original policy refuses native insertion and late zero-history freeze",
+      "V049-to-V050 repeat and late DDL rollback restore legacy function/history"
+    ],
+    "notRerun": "No Desktop/client/native/frontend source changed; no production inference or licensed LiteLLM runtime was run. Historical native-fixture checks are not included in the 69 count."
+  },
+  "cleanup": {
+    "checked": [
+      {
+        "kind": "container",
+        "id": "62ccacd5e6f7754227bf22818653fbc4d9234897d77e13c0be70f4d7bfc466bf",
+        "absent": true
+      },
+      {
+        "kind": "container",
+        "id": "85fcba2954ce001e8f71daf55c2862af10ff84474b36a3cbe2044ab1db5e9818",
+        "absent": true
+      },
+      {
+        "kind": "container",
+        "id": "73bb7cd8ab2753fbab5049b9c5b1a52bd18b628c071f8a00512e0982ee896312",
+        "absent": true
+      },
+      {
+        "kind": "container",
+        "id": "8532d217549f18927f4f4f3bd667fd43284c1b4c8b6e9f118080684c9f162687",
+        "absent": true
+      },
+      {
+        "kind": "container",
+        "id": "6dd6c9673ca485cc5877df301c13905feb093af40b7ee919f9456413eefd74b0",
+        "absent": true
+      },
+      {
+        "kind": "container",
+        "id": "c5cf72ffcb42c452342f9ce984e3c7307c2610ee93e0fed8179540e8c4c8e74c",
+        "absent": true
+      },
+      {
+        "kind": "container",
+        "id": "15a4b496d92226a06d64792e08714e9c102f02018c8f6d210a477779a37826a2",
+        "absent": true
+      },
+      {
+        "kind": "container",
+        "id": "22604ee0d67a4b56b8115ecdd4146449983aeadacf5c3363b761bcc3812e392d",
+        "absent": true
+      },
+      {
+        "kind": "container",
+        "id": "b93bb9942d46a6383e88de70166df49ad87f1075572c27e2c9fb8123fb9e42bb",
+        "absent": true
+      },
+      {
+        "kind": "container",
+        "id": "ac08f9509c711123490a0800ef00ba88899220d0b2f57db6b57d4598e67aeb84",
+        "absent": true
+      },
+      {
+        "kind": "volume",
+        "id": "3cccf427ecad149188540abbd62506f6cd45322fc9c256e9ed738257f6123f75",
+        "absent": true
+      }
+    ],
+    "scope": "Exact containers recorded by this Maven run and only previously observed anonymous volumes; no global prune.",
+    "protectedTlsDirectories": [
+      "deployment-tls-17864017762390939797",
+      "deployment-tls-5089155494205003528"
+    ],
+    "tlsScope": "Only these two pre-existing directory names remain; their content was not read or removed.",
+    "activeBuildSessions": 0
+  },
+  "evidence": {
+    "sources": [
+      {
+        "path": "/Users/nallylin/Documents/code/dasCowork/management/database/enterprise/migrations/V050__ai_native_hold_task_limits.sql",
+        "sha256": "d3d005deb7f746952b7d4c51161548dccdd0c1443d54906e0c0b95e51e65b0d3",
+        "bytes": 9041
+      },
+      {
+        "path": "/Users/nallylin/Documents/code/dasCowork/management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/execution/TaskExecutionLimitService.java",
+        "sha256": "8676ed8a419d192f5a181114e51993ec965989a783f13c8c521b62d179b3dc03",
+        "bytes": 13148
+      },
+      {
+        "path": "/Users/nallylin/Documents/code/dasCowork/management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/gateway/GatewayPricingFixture.java",
+        "sha256": "39e3f064c098e2e4e093dd304a1882e48fbecaf2b8ca6822b1ad1f84cfc7e8f2",
+        "bytes": 5044
+      },
+      {
+        "path": "/Users/nallylin/Documents/code/dasCowork/management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/gateway/GatewayRequestHoldIT.java",
+        "sha256": "6f786e6c05f2a14a87736901f44b0da13c0a62282cfbf5fa5660e70a600f5c1a",
+        "bytes": 38413
+      },
+      {
+        "path": "/Users/nallylin/Documents/code/dasCowork/management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/execution/TaskExecutionLimitServiceTest.java",
+        "sha256": "6d1d784d61a3df557bed06ebf3451d5390e48a6566deac900ea251cee0007478",
+        "bytes": 2138
+      },
+      {
+        "path": "/Users/nallylin/Documents/code/dasCowork/management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/gateway/GatewayNativeHoldLimitMigrationIT.java",
+        "sha256": "2570e6f40a450f9d1df868cba1ecaf472968312816011ee7faa34b3b3e747704",
+        "bytes": 6294
+      }
+    ],
+    "unchangedDependencies": [
+      {
+        "path": "/Users/nallylin/Documents/code/dasCowork/management/database/enterprise/migrations/V049__ai_native_request_hold.sql",
+        "sha256": "a97a0e53430c7c45614fbb4b652a689754e645a067cf832736b212e9d3dcf321",
+        "bytes": 6570
+      },
+      {
+        "path": "/Users/nallylin/Documents/code/dasCowork/management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/gateway/GatewayRequestHoldStore.java",
+        "sha256": "cd4cc5ea049e49fcdc68f7bf511b99acdd8fa2502e8d92fa9c08627926531305",
+        "bytes": 13896
+      }
+    ],
+    "documents": [
+      {
+        "path": "/Users/nallylin/Documents/code/dasCowork/docs/specs/litellm-integration-architecture.md",
+        "sha256": "195b57a098840d972b797b4cf1d4d86b7243beaac2e94012f20c3c4016a08527",
+        "bytes": 58353
+      },
+      {
+        "path": "/Users/nallylin/Documents/code/dasCowork/docs/specs/litellm-execution-proof-v1.md",
+        "sha256": "2cfb0fddc3d8f075ed094593de656b0efa4c0f4d3ebd4082e498246fb0a677d1",
+        "bytes": 43920
+      },
+      {
+        "path": "/Users/nallylin/Documents/code/dasCowork/docs/specs/litellm-a04-t01-contract-checklist.md",
+        "sha256": "55a91712df13768625bf985eed0a84cb437846775e03c4041002d653f5dfea45",
+        "bytes": 103946
+      },
+      {
+        "path": "/Users/nallylin/Documents/code/dasCowork/docs/specs/litellm-a04-implementation-plan.md",
+        "sha256": "e32be9c0f7d76eea1b7af1df135ea4287980a80f669ab2223e1d49993cc2745d",
+        "bytes": 135643
+      },
+      {
+        "path": "/Users/nallylin/Documents/code/dasCowork/docs/product/v1.0/implementation-readiness.md",
+        "sha256": "005239d9dba97d61491c7b1010c90b88fafcefe3f542e3f834171504d213bb5d",
+        "bytes": 52037
+      },
+      {
+        "path": "/Users/nallylin/Documents/code/dasCowork/management/testing/README.md",
+        "sha256": "3e13f66e5d26154d8913498f58c5bfca33cf3571f3144e0b2ee63fe416e994c2",
+        "bytes": 72310
+      }
+    ],
+    "frozenSourceRoot": "/Users/nallylin/Documents/Codex/2026-10-15/bash-docs-specs-litellm-integration-architecture/work/native-hold-limits/final-source"
+  },
+  "pending": [
+    "Versioned actual native turn activation preserving prepared sources",
+    "Trusted logical request allocation/correlation and OS/process/runtime qualification",
+    "Production current business/Key/session/lease Authority and authoritative native call outcomes",
+    "Public signed Main operation and original-result API",
+    "Real Main/AI-free client native turn entry with trusted bootstrap",
+    "Production LiteLLM gateway hold/send hook, revocation and no hidden upstream retry",
+    "Production end-to-end/UNKNOWN/restart proof, licensed enterprise/CNY/budget acceptance and remaining full-goal work"
+  ],
+  "cost": {
+    "paidInferenceCalls": 0,
+    "paidCostCurrency": "CNY",
+    "paidCost": "0.00",
+    "originalCumulativeCap": "1.00",
+    "capReset": false
+  },
+  "priorEvidence": {
+    "path": "/Users/nallylin/Documents/Codex/2026-10-15/bash-docs-specs-litellm-integration-architecture/outputs/litellm-native-request-hold-store-20261016.json",
+    "scope": "Historical V049 component report; its source hashes/test counts describe that earlier frozen revision and are not combined with this run."
+  }
+}

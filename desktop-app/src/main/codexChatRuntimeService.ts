@@ -394,7 +394,7 @@ export class CodexChatRuntimeService {
           : nativeList.selectedModelId &&
               models.some((model) => model.id === nativeList.selectedModelId)
             ? nativeList.selectedModelId
-            : localModels[0]?.id ?? models[0]?.id
+            : (localModels[0]?.id ?? models[0]?.id)
       this.selectedModelId = selectedModelId
       return {
         models,
@@ -923,7 +923,10 @@ export class CodexChatRuntimeService {
           const threadId = extractCodexThreadId(chunk)
           const turnId = extractCodexTurnId(chunk)
           if (chunk.type === 'error') {
-            runErrorCode ??= codexRunRecoveryErrorCode(chunk.errorText)
+            const chunkErrorCode = codexRunRecoveryErrorCode(chunk.errorText)
+            if (chunkErrorCode === 'native_authentication_terminated' || !runErrorCode) {
+              runErrorCode = chunkErrorCode
+            }
             if (
               activeRun.transportRecoveryAttempted &&
               runErrorCode === 'active_turn_unavailable'
@@ -938,7 +941,7 @@ export class CodexChatRuntimeService {
             }
             this.clearTurnInactivityWatchdog(activeRun)
             streamFailed = true
-            terminalEvent = { type: 'error', error: chunk.errorText }
+            terminalEvent = { type: 'error', error: errorMessage(chunk.errorText) }
             break
           }
           if (activeRun.interruptReason === 'turn-inactivity-timeout') continue
@@ -1978,7 +1981,7 @@ export class CodexChatRuntimeService {
       this.onTurnCompleted?.()
       const providerFailureDetail = turnFailureDetail(event)
       if (event.outcome === 'failed' && providerFailureDetail) {
-        run.canonicalFailureMessage = sanitizeUserFacingError(providerFailureDetail)
+        run.canonicalFailureMessage = errorMessage(providerFailureDetail)
       }
       if (run.runKind === 'goal') {
         run.lastCompletedGoalOutcome = event.outcome
@@ -2804,6 +2807,9 @@ function turnFailureDetail(event: CodexTurnLifecycleEvent): string | undefined {
 }
 
 function errorMessage(error: unknown): string {
+  if (isNativeAuthenticationTerminated(error)) {
+    return '认证失败，本次调用已中断。请修复认证后重新发起。'
+  }
   if (isMissingCodexCliError(error)) {
     return '未找到 Codex CLI。请安装 Codex CLI、将 codex 加入 PATH 并完成登录后重试。'
   }
@@ -2844,8 +2850,10 @@ type CodexRunRecoveryErrorCode =
   | 'app_server_transport_closed'
   | 'app_server_transport_terminated'
   | 'active_turn_unavailable'
+  | 'native_authentication_terminated'
 
 function codexRunRecoveryErrorCode(error: unknown): CodexRunRecoveryErrorCode | undefined {
+  if (isNativeAuthenticationTerminated(error)) return 'native_authentication_terminated'
   const code = isRecord(error) ? error.code : error instanceof Error ? error.message : error
   switch (code) {
     case 'app_server_transport_closed':
@@ -2855,6 +2863,19 @@ function codexRunRecoveryErrorCode(error: unknown): CodexRunRecoveryErrorCode | 
     default:
       return undefined
   }
+}
+
+function isNativeAuthenticationTerminated(error: unknown): boolean {
+  if (isRecord(error) && error.code === 'NATIVE_AUTHENTICATION_TERMINATED') return true
+  const message =
+    error instanceof Error
+      ? error.message
+      : typeof error === 'string'
+        ? error
+        : isRecord(error) && typeof error.message === 'string'
+          ? error.message
+          : ''
+  return /(?:^|[^A-Z0-9_])NATIVE_AUTHENTICATION_TERMINATED(?:$|[^A-Z0-9_])/u.test(message)
 }
 
 function cloneRecoveryMessages(messages: readonly UIMessage[]): UIMessage[] {

@@ -1,0 +1,346 @@
+{
+  "schemaVersion": 1,
+  "date": "2026-10-17",
+  "stage": "MAIN_ORIGINAL_NATIVE_CHAT_STOP_V1",
+  "status": "IMPLEMENTED_MAIN_PRIVATE_DURABLE_STOP_EMPLOYEE_IPC_STREAM_ATTACH_AND_FORMAL_ACCEPTANCE_OPEN",
+  "userDecisions": {
+    "admissionProfile": "TRUSTED_MAIN_V1",
+    "independentDeviceAndProcessAttestation": "DEFERRED",
+    "runtimeQualified": false,
+    "authenticationFailure": "TERMINATE_WITHOUT_CORE_EXTENSION",
+    "gatewayFirstRequestConfirmation": true,
+    "licenseChecksUnchanged": true
+  },
+  "implementation": [
+    "Main-private stopNativeChat accepts only a business stop UUID and its original workflow UUID. Fresh current session and permanent enterprise/subject ownership are verified before a stop can be recorded or original resources withdrawn.",
+    "An atomic encrypted-owner update retains an immutable original stop intent with session/time and a Main-generated reserved cleanup UUID. Duplicate concurrent requests receive original metadata; only the first starts background cleanup. Other stop UUIDs cannot replace it, and unrelated operations cannot occupy reserved IDs.",
+    "After durable storage, the original workflow signal and original claim admission are withdrawn synchronously, and only its original native creation is closed. Stop acknowledgment does not await native shutdown or a remote cleanup response. Authorized storage failure still fails closed locally but returns no durable acknowledgment and signs no unsaved cleanup.",
+    "Stop and local status bypass the long control queue. Current-workflow guards prevent in-flight create/prepare/issue/claim from advancing after withdrawal. Stale ordinary control snapshots preserve a newly stored immutable stop.",
+    "Outside the control queue, one background cleanup waits for original workflow/local writes, then reuses existing credential cleanup with its reserved operation and original ISSUE source. Lost receipts use existing explicit original GET recovery only. Repeat stop, restart and later legal login never resume execution, re-sign or automatically retry cleanup.",
+    "Metadata reports STOP_REQUESTED and separate original credential cleanup UNCONFIRMED/PENDING/CONFIRMED. Upstream stop remains UNKNOWN. Actual persisted native terminal results remain distinct from credential revocation, Java task closure or final fees."
+  ],
+  "verification": {
+    "focusedTestsPassed": 127,
+    "desktopUnitTestsPassed": 3159,
+    "desktopExistingTestsSkipped": 3,
+    "newDesktopTestsComparedWithPriorStage": 12,
+    "desktopUnitCommand": "vitest run --maxWorkers=4 (same complete test selection; dependency build already completed by npm test pretest)",
+    "nodeContracts": [
+      {
+        "suite": "release",
+        "passed": 44
+      },
+      {
+        "suite": "reference-analysis",
+        "passed": 10
+      },
+      {
+        "suite": "codex-verifiers",
+        "passed": 35
+      }
+    ],
+    "distinctUnitAndNodeContractTestsPassed": 3248,
+    "typecheck": "PASS",
+    "changedFilesLintErrors": 0,
+    "changedFilesLintWarnings": 0,
+    "fullLintErrors": 0,
+    "fullLintExistingWarnings": 580,
+    "desktopBuild": "PASS",
+    "generatedProtocolContract": {
+      "ok": true,
+      "pinnedVersion": "0.158.0-alpha.2.1",
+      "runtimeVersion": "0.158.0-alpha.2.1",
+      "committedTreeHash": "66579d82043106642c5d43041a2c52071c61cb82764b274faef6d62781775451",
+      "generatedTreeHash": "66579d82043106642c5d43041a2c52071c61cb82764b274faef6d62781775451"
+    },
+    "runtimeBoundary": {
+      "ok": true,
+      "violations": [],
+      "scanned": {
+        "production": {
+          "files": 1363,
+          "roots": {
+            "renderer": {
+              "root": "src/renderer",
+              "files": 254,
+              "extensions": {
+                ".ts": 113,
+                ".tsx": 141,
+                ".mts": 0,
+                ".cts": 0,
+                ".js": 0,
+                ".jsx": 0,
+                ".mjs": 0,
+                ".cjs": 0
+              }
+            },
+            "preload": {
+              "root": "src/preload",
+              "files": 10,
+              "extensions": {
+                ".ts": 10,
+                ".tsx": 0,
+                ".mts": 0,
+                ".cts": 0,
+                ".js": 0,
+                ".jsx": 0,
+                ".mjs": 0,
+                ".cjs": 0
+              }
+            },
+            "shared": {
+              "root": "src/shared",
+              "files": 24,
+              "extensions": {
+                ".ts": 24,
+                ".tsx": 0,
+                ".mts": 0,
+                ".cts": 0,
+                ".js": 0,
+                ".jsx": 0,
+                ".mjs": 0,
+                ".cjs": 0
+              }
+            },
+            "main": {
+              "root": "src/main",
+              "files": 162,
+              "extensions": {
+                ".ts": 162,
+                ".tsx": 0,
+                ".mts": 0,
+                ".cts": 0,
+                ".js": 0,
+                ".jsx": 0,
+                ".mjs": 0,
+                ".cjs": 0
+              }
+            },
+            "core": {
+              "root": "vendors/codex-app-server-client/src",
+              "files": 913,
+              "extensions": {
+                ".ts": 913,
+                ".tsx": 0,
+                ".mts": 0,
+                ".cts": 0,
+                ".js": 0,
+                ".jsx": 0,
+                ".mjs": 0,
+                ".cjs": 0
+              }
+            }
+          }
+        },
+        "tests": {
+          "files": 289,
+          "roots": {
+            "renderer": {
+              "root": "src/renderer",
+              "files": 125,
+              "extensions": {
+                ".ts": 68,
+                ".tsx": 57,
+                ".mts": 0,
+                ".cts": 0,
+                ".js": 0,
+                ".jsx": 0,
+                ".mjs": 0,
+                ".cjs": 0
+              }
+            },
+            "preload": {
+              "root": "src/preload",
+              "files": 9,
+              "extensions": {
+                ".ts": 9,
+                ".tsx": 0,
+                ".mts": 0,
+                ".cts": 0,
+                ".js": 0,
+                ".jsx": 0,
+                ".mjs": 0,
+                ".cjs": 0
+              }
+            },
+            "shared": {
+              "root": "src/shared",
+              "files": 15,
+              "extensions": {
+                ".ts": 15,
+                ".tsx": 0,
+                ".mts": 0,
+                ".cts": 0,
+                ".js": 0,
+                ".jsx": 0,
+                ".mjs": 0,
+                ".cjs": 0
+              }
+            },
+            "main": {
+              "root": "src/main",
+              "files": 139,
+              "extensions": {
+                ".ts": 139,
+                ".tsx": 0,
+                ".mts": 0,
+                ".cts": 0,
+                ".js": 0,
+                ".jsx": 0,
+                ".mjs": 0,
+                ".cjs": 0
+              }
+            },
+            "core": {
+              "root": "vendors/codex-app-server-client/src",
+              "files": 1,
+              "extensions": {
+                ".ts": 1,
+                ".tsx": 0,
+                ".mts": 0,
+                ".cts": 0,
+                ".js": 0,
+                ".jsx": 0,
+                ".mjs": 0,
+                ".cjs": 0
+              }
+            }
+          }
+        },
+        "compatibilityFixtures": {
+          "files": 0,
+          "roots": {}
+        }
+      }
+    },
+    "realNativeLifecycleRegression": {
+      "checksPassed": 6,
+      "nativeProcessesStarted": 2,
+      "nativeProcessesStopped": 2,
+      "scope": "Existing production TaskService creation/Host/channel paths with synthetic authority and Key; an actual native turn ID is observed and explicitly cancelled. This regression is not a positive enterprise inference or a real-service stop acceptance."
+    },
+    "clientDistAudit": {
+      "files": 918,
+      "actualAndTestedClientDistIdentical": true
+    },
+    "newBehaviorCoverage": [
+      "stop/status while original bootstrap waits",
+      "active original withdrawal before asynchronous native shutdown",
+      "authorized stop storage failure without a remote cleanup signature",
+      "stop during preparation/ISSUE/CLAIM without advancing",
+      "concurrent duplicates with exactly one cleanup",
+      "lost cleanup response and explicit original-status recovery",
+      "restart/later legal login without re-execution or cleanup resumption",
+      "foreign owner/unavailable session refusal",
+      "immutable stop retained through stale control snapshot and cross-owner ID collision refusal",
+      "strict business input without caller-provided native/cleanup authority"
+    ]
+  },
+  "developmentFailuresAndCorrections": [
+    {
+      "step": "initial candidate node typecheck",
+      "result": "A test fixture specified schemaVersion twice around an intent spread. Removed the duplicate; final node/web typecheck passes."
+    },
+    {
+      "step": "first complete default-concurrency Desktop run",
+      "result": "See preserved desktop-full.log for the exact result. Unchanged native creation initialization and historical App replay tests exceeded their waits under load. The complete suite was re-run with four workers; no test or production timeout was relaxed."
+    }
+  ],
+  "limitations": [
+    "No Renderer/preload/shared start/status/stop or MessagePort attach contract was added. Employee UI and bounded original-stream replay remain to be implemented.",
+    "No Java task-stop or terminal lifecycle receipt was added. Local closure and credential cleanup cannot certify upstream cancellation or final billing. No ISSUE source means no credential cleanup can be established; cleanup stays unconfirmed.",
+    "Cleanup is at most one attempt from a newly durable stop. A crash or session change before that attempt retains the intent without automatically signing on restart. Explicit original operation status can recover a sent operation only.",
+    "New stop behavior is validated with explicit synthetic authority/native fixtures. Real Java/PG ISSUE/CLAIM -> actual native request -> configured TLS gateway hold/confirmation/send and real-service stop remain open.",
+    "Official core 1.106.0 / enterprise 0.1.76 licensed environment, paid CNY budget acceptance and remaining T08-T13/X01-X03 remain open. License validation is unchanged.",
+    "Independent device/process qualification and system service remain deferred; AT-PIPE/AT-BUNDLE release gates remain applicable. No reliable body archive, A11 collection, Java money ledger or historical budget snapshots were added."
+  ],
+  "paidInference": {
+    "callsCumulative": 0,
+    "cnyCumulative": "0.00",
+    "originalCnyCap": "1.00",
+    "capReset": false
+  },
+  "evidence": {
+    "tested-source-hashes.json": "ce2c559dace05f44721fd4c90500297b8fe6567dd4beb106d2efa151d4a09a9f",
+    "runtime-boundary-verification.json": "b43b22e93022f31b54fdd45ad890e4b12b968e793beb8eb57f95ab37430818df",
+    "focused-tests.log": "79e1e1bd6f5976b4e76bf54883be2c916c594d1ff3de22b11b55a91e60fb07a5",
+    "format.log": "b564531781bdf382544df26c5341e9119416178f1a570b62205c44c70fe3a044",
+    "typecheck-full.log": "27282365c3cf2f646d5c3ea28d3cafd52d26e437a7af9fc394cbd4a492f15d5c",
+    "typecheck-initial.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "typecheck-node.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "native-probe.log": "c7721d79adb16221206f1f1aec3777dfd0b4c117ffd563a5f02b7f05db7e262e",
+    "lint-changed.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "lint-full.log": "b05d2b8b14fe1df68206a26d817d4685e51d967bd94f26f8bab81298938e4605",
+    "native-probe.json": "51456cb90200041e760606d9643ed1525e46d2f1a78fc2abbb30d8b8888c1e82",
+    "client-dist-audit.json": "98d2adbe258eb85a4727389d8d2dd31b2698037a038cf691bba8fc8fcdbd486e",
+    "verification-tree-audit.json": "57dcb2466611a3a521d6cb92ac7d9fb61f2ebd755786525b4365ef23bac474ba",
+    "protocol-contract.log": "0f724c9d4d3dcbd97c3ec391647133a32ed7c17a6397354a61fc03359357ab21",
+    "desktop-full-bounded.log": "7e62c2dc4c61459e3c446cfbb32d199b2b541b8e7256a5f6a5558c70caa82a6c",
+    "desktop-full.log": "0cb85533068b18bdb34cc708c089cdd2265257c649998a2d56f6c1bc2af532d0",
+    "build.log": "7c56948abcffedec68f533a916a4ef35f7161f56a8b44f837c556d6cd88b22c8"
+  },
+  "changes": [
+    {
+      "path": "desktop-app/src/main/enterprise/EnterpriseTaskService.ts",
+      "beforeSha256": "6c416ce6d59cb30309611fb1294821d0c6b1f14a9c8425077c4872e60b981662",
+      "afterSha256": "86a66595f7892c8b32c20b0228cf62bcfa7717f5c1f697f26b55a44c61a5865b"
+    },
+    {
+      "path": "desktop-app/src/main/enterprise/EnterpriseTaskService.test.ts",
+      "beforeSha256": "577f1665d642fa2af55cf4996b76d43a489c4b19fadfcfbe9694de0127633b90",
+      "afterSha256": "f6b01542f92a0f6c3781f5bb6901fc65991b89eccc36d62dd60a3f2c53910e3a"
+    },
+    {
+      "path": "desktop-app/src/main/enterprise/EnterpriseThreadOwnerStore.ts",
+      "beforeSha256": "05f879613a72a114ba339b626ea2ea0d7ba53e37dc4954b1a862683d6a4ecac3",
+      "afterSha256": "efbbf63d72f550bbfcb7778d9b82ea659fd2365c7f967d7136d974f6bf350f3a"
+    },
+    {
+      "path": "desktop-app/src/main/enterprise/EnterpriseNativeChatWorkflow.ts",
+      "beforeSha256": "c45334206ccf8a3b33ff03a0a374e5e16bbae8832d5d2c6338d42273a53cf000",
+      "afterSha256": "4edc4ea42370a87cc7f3a8b098dc2714fb877a18952a1eae66b1d04cac956fbe"
+    },
+    {
+      "path": "desktop-app/src/main/enterprise/EnterpriseNativeChatWorkflow.test.ts",
+      "beforeSha256": "0da8532a45b789dbf2423cd5993ec85ae1b0fbf8b8a4e00d4789402692492022",
+      "afterSha256": "7f8a5048dba32ac5cd50406385a40c84bc886e19496776cd1c123ec3303bf522"
+    },
+    {
+      "path": "docs/specs/litellm-integration-architecture.md",
+      "beforeSha256": "3bc4ccb698ba74912f8cae67b4f99dacf96fd334dfd6f62155d91f3421c3eb78",
+      "afterSha256": "0a3939071093a570e6cf420257fcf0c7098223275a221a8d6cc46ccb3beb269d"
+    },
+    {
+      "path": "docs/specs/litellm-a04-implementation-plan.md",
+      "beforeSha256": "b75eaf62b82ead1d89860cc929716a19f89f18bcf765e0741e012c24dad52bb3",
+      "afterSha256": "50d023c9edbe6c0476afd130d6b6e91dd1afd454f3d7016793e615d187a1d472"
+    },
+    {
+      "path": "docs/product/v1.0/implementation-readiness.md",
+      "beforeSha256": "abd31ac6b3871a00f05755aa7b2256af533d12dda80b5f9c2e8a4171b67b7dd4",
+      "afterSha256": "761577baae4f29255a40a8a7384f937f1665e21220566ea38a9bb219653e6c36"
+    }
+  ],
+  "protected": {
+    "index": "7a66cfce3725a6187f4f43f8655c8b2d44efca943fa01c19b34a37b9740f3526",
+    "reference": "246c0e126b6ef09654af058a9f0cb966ad78c18d",
+    "codex/codex-rs/core/src/client.rs": "e619a85307d07681c299c824a9925d650ba80b64b7c469d2a6ac8117d1d53b03",
+    "codex/codex-rs/rollout-trace/src/inference.rs": "c68e1e5caab09b441a7e6a80f0892354d9775e34795e63b9ad9d07b5831bf2b9"
+  },
+  "resourceCleanup": {
+    "finalProbeNativeChildrenStarted": 2,
+    "finalProbeNativeChildrenStopped": 2,
+    "dockerResourcesCreated": false
+  },
+  "next": [
+    "Add a Main-owned bounded UIMessageChunk journal with original-only replay and subscription; never recreate a turn on attach.",
+    "Connect the existing employee chat UI through strict business schemas, preload whitelist and current Main owner/session checks.",
+    "Complete Java task lifecycle and real configured TLS/PG/credential/native hold/send/stop integration, then licensed enterprise/CNY acceptance."
+  ],
+  "deployment": {
+    "performed": false,
+    "gitIndexChanged": false,
+    "gitCommitCreated": false,
+    "userProviderConfigurationRead": false
+  }
+}

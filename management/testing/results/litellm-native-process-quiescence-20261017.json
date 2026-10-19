@@ -1,0 +1,555 @@
+{
+  "schemaVersion": 1,
+  "date": "2026-10-17",
+  "stage": "NATIVE_PROCESS_LOCAL_INGRESS_AND_QUIESCENCE_V1",
+  "goalStatus": "ACTIVE",
+  "status": "PROCESS_LOCAL_HANDLERS_VERIFIED_FLEET_PROVIDER_AND_ACCOUNTING_AUTHORITY_OPEN",
+  "userDecisions": {
+    "admissionProfile": "TRUSTED_MAIN_V1",
+    "independentDeviceAndProcessAttestation": "DEFERRED",
+    "independentClientSystemService": "DEFERRED",
+    "runtimeQualified": false,
+    "processGeneration": null,
+    "authenticationFailure": "TERMINATE_WITHOUT_CODEX_CORE_EXTENSION",
+    "licenseChecksUnchanged": true
+  },
+  "changes": [
+    "Owned ASGI ProcessIngress closes all inference/async/WS entrypoints except the existing business-controlled Responses POST paths and an explicit fixed management allowlist. Native authentication, budget and enterprise license checks still run on all allowed native endpoints. Native background mode is denied before admission and at the deployment hook.",
+    "ProcessControl starts only after actual native configuration/callback startup, reads the real native master Key only into a private hash and exposes private challenge-bound observe/quiesce routes. It creates a random process identity, rejects inherited pre-fork state, and supports only a one-way original-process/original-intent local stop.",
+    "All admitted native HTTP handlers except the fixed liveliness probe are tracked through full ASGI return, including streaming and awaited response background cleanup. Cancellation, exception and incomplete responses retain uncertainty; reads, subsequent success and repeated quiesce cannot clear it. Creation/admission stop atomically before await while read/revocation/delete maintenance remains possible.",
+    "NativeProcessApiAdapter is wired to the existing optional pinned management TLS channel, validates exact schema, scope, process, nonce, original intent and drain arithmetic, and sends no automatic write retry. Original process drift/restart and lost response stay UNKNOWN; there is no resume API.",
+    "Existing native authentication and first-request joint tests now freeze all seven policy modules. No SQL migration, business retirement permit, public retirement handler, fleet inventory or complete Provider/accounting-drain authority is added."
+  ],
+  "verification": {
+    "packagedPython": {
+      "passed": 68,
+      "failed": 0,
+      "skipped": 0,
+      "logSha256": "ab4e64788a818ee71941f21d133998f2c484b7eeee5b407bae248b52a5b85b01",
+      "commands": [
+        {
+          "command": [
+            "/usr/local/bin/docker",
+            "--host",
+            "unix:///Users/nallylin/.docker/run/docker.sock",
+            "build",
+            "--pull=false",
+            "--network",
+            "none",
+            "--iidfile",
+            "/Users/nallylin/Documents/Codex/2026-10-15/bash-docs-specs-litellm-integration-architecture/work/native-process-quiescence/image-id.txt",
+            "--tag",
+            "daswork/litellm-native-runtime:246c0e12-process-control-v1-development",
+            "/Users/nallylin/Documents/Codex/2026-10-15/bash-docs-specs-litellm-integration-architecture/work/native-process-quiescence/image-source"
+          ],
+          "exitCode": 0,
+          "elapsedSeconds": 1.91
+        },
+        {
+          "command": [
+            "/usr/local/bin/docker",
+            "--host",
+            "unix:///Users/nallylin/.docker/run/docker.sock",
+            "run",
+            "--rm",
+            "--pull=never",
+            "--network",
+            "none",
+            "--cidfile",
+            "/Users/nallylin/Documents/Codex/2026-10-15/bash-docs-specs-litellm-integration-architecture/work/native-process-quiescence/packaged.cid",
+            "--mount",
+            "type=bind,src=/Users/nallylin/Documents/Codex/2026-10-15/bash-docs-specs-litellm-integration-architecture/work/native-process-quiescence/runtime/tests,dst=/opt/daswork-tests,readonly",
+            "--entrypoint",
+            "python",
+            "sha256:aa95a5b2b5836e4f2dad6b90ee55bd9d0198803f0b7e978d7c410a647f11e1b0",
+            "-m",
+            "unittest",
+            "discover",
+            "-s",
+            "/opt/daswork-tests",
+            "-v"
+          ],
+          "exitCode": 0,
+          "elapsedSeconds": 34.85
+        }
+      ],
+      "moduleHashes": {
+        "hooks.py": "d002ce0a9502f8d6189d01a480ba87918e77af736e6b15d16fd89bdc01a7d540",
+        "control.py": "285026b3442e6c6ce4947b7c38fda73155d2475c923d3a49dabdeec90bac9263",
+        "__init__.py": "50799750d975e16e83deb93549a9a5a9948a24d2c8299452aacb806101779736",
+        "context.py": "7be7de10a5356bed64c9e594dd455a061481faaca552fef81de618dcfe5880e5",
+        "app.py": "eb02868322e1f61f489396379cf1fdb0afa5aef792a8aa58d22194be88591fb1",
+        "process.py": "c3c06640782469f67b4a514f08afd022b66b7d6d3c72bb0dbf63562807dfb126",
+        "admission.py": "5dbb376d90dc09d680dcfc78c268821446dff4f0deca6854246f1f948e086c5c"
+      },
+      "imageId": "sha256:aa95a5b2b5836e4f2dad6b90ee55bd9d0198803f0b7e978d7c410a647f11e1b0",
+      "baseImage": {
+        "Id": "sha256:d28bef044eefe86d97ea3ffa3669e62ca15e2dd063ad63497864b4a10195ef12",
+        "RepoDigests": [
+          "daswork/litellm-native-runtime@sha256:d28bef044eefe86d97ea3ffa3669e62ca15e2dd063ad63497864b4a10195ef12"
+        ],
+        "Labels": {
+          "dev.chainguard.image.title": "wolfi-base",
+          "dev.chainguard.package.main": "",
+          "org.daswork.profile": "LITELLM_NATIVE_RUNTIME_V1",
+          "org.daswork.runtime-patch": "daswork-router-cost-replay-v1",
+          "org.daswork.source-commit": "246c0e126b6ef09654af058a9f0cb966ad78c18d",
+          "org.opencontainers.image.authors": "Chainguard Team https://www.chainguard.dev/",
+          "org.opencontainers.image.created": "2026-09-16T12:50:30Z",
+          "org.opencontainers.image.source": "https://github.com/chainguard-images/images/tree/main/images/wolfi-base",
+          "org.opencontainers.image.title": "wolfi-base",
+          "org.opencontainers.image.url": "https://images.chainguard.dev/directory/image/wolfi-base/overview",
+          "org.opencontainers.image.vendor": "Chainguard"
+        }
+      }
+    },
+    "javaUnit": {
+      "passed": 60,
+      "command": {
+        "command": [
+          "./mvnw",
+          "-B",
+          "-ntp",
+          "-Pdev,gen",
+          "-pl",
+          "ruoyi-admin",
+          "-am",
+          "-Dtest=NativeProcessApiAdapterTest,NativeModelApiAdapterTest,NativeCredentialApiAdapterTest,NativeModelCostApiAdapterTest,NativeV1AdminAdapterTest",
+          "-Dsurefire.failIfNoSpecifiedTests=false",
+          "test"
+        ],
+        "exitCode": 0,
+        "elapsedSeconds": 40.51,
+        "sourceHashes": {
+          "management/litellm-runtime/native-policy-v1/daswork_native_policy/process.py": "2591dbca83fa16b8faf1fddbb651b7c91295bab0dd00867a43c2da5fa9d2522c",
+          "management/litellm-runtime/native-policy-v1/daswork_native_policy/app.py": "eb02868322e1f61f489396379cf1fdb0afa5aef792a8aa58d22194be88591fb1",
+          "management/litellm-runtime/native-policy-v1/tests/test_process.py": "38ba06466dc2b4fb1cfb7860c6907717cc25d15779b578648693b6f1b5f77580",
+          "management/litellm-runtime/native-policy-v1/tests/test_app.py": "b659b9672f4056cc628639f98665f8ada2806d20292d8797a6f9948ae4d7ee06",
+          "management/litellm-runtime/native-policy-v1/tests/test_startup.py": "a44c8ac53d2d819ecb41574f3ae590fb7c380c68e2d2b445fb752cb2b480b9ac",
+          "management/litellm-runtime/native-policy-v1/README.md": "1dd70a6c442a959ee216d5248b07fa4aaee9c10cc6469fcad091b5be1d3bf4ba",
+          "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/gateway/NativeProcessApiAdapter.java": "d61ec9d23a0e9f4fb189438b21cab6dda426b53ff04ffddcc84301d2902086b2",
+          "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/gateway/NativeProcessApiAdapterTest.java": "0aeecaa21c73ebe0c777ffacf7dc1d26aa9a63412ff53a841e5f89c73f319ee6",
+          "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/gateway/NativeManagementConfiguration.java": "c3ef3b2a0669c568713c62d293b8fff7b47a0d2de5755ff565a52b76c68d6b02",
+          "management/litellm-runtime/native-policy-v1/daswork_native_policy/hooks.py": "d002ce0a9502f8d6189d01a480ba87918e77af736e6b15d16fd89bdc01a7d540",
+          "management/litellm-runtime/native-policy-v1/Dockerfile": "707e1053c725c9f16343faf8200462116c48504767dd00ba501802478391d445",
+          "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/gateway/NativeProcessControlIT.java": "1a7ae39c5f74d57c7b2b87a89d2ba0a41a91178c99e20008ae3c65eafe0cbf05"
+        }
+      },
+      "suites": [
+        {
+          "name": "org.dromara.web.enterprise.gateway.NativeV1AdminAdapterTest",
+          "tests": "14",
+          "errors": "0",
+          "failures": "0",
+          "skipped": "0",
+          "time": "1.864"
+        },
+        {
+          "name": "org.dromara.web.enterprise.gateway.NativeCredentialApiAdapterTest",
+          "tests": "5",
+          "errors": "0",
+          "failures": "0",
+          "skipped": "0",
+          "time": "1.611"
+        },
+        {
+          "name": "org.dromara.web.enterprise.gateway.NativeModelApiAdapterTest",
+          "tests": "19",
+          "errors": "0",
+          "failures": "0",
+          "skipped": "0",
+          "time": "4.114"
+        },
+        {
+          "name": "org.dromara.web.enterprise.gateway.NativeModelCostApiAdapterTest",
+          "tests": "12",
+          "errors": "0",
+          "failures": "0",
+          "skipped": "0",
+          "time": "2.362"
+        },
+        {
+          "name": "org.dromara.web.enterprise.gateway.NativeProcessApiAdapterTest",
+          "tests": "10",
+          "errors": "0",
+          "failures": "0",
+          "skipped": "0",
+          "time": "1.56"
+        }
+      ]
+    },
+    "actualNativeJoint": {
+      "passed": 10,
+      "suites": [
+        {
+          "name": "org.dromara.web.enterprise.gateway.NativeTurnActivationIT",
+          "tests": "9",
+          "errors": "0",
+          "failures": "0",
+          "skipped": "0",
+          "time": "566.143"
+        },
+        {
+          "name": "org.dromara.web.enterprise.gateway.NativeProcessControlIT",
+          "tests": "1",
+          "errors": "0",
+          "failures": "0",
+          "skipped": "0",
+          "time": "71.314"
+        }
+      ],
+      "originalNineRegressionRun": {
+        "command": [
+          "./mvnw",
+          "-B",
+          "-ntp",
+          "-Pdev,gen,integration-tests",
+          "-pl",
+          "ruoyi-admin",
+          "-am",
+          "-Dtest=NoSelectedUnitTests",
+          "-Dsurefire.failIfNoSpecifiedTests=false",
+          "-Dit.test=NativeProcessControlIT,NativeTurnActivationIT#actualNativeAuthenticationFailureCommitsOriginalJavaDenialOverMtls+businessActualNativeHoldConfirmAndSendOverMtls",
+          "-Dfailsafe.failIfNoSpecifiedTests=false",
+          "-Ddaswork.native.process=true",
+          "-Ddaswork.native.process-image=sha256:aa95a5b2b5836e4f2dad6b90ee55bd9d0198803f0b7e978d7c410a647f11e1b0",
+          "-Ddaswork.native.authentication-hook=true",
+          "-Ddaswork.native.authentication-image=sha256:aa95a5b2b5836e4f2dad6b90ee55bd9d0198803f0b7e978d7c410a647f11e1b0",
+          "-Ddaswork.native.normal-calls=true",
+          "-Ddaswork.native.normal-image=sha256:aa95a5b2b5836e4f2dad6b90ee55bd9d0198803f0b7e978d7c410a647f11e1b0",
+          "verify"
+        ],
+        "exitCode": 1,
+        "elapsedSeconds": 646.6,
+        "sourceHashes": {
+          "management/litellm-runtime/native-policy-v1/daswork_native_policy/process.py": "c3c06640782469f67b4a514f08afd022b66b7d6d3c72bb0dbf63562807dfb126",
+          "management/litellm-runtime/native-policy-v1/daswork_native_policy/app.py": "eb02868322e1f61f489396379cf1fdb0afa5aef792a8aa58d22194be88591fb1",
+          "management/litellm-runtime/native-policy-v1/tests/test_process.py": "50d34f5147a5aa620ca99e886356b39846beb12d99952bcfd6f5887a442c97e3",
+          "management/litellm-runtime/native-policy-v1/tests/test_app.py": "b659b9672f4056cc628639f98665f8ada2806d20292d8797a6f9948ae4d7ee06",
+          "management/litellm-runtime/native-policy-v1/tests/test_startup.py": "a44c8ac53d2d819ecb41574f3ae590fb7c380c68e2d2b445fb752cb2b480b9ac",
+          "management/litellm-runtime/native-policy-v1/README.md": "1dd70a6c442a959ee216d5248b07fa4aaee9c10cc6469fcad091b5be1d3bf4ba",
+          "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/gateway/NativeProcessApiAdapter.java": "d61ec9d23a0e9f4fb189438b21cab6dda426b53ff04ffddcc84301d2902086b2",
+          "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/gateway/NativeProcessApiAdapterTest.java": "0aeecaa21c73ebe0c777ffacf7dc1d26aa9a63412ff53a841e5f89c73f319ee6",
+          "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/gateway/NativeManagementConfiguration.java": "c3ef3b2a0669c568713c62d293b8fff7b47a0d2de5755ff565a52b76c68d6b02",
+          "management/litellm-runtime/native-policy-v1/daswork_native_policy/hooks.py": "d002ce0a9502f8d6189d01a480ba87918e77af736e6b15d16fd89bdc01a7d540",
+          "management/litellm-runtime/native-policy-v1/Dockerfile": "707e1053c725c9f16343faf8200462116c48504767dd00ba501802478391d445",
+          "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/gateway/NativeProcessControlIT.java": "1a7ae39c5f74d57c7b2b87a89d2ba0a41a91178c99e20008ae3c65eafe0cbf05",
+          "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/gateway/NativeTurnActivationIT.java": "4ea124d02a68007ed5073a7f88fcc8079ab1d6a6cda54e44ebbaa637831706d2"
+        }
+      },
+      "correctedProcessOnlyRun": {
+        "command": [
+          "./mvnw",
+          "-B",
+          "-ntp",
+          "-Pdev,gen,integration-tests",
+          "-pl",
+          "ruoyi-admin",
+          "-am",
+          "-Dtest=NoSelectedUnitTests",
+          "-Dsurefire.failIfNoSpecifiedTests=false",
+          "-Dit.test=NativeProcessControlIT",
+          "-Dfailsafe.failIfNoSpecifiedTests=false",
+          "-Ddaswork.native.process=true",
+          "-Ddaswork.native.process-image=sha256:aa95a5b2b5836e4f2dad6b90ee55bd9d0198803f0b7e978d7c410a647f11e1b0",
+          "-Ddaswork.native.authentication-hook=true",
+          "-Ddaswork.native.authentication-image=sha256:aa95a5b2b5836e4f2dad6b90ee55bd9d0198803f0b7e978d7c410a647f11e1b0",
+          "-Ddaswork.native.normal-calls=true",
+          "-Ddaswork.native.normal-image=sha256:aa95a5b2b5836e4f2dad6b90ee55bd9d0198803f0b7e978d7c410a647f11e1b0",
+          "verify"
+        ],
+        "exitCode": 0,
+        "elapsedSeconds": 102.12,
+        "sourceHashes": {
+          "management/litellm-runtime/native-policy-v1/daswork_native_policy/process.py": "c3c06640782469f67b4a514f08afd022b66b7d6d3c72bb0dbf63562807dfb126",
+          "management/litellm-runtime/native-policy-v1/daswork_native_policy/app.py": "eb02868322e1f61f489396379cf1fdb0afa5aef792a8aa58d22194be88591fb1",
+          "management/litellm-runtime/native-policy-v1/tests/test_process.py": "50d34f5147a5aa620ca99e886356b39846beb12d99952bcfd6f5887a442c97e3",
+          "management/litellm-runtime/native-policy-v1/tests/test_app.py": "b659b9672f4056cc628639f98665f8ada2806d20292d8797a6f9948ae4d7ee06",
+          "management/litellm-runtime/native-policy-v1/tests/test_startup.py": "a44c8ac53d2d819ecb41574f3ae590fb7c380c68e2d2b445fb752cb2b480b9ac",
+          "management/litellm-runtime/native-policy-v1/README.md": "1dd70a6c442a959ee216d5248b07fa4aaee9c10cc6469fcad091b5be1d3bf4ba",
+          "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/gateway/NativeProcessApiAdapter.java": "d61ec9d23a0e9f4fb189438b21cab6dda426b53ff04ffddcc84301d2902086b2",
+          "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/gateway/NativeProcessApiAdapterTest.java": "0aeecaa21c73ebe0c777ffacf7dc1d26aa9a63412ff53a841e5f89c73f319ee6",
+          "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/gateway/NativeManagementConfiguration.java": "c3ef3b2a0669c568713c62d293b8fff7b47a0d2de5755ff565a52b76c68d6b02",
+          "management/litellm-runtime/native-policy-v1/daswork_native_policy/hooks.py": "d002ce0a9502f8d6189d01a480ba87918e77af736e6b15d16fd89bdc01a7d540",
+          "management/litellm-runtime/native-policy-v1/Dockerfile": "707e1053c725c9f16343faf8200462116c48504767dd00ba501802478391d445",
+          "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/gateway/NativeProcessControlIT.java": "2785f18ace97f5becb7bd01a16eef18ffb388c0ae26ad5fefb7fcc5b2e5f9ea4",
+          "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/gateway/NativeTurnActivationIT.java": "4ea124d02a68007ed5073a7f88fcc8079ab1d6a6cda54e44ebbaa637831706d2"
+        }
+      },
+      "sourceAudit": {
+        "files": 1360,
+        "mismatches": [],
+        "candidateHashes": {
+          "management/litellm-runtime/native-policy-v1/daswork_native_policy/process.py": "c3c06640782469f67b4a514f08afd022b66b7d6d3c72bb0dbf63562807dfb126",
+          "management/litellm-runtime/native-policy-v1/daswork_native_policy/app.py": "eb02868322e1f61f489396379cf1fdb0afa5aef792a8aa58d22194be88591fb1",
+          "management/litellm-runtime/native-policy-v1/tests/test_process.py": "50d34f5147a5aa620ca99e886356b39846beb12d99952bcfd6f5887a442c97e3",
+          "management/litellm-runtime/native-policy-v1/tests/test_app.py": "b659b9672f4056cc628639f98665f8ada2806d20292d8797a6f9948ae4d7ee06",
+          "management/litellm-runtime/native-policy-v1/tests/test_startup.py": "a44c8ac53d2d819ecb41574f3ae590fb7c380c68e2d2b445fb752cb2b480b9ac",
+          "management/litellm-runtime/native-policy-v1/README.md": "1dd70a6c442a959ee216d5248b07fa4aaee9c10cc6469fcad091b5be1d3bf4ba",
+          "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/gateway/NativeProcessApiAdapter.java": "d61ec9d23a0e9f4fb189438b21cab6dda426b53ff04ffddcc84301d2902086b2",
+          "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/gateway/NativeProcessApiAdapterTest.java": "0aeecaa21c73ebe0c777ffacf7dc1d26aa9a63412ff53a841e5f89c73f319ee6",
+          "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/gateway/NativeManagementConfiguration.java": "c3ef3b2a0669c568713c62d293b8fff7b47a0d2de5755ff565a52b76c68d6b02",
+          "management/litellm-runtime/native-policy-v1/daswork_native_policy/hooks.py": "d002ce0a9502f8d6189d01a480ba87918e77af736e6b15d16fd89bdc01a7d540",
+          "management/litellm-runtime/native-policy-v1/Dockerfile": "707e1053c725c9f16343faf8200462116c48504767dd00ba501802478391d445",
+          "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/gateway/NativeProcessControlIT.java": "2785f18ace97f5becb7bd01a16eef18ffb388c0ae26ad5fefb7fcc5b2e5f9ea4",
+          "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/gateway/NativeTurnActivationIT.java": "4ea124d02a68007ed5073a7f88fcc8079ab1d6a6cda54e44ebbaa637831706d2"
+        }
+      },
+      "composition": "Nine unchanged NativeTurnActivationIT cases passed in the original run. Only the new NativeProcessControlIT assertion was corrected to the exact fixed native no-DB error and that one case was rerun. Production sources and the nine successful test sources are unchanged and hash-verified; the original failed combined command is retained."
+    },
+    "earlierFailures": [
+      {
+        "stage": "Initial Python/native startup test",
+        "reason": "The fixed native master Key resolves to its stable native alias rather than a business credential hash; the initial assertion expected the new unsupported-background code after that identity rejection.",
+        "resolution": "The deny-only background guard now runs before business-identity comparison and again before deployment; no admission or credential authority is granted. Final packaged 68 cases pass."
+      },
+      {
+        "stage": "First Java verification harness",
+        "reason": "The overlay loop enumerated only existing repository files and omitted new candidate Java source files.",
+        "resolution": "Copied every candidate file first, then audited the full overlay before compilation. The failed log is preserved."
+      },
+      {
+        "stage": "First Java test compile",
+        "reason": "A negative-number Object cast in the new test had invalid Java parsing.",
+        "resolution": "Corrected the test boxing syntax without weakening its negative-count assertion. Final 60 cases pass."
+      },
+      {
+        "stage": "Initial actual process HTTPS case",
+        "reason": "The fixture deliberately has no database. The test incorrectly expected 401 for a wrong master Key at native /model/info; fixed native user_api_key_auth.py lines 2711-2718 reject this condition with status 400 and No connected db. The private process endpoint already returned 401 as expected.",
+        "resolution": "Asserted the exact native status 400 and no-DB error message, leaving production code and all nine passing regressions unchanged. Only NativeProcessControlIT was rerun, including two actual process starts and old-identity refusal. The original failed command/XML/native logs and test source remain preserved."
+      }
+    ],
+    "artifactHashes": [
+      {
+        "path": "unit-reports/TEST-org.dromara.web.enterprise.gateway.NativeCredentialApiAdapterTest.xml",
+        "sha256": "56c9a84a4e936311cbda4443b99e3f0439d63243239f6c4e88b3083cbf33010e"
+      },
+      {
+        "path": "unit-reports/TEST-org.dromara.web.enterprise.gateway.NativeModelApiAdapterTest.xml",
+        "sha256": "0d3eab745cbc43587595a5bdf679fc0468a1a6de2b9dd7e112fc856848a77660"
+      },
+      {
+        "path": "unit-reports/TEST-org.dromara.web.enterprise.gateway.NativeModelCostApiAdapterTest.xml",
+        "sha256": "0e6c93446d7885af2fa57952989662e37f71e56e9371c84a1f1e6e9701a791e8"
+      },
+      {
+        "path": "unit-reports/TEST-org.dromara.web.enterprise.gateway.NativeProcessApiAdapterTest.xml",
+        "sha256": "f719c9a89bc32e9a0b57b570e93b40f73191e0482e8f75f11806edc43e5bd4ea"
+      },
+      {
+        "path": "unit-reports/TEST-org.dromara.web.enterprise.gateway.NativeV1AdminAdapterTest.xml",
+        "sha256": "daa4e75983993509158f67a1862dc01ce66c0c549ad2b1282b6b66651e762fb7"
+      },
+      {
+        "path": "joint-reports/TEST-org.dromara.web.enterprise.gateway.NativeProcessControlIT.xml",
+        "sha256": "815dc8418274f1ab1224a2a7715935c0b93298243152fbc7623143157680b9c7"
+      },
+      {
+        "path": "joint-reports/TEST-org.dromara.web.enterprise.gateway.NativeTurnActivationIT.xml",
+        "sha256": "c215750fcc4f47320b41bdafd26f4afedb1b91e73ca19642e6ad2ff231c40114"
+      },
+      {
+        "path": "process-reports/TEST-org.dromara.web.enterprise.gateway.NativeProcessControlIT.xml",
+        "sha256": "cb6b7209d02759b534fef058c3ee0124922a6292d281894a2a3e72678e65634b"
+      }
+    ],
+    "nativeRuntimeEvidence": [
+      {
+        "path": "native-evidence/native-0.log",
+        "sha256": "d18798c79065ba5e7c5e69cc94b3cd06a4d95ff691e936ff236acc82570dfd4e"
+      },
+      {
+        "path": "native-evidence/native-1.log",
+        "sha256": "ce2a134063f4853531191664ce9b064555fe295eda7ad4fe184a4bc888a6c0e4"
+      },
+      {
+        "path": "native-evidence/native-authentication-hook-blocked.json",
+        "sha256": "07016a69ede052487684aa541b201b0a6359036a774a8c4f9640b950c9780c60"
+      },
+      {
+        "path": "native-evidence/native-authentication-hook-deleted.json",
+        "sha256": "f64c765e17cafc043c56a1ad80d1ee0b5c3530fc61c5891aec39db415474e451"
+      },
+      {
+        "path": "native-evidence/native-authentication-hook-expired.json",
+        "sha256": "db30de01bcec73fde9b1bb2091731cb68618dadf7f7e8394f62468041a7e2fd2"
+      },
+      {
+        "path": "native-evidence/native-authentication-hook-rollback.json",
+        "sha256": "f7e236fe0dbe8c53a42f84f9eee0ffafd401523a995ed34730abb6c6951e75e6"
+      },
+      {
+        "path": "native-evidence/native-normal-call-grant-withdrawn.json",
+        "sha256": "5fd660d4b3c0d71de3ecd79a5158779b6185bddfa27afdda253a0bd04cc6edf8"
+      },
+      {
+        "path": "native-evidence/native-normal-call-lost-claim-ack.json",
+        "sha256": "98d0992b73f251e430ee638516b258eaa06b0b61355016028c46d0f1d2365a5a"
+      },
+      {
+        "path": "native-evidence/native-normal-call-provider-401.json",
+        "sha256": "ea7886df1f95ca5afd887709fd641cb8d7dda63d562765849b3eddd67e4f21b4"
+      },
+      {
+        "path": "native-evidence/native-normal-call-success-stream.json",
+        "sha256": "d09ed348b443b26d7a2814b5d886ac5d1828c09f07dba628e0c7ec452b3e7e1a"
+      },
+      {
+        "path": "native-evidence/native-normal-call-success.json",
+        "sha256": "38a403d8f75081038d5fd118f2daad6d848322acb18907ebed42c88d2b606a4b"
+      }
+    ]
+  },
+  "fidelity": {
+    "actualScope": "Actual installed fixed LiteLLM/enterprise versions, owned ASGI ingress and hooks; packaged Python suite; real Java TLS transport; actual Java-to-native HTTPS process observation/quiesce; actual stop/restart creates a new identity; native auth/first-request mTLS and isolated PostgreSQL regressions.",
+    "fixtureScope": "New process-control HTTP runtime uses an empty native model configuration and no database or Provider; its outbound hold channel is unused. Python concurrency handlers and Java malformed/response-loss responses are explicit fixtures. Existing native normal-call joint cases use actual independent native Key creation and local synthetic Provider responses; business subject/price/issue/delivery/Main preparation remain explicit fixtures.",
+    "factScope": "PROCESS_LOCAL_HANDLERS only. handlerDrained excludes Provider completion, detached native scheduler/cache/logger tasks, accounting finality, native model cache adoption, serving-set completeness, traffic isolation and destroyed/replaced workers. A restarted process starts independently; the original receipt cannot authorize it.",
+    "productionWiring": "Owned optional ASGI factory and optional NativeManagementConfiguration bean only. No fleet registry/deployment inventory, durable per-member quiesce intent workflow, production retirement send/command/worker/page, physical deletion permit or new retirement-success fact. Existing NATIVE_MODEL_*UNVERIFIED blockers remain.",
+    "requiredNextBoundary": "Establish trusted operational inventory and direct per-member identity/ingress control, retain each original member quiesce intent before write, account for replacements and unresolved processes, then combine local handler facts with original creator and authoritative execution/accounting sources before production deletion.",
+    "notImplemented": [
+      "Trusted current native serving-set membership, adoption and complete sender/drain source",
+      "Production per-target DELETE sender/public preview-command-worker and retirement management page",
+      "Native retirement successful authoritative closure and T11 acceptance",
+      "Real restricted business Key same-call positive and successful authoritative closure",
+      "Workspace/attachments/tool approvals and AT-PIPE/AT-BUNDLE release gates",
+      "Entitled fixed-version CNY budget/cache/revocation/cleanup acceptance"
+    ],
+    "noLicenseBypass": true,
+    "noJavaMoneyLedger": true,
+    "noDeployment": true,
+    "noProductionMigration": true,
+    "noGitStagingOrCommit": true
+  },
+  "nativeVersion": {
+    "liteLlmCore": "1.106.0",
+    "liteLlmEnterprise": "0.1.76",
+    "referenceCommit": "246c0e126b6ef09654af058a9f0cb966ad78c18d",
+    "referenceUnmodified": true,
+    "codexCoreAppServerRolloutTraceUnmodified": true
+  },
+  "cleanup": {
+    "checkedAt": "2026-10-17T08:57:47.697204+00:00",
+    "observedOwnedContainers": [
+      "0fbc06dfc2f8d6cdfb7639cafceb5d17467d592dd79d7e61d65ba929b7b0317a",
+      "1154d85fa3aa602ff908a243904c66dc4c1d28b23544c42b99510889923837bb",
+      "172c8d929a27b943a0cda3a66bd50e1817c9dca8809b01efe74517082c3fe8c5",
+      "215e0c580a07c4df7c623011dc4da1f6443311573362477d5afff47ca1c830d7",
+      "3e79839df2f3776d5528925aa451140ffa27224a8189d070a5bcdc796b9bafa8",
+      "3ed5f21a97284c31800ce51be1c6e0e43f7636ccf4d6b41f0fe1474f192b23cc",
+      "41c6ab53b3da2f425ef986ce38102bcaefaa874a5018113517ee15be9ddafcc0",
+      "42a3eac5c7f3ff2d94255ad276763bd1992aabf06c2cfaa00012c4e78692ee6e",
+      "596b39e32e02f89640a1f1aa5b11c95e448e698df0d19fefd10fcf16ec065246",
+      "68dbd71e8ff540f2ab9f2605544811f2432ed37e334cea5ee4f6fb1abac1310f",
+      "6d1078f8a9eb815f92204b6260d2e7882618ecb87a5852c484824f41cd3f976e",
+      "7203f6a0a84edfe9f21dcf93c6112b8f06e969bcab26e9a1c46d795f08ef679c",
+      "7374ca8eff00f8838db27f45a7961d660724789d5de8c84819639d995822fe3d",
+      "8d959acb11543fe699a852ff11d1eebffd5073c42eeaceec61ab549a1bf54542",
+      "a67df020d7b59e8f096b59d0f18dac4677d3df60fcb75296b04061dbbd0170f0",
+      "bd54210fb53f4de2c0f724dc1cdc9aa4b6eff59e8b40aeacb23df80a673c2404",
+      "c41d430ed589bb97cadc683fb5c3eefdb3ba13c28634095f7bcfc2b5267f9809",
+      "d8709a7b0e229372fdcd42e3002291035c685aa602a3a0c3db2e569f987e71d6",
+      "e15eefd98f6f7d72a69d08192d0dd5f617bfde668fd761847c70e8f7e6d52089",
+      "f0bc5735975156a6a3d807e61acf06e2563a30cb668e569af37c317b069c1d82",
+      "f31acb3e0382e4bdb8fd53f5b7896f767a0e9a901d80625c747625b323272f4e"
+    ],
+    "ownedContainersRemaining": [],
+    "allObservedOwnedContainersAbsent": true,
+    "newVolumesRemaining": [],
+    "newNetworksRemaining": [],
+    "method": "Terminal Maven results, corroborated Testcontainers event/log IDs, packaged container cid files and complete current Docker inventories. No unrelated resources removed. Frozen development image retained.",
+    "resourcesAfter": {
+      "containers": [
+        "2a1c48c52a9f3a72932e632a21de26a259204f250cfedf681b78350572486b8e",
+        "fdfad9351760715b7c77a5500ee4bccebbfd85436f7dce9f797d878bf55aa037",
+        "6d1810df5f1bac983bcde738600ea943571d1cad9097d6dff40ac87075d9dc8f",
+        "1ac486e7a031946c470986a0ef827f1ffc4149cf8011f6e9c57abc337fab01e9",
+        "17a1943ac2bfba01dbf1e9dc8a3a6c961550c92ff5de3529531b47b1855ed3ff",
+        "f16817f13435074164b9c58bb1afb1e1da2ecfb21476fb4ffbcaa578965873aa",
+        "e81d9eb92c5da6c42e421e80eeee9292d9d4a728c03cf6d95f298862fd0fb992",
+        "47adef9ea7e5a2e018d6a236fa68dfaa2dac9a903fbc0471bada9b7331c44e5f",
+        "bc8116eb9e9253f465e6e1d6be9e1bc284904ae06658c029fb0c5dbcabd3c741",
+        "519977f3ee0b5ab0a869788eb7f81e6da86abe6125fae08c6dced9da7325d65b",
+        "5e5f7f6815255fcff108251d2390f0fb5d450cad1c929dcbde94a4e5fd85ed82",
+        "d2f65f809b0e115a62a0fb05631727425bc0eef4a4e1950da143db3591f7be7c",
+        "94bd97fee635fbbdd6f95041818f0fdc187d3934a7c25022db1f77b86032b604",
+        "0651cd1d2ad3a451698259163721680cf5fb4f9032fc5c2da4c8ed66078a8446",
+        "b33b1ff363b5c8afd73b230de15bdee37e75a0fe4bce8c65979c0888ec29e778",
+        "eb38454368e08b8cab68bcc3f01c76b6251d83469cb95a5d4b20234a91d965f7",
+        "6de634d2350db0788ba864ac267fbb76e3f91ef5bca67819d85660151975ad20",
+        "b96871b3337f52158e5caa14eb5fcb3cdf04dfe451bfccd6d036bbff8c825556",
+        "149aff1844035ff01c1b84316d5d04ae9e9783de5a93bf26c378195e632dfddc",
+        "58cd7f18ed9ddeb82f116f7b1573b7ebd4c7621346ada7defb2cacdc85ebb811",
+        "e7434cbc88c003fda64251a783c5441be5293f33bec35cba809fc8c353aa4ace",
+        "012f5fc1d29a6dcc815b14176fda777c243d872b84d976f73574543d9b6d76bb",
+        "13bb63e98d571582051513127eecc8f110f899ed413f7bbf36eb40257c7783a8",
+        "7be777615e74774d79279724c04df58d10239b40bb4936b4edaf93ee6c8cbce9",
+        "82febde9c74357eb448cac7a44370e1f04e468c8b3fee424ad244091df9bfe48",
+        "1e60ebcd086fce39a8aac7b15dc24ba3f3a89a978ace280ea2ef821668306213",
+        "c2a4a107b4eb335ca523de09b64ba961a6e27d14b1fd4152a7456265d3b65726"
+      ],
+      "volumes": [
+        "0db4f8a946ef8b1d34a790a03d4eb4f207f7df25b58e87559731ffa957d57ed9",
+        "5d41e38df2f35ddb2f93df370d49c6a1fb37b0b7db63a9fcb0de74734165f8d4",
+        "9b731781a4617d80b5e65dd9c6b985ee832ded73062a2bcd4707c927680813df",
+        "174f39e3ffa2a38e92829187cf98d1eeedbf32c331fe7acaab70b48dcd2e23fb",
+        "0211d377332477a7f2e796db31ee006546e004bdc302d447a9050cf84ae65152",
+        "841ac2816e664526659bc9842afc4e56e2bd3c77926d384d36f8b982b7637d3e",
+        "a8672ba05652249c55fcafd5b75a14739100ffa34dbab1d203ac3812f3271aea",
+        "admin-backend_postgres_data",
+        "b547ea815be76beaaaf1ea6b08d71760ae139b82084da80c84cc0d5b47d78174",
+        "d8cf20daa8a1d0de56f4e1f3a647b4ce599202a22474af1af8e6c247d5cd700e",
+        "dascowork-ai-gateway-validation_gateway-validation-pg",
+        "dascowork-enterprise_enterprise-postgres-data",
+        "dascowork-enterprise_enterprise-redis-data",
+        "dascowork-management_postgres-data",
+        "dascowork-management_redis-data",
+        "dascowork-wso2_helm_cache",
+        "dascowork-wso2_helm_config",
+        "dascowork-wso2_kube_config",
+        "k3d-amp-local-images"
+      ],
+      "networks": [
+        "b1a0ec9a53c8df5bd16b96a14770ceacb903685dc4be4bda38350a37a3473238",
+        "9319a071260080d965f95e0dbd251d081e35c1a8d616f3e36ee169c78bdaf5e2",
+        "2bc49f22f32ce6690866dd4d5078a48be9ca844f6d48c3039e0c31437b8bbbeb",
+        "c804412c32c0c1277cd026cca0b708d609dfe2cec257a17b90df0b9f7e176492",
+        "e08bfb94c23ab7a4bd1ab6755a779f645867070f41d317559ad8b6cc1dc6d402",
+        "99d917d6b818d1c082f2b31768c1642b8953935e8d1c857ad8f3d50017516719",
+        "e35454f8fd1c90b4cf873d9d3c17d6c3a2b1d51954537ea86dec017bee919c9f",
+        "18fe4f10c4299813fb896a7734b25a329d4da975f97c3083a8dc9f22ef666c38",
+        "52fbe56bec4c11bc0a8c1520234a0489e85361ac1cdbee8cd21a2919b3695f95",
+        "0ceb2524ee92aadf3f00f27d1b825f1b937bee3b5dc8d1b38a47951b51e22650"
+      ]
+    }
+  },
+  "paidInference": {
+    "cumulativeCalls": 0,
+    "cny": "0.00",
+    "originalCnyCap": "1.00",
+    "capReset": false
+  },
+  "progressAssessment": {
+    "scope": "First-phase engineering effort, not formal acceptance percentage",
+    "estimatedCompletedPercentRange": [
+      65,
+      70
+    ],
+    "remainingWorkGroups": 4,
+    "deferredIndependentAttestationExcluded": true,
+    "percentageReassessment": "No weighted reassessment; the prior rough first-phase engineering range is retained. No formal acceptance percentage is claimed."
+  },
+  "preserved": {
+    "stagedDiffSha256": "fb2810d2c2ffa3ec737834dfc621baaeb1002d44f1421eff6d9ef37d92272288",
+    "protectedSourceHashes": {
+      "codex/codex-rs/core/src/client.rs": "e619a85307d07681c299c824a9925d650ba80b64b7c469d2a6ac8117d1d53b03",
+      "codex/codex-rs/rollout-trace/src/inference.rs": "c68e1e5caab09b441a7e6a80f0892354d9775e34795e63b9ad9d07b5831bf2b9"
+    },
+    "fixedReference": "246c0e126b6ef09654af058a9f0cb966ad78c18d"
+  },
+  "remaining": [
+    "Real restricted business Key same-call Main/Java/native/LiteLLM positive and successful authoritative closure.",
+    "Workspace/attachments/tool approvals, activity reconciliation and AT-PIPE/AT-BUNDLE release gates.",
+    "Native diagnostics, activation, retirement and affected management-page current-backend acceptance.",
+    "Entitled fixed-version native CNY budget/cache/revocation/cleanup acceptance."
+  ]
+}

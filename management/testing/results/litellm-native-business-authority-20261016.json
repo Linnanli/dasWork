@@ -1,0 +1,508 @@
+{
+  "schemaVersion": 1,
+  "date": "2026-10-16",
+  "userDecision": "首期允许按现有业务控制调用，独立证明以后补",
+  "status": "PRODUCTION_BUSINESS_AUTHORITY_COMPONENT_VERIFIED_NOT_DEPLOYED",
+  "normalEndToEndAdmissionAccepted": false,
+  "implemented": [
+    "Spring wires a TRUSTED_MAIN_V1 business Authority only for the configured first-phase profile",
+    "Production authority resolves retained PG preparation, claimed Key, original gateway, current session, Main key possession, full organization/native Key path, model/price/capability/grant versions, lease and cumulative task limits",
+    "Actual-turn activation and final database constraints retain signature, one-way claim and original deadline checks",
+    "First activation hold retains its signed pre-activation task version and expiry; subsequent actual HTTP requests use the current task version; original lookup consumes no additional slot",
+    "Explicit null processGeneration is preserved in Java/Python/Main canonical owner contracts and signatures; no independent proof is fabricated",
+    "Main can read terminal REJECTED metadata without receiving send authority"
+  ],
+  "trustBoundary": {
+    "profile": "TRUSTED_MAIN_V1",
+    "independentDeviceProcessServiceDeferred": true,
+    "processGeneration": null,
+    "runtimeQualifiedFabricated": false,
+    "logicalRequestId": "Gateway-generated UUID for one actual HTTP request, no cross-401 stability guarantee",
+    "authenticationFailure": "Terminate original invocation/generation; do not refresh and replay",
+    "enterpriseLicenseChecksModified": false
+  },
+  "nativeRuntime": {
+    "core": "1.106.0",
+    "enterprise": "0.1.76",
+    "sourceCommit": "246c0e126b6ef09654af058a9f0cb966ad78c18d",
+    "imageMetadata": {
+      "base": {
+        "tag": "daswork/litellm-native-runtime:246c0e12-auth-terminal-v1-development",
+        "id": "sha256:2e19d262266ba42e1615edcc4e60e25fed212ec0fb1bf98f7f065dcbdfdeb591",
+        "repoDigests": [
+          "daswork/litellm-native-runtime@sha256:2e19d262266ba42e1615edcc4e60e25fed212ec0fb1bf98f7f065dcbdfdeb591"
+        ]
+      },
+      "candidate": {
+        "tag": "daswork/litellm-native-runtime:246c0e12-business-admission-v1-development",
+        "id": "sha256:c6e287d728a74543ca635eff63fe5cdaea89890ec43a72dd02cc6b7b1cfddb7c",
+        "repoDigests": [
+          "daswork/litellm-native-runtime@sha256:c6e287d728a74543ca635eff63fe5cdaea89890ec43a72dd02cc6b7b1cfddb7c"
+        ]
+      }
+    },
+    "installedPackageVersions": {
+      "litellm": "1.106.0",
+      "litellm-enterprise": "0.1.76"
+    },
+    "packagedPolicyModuleHashes": {
+      "hooks.py": "4eb9212631d160ecfae42293941335ab7f2df75c405fc2ca3732d6fda07ea475",
+      "control.py": "285026b3442e6c6ce4947b7c38fda73155d2475c923d3a49dabdeec90bac9263",
+      "__init__.py": "50799750d975e16e83deb93549a9a5a9948a24d2c8299452aacb806101779736",
+      "context.py": "7be7de10a5356bed64c9e594dd455a061481faaca552fef81de618dcfe5880e5",
+      "app.py": "50ebd552c9f0e344869ea03f794c46821d7e69b4d9414a6b1724f454b74462ea",
+      "admission.py": "5dbb376d90dc09d680dcfc78c268821446dff4f0deca6854246f1f948e086c5c"
+    }
+  },
+  "validation": {
+    "distinctAcceptedChecks": 3092,
+    "javaPgProductionAuthority": 9,
+    "javaPolicyUnit": 6,
+    "pythonPackaged": 54,
+    "mainFocusedSubsetOfDesktop": 11,
+    "desktopPassed": 2934,
+    "desktopSkipped": 3,
+    "desktopPassedFiles": 284,
+    "desktopSkippedFiles": 3,
+    "desktopContractGroups": {
+      "release-contract.log": 44,
+      "reference-analysis.log": 10,
+      "codex-verifiers.log": 35
+    },
+    "acceptedCasesSkipped": 0,
+    "javaCases": [
+      {
+        "class": "org.dromara.web.enterprise.execution.ExecutionAdmissionPolicyTest",
+        "name": "independentModeRemainsClosedAndCannotUpgradeBusinessPreparation"
+      },
+      {
+        "class": "org.dromara.web.enterprise.execution.ExecutionAdmissionPolicyTest",
+        "name": "currentBusinessScopeRejectsProfileScopeExpiryAndFabricatedEvidence"
+      },
+      {
+        "class": "org.dromara.web.enterprise.execution.ExecutionAdmissionPolicyTest",
+        "name": "businessScopeNeverCallsIndependentIssuerOrFabricatesEvidence"
+      },
+      {
+        "class": "org.dromara.web.enterprise.execution.ExecutionAdmissionPolicyTest",
+        "name": "unknownServerConfigurationAndCallsOutsideTransactionAreRejected"
+      },
+      {
+        "class": "org.dromara.web.enterprise.execution.ExecutionRuntimeQualificationGateTest",
+        "name": "emptyNullFailedOrMismatchedLocalEvidenceNeverQualifies"
+      },
+      {
+        "class": "org.dromara.web.enterprise.execution.ExecutionRuntimeQualificationGateTest",
+        "name": "absentOrAmbiguousSourcesRemainClosedAndRequireOriginalTransaction"
+      },
+      {
+        "class": "org.dromara.web.enterprise.gateway.NativeTurnActivationIT",
+        "name": "businessAuthorityUsesRealPgScopeAndMainConfirmationWithoutIndependentProof"
+      },
+      {
+        "class": "org.dromara.web.enterprise.gateway.NativeTurnActivationIT",
+        "name": "businessAuthorityRetainsFirstSignedVersionAndCountsEachHttpRequestOnce"
+      },
+      {
+        "class": "org.dromara.web.enterprise.gateway.NativeTurnActivationIT",
+        "name": "businessAuthorityRejectsNativeKeyWithdrawalBeforeClaim"
+      },
+      {
+        "class": "org.dromara.web.enterprise.gateway.NativeTurnActivationIT",
+        "name": "businessAuthorityRejectsChangedDepartmentBinding"
+      },
+      {
+        "class": "org.dromara.web.enterprise.gateway.NativeTurnActivationIT",
+        "name": "businessAuthorityCannotUseAnotherNativeTurnOrConfirmWithoutAnOriginal"
+      },
+      {
+        "class": "org.dromara.web.enterprise.gateway.NativeTurnActivationIT",
+        "name": "businessAuthorityRejectsRevokedSessionAtConfirmation"
+      },
+      {
+        "class": "org.dromara.web.enterprise.gateway.NativeTurnActivationIT",
+        "name": "businessAuthorityRejectsGrantWithdrawalAfterConfirmation"
+      },
+      {
+        "class": "org.dromara.web.enterprise.gateway.NativeTurnActivationIT",
+        "name": "businessAuthorityRejectsGrantWithdrawalBeforeObservation"
+      },
+      {
+        "class": "org.dromara.web.enterprise.gateway.NativeTurnActivationIT",
+        "name": "businessAuthorityAuthenticationFailureClosesOriginalGeneration"
+      }
+    ],
+    "pythonCases": [
+      {
+        "name": "test_actual_body_digest_and_gateway_id_ignore_caller_metadata",
+        "class": "test_admission.AdmissionTests.test_actual_body_digest_and_gateway_id_ignore_caller_metadata"
+      },
+      {
+        "name": "test_authentication_failure_before_claim_receipt_prevents_grant",
+        "class": "test_admission.AdmissionTests.test_authentication_failure_before_claim_receipt_prevents_grant"
+      },
+      {
+        "name": "test_authentication_failure_during_wait_prevents_send",
+        "class": "test_admission.AdmissionTests.test_authentication_failure_during_wait_prevents_send"
+      },
+      {
+        "name": "test_business_owner_preserves_explicit_null_process_generation_through_claim",
+        "class": "test_admission.AdmissionTests.test_business_owner_preserves_explicit_null_process_generation_through_claim"
+      },
+      {
+        "name": "test_cancelled_confirmation_wait_cancels_original_without_claim",
+        "class": "test_admission.AdmissionTests.test_cancelled_confirmation_wait_cancels_original_without_claim"
+      },
+      {
+        "name": "test_cleanup_failure_never_reopens_original",
+        "class": "test_admission.AdmissionTests.test_cleanup_failure_never_reopens_original"
+      },
+      {
+        "name": "test_concurrent_observations_share_post_and_claim_only_one_grant",
+        "class": "test_admission.AdmissionTests.test_concurrent_observations_share_post_and_claim_only_one_grant"
+      },
+      {
+        "name": "test_confirmation_deadline_cannot_be_extended_by_polling",
+        "class": "test_admission.AdmissionTests.test_confirmation_deadline_cannot_be_extended_by_polling"
+      },
+      {
+        "name": "test_denied_expired_cancelled_or_previously_sent_state_cannot_send",
+        "class": "test_admission.AdmissionTests.test_denied_expired_cancelled_or_previously_sent_state_cannot_send"
+      },
+      {
+        "name": "test_false_or_non_boolean_claim_never_grants",
+        "class": "test_admission.AdmissionTests.test_false_or_non_boolean_claim_never_grants"
+      },
+      {
+        "name": "test_lost_claim_reply_is_never_retried_and_cleanup_uses_original",
+        "class": "test_admission.AdmissionTests.test_lost_claim_reply_is_never_retried_and_cleanup_uses_original"
+      },
+      {
+        "name": "test_missing_duplicate_or_invalid_turn_hints_cannot_be_filled_by_body",
+        "class": "test_admission.AdmissionTests.test_missing_duplicate_or_invalid_turn_hints_cannot_be_filled_by_body"
+      },
+      {
+        "name": "test_native_auth_identity_mismatch_prevents_observation",
+        "class": "test_admission.AdmissionTests.test_native_auth_identity_mismatch_prevents_observation"
+      },
+      {
+        "name": "test_poll_cannot_change_scope_signature_deadline_or_original",
+        "class": "test_admission.AdmissionTests.test_poll_cannot_change_scope_signature_deadline_or_original"
+      },
+      {
+        "name": "test_process_generation_is_explicit_null_or_valid_original_version",
+        "class": "test_admission.AdmissionTests.test_process_generation_is_explicit_null_or_valid_original_version"
+      },
+      {
+        "name": "test_separate_http_requests_get_separate_gateway_ids",
+        "class": "test_admission.AdmissionTests.test_separate_http_requests_get_separate_gateway_ids"
+      },
+      {
+        "name": "test_waits_for_confirmation_before_claim_and_cannot_reclaim",
+        "class": "test_admission.AdmissionTests.test_waits_for_confirmation_before_claim_and_cannot_reclaim"
+      },
+      {
+        "name": "test_wrong_original_id_key_thread_turn_or_digest_is_rejected",
+        "class": "test_admission.AdmissionTests.test_wrong_original_id_key_thread_turn_or_digest_is_rejected"
+      },
+      {
+        "name": "test_duplicate_envelope_keys_or_non_finite_values_are_rejected",
+        "class": "test_admission.HoldReceiptTests.test_duplicate_envelope_keys_or_non_finite_values_are_rejected"
+      },
+      {
+        "name": "test_strict_original_schema_and_key_fingerprint",
+        "class": "test_admission.HoldReceiptTests.test_strict_original_schema_and_key_fingerprint"
+      },
+      {
+        "name": "test_installed_router_with_real_mtls_admission_sends_once_on_provider_401",
+        "class": "test_admission_mtls.AdmissionMtlsTests.test_installed_router_with_real_mtls_admission_sends_once_on_provider_401"
+      },
+      {
+        "name": "test_physical_mtls_observe_get_claim_finish_sends_only_fixed_control_paths",
+        "class": "test_admission_mtls.AdmissionMtlsTests.test_physical_mtls_observe_get_claim_finish_sends_only_fixed_control_paths"
+      },
+      {
+        "name": "test_redirect_during_confirmation_is_not_followed_or_retried",
+        "class": "test_admission_mtls.AdmissionMtlsTests.test_redirect_during_confirmation_is_not_followed_or_retried"
+      },
+      {
+        "name": "test_scope_change_in_successful_claim_receipt_cannot_grant",
+        "class": "test_admission_mtls.AdmissionMtlsTests.test_scope_change_in_successful_claim_receipt_cannot_grant"
+      },
+      {
+        "name": "test_trickled_get_headers_cannot_extend_control_deadline",
+        "class": "test_admission_mtls.AdmissionMtlsTests.test_trickled_get_headers_cannot_extend_control_deadline"
+      },
+      {
+        "name": "test_wrong_pin_sends_no_observation_and_cannot_claim",
+        "class": "test_admission_mtls.AdmissionMtlsTests.test_wrong_pin_sends_no_observation_and_cannot_claim"
+      },
+      {
+        "name": "test_management_401_still_uses_native_response",
+        "class": "test_app.ApplicationTests.test_management_401_still_uses_native_response"
+      },
+      {
+        "name": "test_registration_after_native_startup_and_callback_tamper_denied",
+        "class": "test_app.ApplicationTests.test_registration_after_native_startup_and_callback_tamper_denied"
+      },
+      {
+        "name": "test_requests_before_startup_do_not_reach_native",
+        "class": "test_app.ApplicationTests.test_requests_before_startup_do_not_reach_native"
+      },
+      {
+        "name": "test_stream_started_before_authentication_failure_ends_with_terminal_error",
+        "class": "test_app.ApplicationTests.test_stream_started_before_authentication_failure_ends_with_terminal_error"
+      },
+      {
+        "name": "test_transport_exception_after_stream_start_closes_without_completion",
+        "class": "test_app.ApplicationTests.test_transport_exception_after_stream_start_closes_without_completion"
+      },
+      {
+        "name": "test_unhooked_native_401_is_persisted_before_terminal_response",
+        "class": "test_app.ApplicationTests.test_unhooked_native_401_is_persisted_before_terminal_response"
+      },
+      {
+        "name": "test_actual_native_validator_preserves_supplied_hash_but_policy_hashes_http_value",
+        "class": "test_native.NativeIntegrationTests.test_actual_native_validator_preserves_supplied_hash_but_policy_hashes_http_value"
+      },
+      {
+        "name": "test_actual_proxy_uses_first_http_exception_callback",
+        "class": "test_native.NativeIntegrationTests.test_actual_proxy_uses_first_http_exception_callback"
+      },
+      {
+        "name": "test_actual_router_provider_401_cannot_send_retry_or_fallback",
+        "class": "test_native.NativeIntegrationTests.test_actual_router_provider_401_cannot_send_retry_or_fallback"
+      },
+      {
+        "name": "test_actual_mtls_exact_schema_no_plaintext_and_original_receipt",
+        "class": "test_policy.MtlsTests.test_actual_mtls_exact_schema_no_plaintext_and_original_receipt"
+      },
+      {
+        "name": "test_anonymous_tls_client_cannot_post_control",
+        "class": "test_policy.MtlsTests.test_anonymous_tls_client_cannot_post_control"
+      },
+      {
+        "name": "test_no_redirect_or_retry",
+        "class": "test_policy.MtlsTests.test_no_redirect_or_retry"
+      },
+      {
+        "name": "test_server_pin_is_checked_before_post",
+        "class": "test_policy.MtlsTests.test_server_pin_is_checked_before_post"
+      },
+      {
+        "name": "test_trickled_body_cannot_extend_total_socket_deadline",
+        "class": "test_policy.MtlsTests.test_trickled_body_cannot_extend_total_socket_deadline"
+      },
+      {
+        "name": "test_actual_header_hash_and_private_repr",
+        "class": "test_policy.PolicyTests.test_actual_header_hash_and_private_repr"
+      },
+      {
+        "name": "test_ambiguous_or_alternate_headers_do_not_reach_native",
+        "class": "test_policy.PolicyTests.test_ambiguous_or_alternate_headers_do_not_reach_native"
+      },
+      {
+        "name": "test_authenticated_identity_must_match_actual_key",
+        "class": "test_policy.PolicyTests.test_authenticated_identity_must_match_actual_key"
+      },
+      {
+        "name": "test_callback_normalized_hash_cannot_select_original_credential",
+        "class": "test_policy.PolicyTests.test_callback_normalized_hash_cannot_select_original_credential"
+      },
+      {
+        "name": "test_cancelled_callback_does_not_cancel_or_duplicate_original_denial",
+        "class": "test_policy.PolicyTests.test_cancelled_callback_does_not_cancel_or_duplicate_original_denial"
+      },
+      {
+        "name": "test_concurrent_callbacks_wait_for_same_control_result",
+        "class": "test_policy.PolicyTests.test_concurrent_callbacks_wait_for_same_control_result"
+      },
+      {
+        "name": "test_concurrent_http_requests_keep_original_key_isolation",
+        "class": "test_policy.PolicyTests.test_concurrent_http_requests_keep_original_key_isolation"
+      },
+      {
+        "name": "test_control_failure_still_terminates_but_never_claims_durable_denial",
+        "class": "test_policy.PolicyTests.test_control_failure_still_terminates_but_never_claims_durable_denial"
+      },
+      {
+        "name": "test_deployment_failure_blocks_retry_before_another_send_claim",
+        "class": "test_policy.PolicyTests.test_deployment_failure_blocks_retry_before_another_send_claim"
+      },
+      {
+        "name": "test_management_auth_error_and_generic_permission_remain_native",
+        "class": "test_policy.PolicyTests.test_management_auth_error_and_generic_permission_remain_native"
+      },
+      {
+        "name": "test_missing_key_terminates_without_invented_receipt",
+        "class": "test_policy.PolicyTests.test_missing_key_terminates_without_invented_receipt"
+      },
+      {
+        "name": "test_production_default_cannot_create_qualification_from_metadata",
+        "class": "test_policy.PolicyTests.test_production_default_cannot_create_qualification_from_metadata"
+      },
+      {
+        "name": "test_strict_original_receipt",
+        "class": "test_policy.ReceiptTests.test_strict_original_receipt"
+      },
+      {
+        "name": "test_fixed_native_startup_and_http_auth_require_business_original",
+        "class": "test_startup.NativeStartupTests.test_fixed_native_startup_and_http_auth_require_business_original"
+      }
+    ],
+    "lint": {
+      "finalErrors": 0,
+      "finalWarnings": 580,
+      "changedFilesErrors": 0,
+      "changedFilesWarnings": 0
+    },
+    "typecheckPassed": true,
+    "existingDesktopSkips": [
+      "PrimaryRuntimeMigrationReal: requires explicit signed Feed/runtime inputs",
+      "PrimaryRuntimeInstallStress: requires explicit real stress archive",
+      "PrimaryRuntimeRealSmoke: requires explicit real runtime opt-in"
+    ],
+    "earlierFailures": [
+      {
+        "run": "java.log",
+        "errors": 3,
+        "failures": 0,
+        "resolution": "Removed a redundant newly added Authority pre-commit pass. Existing activation final recheck and deferred PG constraints remain; deadline unchanged at 10 seconds."
+      },
+      {
+        "run": "java-final.log",
+        "errors": 0,
+        "failures": 1,
+        "resolution": "Corrected fixture expectation: expired unsent holds release their slot. The retained-request test now claims the original send first, then verifies durable consumption and no extra lookup slot."
+      }
+    ],
+    "fixtureLimits": [
+      "PG business source, production Authority, real Ed25519 signatures, activation and counters are real; external native subject/price/Key provisioning and Main bearer pre-authentication are explicit fixtures",
+      "Python native startup/Router and physical TLS code run in the fixed packaged image with loopback synthetic control/upstream fixtures and no external network",
+      "No real Electron/Main automatic discovery/confirmation, native bootstrap/Key adoption or complete normal inference chain is accepted here",
+      "No licensed enterprise CNY pricing/budget acceptance or paid inference was performed"
+    ],
+    "commands": [
+      "JAVA_HOME=<Temurin21> DOCKER_HOST=<localDocker> ./mvnw -B -ntp -Pdev,gen,integration-tests -pl ruoyi-admin -am -Dit.test=NativeTurnActivationIT#businessAuthority* -Dfailsafe.failIfNoSpecifiedTests=false -Dtest=ExecutionAdmissionPolicyTest,ExecutionRuntimeQualificationGateTest -Dsurefire.failIfNoSpecifiedTests=false verify",
+      "npm run lint; npm run typecheck; npm run test:unit -- --maxWorkers=2; npm run test:release-contract; npm run test:reference-analysis; npm run test:codex-verifiers",
+      "docker run --network=none --read-only --tmpfs /tmp --entrypoint /app/.venv/bin/python <frozenCandidateImage> -m unittest discover -s /opt/daswork-policy/tests -v"
+    ],
+    "evidenceLogSha256": {
+      "java.log": "89804313cf87304259d01978eb0fb918d2eaba24fa1ef225d9c6d844b4214299",
+      "java-final.log": "93e03fa893beb75aa6167fa0c0f09ea7f9de130a9dcf2a5facde9e23870f8efb",
+      "java-verified.log": "c79de81c1f1a379798ff8d63c0339cea1768caf71a77b1ac663cac0ea096d32a",
+      "python-packaged.log": "4375fe998ec165fa9aa876cb24aefd9261396db7c4d5a701c2acc3ebbee616c0",
+      "python-final-contract.log": "2ae6f0d74279f67a8912a93343c1c1aefe2edb3202f8215f616544d5f940b6a0",
+      "desktop-unit.log": "c3407f5905b947bc10772eae48bb77a19effd69cdd705f19f56f625ddc33912f",
+      "typecheck.log": "a9dd368070515dd8569732b675fac2d8a1e7e240fe4a8d48434430962674554d",
+      "lint-final.log": "b05d2b8b14fe1df68206a26d817d4685e51d967bd94f26f8bab81298938e4605",
+      "main-final.log": "e7fccb1469745088c273005fce48415bc2f7224f743527053be13b66e33b7d27",
+      "release-contract.log": "1047420a578b865d60c195437c96605848fc77b25be56e7bd57b8f89accbf068",
+      "reference-analysis.log": "ddfa1d147888e765e00c83c24016a5c00c169f229cafab51a5698cbae56570a2",
+      "codex-verifiers.log": "b7006e0a817257a8efcdaeec8cb0b537fff002bb6f3fb987e8c0587e1a6764de"
+    }
+  },
+  "remaining": [
+    "Main automatic discovery and signing using the actual native turn and retained business context",
+    "Actual Key adoption/bootstrap and full Electron/Main/native gateway chain",
+    "All model/WS/auxiliary entry-point restrictions and cross-worker failure cases",
+    "Valid enterprise license, CNY price/budget acceptance and remaining T08–T13/X01–X03 work",
+    "Independent device/OS/process attestation is later scope, not a first-phase prerequisite"
+  ],
+  "protected": {
+    "index": "7a66cfce3725a6187f4f43f8655c8b2d44efca943fa01c19b34a37b9740f3526",
+    "reference": "246c0e126b6ef09654af058a9f0cb966ad78c18d",
+    "codex/codex-rs/core/src/client.rs": "e619a85307d07681c299c824a9925d650ba80b64b7c469d2a6ac8117d1d53b03",
+    "codex/codex-rs/rollout-trace/src/inference.rs": "c68e1e5caab09b441a7e6a80f0892354d9775e34795e63b9ad9d07b5831bf2b9"
+  },
+  "changedFiles": [
+    {
+      "path": "desktop-app/src/main/enterprise/EnterpriseNativeRequestHoldProof.test.ts",
+      "before": "8086ceb435fb4c341c44305406dce07201656b2326dd0578f2ed668896272dd2",
+      "after": "70537f556e54f99986871257b1410ff4a5ace4ba85ea29d0d3be155294b4d60e"
+    },
+    {
+      "path": "desktop-app/src/main/enterprise/EnterpriseNativeRequestHoldProof.ts",
+      "before": "a82e232ed9805fd0db7f6ad8ed4a7be42879b6175d89669cae06cc1f3a7fca7e",
+      "after": "a25ebc8fac6aa8b9b70524f4cbd1f5707af766fab5f3e6f9ff8a6b71106d3289"
+    },
+    {
+      "path": "docs/product/v1.0/implementation-readiness.md",
+      "before": "b31ec72352077bba8ac2ab77f38c98186d48c051281cba30f90937458c2c4b40",
+      "after": "cc5ac0046e00d5e72dd715c710596dc416d48094b1f05e1848d5556702350873"
+    },
+    {
+      "path": "docs/specs/litellm-a04-implementation-plan.md",
+      "before": "17ede6ef1037755e1dd4456f8e7d3d3684a02bc37e429e40f780e095469c045a",
+      "after": "d2294f1d304b240ebf0dae07e85b391e2dbb57b187352fc0c93d13d2634032d8"
+    },
+    {
+      "path": "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/gateway/GatewayRequestHoldStore.java",
+      "before": "f0d70f20b5227ec69c0f65505d868eb3bdb96f2c3367377f7a5f3dabe144912d",
+      "after": "09c52007ca759f8802dd6cf861b31538a3c035fc08624bd75ddae0d18efc9e0b"
+    },
+    {
+      "path": "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/gateway/GatewayServiceConfiguration.java",
+      "before": "fbd3abfdd6e5eb2f35c7c962e48e8eaa6555f25d752e5ee4125f17608292d76d",
+      "after": "db45818de3d7b7109a3188d2bdedf2c2844e7e1d431a2736c2ad21973470c61f"
+    },
+    {
+      "path": "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/gateway/NativeBusinessRequestAuthority.java",
+      "before": null,
+      "after": "fdde9b898d43dcae80e8acffa14520e386a05f85d6cbe3d932bdac7495849911"
+    },
+    {
+      "path": "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/gateway/NativeTurnActivationIT.java",
+      "before": "0e2b9a216cbeed55ff6e5525ba356a2b29912ddc0f97dbb1f34176725e4ca08d",
+      "after": "79cd260fe357efcb8dd604039ce113bb22c3c25fd405168efd791baa51d05060"
+    },
+    {
+      "path": "management/litellm-runtime/native-policy-v1/README.md",
+      "before": "a1062e9174f4d0ce706ac688b57fe6725261f3685d9758e61b43bc138a1e5ce7",
+      "after": "508925bf6023bbcc937283150a4ea3c344e09b556bd9743ba91657b9141da43d"
+    },
+    {
+      "path": "management/litellm-runtime/native-policy-v1/daswork_native_policy/admission.py",
+      "before": "ff0dd84b6e31e8dfb9ad07adf4c5cd346d559b8c68db149444ec022a28d93f9c",
+      "after": "5dbb376d90dc09d680dcfc78c268821446dff4f0deca6854246f1f948e086c5c"
+    },
+    {
+      "path": "management/litellm-runtime/native-policy-v1/tests/test_admission.py",
+      "before": "808814d39175dffd4a54179add9cb32d2ec7fe90a75e0ffd178c7dde4ae2c71b",
+      "after": "4380726f61983f53b6cf7ccce5293a35f250097db03deb6352b1172c73bac30b"
+    }
+  ],
+  "patchSha256": "c23817732be7167b5f006a403157494458e74e2a0cbc9b9228053d2e16ade3a2",
+  "cleanup": {
+    "loggedTestcontainers": [
+      "7672026a4dfdf0735d527ba3ddc2254b6645d15100f1adb0a47797a04857a714",
+      "9c854d2c6a8f8cfee7644e6e679ca2aa64aa1656b32fe67430b890e6d5c1cec5",
+      "ab288ad3c58df7383bfdcf008b0c0f2299b924192c5628877a265e519c26c3dc",
+      "b0fe07422f68981f455b5b4f87c0ede4533958dee8ca53b433806912cc1a2c82",
+      "cb97394fe1cc5cc31286470b695f139d53f6a10ef572f829c731f46006e14413",
+      "f88e2487e96e2e771b8d82e86f549155223c1038afdb322c0b10cf160f615a49"
+    ],
+    "observedVolumes": [
+      "15358d9e840601d2d434dcb918fff4ae51105cb1f4e6b7bc1c475cc55b460e05",
+      "70dfa225d4644f1b5dd226d5948093108bbf33a8d54dc80601e256162b0f473c",
+      "734070805c329e474f22bc3477f6d41fe8fb9968482e810335c8d838a5af4c8e"
+    ],
+    "remainingContainers": [],
+    "remainingObservedVolumes": [],
+    "remainingNamedPythonContainers": [],
+    "globalPrunePerformed": false,
+    "unrelatedResourcesTouched": false,
+    "productionResourcesTouched": false
+  },
+  "paidInference": {
+    "newCalls": 0,
+    "cumulativeCalls": 0,
+    "cumulativeCost": "0.00",
+    "currency": "CNY",
+    "originalCumulativeCap": "1.00",
+    "capReset": false
+  },
+  "deploymentPerformed": false,
+  "gitIndexModified": false,
+  "committed": false
+}

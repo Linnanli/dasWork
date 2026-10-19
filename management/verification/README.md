@@ -1,6 +1,6 @@
 # 管理端功能与验收
 
-更新日期：2026-10-09。本文合并原六份验收说明，集中记录当前能力、复用关系、验证范围及审查方法。
+更新日期：2026-10-12。本文集中记录当前能力、复用关系、验证范围及历史结果。
 
 ## 当前范围
 
@@ -9,6 +9,7 @@
 - “系统管理 → 用户管理”（`/system/user`）是唯一人员入口，详情为 `/system/user/:id`。企业管理员保留原模板菜单；部门管理员通过同一入口只读独立授权范围内人员。
 - `/admin/people` 及其详情路径已删除，已登录访问显示 404，不重定向。原部门页面从 `/system/dept` 进入，重复的部门别名已清理。
 - XLSX 导入按文件顺序逐行校验、逐行保存，允许部分成功；失败行回滚，成功行及审计保留。批次或行重试不重复创建账号和凭据。
+- A04 M1 已完成 `/admin/models` 的模型、Provider、授权三页签，真实草稿/精确价格、固定凭据版本、影响预览与操作查回。正常企业管理员有唯一入口；部门管理员和员工无权限。在线检查、激活和真实模型调用属于后续阶段。
 
 ## 功能与原模板能力
 
@@ -59,11 +60,24 @@ V001–V007 是版本化迁移，应完整保留。原开发库、企业部署�
 
 `scripts/` 的部署、迁移、数据库检查、恢复包导出与管理员恢复工具继续作为运维入口。`verification/` 保留本文及 PRD I02 取证协议兼容工具；历史报告不作为当前测试通过的凭证。
 
-## 本次框架验证
+## M1 本地隔离验收（2026-10-12）
+
+| 层级 | 最终结果 | 范围与证据 |
+| --- | --- | --- |
+| Maven verify | 126 项单元通过，另有 1 项原有跳过；122 项真实集成全部通过 | W02、模板、T02–T06；标准 Surefire/Failsafe 报告 |
+| 前端 | 24 项单元、源码/测试类型和 lint、生产构建通过 | 生产请求客户端、轮询器、会话代次及错误白名单 |
+| 真实接口与页面 | 65 项用例分批去重后全部覆盖通过：40 项 API、25 项浏览器 | 两层 HTTP 轮换、root/PTY 运维、pg_dump/pg_restore、宿主 Java 启动、14 项 A04 页面、2 项故障恢复及 9 项 W02 页面 |
+| 构建与导出 | verify JAR 与镜像封装字节一致；6 项导出匹配/拒绝通过 | [M1 交付记录](../releases/enterprise-ai-m1-20261012.json)、[可信恢复身份](../releases/recovery-identity.json) |
+
+前期整轮报告保留失败；修复页面临时故障卸载和保持提交缺预览后，再对连接超时、固定版本 ID 与失权恢复进行定向复测。各批及去重方式保存在交付记录，未宣称同一轮 65 项全量运行。中断测试清理按当前运行标签核对，Compose 必填配置已补齐，遗留项目清理验证通过。
+
+本次只完成工作区开发和隔离验收，现有部署、配置与恢复 JAR 未替换。Docker 内重新编译源码因镜像仓库认证超时未完成；交付镜像封装的是实际 verify JAR。生产历史密钥来源、多 writer 交接、个人 sudo、容量/HTTPS，以及远程 CI 仍按各自环境验收。在线检查、发布与桌面调用按 T08–T13/X01–X03 推进。
+
+## 历史 root 框架验证（2026-10-09）
 
 2026-10-09 在本机执行标准框架，结果如下：
 
-| 层级 | 当前执行结果 | 报告 |
+| 层级 | 当时执行结果 | 报告 |
 | --- | --- | --- |
 | Maven Surefire 单元测试 | 89 项通过，1 项上游 `@Disabled` 演示用例跳过；`exclude` 演示标签按原规则排除 | `backend/**/target/surefire-reports/` |
 | Maven Failsafe + Testcontainers | 19 项通过：14 项企业合同测试、4 项根部门迁移测试、1 项普通模板回归；无失败或跳过 | `backend/ruoyi-admin/target/failsafe-reports/` |
@@ -125,7 +139,7 @@ node docs/product/v1.0/validation/integration-runner.mjs management/verification
 - 本目录保留的取证兼容工具及本文纳入 Git；框架用例位于后端 `src/test/` 和前端 `tests/`。JSON 报告、截图、日志及框架报告由 `management/.gitignore` 忽略，文中本地产物在新检出的仓库中不保证存在。
 - `docs/product/v1.0/validation/fixtures/` 的测试输入继续纳入 Git，包括 `integration-cases.json` 和五份 XLSX。
 - `runner-selftest.mjs` 保留；其 `validation/evidence/runner-selftest.json` 每次运行重新生成，只保存在本地。其他历史 JSON 摘要中的报告引用属于原验证时点。
-- [恢复工具最小构建指纹](../releases/recovery-identity.json) 纳入 Git，记录发布版本、已验证 JAR 哈希，以及导出器使用的三个关键类指纹。当前版本为 `enterprise-root-20261009`，对应上述后端验证完成的构建；前一版本身份保存在 `releases/recovery-identity.user-entry-20261009.json`。
+- [恢复工具最小构建指纹](../releases/recovery-identity.json) 纳入 Git，当前版本为 `enterprise-ai-m1-20261012`，对应上述 M1 实际 verify JAR 及三个关键类指纹。[旧 root 身份](../releases/recovery-identity.enterprise-root-20261009.json)及更早 `recovery-identity.user-entry-20261009.json` 继续保留，历史导出须显式指定对应身份文件。
 - [恢复包导出脚本](../scripts/export-enterprise-admin.py) 默认读取上述发布文件；只有关键类指纹匹配才导出 JAR。升级时，先执行实际 `verify` 并核对构建，再用 `jar_identity()` 从该构建生成对应指纹；历史版本可显式传入 `--identity-file`。禁止通过修改指纹绕过已验证构建对应关系。
 
-测试框架重构只在专属临时数据库和容器中执行故障注入及 CLI 恢复；不修改开发/生产账号、迁移、前后端业务规则或发布指纹。
+故障注入与 CLI 恢复在专属临时数据库和容器内执行，不修改实际部署账号或私密配置。发布指纹按实际 verify 产物登记，并保留旧构建身份。

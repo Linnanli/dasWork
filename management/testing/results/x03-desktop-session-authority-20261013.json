@@ -1,0 +1,879 @@
+{
+  "schemaVersion": 1,
+  "generatedAt": "2026-10-13T02:50:57.647955+00:00",
+  "status": "BACKEND_DESKTOP_SESSION_AUTHORITY_PASSED_ENTERPRISE_RUNTIME_IN_PROGRESS",
+  "scope": "Backend Desktop authentication authority and affected Java/PG/HTTP/Redis regression only; no Main adoption, execution-instance qualification or inference permit.",
+  "turnClassification": "progress",
+  "goalStatusObserved": "active",
+  "overallGoalComplete": false,
+  "t08AcceptanceComplete": false,
+  "x01AcceptanceComplete": false,
+  "x03AcceptanceComplete": false,
+  "g01Qualified": false,
+  "g02Qualified": false,
+  "g03Qualified": false,
+  "runtimeQualified": false,
+  "dispatchPermitGranted": false,
+  "budgetEnforcementReady": false,
+  "paidProviderCalls": 0,
+  "paidProviderCost": "0.00",
+  "currency": "CNY",
+  "userAuthorizedCumulativeLimit": "1.00",
+  "providerCredentialRead": false,
+  "existingDeploymentUpgraded": false,
+  "sources": [
+    {
+      "path": "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/EnterpriseActor.java",
+      "sha256": "1ecf2fb9e60cae386c7a673109d8bbd2fe5f42a39318f0f1d420586adc1d98fb",
+      "bytes": 2113
+    },
+    {
+      "path": "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/EnterpriseAuthService.java",
+      "sha256": "65abad9531e2591be9f0f152b3641c3901b0e20652b8bafee3fae59a2f897289",
+      "bytes": 23364
+    },
+    {
+      "path": "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/EnterpriseSessions.java",
+      "sha256": "583786ad349d7f3167a10605a4ec4dcab78782541b5d3b7836c79fb58b4a58e8",
+      "bytes": 30896
+    },
+    {
+      "path": "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/EnterpriseGateFilter.java",
+      "sha256": "d8d4662d15832c5d22f8066d228725998d01d239f54165347b4a877b50d8cd6a",
+      "bytes": 7333
+    },
+    {
+      "path": "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/DesktopAuthController.java",
+      "sha256": "1e72f1b651c07c13b1aace2033a6b133e418318af0b56eda7eabeca6f5fa983c",
+      "bytes": 3711
+    },
+    {
+      "path": "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/EnterpriseAiAudienceTest.java",
+      "sha256": "b1483ff8cee6595c45df48120a61b966f921adaf72b9aacd38d3fd465f7e77dc",
+      "bytes": 4251
+    },
+    {
+      "path": "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/EnterpriseContractIT.java",
+      "sha256": "61e3bd6758e5269c6060ae17d6d7dbc4275121eb8aa3bd46674fba788668529d",
+      "bytes": 89895
+    },
+    {
+      "path": "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/DesktopSessionMigrationIT.java",
+      "sha256": "8d47a7a4a2b32a2809ca5e21b8d29589117ff6b5e3feca992ed7fa39891c9774",
+      "bytes": 5878
+    },
+    {
+      "path": "management/database/enterprise/migrations/V029__ai_desktop_session_authority.sql",
+      "sha256": "e7114896e17d5eee5ea8c475bf52cf32566d2fe1d56cf307a047f801be67c78d",
+      "bytes": 2755
+    },
+    {
+      "path": "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/EnterpriseCommandIT.java",
+      "sha256": "4f894f6babd57a2eee4bf1b48cad2596c647a51723875ae8a37d18bcc2f365e8",
+      "bytes": 16473
+    },
+    {
+      "path": "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/integration/AiOperationIT.java",
+      "sha256": "9325dc78ca69280ef26c64cda23e17bbb0d70cd5f10f91d009939669faf0d8d8",
+      "bytes": 16007
+    },
+    {
+      "path": "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/credential/ProviderCredentialIT.java",
+      "sha256": "f6dd92503a43629dcbb5e5a7544ad0ef9e2c728ffc736fcd7257de16caf89b19",
+      "bytes": 33393
+    },
+    {
+      "path": "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/EnterpriseStore.java",
+      "sha256": "027403077b95d263e3553d8a3925c1f8ace04a0eaa6a1c842322ec0578522305",
+      "bytes": 18753
+    },
+    {
+      "path": "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/CredentialDeliveryService.java",
+      "sha256": "a24248faca43a27f7f0be073abc925b3bd366653a7b07915915dd7327cb0d7b0",
+      "bytes": 13951
+    },
+    {
+      "path": "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/EnterpriseOrganizationService.java",
+      "sha256": "1ba58bcf988d016712af03978b6d608a56ccf4121acbca5d9aadbabd5fdf9a37",
+      "bytes": 53987
+    },
+    {
+      "path": "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/EnterpriseAuthController.java",
+      "sha256": "440f20f62717a808113f7b45b644991de81971e7922cac253c6ca86dcfcae78b",
+      "bytes": 5780
+    },
+    {
+      "path": "management/backend/pom.xml",
+      "sha256": "b5383a60330b258a8ea02f5a7108d3bd903441017cc9092ad2f0c6456e4a0f71",
+      "bytes": 23879
+    },
+    {
+      "path": "management/backend/ruoyi-admin/pom.xml",
+      "sha256": "ba22bbb3ce04caad1da9fa1b06f1cb37e769915bc7bf4bc9861f1e07eddbb23f",
+      "bytes": 7260
+    },
+    {
+      "path": "management/database/enterprise/migrate.sh",
+      "sha256": "52dac2636ed25b26ed5afa07533d63042f5e9c66663e91e5c25dec42c6753ddf",
+      "bytes": 2289
+    },
+    {
+      "path": "management/database/enterprise/bootstrap.sh",
+      "sha256": "ebbf14721a087e1e8cbfa602105cede794d2c053ff1b865a53d328c9f84337f1",
+      "bytes": 219
+    },
+    {
+      "path": "management/database/enterprise/migrations/V001__upstream_schema.sql",
+      "sha256": "270c2c74d0d4baee2907a7a0c58a07fba1f49bc39f6be69b7819d188b8d83459",
+      "bytes": 52840
+    },
+    {
+      "path": "management/database/enterprise/migrations/V002__enterprise_contract.sql",
+      "sha256": "b9bfafb56f7785b2161a16ed630a465d5a1218ba6423f51580ca35fecb318396",
+      "bytes": 5971
+    },
+    {
+      "path": "management/database/enterprise/migrations/V003__recovery_credentials.sql",
+      "sha256": "c1d3ca70168d9ae9c9ac8626d27e775fd9c25801fa6901317e8713a9c69f822e",
+      "bytes": 512
+    },
+    {
+      "path": "management/database/enterprise/migrations/V004__restore_template_menus.sql",
+      "sha256": "acff505ff0de824ad69e3aa7e10625c5e291e15b8d1edd9792225eb248ab4f51",
+      "bytes": 26531
+    },
+    {
+      "path": "management/database/enterprise/migrations/V005__template_parity_and_row_import.sql",
+      "sha256": "a2a69951bb52abc5b3f68cb2faf7d22ba01b4dc2647a846cd67ede142ce5c8ae",
+      "bytes": 628
+    },
+    {
+      "path": "management/database/enterprise/migrations/V006__row_import_command_claim.sql",
+      "sha256": "3ae0adceef11eeb2001561fdb2be16d3729d70e2e422b0da11cab2c7e2334559",
+      "bytes": 367
+    },
+    {
+      "path": "management/database/enterprise/migrations/V007__enterprise_root_department.sql",
+      "sha256": "2f152036b58a3aa06c10dfcb13ec65723d6f0efa8f60ea9ea5efdfb55f2d78ba",
+      "bytes": 4451
+    },
+    {
+      "path": "management/database/enterprise/migrations/V008__command_digest_metadata.sql",
+      "sha256": "5f049fcb61fcd92b366a1d9aff8a76365f1a269966fb8d23661984eb87cc6437",
+      "bytes": 1251
+    },
+    {
+      "path": "management/database/enterprise/migrations/V009__ai_operation_and_preview.sql",
+      "sha256": "ffc7c1ae7935aa0f126be0990f1e94f19f1a3c2e43e9a35293ba8d0b8e3091ff",
+      "bytes": 5523
+    },
+    {
+      "path": "management/database/enterprise/migrations/V010__ai_configuration_drafts.sql",
+      "sha256": "fa88c69f2168ee05f5d8feeaf259146fa4d4804e4bada03312c90addf53fcb17",
+      "bytes": 8127
+    },
+    {
+      "path": "management/database/enterprise/migrations/V011__ai_grants_and_control.sql",
+      "sha256": "72d2a34f617e51cdf616bcbb5100232c91d5219ddf7d8dd225bb97b42813c390",
+      "bytes": 4225
+    },
+    {
+      "path": "management/database/enterprise/migrations/V012__ai_secret_metadata.sql",
+      "sha256": "7b694ebbcee9d44be39fba94c3f61ff53af8dcda15677256c21e367d93dbba4e",
+      "bytes": 11997
+    },
+    {
+      "path": "management/database/enterprise/migrations/V013__ai_recovery_authorization.sql",
+      "sha256": "67912f1bb51ef834fdc625da6d22aa57fc0f6c44fec3941ebabddec3c175c0a4",
+      "bytes": 3141
+    },
+    {
+      "path": "management/database/enterprise/migrations/V014__ai_secret_volume_authority.sql",
+      "sha256": "791dc6b5254e6b11017cada5b2786ed412ab30b4f2ba4c4383e44af837b2b667",
+      "bytes": 6212
+    },
+    {
+      "path": "management/database/enterprise/migrations/V015__ai_secret_orphan_reservation.sql",
+      "sha256": "9c7c7ad191c6e6147800b2fa6ad4ec9e7b0f928facbb8a4c409d84c85accf75f",
+      "bytes": 8393
+    },
+    {
+      "path": "management/database/enterprise/migrations/V016__ai_deployment_resource_authority.sql",
+      "sha256": "2622aad28be1d106b9e933adeb3dabf5338ceda2e7cdf4fc5a27defa20fe79e9",
+      "bytes": 16783
+    },
+    {
+      "path": "management/database/enterprise/migrations/V017__ai_immutable_deployment_packages.sql",
+      "sha256": "4e2a8b06b4dd2fe4b6443d1a776807f380bd0089654542a61e790f6700fd9827",
+      "bytes": 8253
+    },
+    {
+      "path": "management/database/enterprise/migrations/V018__ai_serving_set_evidence.sql",
+      "sha256": "5e7f05b9371ef8f13fddbcf83fbe587c0fd88d945f5b7e22031a6a71c5106a4e",
+      "bytes": 17022
+    },
+    {
+      "path": "management/database/enterprise/migrations/V019__ai_deployment_service_identity.sql",
+      "sha256": "188d282b69d2b18453dc9995f37ddab09459a0c34cded9c0c58ed6104a200aff",
+      "bytes": 2901
+    },
+    {
+      "path": "management/database/enterprise/migrations/V020__ai_deployment_desired_intent.sql",
+      "sha256": "4a6188ee28c1a6a06e6432a2efb203b6598f2bfd09c075070eed8e70572b4248",
+      "bytes": 3289
+    },
+    {
+      "path": "management/database/enterprise/migrations/V021__ai_serving_proxy_target_authority.sql",
+      "sha256": "a1205dda9866fa4414d801566d4496c4b63b7c00a715b7793a3cf7baf5b890f7",
+      "bytes": 4471
+    },
+    {
+      "path": "management/database/enterprise/migrations/V022__ai_current_proxy_resource_ownership.sql",
+      "sha256": "a3a39bf0f36f10b901b7ce4fc2abdfd7b64acafbd104ca08f60def55c9a10174",
+      "bytes": 4742
+    },
+    {
+      "path": "management/database/enterprise/migrations/V023__ai_gateway_accounting.sql",
+      "sha256": "c24a0ffb7bec41366e49c8bc3475e5233d4257d1cdffa6781b11f45327eb710c",
+      "bytes": 20332
+    },
+    {
+      "path": "management/database/enterprise/migrations/V024__ai_gateway_service_identity.sql",
+      "sha256": "a708ee0c9787ec74778bdece62266f2cf9a2b49d1b0a2538c0a25358f8ca4f15",
+      "bytes": 2206
+    },
+    {
+      "path": "management/database/enterprise/migrations/V025__ai_acceptance_envelope_and_money_precision.sql",
+      "sha256": "d126a9c034d92db2bd80afa254632e8d2079b65e9cd59729e93a4f2d476fed07",
+      "bytes": 8306
+    },
+    {
+      "path": "management/database/enterprise/migrations/V026__ai_attempt_pricing_evidence.sql",
+      "sha256": "bf498f9fb68b34595603bc71226b9b72afa5068bb8d80672834c80352ec45d98",
+      "bytes": 10686
+    },
+    {
+      "path": "management/database/enterprise/migrations/V027__ai_binding_leases.sql",
+      "sha256": "785b669cf279863162ed493b8741722c60fd671b9b441c100db900fd206fa70c",
+      "bytes": 6995
+    },
+    {
+      "path": "management/database/enterprise/migrations/V028__ai_native_credential_intents.sql",
+      "sha256": "9308217ed9da036c3d5998f1b61c5f8fbb4f83029a9f9093986ea7e56e258a13",
+      "bytes": 14640
+    },
+    {
+      "path": "docs/specs/litellm-x01-implementation-record.md",
+      "sha256": "351c2af38fd9ed85c9295178e9f12198d05ee255d0e6f7e6e134a1a7abcc6341",
+      "bytes": 43272
+    },
+    {
+      "path": "docs/specs/litellm-a04-implementation-plan.md",
+      "sha256": "da5ea476f77184248f18c32b708f9c7abc390876a28cecb930039616a031dbc7",
+      "bytes": 38489
+    },
+    {
+      "path": "management/enterprise-contract.md",
+      "sha256": "3f602d213842487e95a01c2ed9c8a6ce52f38732638708d0dca17a7583863d8f",
+      "bytes": 19825
+    },
+    {
+      "path": "management/database/enterprise/README.md",
+      "sha256": "4c1efb04f49fe397b47d8b04ba2ecb86d13810b5bbe2dee905ba5953bb2701ae",
+      "bytes": 23100
+    },
+    {
+      "path": "management/testing/README.md",
+      "sha256": "32fe8bd62e560429a85c532689fb01a823b067147e96726440af55f7641dc376",
+      "bytes": 22726
+    }
+  ],
+  "runs": [
+    {
+      "label": "round-1",
+      "exitCode": 0,
+      "buildSuccess": true,
+      "rawLog": {
+        "path": "/private/tmp/dascowork-desktop-session-round1-20261013/maven.log",
+        "sha256": "200a7848e929d945f61c93a651936d1de994ec6301266fb680a2729a9c7143fa",
+        "bytes": 107016
+      },
+      "sourceManifest": {
+        "path": "/private/tmp/dascowork-desktop-session-round1-20261013/source-manifest.json",
+        "sha256": "3a8a0b2b4cf4c9e6f0a40e74882e4467fbb2ed8c526a56e5151e8445cd13965d",
+        "bytes": 2113
+      },
+      "junitSummary": {
+        "path": "/private/tmp/dascowork-desktop-session-round1-20261013/junit-summary.json",
+        "sha256": "dd1306867c73d0f3bd2a6cbb31725e246dd214c2f8fb6ed30abdc549b553f286",
+        "bytes": 1046
+      },
+      "junit": [
+        {
+          "name": "org.dromara.web.enterprise.EnterpriseNavigationTest",
+          "tests": "5",
+          "failures": "0",
+          "errors": "0",
+          "skipped": "0",
+          "time": "2.829"
+        },
+        {
+          "name": "org.dromara.web.enterprise.integration.AiJsonTest",
+          "tests": "3",
+          "failures": "0",
+          "errors": "0",
+          "skipped": "0",
+          "time": "0.732"
+        },
+        {
+          "name": "org.dromara.web.enterprise.EnterpriseAiAudienceTest",
+          "tests": "5",
+          "failures": "0",
+          "errors": "0",
+          "skipped": "0",
+          "time": "0.167"
+        },
+        {
+          "name": "org.dromara.web.enterprise.command.CommandDigestTest",
+          "tests": "5",
+          "failures": "0",
+          "errors": "0",
+          "skipped": "0",
+          "time": "0.233"
+        },
+        {
+          "name": "org.dromara.web.enterprise.EnterpriseContractIT",
+          "tests": "36",
+          "failures": "0",
+          "errors": "0",
+          "skipped": "0",
+          "time": "151.692"
+        },
+        {
+          "name": "org.dromara.web.enterprise.DesktopSessionMigrationIT",
+          "tests": "2",
+          "failures": "0",
+          "errors": "0",
+          "skipped": "0",
+          "time": "25.66"
+        }
+      ],
+      "containerCheck": {
+        "checkedAt": "2026-10-13T02:43:31.822704+00:00",
+        "ownedContainerIds": [
+          "08b53e12d9d7ffdd10633420a615f28c199a773ee60edb0bf5971bfa0794a095",
+          "59e2a85eda99a40a6dc25c17f13050cdd0f99fe00b13172876470b515030b77c",
+          "5fe4794c51540158a097fe1ffe2bbb2cd4e889b01016262a0e145aff0fe386d3",
+          "8c08d4d0bdef73466c3182637c37ca2b6eae9ac5f076bb482c46c75e37948ca3",
+          "c52b3128a75155d53419f3a00e6841fed12048c43fd8aac3a07c3856b530975f",
+          "fed7ba1d56e0647f384fa16d4be7d8bd53adc4801484c3d1353a15c830fc1d04"
+        ],
+        "ownedCount": 6,
+        "remainingOwnedContainerIds": [],
+        "allOwnedAbsent": true,
+        "actionsPerformed": "read-only inventory; no removal of unrelated resources"
+      },
+      "containerCheckArtifact": {
+        "path": "/private/tmp/dascowork-desktop-session-round1-20261013/container-cleanup.json",
+        "sha256": "104376fdf8e7b1f251229ea702f4d29c7e479e20b8ab20b056b733cbc264d9d5",
+        "bytes": 676
+      },
+      "changesSinceExecutedSource": [
+        "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/EnterpriseSessions.java",
+        "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/EnterpriseContractIT.java"
+      ]
+    },
+    {
+      "label": "round-2",
+      "exitCode": 0,
+      "buildSuccess": true,
+      "rawLog": {
+        "path": "/private/tmp/dascowork-desktop-session-round2-20261013/maven.log",
+        "sha256": "3be154699102709229588cf0952a4101e9760da57bc9c0c8d88e247dffaa003c",
+        "bytes": 127628
+      },
+      "sourceManifest": {
+        "path": "/private/tmp/dascowork-desktop-session-round2-20261013/source-manifest.json",
+        "sha256": "5b6ec175962004e7b90e95c48d87acf273129366cd58444dc725c5094c8f2876",
+        "bytes": 9589
+      },
+      "junitSummary": {
+        "path": "/private/tmp/dascowork-desktop-session-round2-20261013/junit-summary.json",
+        "sha256": "c638566ab14f3f43a7d9b66ce35a2cad2cfbc1c13aa2c92ed20e5daf988b98b2",
+        "bytes": 7614
+      },
+      "junit": {
+        "summary": {
+          "surefire-reports": {
+            "tests": 161,
+            "failures": 0,
+            "errors": 0,
+            "skipped": 1,
+            "passed": 160
+          },
+          "failsafe-reports": {
+            "tests": 75,
+            "failures": 0,
+            "errors": 0,
+            "skipped": 0,
+            "passed": 75
+          }
+        },
+        "suites": [
+          {
+            "phase": "surefire-reports",
+            "name": "org.dromara.web.enterprise.EnterpriseImportCommitTest",
+            "tests": "15",
+            "failures": "0",
+            "errors": "0",
+            "skipped": "0",
+            "time": "3.4"
+          },
+          {
+            "phase": "surefire-reports",
+            "name": "org.dromara.web.enterprise.credential.EncryptedVolumeSecretStoreTest",
+            "tests": "14",
+            "failures": "0",
+            "errors": "0",
+            "skipped": "0",
+            "time": "5.733"
+          },
+          {
+            "phase": "surefire-reports",
+            "name": "org.dromara.web.enterprise.EnterpriseSecretCliTest",
+            "tests": "3",
+            "failures": "0",
+            "errors": "0",
+            "skipped": "0",
+            "time": "0.017"
+          },
+          {
+            "phase": "surefire-reports",
+            "name": "org.dromara.web.enterprise.deployment.DeploymentTlsTransportTest",
+            "tests": "3",
+            "failures": "0",
+            "errors": "0",
+            "skipped": "0",
+            "time": "1.733"
+          },
+          {
+            "phase": "surefire-reports",
+            "name": "org.dromara.web.enterprise.EnterpriseNavigationTest",
+            "tests": "5",
+            "failures": "0",
+            "errors": "0",
+            "skipped": "0",
+            "time": "0.611"
+          },
+          {
+            "phase": "surefire-reports",
+            "name": "org.dromara.web.enterprise.credential.SecretFingerprintTest",
+            "tests": "2",
+            "failures": "0",
+            "errors": "0",
+            "skipped": "0",
+            "time": "0.34"
+          },
+          {
+            "phase": "surefire-reports",
+            "name": "org.dromara.web.enterprise.model.ModelGrantEvaluatorTest",
+            "tests": "2",
+            "failures": "0",
+            "errors": "0",
+            "skipped": "0",
+            "time": "0.017"
+          },
+          {
+            "phase": "surefire-reports",
+            "name": "org.dromara.web.enterprise.EnterpriseOrganizationTest",
+            "tests": "10",
+            "failures": "0",
+            "errors": "0",
+            "skipped": "0",
+            "time": "0.533"
+          },
+          {
+            "phase": "surefire-reports",
+            "name": "org.dromara.test.AssertUnitTest",
+            "tests": "4",
+            "failures": "0",
+            "errors": "0",
+            "skipped": "0",
+            "time": "0.017"
+          },
+          {
+            "phase": "surefire-reports",
+            "name": "org.dromara.web.enterprise.gateway.GatewayProviderUsageTest",
+            "tests": "7",
+            "failures": "0",
+            "errors": "0",
+            "skipped": "0",
+            "time": "0.044"
+          },
+          {
+            "phase": "surefire-reports",
+            "name": "org.dromara.web.enterprise.core.EnterpriseAccountPolicyTest",
+            "tests": "7",
+            "failures": "0",
+            "errors": "0",
+            "skipped": "0",
+            "time": "0.018"
+          },
+          {
+            "phase": "surefire-reports",
+            "name": "org.dromara.test.DemoUnitTest",
+            "tests": "6",
+            "failures": "0",
+            "errors": "0",
+            "skipped": "1",
+            "time": "0.156"
+          },
+          {
+            "phase": "surefire-reports",
+            "name": "org.dromara.web.enterprise.model.AiCatalogPolicyTest",
+            "tests": "3",
+            "failures": "0",
+            "errors": "0",
+            "skipped": "0",
+            "time": "0.025"
+          },
+          {
+            "phase": "surefire-reports",
+            "name": "org.dromara.web.enterprise.integration.AiJsonTest",
+            "tests": "3",
+            "failures": "0",
+            "errors": "0",
+            "skipped": "0",
+            "time": "0.059"
+          },
+          {
+            "phase": "surefire-reports",
+            "name": "org.dromara.test.TagUnitTest",
+            "tests": "3",
+            "failures": "0",
+            "errors": "0",
+            "skipped": "0",
+            "time": "0.011"
+          },
+          {
+            "phase": "surefire-reports",
+            "name": "org.dromara.web.enterprise.gateway.GatewayPricingTest",
+            "tests": "8",
+            "failures": "0",
+            "errors": "0",
+            "skipped": "0",
+            "time": "0.036"
+          },
+          {
+            "phase": "surefire-reports",
+            "name": "org.dromara.web.enterprise.deployment.SignedArtifactStoreTest",
+            "tests": "7",
+            "failures": "0",
+            "errors": "0",
+            "skipped": "0",
+            "time": "0.562"
+          },
+          {
+            "phase": "surefire-reports",
+            "name": "org.dromara.web.enterprise.deployment.DeploymentEvidenceVerifierTest",
+            "tests": "4",
+            "failures": "0",
+            "errors": "0",
+            "skipped": "0",
+            "time": "0.075"
+          },
+          {
+            "phase": "surefire-reports",
+            "name": "org.dromara.web.enterprise.core.PasswordHashServiceTest",
+            "tests": "9",
+            "failures": "0",
+            "errors": "0",
+            "skipped": "0",
+            "time": "4.481"
+          },
+          {
+            "phase": "surefire-reports",
+            "name": "org.dromara.web.enterprise.core.EnterpriseClientAddressTest",
+            "tests": "3",
+            "failures": "0",
+            "errors": "0",
+            "skipped": "0",
+            "time": "0.02"
+          },
+          {
+            "phase": "surefire-reports",
+            "name": "org.dromara.web.enterprise.EnterpriseTemplateAccessTest",
+            "tests": "8",
+            "failures": "0",
+            "errors": "0",
+            "skipped": "0",
+            "time": "0.054"
+          },
+          {
+            "phase": "surefire-reports",
+            "name": "org.dromara.web.enterprise.EnterpriseImportServiceTest",
+            "tests": "12",
+            "failures": "0",
+            "errors": "0",
+            "skipped": "0",
+            "time": "5.908"
+          },
+          {
+            "phase": "surefire-reports",
+            "name": "org.dromara.web.enterprise.deployment.DeploymentArtifactConfigurationTest",
+            "tests": "3",
+            "failures": "0",
+            "errors": "0",
+            "skipped": "0",
+            "time": "1.275"
+          },
+          {
+            "phase": "surefire-reports",
+            "name": "org.dromara.web.enterprise.EnterpriseTemplateCacheTest",
+            "tests": "1",
+            "failures": "0",
+            "errors": "0",
+            "skipped": "0",
+            "time": "0.101"
+          },
+          {
+            "phase": "surefire-reports",
+            "name": "org.dromara.test.ParamUnitTest",
+            "tests": "9",
+            "failures": "0",
+            "errors": "0",
+            "skipped": "0",
+            "time": "0.206"
+          },
+          {
+            "phase": "surefire-reports",
+            "name": "org.dromara.web.enterprise.EnterpriseAiAudienceTest",
+            "tests": "5",
+            "failures": "0",
+            "errors": "0",
+            "skipped": "0",
+            "time": "0.025"
+          },
+          {
+            "phase": "surefire-reports",
+            "name": "org.dromara.web.enterprise.command.CommandDigestTest",
+            "tests": "5",
+            "failures": "0",
+            "errors": "0",
+            "skipped": "0",
+            "time": "0.045"
+          },
+          {
+            "phase": "failsafe-reports",
+            "name": "org.dromara.web.enterprise.integration.AiOperationIT",
+            "tests": "8",
+            "failures": "0",
+            "errors": "0",
+            "skipped": "0",
+            "time": "20.029"
+          },
+          {
+            "phase": "failsafe-reports",
+            "name": "org.dromara.web.enterprise.EnterpriseContractIT",
+            "tests": "37",
+            "failures": "0",
+            "errors": "0",
+            "skipped": "0",
+            "time": "132.898"
+          },
+          {
+            "phase": "failsafe-reports",
+            "name": "org.dromara.web.enterprise.EnterpriseCommandIT",
+            "tests": "8",
+            "failures": "0",
+            "errors": "0",
+            "skipped": "0",
+            "time": "18.086"
+          },
+          {
+            "phase": "failsafe-reports",
+            "name": "org.dromara.web.enterprise.DesktopSessionMigrationIT",
+            "tests": "2",
+            "failures": "0",
+            "errors": "0",
+            "skipped": "0",
+            "time": "18.334"
+          },
+          {
+            "phase": "failsafe-reports",
+            "name": "org.dromara.web.enterprise.credential.ProviderCredentialIT",
+            "tests": "20",
+            "failures": "0",
+            "errors": "0",
+            "skipped": "0",
+            "time": "49.927"
+          }
+        ],
+        "frozenSourceCount": 48,
+        "changedDuringRun": []
+      },
+      "containerCheck": {
+        "checkedAt": "2026-10-13T02:47:51.176181+00:00",
+        "ownedContainerIds": [
+          "36c3e1af116db25ff221c037ae5f6c28a9a326618bd39b641a353d77e1aec4e2",
+          "470221af285a3429d26fbad0b6026e962e09b32b4661e1c4a6e342c1f8af6475",
+          "48df81570458824d429763403c2e6ceea57ee497f6b85b4b0ce4852102e96127",
+          "4bb88533d40c40ccfa74c004b03831ac34aa7f8ddc223cc5ab10720c6c127592",
+          "5e5e212a114eea95311a5a108819d3435efe038a85cbae2e75c434973deb9d26",
+          "604215a92349692295cbf2303a57b3fe0dc005f1cfd95ec1fb160e95d70b6d2b",
+          "65d94af7ff574fd7a82256abf6ecd5eed34c8f41e2725b7f20bc26728a3b62e3",
+          "72294c1a29434bc2ade5270cae17f2a9252559199fb3e89263c771200fa3042b",
+          "9b2ab20313802fb5e065f0de5a5c41edd3f7ad1d93a28c5daeb578679671be74",
+          "b7a779aedaec2e7c96469945c1e2e7c6e03e90da2ac642aa839dfc0dc473fe9b",
+          "bd7063b997967be603709c915d74128693d55e8c92a73fcefcfa7e08e9759a03",
+          "ef36a62353df2e7f090695d6dd2128cca0c073b88b818767a3af90f36bb481d7"
+        ],
+        "ownedCount": 12,
+        "remainingOwnedContainerIds": [],
+        "allOwnedAbsent": true,
+        "actionsPerformed": "read-only inventory; no removal of unrelated resources"
+      },
+      "containerCheckArtifact": {
+        "path": "/private/tmp/dascowork-desktop-session-round2-20261013/container-cleanup.json",
+        "sha256": "e3dfeac8c84376f480c6f92b58bd9f2a2234d39249bc34cb6cb8a217704bccfe",
+        "bytes": 1109
+      },
+      "changesSinceExecutedSource": []
+    }
+  ],
+  "finalQa": {
+    "unit": {
+      "passed": 160,
+      "failed": 0,
+      "errors": 0,
+      "skipped": 1,
+      "skipReason": "Existing upstream disabled demo test; not counted as passed."
+    },
+    "integration": {
+      "passed": 75,
+      "failed": 0,
+      "errors": 0,
+      "skipped": 0,
+      "suites": {
+        "EnterpriseContractIT": 37,
+        "DesktopSessionMigrationIT": 2,
+        "EnterpriseCommandIT": 8,
+        "AiOperationIT": 8,
+        "ProviderCredentialIT": 20
+      }
+    },
+    "newDesktopAndReplacementHttpCases": 12,
+    "twoRoundResultsAreNotAddedAsDistinctTests": true,
+    "finalExecutedSourcesMatchCurrent": true,
+    "backendBuild": "Java 21 Maven reactor verify succeeded",
+    "desktopQaRerun": false,
+    "desktopProductionCodeChangedInThisBatch": false
+  },
+  "implementedBoundaries": [
+    "Six exact server-selected Desktop authentication routes; actual Sa-Token device/audience and strict DTO checks.",
+    "Independent immutable PG origin and stable enterprise public identity; raw token remains in Sa-Token/private Redis.",
+    "Original 8-hour hard expiry without Web idle renewal; limited INITIAL/RESET/RECOVERY purposes retain original credential generation/expiry.",
+    "Password consumption/auth-version update and Web/Desktop origin revocation commit atomically; Desktop replacement preserves audience.",
+    "Original committed authVersion is frozen in credential-free command receipt; later auth change and historical replay cannot mint a replacement session.",
+    "Live Redis token verification occurs before short PG commit validation; original user/version/ref/purpose/token fingerprint and current account remain authoritative.",
+    "Origin commit failure returns no token and disposes actual session; logout has durable revocation before Redis cleanup.",
+    "Disabled/re-enabled, role-changed and logically deleted accounts cannot revive original Desktop origins; retained history remains immutable.",
+    "V028-to-V029 runner preserves original Web history/checksums, repeats safely, and rolls back late-DDL conflicts before retry."
+  ],
+  "testFixtureLimitations": [
+    "HTTP contract tests use real Spring, PostgreSQL and Redis, with generated synthetic accounts/credentials.",
+    "AiOperationIT and ProviderCredentialIT retain their explicit live-Web-session transport stubs; actual PG origin and transaction checks remain real.",
+    "Later-auth-version race and origin-commit failure use deterministic PG trigger fault injection; this is not independent evidence of every live concurrency schedule.",
+    "Fixed 8-hour expiry is checked against stored origin and immutable constraints; no actual 8-hour wait was performed.",
+    "No real Provider API key was read and no paid model inference request was sent."
+  ],
+  "unchangedExistingDeployment": {
+    "path": "management/scripts/enterprise-admin.jar",
+    "sha256": "4fb891895831245c6e14bbfa223a05578048c7a9c0cf49c661ec17df6a8fb25a",
+    "bytes": 142591467
+  },
+  "testContainerCheck": {
+    "ownedCountAcrossTwoRounds": 18,
+    "remainingOwnedCount": 0,
+    "independentlyObserved": true,
+    "unrelatedResourcesModified": false
+  },
+  "predecessorReports": [
+    {
+      "path": "management/testing/results/x01-native-credential-delivery-20261012.json",
+      "sha256": "5d172927248eb506023a9a53052a82aaec3d9134bb9c6ba292db3e0feadcc59a",
+      "bytes": 175386
+    },
+    {
+      "path": "management/testing/results/x03-native-command-auth-20261013.json",
+      "sha256": "b9f5c7704df9766e20929b7a5452906178a143856ebe542cd9bc16d10f678a41",
+      "bytes": 47078
+    }
+  ],
+  "unverified": [
+    "Main protected Desktop session storage, shared/preload whitelist and Renderer input clearing.",
+    "Execution-instance challenge/signature, OS key storage and G03 qualification evidence.",
+    "Authenticated task/generation/binding owner creation and current-permission enforcement.",
+    "Current Desktop origin revocation/expiry wired into actual lease/Key lifecycle and cleanup.",
+    "Main one-use encrypted delivery adoption and enterprise command-auth broker.",
+    "Full dispatch/body/resource coordination and T08 terminal service maintenance.",
+    "Remaining X02/T09/T10/T11/T12/T13 and real employee/Provider/billing acceptance."
+  ],
+  "nextStep": "Connect V029 authority to Main private session storage and shared/preload contracts, then implement execution-instance and authenticated task owners before enabling credential adoption or dispatch.",
+  "documentationChecks": {
+    "gitDiffCheck": "passed",
+    "newFileWhitespace": "passed",
+    "links": [
+      {
+        "path": "docs/specs/litellm-x01-implementation-record.md",
+        "localLinkCount": 31,
+        "missing": []
+      },
+      {
+        "path": "docs/specs/litellm-a04-implementation-plan.md",
+        "localLinkCount": 29,
+        "missing": []
+      },
+      {
+        "path": "management/enterprise-contract.md",
+        "localLinkCount": 3,
+        "missing": []
+      },
+      {
+        "path": "management/database/enterprise/README.md",
+        "localLinkCount": 6,
+        "missing": []
+      },
+      {
+        "path": "management/testing/README.md",
+        "localLinkCount": 5,
+        "missing": []
+      }
+    ],
+    "currentSourceHashCountMatched": 53
+  },
+  "laterBatch": {
+    "report": "management/testing/results/x03-main-private-session-20261013.json",
+    "scope": "Subsequent Main session and desktop entry only; original backend test run/hash assertions remain historical.",
+    "originalSourceHashesPreserved": true,
+    "originalBackendSourceHashesStillMatch": true,
+    "laterDocumentationChanges": [
+      "docs/specs/litellm-x01-implementation-record.md",
+      "docs/specs/litellm-a04-implementation-plan.md",
+      "management/enterprise-contract.md",
+      "management/testing/README.md"
+    ],
+    "preUpdateReportBackup": {
+      "path": "/private/tmp/dascowork-desktop-session-report-before-main-20261013.json",
+      "sha256": "276a5ecf53846c2c851ba15f7fa9261cfeee6e8a9c77e49041bc4705f301d0e5",
+      "bytes": 32715
+    }
+  },
+  "laterBatches": [
+    {
+      "report": "management/testing/results/x03-execution-instance-proof-20261013.json",
+      "status": "EXECUTION_INSTANCE_POSSESSION_PHASE_PASSED",
+      "scope": "Original-session Ed25519 possession, real Main-to-Java acceptance and restart key isolation; runtime/task/Key/dispatch remain unqualified."
+    }
+  ]
+}

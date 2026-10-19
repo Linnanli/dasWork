@@ -1,0 +1,969 @@
+{
+  "schemaVersion": 1,
+  "generatedAt": "2026-10-13T04:15:43.943307+00:00",
+  "status": "MAIN_PRIVATE_DESKTOP_SESSION_PASSED_MANAGED_RUNTIME_IN_PROGRESS",
+  "scope": "Main private enterprise session, strict shared/preload IPC, enterprise-only account entry, real Electron/Java/PostgreSQL/Redis lifecycle and unchanged personal native-chat smoke against a local synthetic upstream.",
+  "turnClassification": "progress",
+  "goalStatusObserved": "active",
+  "overallGoalComplete": false,
+  "t08AcceptanceComplete": false,
+  "x01AcceptanceComplete": false,
+  "x03AcceptanceComplete": false,
+  "g01Qualified": false,
+  "g02Qualified": false,
+  "g03Qualified": false,
+  "runtimeQualified": false,
+  "dispatchPermitGranted": false,
+  "budgetEnforcementReady": false,
+  "paidProviderCalls": 0,
+  "paidProviderCost": "0.00",
+  "currency": "CNY",
+  "userAuthorizedCumulativeLimit": "1.00",
+  "providerCredentialRead": false,
+  "existingDeploymentUpgraded": false,
+  "sources": [
+    {
+      "path": "desktop-app/src/main/enterprise/EnterpriseAuthService.test.ts",
+      "sha256": "55d51c9625a058ca16b8e7c94d1dc8160dec432a19c5b34cb2bfbf4732a2570f",
+      "bytes": 14347
+    },
+    {
+      "path": "desktop-app/src/main/enterprise/EnterpriseAuthService.ts",
+      "sha256": "a0f4ad4c8409c5858e8107f01949d78d5d266a9fd44f7e47a5cfda2593baaea5",
+      "bytes": 16296
+    },
+    {
+      "path": "desktop-app/src/main/enterprise/EnterpriseSessionStore.test.ts",
+      "sha256": "efd6c28c698f358053a9eeafce6cb360a4f96d35557fcf4a9eca79e2f00ae742",
+      "bytes": 6839
+    },
+    {
+      "path": "desktop-app/src/main/enterprise/EnterpriseSessionStore.ts",
+      "sha256": "69333f033d8db4a2fcb0eeb6ad0b93072c9ab32671d5ff2b4d9cc232b064fc2c",
+      "bytes": 5643
+    },
+    {
+      "path": "desktop-app/src/main/enterprise/registerEnterpriseAuthIpc.test.ts",
+      "sha256": "d367fb9f341729e8414249214d981d29c1ec4e03f564faba496b764c3077d1f8",
+      "bytes": 5090
+    },
+    {
+      "path": "desktop-app/src/main/enterprise/registerEnterpriseAuthIpc.ts",
+      "sha256": "c47f9055f270ea956f2a3b4e875d2dce9bf3c919a9c6853760d7aa24f363d3d4",
+      "bytes": 3306
+    },
+    {
+      "path": "desktop-app/src/main/index.ts",
+      "sha256": "fe5365db7d8bd1f8dd511f62121741b15596e1ac99e410d6d301f06c30b79429",
+      "bytes": 68594
+    },
+    {
+      "path": "desktop-app/src/preload/enterpriseAuthBridge.test.ts",
+      "sha256": "3fa8062aa1eb539ac535cf7c875bf698a8f198fa3a3d3fc918e659832deb9d2a",
+      "bytes": 2985
+    },
+    {
+      "path": "desktop-app/src/preload/enterpriseAuthBridge.ts",
+      "sha256": "66cc97fb87f29e4b3f260f1ecd1695027548b2cc4d679bc4475f40feebb32280",
+      "bytes": 2668
+    },
+    {
+      "path": "desktop-app/src/preload/index.d.ts",
+      "sha256": "598c88d3b292553feb871272f26fce530442c055654960c64f8d4bed2861a9e9",
+      "bytes": 1061
+    },
+    {
+      "path": "desktop-app/src/preload/index.ts",
+      "sha256": "a09b5ee6ef931ae55f66d9e1c4012c9fdb5879fb7b6969f12dd92af3fd4d3c50",
+      "bytes": 31430
+    },
+    {
+      "path": "desktop-app/src/renderer/src/enterprise/EnterpriseEntry.test.tsx",
+      "sha256": "a96881c73d4931105fc77bcc9971d4d32af80b10a6c17999229e9871186f097f",
+      "bytes": 7724
+    },
+    {
+      "path": "desktop-app/src/renderer/src/enterprise/EnterpriseEntry.tsx",
+      "sha256": "438bbf4b5026b0cf8adbde89e3f06361e4ff992cbcca146691a2d2a134cc23e2",
+      "bytes": 13338
+    },
+    {
+      "path": "desktop-app/src/renderer/src/main.tsx",
+      "sha256": "ae061dbc610ab8dea8633e5f9662dd82fbe08583f5b7d06ea42f207aba6bf6e0",
+      "bytes": 859
+    },
+    {
+      "path": "desktop-app/src/shared/enterpriseAuthApi.ts",
+      "sha256": "e8257c00c9a514689f156927e13915d4a9695a13de24c22ffc3c569b4d40862f",
+      "bytes": 5036
+    },
+    {
+      "path": "desktop-app/tests/e2e/enterprise-auth.e2e.ts",
+      "sha256": "71755f086fef8f1dee29b721dff981b5d5c0896a24ceb6de1dabfa914f0bce5a",
+      "bytes": 10807
+    },
+    {
+      "path": "desktop-app/tests/e2e/support/enterpriseBackend.ts",
+      "sha256": "08735d318d4b04ab5f79f163794a51ba929a6ef95589698024084ded3d7754c0",
+      "bytes": 8008
+    },
+    {
+      "path": "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/DesktopAuthController.java",
+      "sha256": "1e72f1b651c07c13b1aace2033a6b133e418318af0b56eda7eabeca6f5fa983c",
+      "bytes": 3711
+    },
+    {
+      "path": "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/EnterpriseActor.java",
+      "sha256": "1ecf2fb9e60cae386c7a673109d8bbd2fe5f42a39318f0f1d420586adc1d98fb",
+      "bytes": 2113
+    },
+    {
+      "path": "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/EnterpriseAuthController.java",
+      "sha256": "440f20f62717a808113f7b45b644991de81971e7922cac253c6ca86dcfcae78b",
+      "bytes": 5780
+    },
+    {
+      "path": "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/EnterpriseAuthService.java",
+      "sha256": "65abad9531e2591be9f0f152b3641c3901b0e20652b8bafee3fae59a2f897289",
+      "bytes": 23364
+    },
+    {
+      "path": "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/EnterpriseClientAddress.java",
+      "sha256": "549d1875d919e1b9091dc3f7e7bcd4f4e7fa7497b5d1e65d191f7195786be588",
+      "bytes": 2940
+    },
+    {
+      "path": "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/EnterpriseException.java",
+      "sha256": "a0b4ec7aa63c47179b950bd76fe4e53dddf9ccbfb29874627aa269b9fc51f662",
+      "bytes": 1043
+    },
+    {
+      "path": "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/EnterpriseGateConfig.java",
+      "sha256": "5261197c0f70cd8141c1911350a82a6ed1b92a9f139be7d7921936c24484ca22",
+      "bytes": 4168
+    },
+    {
+      "path": "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/EnterpriseGateFilter.java",
+      "sha256": "d8d4662d15832c5d22f8066d228725998d01d239f54165347b4a877b50d8cd6a",
+      "bytes": 7333
+    },
+    {
+      "path": "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/EnterpriseImportController.java",
+      "sha256": "5cadec23cc74fa51747d8ceba31735e59b832e21467df33a81a14c4246dd1059",
+      "bytes": 2949
+    },
+    {
+      "path": "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/EnterpriseImportListener.java",
+      "sha256": "32460770af01fd1ca7d1adbf9b60f1004760f39e6ff4d6f9942bd09a8e372206",
+      "bytes": 5038
+    },
+    {
+      "path": "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/EnterpriseImportService.java",
+      "sha256": "b2994be591b1589244695eca1dde1f238808afceb303b31ef544ecd6c93000b3",
+      "bytes": 44409
+    },
+    {
+      "path": "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/EnterpriseOrganizationChangeListener.java",
+      "sha256": "5242c93b02bd897bba02c9a09eae80da7f8eb63e359bce2f266a0683c02df664",
+      "bytes": 348
+    },
+    {
+      "path": "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/EnterpriseOrganizationController.java",
+      "sha256": "8a58e79473cdcf08d35a0980ddeb7079c72e8bcd8404397c8595509ab53fe087",
+      "bytes": 7610
+    },
+    {
+      "path": "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/EnterpriseOrganizationData.java",
+      "sha256": "fa92a94a8d091bcae584344ee7644682f59d83287091bbb907986ff420099e97",
+      "bytes": 5804
+    },
+    {
+      "path": "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/EnterpriseOrganizationService.java",
+      "sha256": "1ba58bcf988d016712af03978b6d608a56ccf4121acbca5d9aadbabd5fdf9a37",
+      "bytes": 53987
+    },
+    {
+      "path": "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/EnterpriseProfileController.java",
+      "sha256": "3d5fd70c462e71741a06163c276bd258b4ac7678d5de79ebb22faf1b6c4a6d69",
+      "bytes": 2409
+    },
+    {
+      "path": "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/EnterpriseRecoveryCli.java",
+      "sha256": "6607f5492a3680b2463c6f233734dcd7aa13a9d40755ef6e1fc5693e061d75f4",
+      "bytes": 8768
+    },
+    {
+      "path": "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/EnterpriseScopeService.java",
+      "sha256": "223195376f77d66f318ea55242b58d9eec93a82bda7157ac3c916558f177d3c3",
+      "bytes": 3100
+    },
+    {
+      "path": "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/EnterpriseSecretCli.java",
+      "sha256": "dfbc3a3fd00ba2e22786bbfeae335a8aae547fbd958c7d205ef57456e04e8d19",
+      "bytes": 8463
+    },
+    {
+      "path": "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/EnterpriseSessions.java",
+      "sha256": "583786ad349d7f3167a10605a4ec4dcab78782541b5d3b7836c79fb58b4a58e8",
+      "bytes": 30896
+    },
+    {
+      "path": "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/EnterpriseStore.java",
+      "sha256": "027403077b95d263e3553d8a3925c1f8ace04a0eaa6a1c842322ec0578522305",
+      "bytes": 18753
+    },
+    {
+      "path": "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/EnterpriseTemplateAccess.java",
+      "sha256": "6c1ded4d5cd6bd9cb7ad96c287b9495a3896f6e9a700220d3277e86c30803aef",
+      "bytes": 1798
+    },
+    {
+      "path": "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/EnterpriseTemplateController.java",
+      "sha256": "5466baa25d1004d5b709db0493f5c109ae638489a884f78f8981ff99b13791be",
+      "bytes": 5046
+    },
+    {
+      "path": "management/database/enterprise/bootstrap.sh",
+      "sha256": "ebbf14721a087e1e8cbfa602105cede794d2c053ff1b865a53d328c9f84337f1",
+      "bytes": 219
+    },
+    {
+      "path": "management/database/enterprise/migrate.sh",
+      "sha256": "52dac2636ed25b26ed5afa07533d63042f5e9c66663e91e5c25dec42c6753ddf",
+      "bytes": 2289
+    },
+    {
+      "path": "management/database/enterprise/migrations/V001__upstream_schema.sql",
+      "sha256": "270c2c74d0d4baee2907a7a0c58a07fba1f49bc39f6be69b7819d188b8d83459",
+      "bytes": 52840
+    },
+    {
+      "path": "management/database/enterprise/migrations/V002__enterprise_contract.sql",
+      "sha256": "b9bfafb56f7785b2161a16ed630a465d5a1218ba6423f51580ca35fecb318396",
+      "bytes": 5971
+    },
+    {
+      "path": "management/database/enterprise/migrations/V003__recovery_credentials.sql",
+      "sha256": "c1d3ca70168d9ae9c9ac8626d27e775fd9c25801fa6901317e8713a9c69f822e",
+      "bytes": 512
+    },
+    {
+      "path": "management/database/enterprise/migrations/V004__restore_template_menus.sql",
+      "sha256": "acff505ff0de824ad69e3aa7e10625c5e291e15b8d1edd9792225eb248ab4f51",
+      "bytes": 26531
+    },
+    {
+      "path": "management/database/enterprise/migrations/V005__template_parity_and_row_import.sql",
+      "sha256": "a2a69951bb52abc5b3f68cb2faf7d22ba01b4dc2647a846cd67ede142ce5c8ae",
+      "bytes": 628
+    },
+    {
+      "path": "management/database/enterprise/migrations/V006__row_import_command_claim.sql",
+      "sha256": "3ae0adceef11eeb2001561fdb2be16d3729d70e2e422b0da11cab2c7e2334559",
+      "bytes": 367
+    },
+    {
+      "path": "management/database/enterprise/migrations/V007__enterprise_root_department.sql",
+      "sha256": "2f152036b58a3aa06c10dfcb13ec65723d6f0efa8f60ea9ea5efdfb55f2d78ba",
+      "bytes": 4451
+    },
+    {
+      "path": "management/database/enterprise/migrations/V008__command_digest_metadata.sql",
+      "sha256": "5f049fcb61fcd92b366a1d9aff8a76365f1a269966fb8d23661984eb87cc6437",
+      "bytes": 1251
+    },
+    {
+      "path": "management/database/enterprise/migrations/V009__ai_operation_and_preview.sql",
+      "sha256": "ffc7c1ae7935aa0f126be0990f1e94f19f1a3c2e43e9a35293ba8d0b8e3091ff",
+      "bytes": 5523
+    },
+    {
+      "path": "management/database/enterprise/migrations/V010__ai_configuration_drafts.sql",
+      "sha256": "fa88c69f2168ee05f5d8feeaf259146fa4d4804e4bada03312c90addf53fcb17",
+      "bytes": 8127
+    },
+    {
+      "path": "management/database/enterprise/migrations/V011__ai_grants_and_control.sql",
+      "sha256": "72d2a34f617e51cdf616bcbb5100232c91d5219ddf7d8dd225bb97b42813c390",
+      "bytes": 4225
+    },
+    {
+      "path": "management/database/enterprise/migrations/V012__ai_secret_metadata.sql",
+      "sha256": "7b694ebbcee9d44be39fba94c3f61ff53af8dcda15677256c21e367d93dbba4e",
+      "bytes": 11997
+    },
+    {
+      "path": "management/database/enterprise/migrations/V013__ai_recovery_authorization.sql",
+      "sha256": "67912f1bb51ef834fdc625da6d22aa57fc0f6c44fec3941ebabddec3c175c0a4",
+      "bytes": 3141
+    },
+    {
+      "path": "management/database/enterprise/migrations/V014__ai_secret_volume_authority.sql",
+      "sha256": "791dc6b5254e6b11017cada5b2786ed412ab30b4f2ba4c4383e44af837b2b667",
+      "bytes": 6212
+    },
+    {
+      "path": "management/database/enterprise/migrations/V015__ai_secret_orphan_reservation.sql",
+      "sha256": "9c7c7ad191c6e6147800b2fa6ad4ec9e7b0f928facbb8a4c409d84c85accf75f",
+      "bytes": 8393
+    },
+    {
+      "path": "management/database/enterprise/migrations/V016__ai_deployment_resource_authority.sql",
+      "sha256": "2622aad28be1d106b9e933adeb3dabf5338ceda2e7cdf4fc5a27defa20fe79e9",
+      "bytes": 16783
+    },
+    {
+      "path": "management/database/enterprise/migrations/V017__ai_immutable_deployment_packages.sql",
+      "sha256": "4e2a8b06b4dd2fe4b6443d1a776807f380bd0089654542a61e790f6700fd9827",
+      "bytes": 8253
+    },
+    {
+      "path": "management/database/enterprise/migrations/V018__ai_serving_set_evidence.sql",
+      "sha256": "5e7f05b9371ef8f13fddbcf83fbe587c0fd88d945f5b7e22031a6a71c5106a4e",
+      "bytes": 17022
+    },
+    {
+      "path": "management/database/enterprise/migrations/V019__ai_deployment_service_identity.sql",
+      "sha256": "188d282b69d2b18453dc9995f37ddab09459a0c34cded9c0c58ed6104a200aff",
+      "bytes": 2901
+    },
+    {
+      "path": "management/database/enterprise/migrations/V020__ai_deployment_desired_intent.sql",
+      "sha256": "4a6188ee28c1a6a06e6432a2efb203b6598f2bfd09c075070eed8e70572b4248",
+      "bytes": 3289
+    },
+    {
+      "path": "management/database/enterprise/migrations/V021__ai_serving_proxy_target_authority.sql",
+      "sha256": "a1205dda9866fa4414d801566d4496c4b63b7c00a715b7793a3cf7baf5b890f7",
+      "bytes": 4471
+    },
+    {
+      "path": "management/database/enterprise/migrations/V022__ai_current_proxy_resource_ownership.sql",
+      "sha256": "a3a39bf0f36f10b901b7ce4fc2abdfd7b64acafbd104ca08f60def55c9a10174",
+      "bytes": 4742
+    },
+    {
+      "path": "management/database/enterprise/migrations/V023__ai_gateway_accounting.sql",
+      "sha256": "c24a0ffb7bec41366e49c8bc3475e5233d4257d1cdffa6781b11f45327eb710c",
+      "bytes": 20332
+    },
+    {
+      "path": "management/database/enterprise/migrations/V024__ai_gateway_service_identity.sql",
+      "sha256": "a708ee0c9787ec74778bdece62266f2cf9a2b49d1b0a2538c0a25358f8ca4f15",
+      "bytes": 2206
+    },
+    {
+      "path": "management/database/enterprise/migrations/V025__ai_acceptance_envelope_and_money_precision.sql",
+      "sha256": "d126a9c034d92db2bd80afa254632e8d2079b65e9cd59729e93a4f2d476fed07",
+      "bytes": 8306
+    },
+    {
+      "path": "management/database/enterprise/migrations/V026__ai_attempt_pricing_evidence.sql",
+      "sha256": "bf498f9fb68b34595603bc71226b9b72afa5068bb8d80672834c80352ec45d98",
+      "bytes": 10686
+    },
+    {
+      "path": "management/database/enterprise/migrations/V027__ai_binding_leases.sql",
+      "sha256": "785b669cf279863162ed493b8741722c60fd671b9b441c100db900fd206fa70c",
+      "bytes": 6995
+    },
+    {
+      "path": "management/database/enterprise/migrations/V028__ai_native_credential_intents.sql",
+      "sha256": "9308217ed9da036c3d5998f1b61c5f8fbb4f83029a9f9093986ea7e56e258a13",
+      "bytes": 14640
+    },
+    {
+      "path": "management/database/enterprise/migrations/V029__ai_desktop_session_authority.sql",
+      "sha256": "e7114896e17d5eee5ea8c475bf52cf32566d2fe1d56cf307a047f801be67c78d",
+      "bytes": 2755
+    },
+    {
+      "path": "management/testing/Dockerfile.backend",
+      "sha256": "49a09ef226da84cf462cc8d5e65d01b1f564d6a6de1701d247d921ada4b2581a",
+      "bytes": 146
+    },
+    {
+      "path": "management/testing/compose.yml",
+      "sha256": "cc54a82d895d7c1d127080d5d163de45c9e17b7e281b9b5fd24d9012961023ec",
+      "bytes": 3769
+    }
+  ],
+  "artifacts": [
+    {
+      "path": "management/backend/ruoyi-admin/target/ruoyi-admin.jar",
+      "sha256": "e678a9c6ba8213c5feed5217d21c451060ff18fbae4b76bafda357dfe8e14b08",
+      "bytes": 143416314
+    },
+    {
+      "path": "management/scripts/enterprise-admin.jar",
+      "sha256": "4fb891895831245c6e14bbfa223a05578048c7a9c0cf49c661ec17df6a8fb25a",
+      "bytes": 142591467
+    },
+    {
+      "path": "desktop-app/out/main/index.js",
+      "sha256": "28e8ae76894e2f164e0ea7d44a69347539e211f1ff6cda4e3c24f9913b99275f",
+      "bytes": 1256424
+    },
+    {
+      "path": "desktop-app/out/preload/index.js",
+      "sha256": "f3597fd7a14884a7ad8b0586a0175b428a3e7a063384e8856220bcf5ae42ee91",
+      "bytes": 150433
+    }
+  ],
+  "sourceFreeze": {
+    "directory": "/private/tmp/dascowork-enterprise-main-electron-final-20261013",
+    "manifest": {
+      "path": "/private/tmp/dascowork-enterprise-main-electron-final-20261013/source-manifest.json",
+      "sha256": "543a31a520297d7ae73be46caf34f2a495fff0007566c150fba2d95eebd29663",
+      "bytes": 16180
+    },
+    "sourceCount": 73,
+    "artifactCount": 4,
+    "allCurrentHashesMatched": true
+  },
+  "additionalCurrentSources": [
+    {
+      "path": "desktop-app/package.json",
+      "sha256": "0f9fad499c0c34d0eacb77e71471c1b951fa69194c480ece04e76701ac6b2fbf",
+      "bytes": 9048
+    },
+    {
+      "path": "desktop-app/playwright.config.ts",
+      "sha256": "b35bbb6438053f51e6b3e5e0454bc46d51779531a12c0e960f9744fbc44fc3f4",
+      "bytes": 1078
+    },
+    {
+      "path": "desktop-app/scripts/run-enterprise-auth-e2e.mjs",
+      "sha256": "0405ca091a9f8546d4489ca84795e8f1f731319b68de0f3e6f09c308f23ce943",
+      "bytes": 1426
+    },
+    {
+      "path": "desktop-app/src/main/codexAppServerLaunch.ts",
+      "sha256": "381c1db77629eb2963f44ab7b2761f14387ba075ded687b7e35fe1d056743d3d",
+      "bytes": 1054
+    },
+    {
+      "path": "desktop-app/tests/e2e/chat.e2e.ts",
+      "sha256": "d4f0391bd9b7aaec3ba29f19a688fa7940348542ff188b5de75b4fec6297fb88",
+      "bytes": 29228
+    },
+    {
+      "path": "desktop-app/tests/e2e/support/app.ts",
+      "sha256": "3b03117cf5438d4231dc5d1cef1ec320e74efd7a3c52709e660abcf5b82ccb7f",
+      "bytes": 21890
+    },
+    {
+      "path": "desktop-app/tests/e2e/support/mockBackend.ts",
+      "sha256": "ac3795499b6b1a8658dd2da62b95e08564fbda0c8b1651f084ad421d770cfc26",
+      "bytes": 12213
+    }
+  ],
+  "runnerScopeNote": "Successful dedicated npm enterprise-auth build/E2E run used the runner before its final lint-only top-level-loop refactor. The current wrapper passed syntax/lint; it was not rerun end-to-end after that style refactor. Its current hash is separate from the 73 frozen real-E2E source inputs.",
+  "finalQa": [
+    {
+      "check": "scoped enterprise Main/preload/Renderer units",
+      "command": "npm --prefix desktop-app run test:unit -- src/main/enterprise src/preload/enterpriseAuthBridge.test.ts src/renderer/src/enterprise",
+      "exitCode": 0,
+      "passed": 48,
+      "failed": 0,
+      "skipped": 0,
+      "files": 5,
+      "log": {
+        "path": "/private/tmp/dascowork-enterprise-main-unit-third-20261013.log",
+        "sha256": "61fbc6fd96f33a67dc6eacde1c1fc5ec96fbd2a560e093f8f4c5dde4066dd62a",
+        "bytes": 385
+      }
+    },
+    {
+      "check": "complete Desktop Vitest baseline",
+      "command": "npm --prefix desktop-app run test:unit -- --maxWorkers=2",
+      "exitCode": 0,
+      "passed": 2716,
+      "failed": 0,
+      "skipped": 3,
+      "passedFiles": 270,
+      "skippedFiles": 3,
+      "seconds": 523.98,
+      "log": {
+        "path": "/private/tmp/dascowork-enterprise-main-all-unit-20261013.log",
+        "sha256": "c2630eb55ebf72ab33e024e6de914f27076138767e81637382810e033828aaf4",
+        "bytes": 8300
+      },
+      "scopeNote": "Tests were stable after the scoped fix. Main startup changes were made early during this run; this does not assert that every production source was immutable throughout 523.98 seconds. The subsequent final build and real Electron cases exercise the final startup source."
+    },
+    {
+      "check": "release contracts",
+      "command": "npm --prefix desktop-app run test:release-contract",
+      "exitCode": 0,
+      "passed": 44,
+      "failed": 0,
+      "skipped": 0,
+      "log": {
+        "path": "/private/tmp/dascowork-enterprise-main-release-tests-20261013.log",
+        "sha256": "1e637b14990ffaf1644c877523d5d6be2db2e06e69c583afdd3ad4c34627cdb4",
+        "bytes": 10523
+      }
+    },
+    {
+      "check": "reference-analysis baseline",
+      "command": "npm --prefix desktop-app run test:reference-analysis",
+      "exitCode": 0,
+      "passed": 10,
+      "failed": 0,
+      "skipped": 0,
+      "log": {
+        "path": "/private/tmp/dascowork-enterprise-main-reference-tests-20261013.log",
+        "sha256": "c16ee1a938d5d0b22c907c8fb826578018aa076b502ddeb5208b19797671911b",
+        "bytes": 2263
+      }
+    },
+    {
+      "check": "Codex verifier baseline",
+      "command": "npm --prefix desktop-app run test:codex-verifiers",
+      "exitCode": 0,
+      "passed": 23,
+      "failed": 0,
+      "skipped": 0,
+      "log": {
+        "path": "/private/tmp/dascowork-enterprise-main-verifier-tests-20261013.log",
+        "sha256": "c1e2832a41bedfc3883f01933cb08ad5ca30c0dff464fe2e70b474f00b5a20a9",
+        "bytes": 5143
+      }
+    },
+    {
+      "check": "Desktop typecheck",
+      "command": "npm --prefix desktop-app run typecheck",
+      "exitCode": 0,
+      "log": {
+        "path": "/private/tmp/dascowork-enterprise-main-typecheck-third-20261013.log",
+        "sha256": "a9dd368070515dd8569732b675fac2d8a1e7e240fe4a8d48434430962674554d",
+        "bytes": 532
+      }
+    },
+    {
+      "check": "Desktop lint",
+      "command": "npm --prefix desktop-app run lint",
+      "exitCode": 0,
+      "errors": 0,
+      "warnings": 584,
+      "warningsNote": "Existing formatting warnings retained; no repository-wide auto-fix.",
+      "log": {
+        "path": "/private/tmp/dascowork-enterprise-main-lint-clean-20261013.log",
+        "sha256": "1f4c110a8489244ea6a9e5072efdc3980562abf01d487bbda3badb62479d4140",
+        "bytes": 171412
+      }
+    },
+    {
+      "check": "scoped Main/preload/Renderer/E2E lint",
+      "exitCode": 0,
+      "log": {
+        "path": "/private/tmp/dascowork-enterprise-main-scoped-lint-final-20261013.log",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "bytes": 0
+      }
+    },
+    {
+      "check": "current E2E source strict TypeScript",
+      "exitCode": 0,
+      "log": {
+        "path": "/private/tmp/dascowork-enterprise-main-e2e-types-current-20261013.log",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "bytes": 0
+      }
+    },
+    {
+      "check": "production build",
+      "command": "npm --prefix desktop-app run build",
+      "exitCode": 0,
+      "log": {
+        "path": "/private/tmp/dascowork-enterprise-main-build-20261013.log",
+        "sha256": "ef5d301e8b8a0ea984699bcc6c72891e0c2ffdbee3b86783acca1b412ab1df45",
+        "bytes": 44819
+      }
+    },
+    {
+      "check": "native architecture boundaries",
+      "command": "npm --prefix desktop-app run verify:codex-native-runtime-boundaries",
+      "exitCode": 0,
+      "log": {
+        "path": "/private/tmp/dascowork-enterprise-main-boundaries-20261013.log",
+        "sha256": "41c605d8b3738af67ad56aca67ff4fc41859d1fb9da8336938a704671cf911a7",
+        "bytes": 1623
+      }
+    },
+    {
+      "check": "current runner lint and syntax",
+      "exitCode": 0,
+      "syntaxCommand": "node --check desktop-app/scripts/run-enterprise-auth-e2e.mjs",
+      "log": {
+        "path": "/private/tmp/dascowork-enterprise-main-runner-lint-final-20261013.log",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "bytes": 0
+      }
+    }
+  ],
+  "baselineScopeNote": "The npm test constituents ran separately; no claim of one complete npm test invocation. Original skipped unit tests do not provide acceptance evidence.",
+  "realEnterpriseRuns": [
+    {
+      "name": "first",
+      "exitCode": 1,
+      "outcome": "failed",
+      "rawDirectory": "/private/tmp/dascowork-enterprise-main-electron-first-20261013",
+      "frozenSourceManifest": {
+        "path": "/private/tmp/dascowork-enterprise-main-electron-first-20261013/source-manifest.json",
+        "sha256": "902feffb80868c0ca44cacb7e048b7258066b451038db29c59ac37c3a889921c",
+        "bytes": 16180
+      },
+      "log": {
+        "path": "/private/tmp/dascowork-enterprise-main-electron-first-20261013.log",
+        "sha256": "7d3ead05d359da052d49557b9d07338bb813e09d7f4cb312bb124f91f9029e4d",
+        "bytes": 2174
+      },
+      "acceptance": {
+        "paidCalls": 0,
+        "costCny": "0.00",
+        "modelInferenceQualified": false
+      },
+      "explanation": "Missing MANAGEMENT_TEST_RUN_ID caused compose interpolation to fail before container creation; cleanup interpolation also failed. This is not a successful cleanup qualification."
+    },
+    {
+      "name": "second",
+      "exitCode": 1,
+      "outcome": "failed",
+      "rawDirectory": "/private/tmp/dascowork-enterprise-main-electron-second-20261013",
+      "frozenSourceManifest": {
+        "path": "/private/tmp/dascowork-enterprise-main-electron-second-20261013/source-manifest.json",
+        "sha256": "c7b92f80951a29e07a2b44a60c3adb742f288457c4bab1fa9e54e432dfc8bb50",
+        "bytes": 16180
+      },
+      "log": {
+        "path": "/private/tmp/dascowork-enterprise-main-electron-second-20261013.log",
+        "sha256": "068cd2576a659e4525f44c728b8b8a95aceb4b7f8adf66c6c65ab4422d3978b3",
+        "bytes": 2067
+      },
+      "acceptance": {
+        "project": "daswork-desktop-auth-7aadbd9c",
+        "paidCalls": 0,
+        "costCny": "0.00",
+        "modelInferenceQualified": false
+      },
+      "explanation": "Docker executable was absent from the non-login shell PATH; no Docker process started. The fixture now accepts an explicit Docker executable."
+    },
+    {
+      "name": "third",
+      "exitCode": 1,
+      "outcome": "failed",
+      "rawDirectory": "/private/tmp/dascowork-enterprise-main-electron-third-20261013",
+      "frozenSourceManifest": {
+        "path": "/private/tmp/dascowork-enterprise-main-electron-third-20261013/source-manifest.json",
+        "sha256": "57bd3ff85443e80bd34033521d365a3d7173500bf1adaaad5e9fe750ecb4a6de",
+        "bytes": 16180
+      },
+      "log": {
+        "path": "/private/tmp/dascowork-enterprise-main-electron-third-20261013.log",
+        "sha256": "d2fa45b5258f5d9b6d0ac13b28e747f8cc09590c733a3cf842b4df1f94b13c0a",
+        "bytes": 2757
+      },
+      "acceptance": {
+        "project": "daswork-desktop-auth-f498e08f",
+        "paidCalls": 0,
+        "costCny": "0.00",
+        "modelInferenceQualified": false,
+        "cleanupConfirmed": true
+      },
+      "explanation": "Playwright Electron evaluate lacks a dynamic-import callback; diagnostic inspection failed after real login and initial password change."
+    },
+    {
+      "name": "fourth",
+      "exitCode": 1,
+      "outcome": "failed",
+      "rawDirectory": "/private/tmp/dascowork-enterprise-main-electron-fourth-20261013",
+      "frozenSourceManifest": {
+        "path": "/private/tmp/dascowork-enterprise-main-electron-fourth-20261013/source-manifest.json",
+        "sha256": "abe4d6eb67e97dd8ce13bc547a08f67e516367d4d0300bc3f65146ff4602ef6c",
+        "bytes": 16180
+      },
+      "log": {
+        "path": "/private/tmp/dascowork-enterprise-main-electron-fourth-20261013.log",
+        "sha256": "2a8c423d0484b874e4123023269dc53d7ebb5287139da7c79627ea60c360b3b5",
+        "bytes": 2657
+      },
+      "acceptance": {
+        "project": "daswork-desktop-auth-70f1bdd6",
+        "paidCalls": 0,
+        "costCny": "0.00",
+        "modelInferenceQualified": false,
+        "cleanupConfirmed": true
+      },
+      "explanation": "Playwright Electron evaluate has no require binding; diagnostic inspection failed."
+    },
+    {
+      "name": "final",
+      "exitCode": 0,
+      "outcome": "passed",
+      "rawDirectory": "/private/tmp/dascowork-enterprise-main-electron-final-20261013",
+      "frozenSourceManifest": {
+        "path": "/private/tmp/dascowork-enterprise-main-electron-final-20261013/source-manifest.json",
+        "sha256": "543a31a520297d7ae73be46caf34f2a495fff0007566c150fba2d95eebd29663",
+        "bytes": 16180
+      },
+      "log": {
+        "path": "/private/tmp/dascowork-enterprise-main-electron-final-20261013.log",
+        "sha256": "a14c782513d1675aa055dad3fcaf43565bfc3bbd671ca7f3a16d5d69baee03ab",
+        "bytes": 45282
+      },
+      "acceptance": {
+        "project": "daswork-desktop-auth-66fc47ee",
+        "paidCalls": 0,
+        "costCny": "0.00",
+        "modelInferenceQualified": false,
+        "realJavaPgRedis": true,
+        "realElectronSafeStorage": true,
+        "originalSourceFingerprintMatched": true,
+        "passwordReplacementRestartRevocationCancellationLogout": true,
+        "personalCatalogBlocked": true,
+        "fixedIdentityRequests": [
+          "POST /desktop/auth/login",
+          "GET /desktop/auth/me",
+          "GET /desktop/auth/me",
+          "POST /desktop/auth/change-password",
+          "GET /desktop/auth/me",
+          "GET /desktop/auth/me",
+          "GET /desktop/auth/me",
+          "POST /desktop/auth/own-password",
+          "GET /desktop/auth/me",
+          "GET /desktop/auth/me",
+          "GET /desktop/auth/me",
+          "POST /desktop/auth/logout",
+          "POST /desktop/auth/login",
+          "GET /desktop/auth/me",
+          "POST /desktop/auth/logout",
+          "POST /desktop/auth/login",
+          "GET /desktop/auth/me",
+          "POST /desktop/auth/logout"
+        ],
+        "servingModelChainCompleted": false,
+        "cleanupConfirmed": true
+      },
+      "explanation": "Real lifecycle assertions passed; Main diagnostics use process.getBuiltinModule without exposing bearer token."
+    }
+  ],
+  "personalSmokeRuns": [
+    {
+      "name": "first",
+      "exitCode": 1,
+      "log": {
+        "path": "/private/tmp/dascowork-enterprise-main-personal-smoke-20261013.log",
+        "sha256": "a8b3d00ea1594804d637ce2b53b755d500f0c41430b32c22e549d3b6b79612ac",
+        "bytes": 4268
+      },
+      "rawDirectory": "/private/tmp/dascowork-enterprise-main-personal-first-20261013",
+      "explanation": "Global Codex CLI 0.162.0-alpha.17.2 was rejected by the existing version gate."
+    },
+    {
+      "name": "second",
+      "exitCode": 1,
+      "log": {
+        "path": "/private/tmp/dascowork-enterprise-main-personal-final-20261013.log",
+        "sha256": "6c43f266363bc66272d8e4626a64db5a8bf91e7abf9b5b0c74e6ca3102ae471d",
+        "bytes": 4247
+      },
+      "rawDirectory": "/private/tmp/dascowork-enterprise-main-personal-second-20261013",
+      "explanation": "CODEX_APP_SERVER_BIN was incorrectly given the full pinned CLI; this test-server override supplies --listen directly, so app-server subcommand was missing. No production resolver change."
+    },
+    {
+      "name": "third",
+      "exitCode": 0,
+      "passed": 1,
+      "failed": 0,
+      "skipped": 0,
+      "seconds": 7.1,
+      "log": {
+        "path": "/private/tmp/dascowork-enterprise-main-personal-pinned-cli-20261013.log",
+        "sha256": "e44c111f4f8b0ce70b05ccafbe762ee1fc23aa824108780cac8ab3b424bcfd6a",
+        "bytes": 339
+      },
+      "rawDirectory": "/private/tmp/dascowork-enterprise-main-personal-third-20261013",
+      "explanation": "Pinned vendor directory selected through test-process PATH, CODEX_APP_SERVER_BIN unset. Existing real native personal-chat case passed against its local synthetic Responses backend; all assertions and timeouts retained."
+    }
+  ],
+  "personalNativeBinary": {
+    "path": "/Users/nallylin/Documents/code/dasCowork/desktop-app/node_modules/@openai/codex-darwin-x64/vendor/x86_64-apple-darwin/bin/codex",
+    "sha256": "2499f139b9ef437f3733d41cd1bf35ceee40eb26e9b7d38e04fd27ab9364720e",
+    "bytes": 257092336
+  },
+  "personalNativeVersion": "0.158.0-alpha.2.1",
+  "fixedIssues": [
+    {
+      "issue": "First scoped Main/store/preload units passed 35; later Renderer units found editing form lost after account refresh.",
+      "failedLog": {
+        "path": "/private/tmp/dascowork-enterprise-main-unit-second-20261013.log",
+        "sha256": "54c1dd877ee55de699281eda728d3f713054d0acccdd15c7f4219a42ec2d583d",
+        "bytes": 1387
+      },
+      "failed": 1,
+      "passed": 47,
+      "resolution": "Preserve editing form on successful authenticated refresh; final 48 pass.",
+      "initialLog": {
+        "path": "/private/tmp/dascowork-enterprise-main-unit-first-20261013.log",
+        "sha256": "82534263b1fc4d82828a9c31edbd884ea6b1daa9a3d52e7c2dcc200c2d19693e",
+        "bytes": 355
+      }
+    },
+    {
+      "issue": "Renderer shared import path and effect callback return produced initial typecheck failures.",
+      "logs": [
+        {
+          "path": "/private/tmp/dascowork-enterprise-main-typecheck-first-20261013.log",
+          "sha256": "ffd979b17c9088a67fbe49f345a613d0554811d5e4316d20a674495960eb241b",
+          "bytes": 698
+        },
+        {
+          "path": "/private/tmp/dascowork-enterprise-main-typecheck-second-20261013.log",
+          "sha256": "96c17d6b6819634f3d879b1befa557ec2fd0462c7c11589a8ccb071f9bba5100",
+          "bytes": 637
+        }
+      ],
+      "resolution": "Correct import and callback returns; final typecheck/build passed."
+    },
+    {
+      "issue": "Initial React effect and JS runner return-type lint violations.",
+      "logs": [
+        {
+          "path": "/private/tmp/dascowork-enterprise-main-lint-first-20261013.log",
+          "sha256": "b424a06353bc3efee0a2bd91aab322d82b3b5626ce14132b9326641780b85003",
+          "bytes": 174950
+        },
+        {
+          "path": "/private/tmp/dascowork-enterprise-main-lint-second-20261013.log",
+          "sha256": "6e1fb20e32c75447a3c04fb2d9c8fad69c95e5f7aa75fbe6fbca770504c1c731",
+          "bytes": 172241
+        },
+        {
+          "path": "/private/tmp/dascowork-enterprise-main-lint-third-20261013.log",
+          "sha256": "1f4c110a8489244ea6a9e5072efdc3980562abf01d487bbda3badb62479d4140",
+          "bytes": 171412
+        },
+        {
+          "path": "/private/tmp/dascowork-enterprise-main-lint-final-20261013.log",
+          "sha256": "f3a5f103474fd8a35ffab3ef0aea9c767c0f61628f2127360481a84389bf52c2",
+          "bytes": 171598
+        }
+      ],
+      "resolution": "Defer initial refresh callback and use top-level runner loop; final full lint zero errors."
+    }
+  ],
+  "implementedBoundaries": [
+    "Only Main reads/writes the Electron safeStorage encrypted private session file; Renderer receives strict user/status/expiry/error fields, never token/sessionRef/enterpriseId/backend URL/config.",
+    "Store uses private directory/file modes, validates symlinks/size/shape and actual Linux encryption backend, fsyncs a private temporary file then atomically replaces the document; no plaintext fallback.",
+    "Main only calls fixed identity routes. Fixed origin, exact original user/source/purpose/expiry checks, absolute response deadline and strict bounded DTOs precede adoption/restoration.",
+    "Login, reset-login, initial/own password, refresh and logout are serialized; Main creates command UUID and obtains the current own-password version. No Renderer-selected authority fields.",
+    "Logout/cancel preserves inactive remote-revocation intent before reuse; unconfirmed revocation blocks new login. Window-bound request correlation and late adopted-token cancellation are tested.",
+    "Nonempty invalid enterprise configuration fails closed; enterprise mode skips personal migration/runtime construction and personal model/history/follow-up IPC registration. Renderer mounts personal App only after explicit personal disabled state.",
+    "Enterprise account form clears secrets on submission, navigation, cancellation and loss of authority; visible-state/focus refresh rechecks the actual backend. Managed inference remains unavailable."
+  ],
+  "realAcceptanceBoundaries": [
+    "Actual isolated Java test artifact, PostgreSQL and two Redis containers; all 29 migrations applied only to isolated PostgreSQL.",
+    "Actual Electron process and macOS safeStorage, no synthetic encryption in this real case. Unit encryption adapter is separately scoped.",
+    "Password login, first and own password replacement, original backend source fingerprint, exact expiry/purpose, same-profile restart recovery, disabled actor revocation, delayed real me-response cancellation and logout assertions passed.",
+    "Diagnostic inspection decrypts only inside Electron Main and returns fingerprint/reference/purpose/expiry booleans to the test harness; bearer token is not returned to Renderer.",
+    "Personal catalog sentinel remains untouched and actual registered preload personal list-model call has no Main handler in enterprise mode.",
+    "Identity proxy forwards actual Java responses and only delays one real me response; it is not a substitute credential or authority implementation.",
+    "Personal-mode smoke uses the unchanged local synthetic model upstream and actual locked native CLI; it does not qualify managed inference or a paid Provider."
+  ],
+  "testContainerCheck": {
+    "checkedAt": "2026-10-13T04:12:00.424266+00:00",
+    "checks": [
+      {
+        "project": "daswork-desktop-auth-f498e08f",
+        "exitCode": 0,
+        "remainingOwnedContainers": []
+      },
+      {
+        "project": "daswork-desktop-auth-70f1bdd6",
+        "exitCode": 0,
+        "remainingOwnedContainers": []
+      },
+      {
+        "project": "daswork-desktop-auth-66fc47ee",
+        "exitCode": 0,
+        "remainingOwnedContainers": []
+      }
+    ],
+    "ownedContainersStarted": 12,
+    "allAbsent": true
+  },
+  "cleanupEvidence": {
+    "path": "/private/tmp/dascowork-enterprise-main-cleanup-20261013.json",
+    "sha256": "8da91f89379791e085cef9c20abb91c46f25909706db6fa58556f03404503a2e",
+    "bytes": 488
+  },
+  "predecessorReports": [
+    "management/testing/results/x03-desktop-session-authority-20261013.json",
+    "management/testing/results/x03-native-command-auth-20261013.json",
+    "management/testing/results/x01-native-credential-delivery-20261012.json"
+  ],
+  "stallEvidence": {
+    "cause": "Selected model is at capacity. Please try a different model.",
+    "consecutiveFailedTurns": 3,
+    "previousBlockedAt": "2026-10-12T22:14:19+08:00",
+    "currentStatus": "active",
+    "reference": "management/testing/results/x01-native-credential-delivery-20261012.json",
+    "notCausedByProviderCredentialOrCnyLimit": true
+  },
+  "unverified": [
+    "Main session authority is not yet connected to execution-instance challenge/OS signature, current task/generation/binding owner, V028 Key delivery and actual native adoption or one-time dispatch.",
+    "Complete managed employee/model/recovery chain, G01/G02/G03 and all applicable A04 acceptance gates remain incomplete; internal or synthetic records grant no qualification.",
+    "Simultaneous durable logout-intent write failure and remote revocation failure followed by process crash: original persisted active session recovery still needs implementation and fault evidence. Do not claim complete G03 or durable revocation under this combined failure.",
+    "Actual eight-hour waiting was not performed. Actual safeStorage/desktop lifecycle tested on macOS only; Linux/Windows actual encryption, identity and crash durability remain unverified.",
+    "No user Provider Key read, no real paid model request, no provider bill reconciliation; CNY1.00 cap is authorized but budget runtime qualification remains false.",
+    "Existing deployed JAR/database unchanged; this is development and isolated validation, not production rollout."
+  ],
+  "nextStep": "Connect instance/task/generation authority and V028 controlled Key delivery/adoption; resolve combined storage/remote/crash revocation before opening managed inference or granting runtime qualification.",
+  "documentationChecks": {
+    "checkedAt": "2026-10-13T04:17:19.638078+00:00",
+    "pending": false,
+    "localMarkdownLinksChecked": 71,
+    "whitespaceFilesChecked": 28,
+    "gitDiffCheckExitCode": 0,
+    "errors": [],
+    "sourceHashes": [
+      {
+        "path": "docs/specs/litellm-a04-implementation-plan.md",
+        "bytes": 38808,
+        "sha256": "ffda434664b782df6a9cadf135725b50b9a6b9dd4a99fff23e32a084c48c52e9"
+      },
+      {
+        "path": "docs/specs/litellm-x01-implementation-record.md",
+        "bytes": 46830,
+        "sha256": "de638a113c5c2b9c4706534620ef20c9bb3e4c3645213bb2316af2eb5c63fbcf"
+      },
+      {
+        "path": "management/enterprise-contract.md",
+        "bytes": 21632,
+        "sha256": "00a9fa1dcb580e9fe71bec842d79f00e625a61b30e760fdcdb44c52d7a94727c"
+      },
+      {
+        "path": "management/testing/README.md",
+        "bytes": 23330,
+        "sha256": "cff8a8e8e56b2e40e1e1fabdc6956cc0a01ef4b757e5c55c418d8a228fd3a938"
+      }
+    ],
+    "scope": "Content, existing local targets, report JSON, whitespace and scoped diff only; no app rerun after documentation edits."
+  },
+  "laterBatch": {
+    "report": "management/testing/results/x03-main-session-crash-20261013.json",
+    "scope": "OPEN/CLEAN and genuine combined filesystem/logout/SIGKILL recovery now passed; original snapshot/QA and then-pending gaps remain historical.",
+    "overallGoalComplete": false,
+    "g03Qualified": false,
+    "historicalSourcesPreserved": true,
+    "osCryptoConcernResolved": "Explicit executablePath did not inject the mock-keychain loader; later actual runtime negative-switch assertions passed."
+  },
+  "laterBatches": [
+    {
+      "report": "management/testing/results/x03-execution-instance-proof-20261013.json",
+      "status": "EXECUTION_INSTANCE_POSSESSION_PHASE_PASSED",
+      "scope": "Original-session Ed25519 possession, real Main-to-Java acceptance and restart key isolation; runtime/task/Key/dispatch remain unqualified."
+    }
+  ]
+}

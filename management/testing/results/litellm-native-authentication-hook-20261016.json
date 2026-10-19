@@ -1,0 +1,227 @@
+{
+  "schemaVersion": 1,
+  "id": "litellm-native-authentication-hook-20261016",
+  "generatedAt": "2026-10-16T09:30:53.400549+00:00",
+  "status": "DEVELOPMENT_NATIVE_AUTHENTICATION_HOOK_VALIDATED_PRODUCTION_UNWIRED",
+  "goal": {
+    "objective": "按照你的建议顺序完成接下来的开发工作",
+    "status": "active",
+    "stageCompleted": true,
+    "overallCompleted": false
+  },
+  "userDecision": "认证异常时中断调用，暂不改 Codex core；不实现跨 401 重放的 core 逻辑请求 ID 扩展。",
+  "runtime": {
+    "referenceCommit": "246c0e126b6ef09654af058a9f0cb966ad78c18d",
+    "baseImageId": "sha256:d28bef044eefe86d97ea3ffa3669e62ca15e2dd063ad63497864b4a10195ef12",
+    "developmentImageTag": "daswork/litellm-native-runtime:246c0e12-auth-terminal-v1-development",
+    "developmentImageDigest": "sha256:2e19d262266ba42e1615edcc4e60e25fed212ec0fb1bf98f7f065dcbdfdeb591",
+    "packagedIdentity": {
+      "packagedModuleFiles": 5,
+      "allModuleHashesMatch": true,
+      "sourceCommit": "246c0e126b6ef09654af058a9f0cb966ad78c18d",
+      "runtimePatch": "daswork-router-cost-replay-v1",
+      "packages": {
+        "litellm": "1.106.0",
+        "litellm-enterprise": "0.1.76"
+      },
+      "formalLicensedEnterpriseAcceptance": false
+    },
+    "baseInputVerification": "Dockerfile RUN verify-runtime.py --expect build-manifest.json passed. Existing frozen packages, compiled Rust bridge, catalog, schema and selected cost-replay patch remain intact.",
+    "deploymentChanged": false
+  },
+  "implementation": [
+    "Owned optional ASGI factory wraps the actual native app. Native startup/authentication/budget/licensing are preserved; registration occurs after native configuration loading, in the first callback position. Custom native authentication configuration rejects this entry point.",
+    "Capture only the actual single HTTP Bearer token bytes for POST /responses and /v1/responses. Compute SHA-256 in a private ContextVar; do not forward raw credentials or accept body/metadata/callback-normalized identity as the presented fingerprint.",
+    "Authenticated native identity must match the actual token digest, but equality alone grants no process/turn qualification. Default MissingAdmission rejects normal inference.",
+    "Authentication failure marks the request failed before awaiting one shared denial operation. Subsequent deployment checks cannot obtain another claim. Cancellation does not cancel or duplicate the original bounded denial task.",
+    "Denial POST uses physical client mTLS, CA/hostname verification and exact original service certificate SHA-256 before HTTP bytes are sent. No redirects/retries; strict schema and at most 4096 reply bytes.",
+    "Only schemaVersion and presentedKeyFingerprint are submitted. Java retained credential mapping remains responsible for original task/generation and immutable transactional denial.",
+    "Return HTTP400 NATIVE_AUTHENTICATION_TERMINATED for native authentication failures, including a final native-401 backstop. After an SSE keepalive, emit a terminal Responses error and suppress later data. Management authentication responses remain native.",
+    "If denial is unavailable, terminate the current call without claiming a durable receipt. Request-local state is not a cross-worker persistent denial; full production admission integration remains required."
+  ],
+  "validation": {
+    "distinctFinalTests": 27,
+    "testMethodsByFile": {
+      "test_startup.py": 1,
+      "test_policy.py": 18,
+      "test_native.py": 3,
+      "test_app.py": 5
+    },
+    "fixedBaseFinal": {
+      "passed": 27,
+      "failed": 0,
+      "log": "logs/policy-final.log"
+    },
+    "packagedFinal": {
+      "passed": 27,
+      "failed": 0,
+      "log": "logs/packaged-final.log"
+    },
+    "counting": "The same 27 scenarios run against the fixed base and packaged code. They are not 54 distinct tests. Intermediate runs are retained but are not added to the final count.",
+    "actualNative": [
+      "Installed native UserAPIKeyAuth normalization and authentication exception handler",
+      "Installed ProxyLogging first-HTTPException callback precedence",
+      "Installed Router aresponses with 3 configured retries and a fallback: one local synthetic Provider HTTP request, then no additional send claim/provider request after 401",
+      "Native startup/lifespan/config, ASGI HTTP missing-Key authentication, authenticated master-Key inference rejection, and native liveliness endpoint; no DB/provider/license substitute"
+    ],
+    "actualTransport": [
+      "mTLS client/server certificate exchange",
+      "anonymous TLS client rejected before a control POST",
+      "wrong server pin before POST",
+      "302 is one POST with no redirect/retry",
+      "trickled body cannot extend the total active-socket deadline"
+    ],
+    "explicitFixtures": [
+      "synthetic mTLS control receipt, not actual Java/PG",
+      "test-only admission counter, not production qualification",
+      "local synthetic Provider returns 401, never paid inference",
+      "owned-ASGI lifecycle/stream timing fixtures for boundary tests"
+    ],
+    "initialFailure": "First 15-case run had one error and one failure because the test CA/leaf certificates lacked strict X.509 extensions required by the target Python 3.13 TLS verifier. The fixture now supplies CA basicConstraints/keyUsage and leaf basicConstraints/keyUsage/AKI/SKI. No production CA, hostname or pin check was relaxed. First failure log retained.",
+    "intermediateRuns": [
+      "15 passed after certificate fixture repair",
+      "23 passed after actual callbacks/Router and owned-ASGI boundary tests",
+      "24 passed after native startup/HTTP test"
+    ],
+    "firstFixtureDisconnectNoise": "Early passing runs printed an expected BrokenPipe from the test server when a wrong-pin client deliberately disconnected. The fixture now handles only expected peer disconnect errors; final runs contain no such traceback.",
+    "javaChangesOrTestsThisStage": false,
+    "priorControlEvidence": "litellm-native-credential-authentication-failure-20261016.json separately records 143 backend and 4 migration checks. It is not an integrated Python-to-Java receipt acceptance for this stage.",
+    "commands": {
+      "candidateTests": "docker run --rm --pull=never --network none --mount type=bind,src=<native-policy-v1>,dst=/opt/daswork-policy,readonly -e PYTHONPATH=/opt/daswork-policy --entrypoint python <fixed-base-image-id> -m unittest discover -s /opt/daswork-policy/tests -v",
+      "developmentBuild": "docker build --pull=false --network none --iidfile <stage>/image-id.txt --tag daswork/litellm-native-runtime:246c0e12-auth-terminal-v1-development <native-policy-v1>",
+      "packagedTests": "docker run --rm --pull=never --network none --mount type=bind,src=<native-policy-v1>/tests,dst=/opt/daswork-tests,readonly --entrypoint python <development-image> -m unittest discover -s /opt/daswork-tests -v",
+      "patchCheck": "git apply --check <stage>/review.patch",
+      "guardedInstall": "python3 <chat>/work/install_native_budget_adjust.py <stage>/source-docs-payload.json",
+      "imagePackageIdentity": "docker run --rm --pull=never --network none --mount <read-only-check-script> --mount <read-only-source-hashes> --entrypoint python <development-image-digest> /opt/check-packaged.py",
+      "dockerHost": "unix:///Users/nallylin/.docker/run/docker.sock"
+    }
+  },
+  "limits": [
+    "Production independently qualified runtime/process/request-origin issuer and normal observe/confirm/claim chain remain unavailable; default normal inference is denied.",
+    "Actual issued native Key expiration/revocation, physical Python-to-Java/PG denial, and Main/native end-to-end execution remain to be jointly verified.",
+    "Cross-worker/generation handling of unavailable or uncertain control results needs production admission verification; a worker-local failed flag is insufficient.",
+    "All streaming failure timings and alternate model API/WebSocket/passthrough ingress must be qualified and restricted before deployment; present tests do not establish universal inference-route enforcement.",
+    "Factory startup was exercised through actual native ASGI lifespan/HTTP; a deployed Uvicorn/ingress topology was not accepted.",
+    "Formal licensed enterprise, CNY pricing and native budget acceptance remain open. No licensing bypass was made.",
+    "A11 remains deferred; no Java amount ledger, history snapshots or manual fee-ticket scope added."
+  ],
+  "protection": {
+    "indexSha256": "7a66cfce3725a6187f4f43f8655c8b2d44efca943fa01c19b34a37b9740f3526",
+    "nativeProtectedStatus": "",
+    "nativeClientSha256": "e619a85307d07681c299c824a9925d650ba80b64b7c469d2a6ac8117d1d53b03",
+    "nativeInferenceSha256": "c68e1e5caab09b441a7e6a80f0892354d9775e34795e63b9ad9d07b5831bf2b9",
+    "referenceCommit": "246c0e126b6ef09654af058a9f0cb966ad78c18d",
+    "referenceStatus": "",
+    "indexUnchanged": true,
+    "noStage": true,
+    "noCommit": true,
+    "noDeploy": true,
+    "noCoreOrAppServerChange": true,
+    "noReferenceOrLicenseChange": true
+  },
+  "cost": {
+    "paidProviderRequests": 0,
+    "cumulativePaidCny": "0.00",
+    "originalCumulativeLimitCny": "1.00",
+    "limitReset": false
+  },
+  "resources": {
+    "temporaryTestContainersRemaining": 0,
+    "testsNetwork": "none (loopback only)",
+    "databaseOrDockerNetworkCreated": false,
+    "developmentImageRetainedForReview": true
+  },
+  "files": [
+    {
+      "path": "management/litellm-runtime/native-policy-v1/Dockerfile",
+      "beforeSha256": null,
+      "sha256": "4a0abcb29c286aadec84a935bfff7976a427b48bf1e25bad241796fdda5e0f6f"
+    },
+    {
+      "path": "management/litellm-runtime/native-policy-v1/README.md",
+      "beforeSha256": null,
+      "sha256": "0b8d576d58cf86b3e20ec8afd17a94ae4726457a7200b23925ed529ba84d460a"
+    },
+    {
+      "path": "management/litellm-runtime/native-policy-v1/daswork_native_policy/__init__.py",
+      "beforeSha256": null,
+      "sha256": "50799750d975e16e83deb93549a9a5a9948a24d2c8299452aacb806101779736"
+    },
+    {
+      "path": "management/litellm-runtime/native-policy-v1/daswork_native_policy/app.py",
+      "beforeSha256": null,
+      "sha256": "d3f572d4ac6b21f86c2c2003e3f2cf7de34e067da0841849f7dd15d7af26d304"
+    },
+    {
+      "path": "management/litellm-runtime/native-policy-v1/daswork_native_policy/context.py",
+      "beforeSha256": null,
+      "sha256": "d4c3db066f82cfc9dc8148e0fdb6f33d886f238a8d18dac525a1ce834e31406a"
+    },
+    {
+      "path": "management/litellm-runtime/native-policy-v1/daswork_native_policy/control.py",
+      "beforeSha256": null,
+      "sha256": "5103abc509276c2a0dd7a392616e2928d024d31bab7fa07957a341efb1def332"
+    },
+    {
+      "path": "management/litellm-runtime/native-policy-v1/daswork_native_policy/hooks.py",
+      "beforeSha256": null,
+      "sha256": "e512ad05eaba097ef16e78bf4632366201d419ff4c50c561c47ef568e55cb573"
+    },
+    {
+      "path": "management/litellm-runtime/native-policy-v1/tests/test_app.py",
+      "beforeSha256": null,
+      "sha256": "868ba691fb56afbf305a1b743b56f6ed9d38b34372d9efa2d7001a0becfd920e"
+    },
+    {
+      "path": "management/litellm-runtime/native-policy-v1/tests/test_native.py",
+      "beforeSha256": null,
+      "sha256": "6a066637c18f597acd5e869928dfae63ff28116478d542bcab7b4912a50bd2b5"
+    },
+    {
+      "path": "management/litellm-runtime/native-policy-v1/tests/test_policy.py",
+      "beforeSha256": null,
+      "sha256": "97ac65a2f33720977a04eee81825e294864a0b79ac8d95867482f5d419b6aa51"
+    },
+    {
+      "path": "management/litellm-runtime/native-policy-v1/tests/test_startup.py",
+      "beforeSha256": null,
+      "sha256": "55473e549f1aedfabb78c00873cd0a24ebae1fe4651cb946ed15249eaaaa822b"
+    },
+    {
+      "path": "docs/specs/litellm-integration-architecture.md",
+      "beforeSha256": "153722c56da96012cb5680c67d5723dbfdcae11c234768bf7442e6f057b8bbf8",
+      "sha256": "d8024f9410e7f801a1386764dcbbabbd61a7c4b910686328595be0a73d2bb7c9"
+    },
+    {
+      "path": "docs/specs/litellm-a04-implementation-plan.md",
+      "beforeSha256": "468a50b2a70189b49e956d49c6a68f147d88e2b3832a07a986fb153ef3262b2c",
+      "sha256": "dbdeacf7f6fdfdf945aad17f202a4f7c8d31f7b6e206c985bf5cf7eec7cf3074"
+    },
+    {
+      "path": "docs/product/v1.0/implementation-readiness.md",
+      "beforeSha256": "572a12cb0fb682abc4c31c9e43260765e4f203e47274c807bad9f8e1dadc018c",
+      "sha256": "d2ea98da799aa1ff95c6c34268a9bfd6e0683c43082b4cc678d5fd4469beb636"
+    },
+    {
+      "path": "docs/specs/litellm-a04-t01-contract-checklist.md",
+      "beforeSha256": "67e5667d37f1aa7ce0051a74e16e483c165a98d7eca0e1ef4b01dc8601303402",
+      "sha256": "b6ea3fa44a1322ac592f319ef565ca95f4c63a9f73b6d1d143a25ec1fbb7af04"
+    },
+    {
+      "path": "docs/specs/litellm-a04-feature-api-mapping.md",
+      "beforeSha256": "812e2b95670b77b04da96b2f96fe3eb84d9b73dca03e6e235ba65fd69887cf55",
+      "sha256": "3b6bae7df839655edaa873ee81528281bdd6e9dd0d2ba07bbfda6a7f4f9328b1"
+    },
+    {
+      "path": "management/testing/README.md",
+      "beforeSha256": "1debfa564c18af55fea962e46fd1e30d9a78c8c009639ce01a2c13b0fbaff3bc",
+      "sha256": "e6439a5ab56e47a8ffd23796b8ff24691dfe0e3933e5330dd1a43831d3f1aba7"
+    }
+  ],
+  "artifacts": {
+    "report": "litellm-native-authentication-hook-20261016.json",
+    "patch": "litellm-native-authentication-hook-20261016.patch",
+    "evidence": "litellm-native-authentication-hook-20261016-evidence.zip"
+  },
+  "nextWork": "Complete independently qualified production admission and exact native credential lifecycle integration, then verify actual Java/PG denial and Main/native first-request confirmation/termination under target enterprise/CNY rules. Do not replace this with test admission or declare full goal complete."
+}

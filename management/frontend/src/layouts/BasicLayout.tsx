@@ -53,6 +53,7 @@ export interface BasicLayoutAdapter {
   profile: { path: string; title: string };
   onLogout: () => void | Promise<void>;
   extraActions?: ReactNode[];
+  statusBanner?: ReactNode;
   title?: string;
   activeMenuPath?: (pathname: string) => string;
   resolveRouteMeta: TagsViewAdapter['resolveRouteMeta'];
@@ -539,6 +540,7 @@ export default function BasicLayout({ adapter }: { adapter?: BasicLayoutAdapter 
           />
         )}
         {/* React 19.3 ViewTransition 页面切换过渡动画 不支持的浏览器自动降级为无动画 */}
+        {adapter?.statusBanner}
         {adapter ? (
           <div className="enterprise-body" key={`${adapter.sessionKey}:${refreshKey}`}><Outlet /></div>
         ) : layoutSettings.tagsView ? (

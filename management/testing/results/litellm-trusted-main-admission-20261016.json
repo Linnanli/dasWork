@@ -1,0 +1,566 @@
+{
+  "schemaVersion": 1,
+  "date": "2026-10-16",
+  "decision": "FIRST_PHASE_TRUSTED_MAIN_INDEPENDENT_ATTESTATION_DEFERRED",
+  "scopeStatus": "IMPLEMENTED_AND_COMPONENT_VERIFIED_NOT_DEPLOYED",
+  "userDecision": "首期允许按现有业务控制调用，独立证明以后补",
+  "defaultAdmissionProfile": "TRUSTED_MAIN_V1",
+  "independentProfileRetained": "INDEPENDENT_RUNTIME_V1",
+  "independentEvidence": {
+    "runtimeQualified": false,
+    "trustedMainEvidenceReference": null,
+    "trustedMainEvidenceVersion": null,
+    "trustedMainQualifiedAt": null
+  },
+  "changes": [
+    "Server-owned policy replaces hard independent-proof prerequisite in generation, signed credential and turn activation/dispatch owners",
+    "V055 freezes distinct admission profiles; historical records and checksums remain unchanged",
+    "Business identity expiry is bounded by current Desktop session/proof; original scope is immutable",
+    "Main signature, task/thread ownership, Key/gateway, organization/model/price, task limits, first-request confirmation, budget and authentication termination remain required",
+    "Current design, contract and product readiness docs align; G03 independent process evidence deferred"
+  ],
+  "validation": {
+    "distinctAcceptedTests": 40,
+    "unit": 6,
+    "pgAndHttpIntegration": 34,
+    "newTests": 18,
+    "skipped": 0,
+    "singleFullGreenRunClaimed": false,
+    "acceptedCases": [
+      {
+        "class": "org.dromara.web.enterprise.EnterpriseContractIT",
+        "name": "signedCredentialIssueAndClaimRefusalsAreDurableOwnerScopedAndNeverContainMaterial",
+        "run": "fifth",
+        "passed": true,
+        "skipped": false
+      },
+      {
+        "class": "org.dromara.web.enterprise.EnterpriseContractIT",
+        "name": "signedGenerationDenialIsDurableImmutableOwnerScopedAndGrantsNothing",
+        "run": "fifth",
+        "passed": true,
+        "skipped": false
+      },
+      {
+        "class": "org.dromara.web.enterprise.EnterpriseContractIT",
+        "name": "signedGenerationTaskVersionConflictIsAnOriginalRefusalRatherThanExecution",
+        "run": "fifth",
+        "passed": true,
+        "skipped": false
+      },
+      {
+        "class": "org.dromara.web.enterprise.execution.DesktopGenerationPreparationIT",
+        "name": "concurrentFirstPreparationsCannotConsumeTwoSignaturesOrCreateTwoGenerations",
+        "run": "third",
+        "passed": true,
+        "skipped": false
+      },
+      {
+        "class": "org.dromara.web.enterprise.execution.DesktopGenerationPreparationIT",
+        "name": "credentialSendCannotBeCommittedInsideTheOriginalPreparationTransaction",
+        "run": "third",
+        "passed": true,
+        "skipped": false
+      },
+      {
+        "class": "org.dromara.web.enterprise.execution.DesktopGenerationPreparationIT",
+        "name": "elapsedOriginalQualificationCannotBeUsedForCredentialPreparation",
+        "run": "third",
+        "passed": true,
+        "skipped": false
+      },
+      {
+        "class": "org.dromara.web.enterprise.execution.DesktopGenerationPreparationIT",
+        "name": "lateReceiptFailureRollsBackEveryPriorPreparationSource",
+        "run": "third",
+        "passed": true,
+        "skipped": false
+      },
+      {
+        "class": "org.dromara.web.enterprise.execution.DesktopGenerationPreparationIT",
+        "name": "logoutClosesPreparingAccessWithoutResettingOriginalLeaseOrIntent",
+        "run": "third",
+        "passed": true,
+        "skipped": false
+      },
+      {
+        "class": "org.dromara.web.enterprise.execution.DesktopGenerationPreparationIT",
+        "name": "missingOriginalLimitsNeverGetBackfilledByPreparation",
+        "run": "third",
+        "passed": true,
+        "skipped": false
+      },
+      {
+        "class": "org.dromara.web.enterprise.execution.DesktopGenerationPreparationIT",
+        "name": "originalModelMappingChangeRollsBackSignedPreparation",
+        "run": "third",
+        "passed": true,
+        "skipped": false
+      },
+      {
+        "class": "org.dromara.web.enterprise.execution.DesktopGenerationPreparationIT",
+        "name": "originalPreparationCommitsAllSourcesWithoutKeyTurnOrDispatch",
+        "run": "third",
+        "passed": true,
+        "skipped": false
+      },
+      {
+        "class": "org.dromara.web.enterprise.execution.DesktopGenerationPreparationIT",
+        "name": "originallySignedChoiceCannotBeSubstitutedInsidePreparation",
+        "run": "third",
+        "passed": true,
+        "skipped": false
+      },
+      {
+        "class": "org.dromara.web.enterprise.execution.DesktopGenerationPreparationIT",
+        "name": "preparationDoesNotActivateLeaseRenewalTurnBindingOrAttemptReservation",
+        "run": "third",
+        "passed": true,
+        "skipped": false
+      },
+      {
+        "class": "org.dromara.web.enterprise.execution.DesktopGenerationPreparationIT",
+        "name": "preparedGenerationCannotCommitWithoutItsCompleteOriginalOperation",
+        "run": "third",
+        "passed": true,
+        "skipped": false
+      },
+      {
+        "class": "org.dromara.web.enterprise.execution.DesktopGenerationPreparationIT",
+        "name": "qualificationOriginMismatchRollsBackChallengeVersionClockLeaseAndCredential",
+        "run": "third",
+        "passed": true,
+        "skipped": false
+      },
+      {
+        "class": "org.dromara.web.enterprise.execution.DesktopGenerationPreparationIT",
+        "name": "signedBusinessPreparationStillRejectsWrongSignatureWithoutConsumingIntent",
+        "run": "third",
+        "passed": true,
+        "skipped": false
+      },
+      {
+        "class": "org.dromara.web.enterprise.execution.DesktopGenerationPreparationIT",
+        "name": "signedBusinessPreparationSucceedsWithoutIndependentSourceAndKeepsFalseQualification",
+        "run": "third",
+        "passed": true,
+        "skipped": false
+      },
+      {
+        "class": "org.dromara.web.enterprise.execution.DesktopGenerationPreparationIT",
+        "name": "trustedMainPreparationRetainsBusinessScopeWithoutIndependentEvidence",
+        "run": "third",
+        "passed": true,
+        "skipped": false
+      },
+      {
+        "class": "org.dromara.web.enterprise.execution.DesktopGenerationPreparationIT",
+        "name": "trustedMainScopeCannotOutliveSessionOrCarryFakeIndependentEvidence",
+        "run": "third",
+        "passed": true,
+        "skipped": false
+      },
+      {
+        "class": "org.dromara.web.enterprise.execution.ExecutionAdmissionPolicyTest",
+        "name": "businessScopeNeverCallsIndependentIssuerOrFabricatesEvidence",
+        "run": "fifth",
+        "passed": true,
+        "skipped": false
+      },
+      {
+        "class": "org.dromara.web.enterprise.execution.ExecutionAdmissionPolicyTest",
+        "name": "currentBusinessScopeRejectsProfileScopeExpiryAndFabricatedEvidence",
+        "run": "fifth",
+        "passed": true,
+        "skipped": false
+      },
+      {
+        "class": "org.dromara.web.enterprise.execution.ExecutionAdmissionPolicyTest",
+        "name": "independentModeRemainsClosedAndCannotUpgradeBusinessPreparation",
+        "run": "fifth",
+        "passed": true,
+        "skipped": false
+      },
+      {
+        "class": "org.dromara.web.enterprise.execution.ExecutionAdmissionPolicyTest",
+        "name": "unknownServerConfigurationAndCallsOutsideTransactionAreRejected",
+        "run": "fifth",
+        "passed": true,
+        "skipped": false
+      },
+      {
+        "class": "org.dromara.web.enterprise.execution.ExecutionRuntimeQualificationGateTest",
+        "name": "absentOrAmbiguousSourcesRemainClosedAndRequireOriginalTransaction",
+        "run": "fifth",
+        "passed": true,
+        "skipped": false
+      },
+      {
+        "class": "org.dromara.web.enterprise.execution.ExecutionRuntimeQualificationGateTest",
+        "name": "emptyNullFailedOrMismatchedLocalEvidenceNeverQualifies",
+        "run": "fifth",
+        "passed": true,
+        "skipped": false
+      },
+      {
+        "class": "org.dromara.web.enterprise.execution.TrustedMainAdmissionMigrationIT",
+        "name": "lateDdlFailureRollsBackColumnsFunctionsAndHistory",
+        "run": "second",
+        "passed": true,
+        "skipped": false
+      },
+      {
+        "class": "org.dromara.web.enterprise.execution.TrustedMainAdmissionMigrationIT",
+        "name": "upgradeAndRepeatPreserveHistoryAndInstallDistinctProfiles",
+        "run": "second",
+        "passed": true,
+        "skipped": false
+      },
+      {
+        "class": "org.dromara.web.enterprise.gateway.NativeTurnActivationIT",
+        "name": "businessAdmissionAuthenticationFailureTerminatesOriginalCall",
+        "run": "third",
+        "passed": true,
+        "skipped": false
+      },
+      {
+        "class": "org.dromara.web.enterprise.gateway.NativeTurnActivationIT",
+        "name": "businessAdmissionConfirmsRealTurnAndClaimsOnlyOnceWithoutIndependentEvidence",
+        "run": "third",
+        "passed": true,
+        "skipped": false
+      },
+      {
+        "class": "org.dromara.web.enterprise.gateway.NativeTurnActivationIT",
+        "name": "businessAdmissionRejectsGrantWithdrawalAtConfirmation",
+        "run": "third",
+        "passed": true,
+        "skipped": false
+      },
+      {
+        "class": "org.dromara.web.enterprise.gateway.NativeTurnActivationIT",
+        "name": "businessAdmissionRejectsNativeKeyWithdrawalBeforeClaim",
+        "run": "fourth",
+        "passed": true,
+        "skipped": false
+      },
+      {
+        "class": "org.dromara.web.enterprise.gateway.NativeTurnActivationIT",
+        "name": "businessAdmissionRejectsRevokedSession",
+        "run": "third",
+        "passed": true,
+        "skipped": false
+      },
+      {
+        "class": "org.dromara.web.enterprise.gateway.NativeTurnActivationIT",
+        "name": "businessAdmissionStillRequiresValidMainSignature",
+        "run": "third",
+        "passed": true,
+        "skipped": false
+      },
+      {
+        "class": "org.dromara.web.enterprise.gateway.NativeTurnActivationIT",
+        "name": "businessSignedCredentialIssueAcceptsOriginalScopeWithoutIndependentProof",
+        "run": "fourth",
+        "passed": true,
+        "skipped": false
+      },
+      {
+        "class": "org.dromara.web.enterprise.gateway.NativeTurnActivationIT",
+        "name": "businessSignedCredentialIssueRejectsInvalidMainSignature",
+        "run": "fourth",
+        "passed": true,
+        "skipped": false
+      },
+      {
+        "class": "org.dromara.web.enterprise.gateway.NativeTurnActivationIT",
+        "name": "changedQualificationReferenceCannotReplaceOriginalFrozenEvidence",
+        "run": "third",
+        "passed": true,
+        "skipped": false
+      },
+      {
+        "class": "org.dromara.web.enterprise.gateway.NativeTurnActivationIT",
+        "name": "currentCatalogIsCheckedAgainAtCommitAfterActivationCallback",
+        "run": "third",
+        "passed": true,
+        "skipped": false
+      },
+      {
+        "class": "org.dromara.web.enterprise.gateway.NativeTurnActivationIT",
+        "name": "independentRuntimeQualificationIsRequiredAndLateWithdrawalRollsBackAllFacts",
+        "run": "third",
+        "passed": true,
+        "skipped": false
+      },
+      {
+        "class": "org.dromara.web.enterprise.gateway.NativeTurnActivationIT",
+        "name": "signatureAtomicallyActivatesRealTurnAndPreservesOriginalPreparedFacts",
+        "run": "third",
+        "passed": true,
+        "skipped": false
+      },
+      {
+        "class": "org.dromara.web.enterprise.gateway.NativeTurnActivationIT",
+        "name": "withdrawalAfterConfirmationDeniesSendWithoutInventingAnotherKey",
+        "run": "third",
+        "passed": true,
+        "skipped": false
+      }
+    ],
+    "earlierFailedCasesRetained": [
+      {
+        "class": "org.dromara.web.enterprise.gateway.NativeTurnActivationIT",
+        "name": "businessAdmissionRejectsNativeKeyWithdrawalBeforeClaim",
+        "run": "second"
+      },
+      {
+        "class": "org.dromara.web.enterprise.gateway.NativeTurnActivationIT",
+        "name": "businessAdmissionAuthenticationFailureTerminatesOriginalCall",
+        "run": "second"
+      },
+      {
+        "class": "org.dromara.web.enterprise.gateway.NativeTurnActivationIT",
+        "name": "businessAdmissionRejectsNativeKeyWithdrawalBeforeClaim",
+        "run": "third"
+      },
+      {
+        "class": "org.dromara.web.enterprise.EnterpriseContractIT",
+        "name": "signedGenerationDenialIsDurableImmutableOwnerScopedAndGrantsNothing",
+        "run": "fourth"
+      },
+      {
+        "class": "org.dromara.web.enterprise.EnterpriseContractIT",
+        "name": "signedGenerationTaskVersionConflictIsAnOriginalRefusalRatherThanExecution",
+        "run": "fourth"
+      },
+      {
+        "class": "org.dromara.web.enterprise.EnterpriseContractIT",
+        "name": "signedCredentialIssueAndClaimRefusalsAreDurableOwnerScopedAndNeverContainMaterial",
+        "run": "fourth"
+      }
+    ],
+    "failureCorrections": [
+      "First sandbox run could not access Docker; controlled isolated Docker execution used",
+      "Wrong task-state assertion replaced with persistent-denial and no-send assertions",
+      "One bounded confirmation failed in the initial run; real catalog path warmed before opening the unchanged hold window; original logs retained",
+      "Key-withdrawal fixture now appends the required credential history event in the same real transaction",
+      "HTTP fixture fixed V048 precondition updated to exact V001–V055 sequence; production migrations unchanged"
+    ],
+    "fixtureLimits": [
+      "Signed preparation tests use explicit token-login/catalog fixtures",
+      "Signed credential tests use a mocked external Key coordinator; real signature, PG authorization/receipt and per-side-effect scope recheck",
+      "Native Key/price and independent-mode evidence are explicit component fixtures; no production independent issuer or actual paid Provider"
+    ]
+  },
+  "remaining": [
+    "Wire production normal admission/observe/confirm/claim and Main to actual native requests under the accepted business boundary",
+    "Verify real Electron/native bootstrap, actual Key adoption and all model entry points",
+    "Valid enterprise authorization, full CNY costs/budgets and remaining T08–T13/X01–X03 acceptance",
+    "Independent client system service and device/OS/process attestation are future scope"
+  ],
+  "protected": {
+    "index": "7a66cfce3725a6187f4f43f8655c8b2d44efca943fa01c19b34a37b9740f3526",
+    "native": "",
+    "reference": "246c0e126b6ef09654af058a9f0cb966ad78c18d"
+  },
+  "paidInference": {
+    "newCalls": 0,
+    "cumulativeCalls": 0,
+    "cumulativeCost": "0.00",
+    "currency": "CNY",
+    "originalCumulativeCap": "1.00",
+    "capReset": false
+  },
+  "deploymentPerformed": false,
+  "gitIndexModified": false,
+  "committed": false,
+  "cleanup": {
+    "allLoggedContainers": [
+      "0e11d9ccbc8a1c6dec458da96c2eff67ed3b92463a580fdb356064d46ed6c431",
+      "1407710ebb3c2eb068d6abb76465c68db7e6e99e001031fc64bf61fe9d35dbb0",
+      "1d2ea4dd463b8814596855fef24881cbbc62b50e325989fa9be184414451e372",
+      "25f9a1575066520b9c258858da33fe4f7e2a6fdaa8ea07114bd193e902d2272c",
+      "28ba13d20cfb6317a66709e203b972d8548e6a521dc58c4454bf0c2012f928ed",
+      "40c551eba89efefae5e2c2ebdadad557642dc6298202c9c1ace6883878f0aafc",
+      "43e536c29966aeece137f35661a1201f1c66d1f652a0129160d71754b67d7c0e",
+      "52db5706705ed049905e1b07c92a9c3e79c4fef3204835130ee11c2ca3000647",
+      "5677f1b7990d123c7e979ea7d011e8a40957d792681405305f60ad09a34b7adb",
+      "6ac38f7ba5e60aa81ca7e079e88a7618da22a56056c02a2457d20ffc3bcf9ec3",
+      "7630b37952b012cfa819e33556ad3351c3d352c4ae292fb5fc219e5c1ba81614",
+      "814c41fcc1c4690559407e41a9d06f6cdb9e89c74c54d826d8f3c80c82cfb5c2",
+      "84c7b4ded413e59e0e2a95f7d9b0703761c14f6d7aaa9bbee065bacaf92506e5",
+      "ada2e148086f710e7471f80f7cabed106821a6b4dac4bdd677670956979b6465",
+      "be3d58418e91aca05cd4675f29e226d441867b7459e52fbc20691561b847c27d",
+      "c42ac27444702b0b3cfaa04d8df1acbc11a3e18d796b4de51ccce0880bb0c190",
+      "d4ff690b0cf8a6c2b0ac32d2f5db75495ca60f32b1251f4014ac5d34cc3f5a02",
+      "e1f7de1be5c318377ca6ba914aeaa656aee01c7a3976be2602231e7b9fd20845",
+      "e429636e75df2bce994a3aa254ce3167d25cce8597f4dbc956861e3c7f9f89b6",
+      "e92d66052ad5216d8235a82f353c5fca1d203ad988b34b1e43847d2f62ba9a13"
+    ],
+    "liveMetadataObservedContainers": [
+      "1407710ebb3c2eb068d6abb76465c68db7e6e99e001031fc64bf61fe9d35dbb0",
+      "28ba13d20cfb6317a66709e203b972d8548e6a521dc58c4454bf0c2012f928ed",
+      "40c551eba89efefae5e2c2ebdadad557642dc6298202c9c1ace6883878f0aafc",
+      "43e536c29966aeece137f35661a1201f1c66d1f652a0129160d71754b67d7c0e",
+      "6ac38f7ba5e60aa81ca7e079e88a7618da22a56056c02a2457d20ffc3bcf9ec3",
+      "7630b37952b012cfa819e33556ad3351c3d352c4ae292fb5fc219e5c1ba81614",
+      "814c41fcc1c4690559407e41a9d06f6cdb9e89c74c54d826d8f3c80c82cfb5c2",
+      "84c7b4ded413e59e0e2a95f7d9b0703761c14f6d7aaa9bbee065bacaf92506e5",
+      "ada2e148086f710e7471f80f7cabed106821a6b4dac4bdd677670956979b6465",
+      "c42ac27444702b0b3cfaa04d8df1acbc11a3e18d796b4de51ccce0880bb0c190",
+      "d4ff690b0cf8a6c2b0ac32d2f5db75495ca60f32b1251f4014ac5d34cc3f5a02",
+      "e429636e75df2bce994a3aa254ce3167d25cce8597f4dbc956861e3c7f9f89b6"
+    ],
+    "observedVolumes": [
+      "13ee51bb8e2e1fe360a06fee96d07243501f67565e51a985c2b7df00da6b4060",
+      "26d29d8a659dad1dc4a2c893731b4138c4f0e0bcf7d43f5ae0ddcc3b0b2e990b",
+      "336e14f712a924ebe9ce3e41eb02242706cc81995655f6bbfc824ff1fb0d6dd8",
+      "49194ac8cccaeaff883bfe7aeab2aa3aecfc008062803a4efb976631525077da",
+      "64943a8a5552d1104ff9ac36dedf7fb76e594822ed7e68e3022fc709b2a2ecac",
+      "a1fedcc0cff7fe4143566b6496529600206ad0fcf73650ab2f3afc8b317bd306",
+      "c5a6c0723cda087d0c09b128a1bff9a57dde6c101993bde469e8b9e139d757f5",
+      "f1f3975abeac936dd292315cf7508a89cb18dfc70786f4ae4fee0c724940cd6d"
+    ],
+    "volumeIdsRecoveredFromScopedDaemonEvents": [],
+    "remainingContainers": [],
+    "remainingObservedVolumes": [],
+    "unobservedRemovedContainerVolumesClaimedVerified": false,
+    "globalPrunePerformed": false,
+    "unrelatedResourcesTouched": false,
+    "productionResourcesTouched": false
+  },
+  "changedSourceAndDocFiles": [
+    {
+      "path": "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/execution/ExecutionAdmissionPolicy.java",
+      "before": null,
+      "after": "e1647bf7da951d9bc7e2c2357c93eed0170782f6d1a544674a4d8671388ee712"
+    },
+    {
+      "path": "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/execution/DesktopGenerationService.java",
+      "before": "aa448715e6b18795f023f567109affdb06a7b2d7f089399ae15cbca5b5cafe2d",
+      "after": "5a992bc44098bc51ccc689dac07eef99b492cc21bebd2cf9ad0d80fa5f6094b3"
+    },
+    {
+      "path": "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/execution/DesktopGenerationPreparationService.java",
+      "before": "8f5aaa77da31d4107e28b6b15fb2e0683a64f7087e14112e88e4a18c66d077cc",
+      "after": "e46c95854013b10d74100646161f55107bd82bb81a3c4b6ab1e7f63c09fa2c0e"
+    },
+    {
+      "path": "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/execution/DesktopCredentialService.java",
+      "before": "c4fd6a6cb70d9e438ab90ba68ff142a2675b9d50341a9cd21d5c148406f00d6c",
+      "after": "ff7d6413f7cd27fc8c6c8d3a34e467ef5bbbe8d756974c4cf89ab6bd6e1c88bf"
+    },
+    {
+      "path": "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/execution/NativeTurnActivationService.java",
+      "before": "5ca36ab06d913700333a0493e8eb3d4c816f37444defe70f31866e2773654662",
+      "after": "26a78a47059da2cf786b4bc9a0e0b44161bd732aa2d7436bb2a1743291119249"
+    },
+    {
+      "path": "management/database/enterprise/migrations/V055__ai_trusted_main_admission.sql",
+      "before": null,
+      "after": "bb35811c3f45013b4181b6152afa06507b0cfe91c9804a4644dd87bf628da299"
+    },
+    {
+      "path": "management/backend/ruoyi-admin/src/main/resources/application-enterprise.yml",
+      "before": "11df4e6356e37c26ad2e2c0b57ff28358085c37439fe3a9a0bf4509339e10281",
+      "after": "0f8a64bc64e197dd185b0251471afd3a1df5c2afa62a18c9bf0f376b998446f3"
+    },
+    {
+      "path": "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/execution/ExecutionAdmissionPolicyTest.java",
+      "before": null,
+      "after": "c84262930241160727ccc9c1be9582948b9d3280154721997020acb260b763e8"
+    },
+    {
+      "path": "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/execution/DesktopGenerationPreparationIT.java",
+      "before": "3d7e60d165727dd4a09a273c41df1c64eb0a40fbf9bb710c58ec6b396c7b0a5a",
+      "after": "cbfd6943f03e0d172205bc3f92b8019667675903d55b79145a34e340ca30a855"
+    },
+    {
+      "path": "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/execution/TrustedMainAdmissionMigrationIT.java",
+      "before": null,
+      "after": "01d07edd2443af20ce14e47b14180325c132c33a5480ca5b8073ac79611b61d1"
+    },
+    {
+      "path": "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/execution/DesktopPreparedCredentialFixture.java",
+      "before": "1915d624ce94cb4ab059592aa2739ac4879a358345dd25aa178a8193fa662343",
+      "after": "1faf589061e1583d8e6cdb17c2b010f32d8541d8d336737c2b02812ad8ec0651"
+    },
+    {
+      "path": "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/gateway/NativeTurnActivationIT.java",
+      "before": "5bea9e44abc230d49e49e42ffb429382f95811907f38b6959bcfd276779858f7",
+      "after": "eedf9052f4ca7d1778d444c6081c0a1d583050c237b6fc89e5fc5870b00d34f5"
+    },
+    {
+      "path": "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/EnterpriseContractIT.java",
+      "before": "4e575081de320d7d772180a0a208865a7f1bc92dabb66f8968820504641ee4c6",
+      "after": "84ac187aa85b09c74fccb719c9db94df3438eb6a7e836669b58938b742021184"
+    },
+    {
+      "path": "docs/specs/litellm-integration-architecture.md",
+      "before": "38b9a96c250e9cb7f3fb02e7529f8faf4718cf383d6579ce60ab66f49f9c245c",
+      "after": "8b3a9c51ec29aea025f1219c2cdbcca2ad154a3d6747711df7cc9456dce007b2"
+    },
+    {
+      "path": "docs/specs/litellm-enterprise-budget-design.md",
+      "before": "f82e0de5981a6b25670c55996bf7461d43ccae09f04128c87384bb4683637342",
+      "after": "52ff8cf2c23ba9c43841e69f073fad52d8cf58786513ac4678b3f8a9e3e2512e"
+    },
+    {
+      "path": "docs/specs/litellm-management-frontend-design.md",
+      "before": "474279b22c5fddf833f47af7376e10fe88aa670441fc5f3a4b1a4621c465b941",
+      "after": "aa3cfc3f4c34008118142a15df0bedbe84a00d0c056c2c867772719c10ad6ec5"
+    },
+    {
+      "path": "docs/specs/litellm-a04-detailed-design.md",
+      "before": "4b184b647bab2fb3aa4d5db89bdf6a1a0af74363c3b6e67e3f84cc208037570f",
+      "after": "c38d45665f848c55b045296842d0521f4d81431daac65ee02670364a17f4203c"
+    },
+    {
+      "path": "docs/specs/litellm-a04-feature-api-mapping.md",
+      "before": "4a2ed7fd65647637803de86b83eabe3d38dbfbf69eacb2300ae0cd6191f1f883",
+      "after": "1cd282d5556b4132f6227efd735d12ba091fd21504f05aa4bfd6cab2c2b7e083"
+    },
+    {
+      "path": "docs/specs/litellm-a04-t01-contract-checklist.md",
+      "before": "789482ceef43fb44a243891f1528bfa8f8c0437de8a879c65e271412fec8b09a",
+      "after": "7d8f7a247a59290f103477d9945e14e2cb53cf0ff34607c506e362108499e3f9"
+    },
+    {
+      "path": "docs/specs/litellm-a04-implementation-plan.md",
+      "before": "54ea9dfa7d2fa209bcda587d5d42493fbb976bc596cf34427397076a5b1efae4",
+      "after": "3311783ec8a6bd78c54e9e1cc5e1aba7e5680464752a151e2ea25174ec2b2cda"
+    },
+    {
+      "path": "docs/product/v1.0/prd.md",
+      "before": "c419335d7fc61e231a06819fe6fda147ad2cdc3527d6a8bb00acae0857be5f99",
+      "after": "901ae6e0899f875645d8cd7da68b05f5270a9556b98ba8a563e88120f27ceec1"
+    },
+    {
+      "path": "docs/product/v1.0/interaction-spec.md",
+      "before": "f6f98576c046b0263f85b80de27caa433acb77d2ff3f391674b023ca0f6dc2c3",
+      "after": "63affb3677df06fa7a467096f73997b80c8a64486d081370010b91170319b3ff"
+    },
+    {
+      "path": "docs/product/v1.0/implementation-readiness.md",
+      "before": "753d561e8290f1f681539b907f9a4840144718546f3480a51c5e75fff86b95e1",
+      "after": "6b13c3f000ff15a3b853c518b59813e5e53c0af4e0442fc0a25fd796e08b32bc"
+    },
+    {
+      "path": "docs/specs/litellm-execution-proof-v1.md",
+      "before": "d1d6cbd8de472eb524adacf8ab9b521dbf28996e4343c43b2396591224d4e5a5",
+      "after": "add806972de51f96a7c8e650168637970fca485f11f4ada5a2238748bbc0e573"
+    },
+    {
+      "path": "management/testing/README.md",
+      "before": "c1a3b48a0d89a0f6a5a87306a8ed3060ecd0161ad2dbbd7fc3dc356020ff8b19",
+      "after": "368593cdf4e83ec41d84d9b6dc2ef1e9154a88bc0162fc11d11d479669ce558b"
+    },
+    {
+      "path": "management/litellm-runtime/native-policy-v1/README.md",
+      "before": "a43addda14a609e343cd854269c78ba46f223ac31a7437cf1cdda065b0147bfd",
+      "after": "59805246408c70c16edaa9e00052beaca981e0a29fa24f38307c88575e6b5f51"
+    }
+  ],
+  "patchSha256": "e979bd725e286a5f038a21747c629dee33c46fa1b49931c9c6b0be1ea9ed0874"
+}

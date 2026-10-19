@@ -1,0 +1,1698 @@
+{
+  "schemaVersion": 1,
+  "date": "2026-10-17",
+  "stage": "ACTUAL_MAIN_NATIVE_TERMINAL_JAVA_PG_WITH_EXPLICIT_INFERENCE_FIXTURES_V1",
+  "status": "TERMINAL_SIGNATURE_RECEIPT_FENCE_AND_LOST_ACK_PASS_ENTERPRISE_POSITIVE_ACCEPTANCE_OPEN",
+  "goalStatus": "ACTIVE",
+  "userDecisions": {
+    "admissionProfile": "TRUSTED_MAIN_V1",
+    "independentDeviceAndProcessAttestation": "DEFERRED",
+    "independentClientSystemService": "DEFERRED",
+    "runtimeQualified": false,
+    "processGeneration": null,
+    "firstGatewayRequestConfirmation": true,
+    "authenticationFailure": "TERMINATE_WITHOUT_CODEX_CORE_EXTENSION",
+    "licenseChecksUnchanged": true
+  },
+  "changes": [
+    "Adds opt-in test-only forwarding of catalog, instance registration, task creation, generation preparation and lifecycle to actual production Java HTTP controllers/services/PG. Normal four-scenario fixture remains available.",
+    "Actual employee UI, production preload/Main classes, Electron OS safeStorage and pinned Codex native process retain the actual thread/turn and terminal event. Main persists its original lifecycle intent before challenge and signs with its own actual registered private key.",
+    "Java verifies current session, permanent ownership, original preparation/session/instance/actual Main key and signature, then commits challenge consumption, immutable MAIN_REPORT receipt, generation fence and audit. No production implementation or migration changed.",
+    "The test proxy destroys one lifecycle acknowledgment after the actual Java commit. Main obtains the original receipt by GET; no replacement challenge, signature or execution. Explicit original status and employee window reload do not repeat effects.",
+    "Known COMPLETED and FAILED are reported; wrong-turn UNKNOWN is never promoted to a guessed terminal. Unactivated Java generation remains PREPARED with no fabricated native turn activation or closure."
+  ],
+  "verification": {
+    "javaSuites": [
+      {
+        "tests": 2,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "name": "org.dromara.web.enterprise.execution.DesktopGenerationLifecycleProofTest",
+        "seconds": "0.127",
+        "testCases": [
+          "stopCannotAssertResultAndTerminalRequiresActualIdAndRecognizedOutcome",
+          "signedBodyAndPathBindExactGenerationAndNativeResult"
+        ],
+        "xmlSha256": "2864e9289a6cfa48154adbc129af7109e8748228642dd60777cf1a4ca378fc23"
+      },
+      {
+        "tests": 18,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "name": "org.dromara.web.enterprise.gateway.NativeTurnActivationIT",
+        "seconds": "219.781",
+        "testCases": [
+          "businessLifecycleTerminalRemainsMainReportWithoutTaskClosure",
+          "businessLifecycleSignatureReplayCannotReplaceNativeResult",
+          "businessLifecycleStopBeforeConfirmationCancelsHoldAndRejectsLaterCalls",
+          "businessLifecycleProductionAuthorityRejectsNewAuthenticatedRequestsAfterStop",
+          "businessActualMainReportsNativeTerminalToJava(String)[1]",
+          "businessActualMainReportsNativeTerminalToJava(String)[2]",
+          "businessActualMainReportsNativeTerminalToJava(String)[3]",
+          "businessActualMainReportsNativeTerminalToJava(String)[4]",
+          "businessLifecycleConcurrentStopAndClaimCannotReopenSend",
+          "businessLifecycleAuditFailureRollsBackReceiptConsumptionFenceAndHolds",
+          "businessLifecycleStopAfterClaimKeepsUnknownSendAndConsumedLimit",
+          "businessLifecycleUnsentCredentialCannotStartPhysicalIssueAfterStop",
+          "businessLifecycleUnactivatedNativeFailureCanBeReportedWithoutInventingActivation",
+          "businessLifecycleConsumedSignatureRequiresReceiptAndCannotReusePreparationOperation",
+          "businessLifecycleHttpBindsPathAndReturnsOnlyOriginalMetadata",
+          "businessLifecycleWrongTurnAndOriginalSourceHaveImmutableRejection",
+          "businessLifecycleLostSessionCannotConsumeOriginalSignature",
+          "businessLifecycleStopSurvivesModelRevocationAndStillPermitsCleanup"
+        ],
+        "xmlSha256": "4fb3c3abeba24565c22eee603f3edbd349ab768551a638f3a16f9a3bf5335842"
+      }
+    ],
+    "javaTestsPassed": 20,
+    "javaCommand": {
+      "command": [
+        "./mvnw",
+        "-B",
+        "-ntp",
+        "-Pdev,gen,integration-tests",
+        "-pl",
+        "ruoyi-admin",
+        "-am",
+        "-Dtest=DesktopGenerationLifecycleProofTest",
+        "-Dsurefire.failIfNoSpecifiedTests=false",
+        "-Dit.test=NativeTurnActivationIT#businessActualMainReportsNativeTerminalToJava+businessLifecycle*",
+        "-Dfailsafe.failIfNoSpecifiedTests=false",
+        "-Ddaswork.native.desktop-java-terminal=true",
+        "-Ddaswork.native.desktop-java.node=/Users/nallylin/.nvm/versions/node/v22.23.2/bin/node",
+        "verify"
+      ],
+      "exitCode": 0,
+      "elapsedSeconds": 253.75,
+      "sourceHashes": {
+        "desktop-app/scripts/verify-enterprise-native-chat.mjs": "2319ca189a8463779cbc971006aafd927a2e055802b95bec33201eac7ab0fb95",
+        "desktop-app/scripts/fixtures/enterprise-native-chat-fixture.mjs": "db1cb5d6724489781d59175a77d99b624d405172e50347334f7c9595527a1e9f",
+        "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/gateway/NativeTurnActivationIT.java": "a7df0d13279b827513d52f6f7ec256777370b84a954fc1ae187336d753c09bb4"
+      }
+    },
+    "scriptChecks": {
+      "lint": {
+        "command": [
+          "node",
+          "node_modules/eslint/bin/eslint.js",
+          "scripts/fixtures/enterprise-native-chat-fixture.mjs",
+          "scripts/verify-enterprise-native-chat.mjs",
+          "--max-warnings=0"
+        ],
+        "exitCode": 0,
+        "elapsedSeconds": 6.15
+      },
+      "contracts": {
+        "command": [
+          "npm",
+          "run",
+          "test:codex-verifiers"
+        ],
+        "exitCode": 0,
+        "elapsedSeconds": 8.18
+      },
+      "native-fixture": {
+        "command": [
+          "node",
+          "scripts/verify-enterprise-native-chat.mjs"
+        ],
+        "exitCode": 0,
+        "elapsedSeconds": 32.29
+      }
+    },
+    "codexVerifierContractsPassed": 35,
+    "actualMainNativeJavaScenarios": [
+      {
+        "node": {
+          "schemaVersion": 1,
+          "generatedAt": "2026-10-17T01:09:01.519Z",
+          "scope": "actual-employee-main-native-terminal-java-http-pg-with-explicit-inference-fixtures",
+          "checks": [
+            "success: actual persisted native terminal -> durable Main lifecycle intent -> one verified signature -> deliberately lost POST acknowledgment -> original GET only.",
+            "success: real employee UI -> production catalog/IPC/TaskService/identity/store/host/private helper -> pinned native -> CA-validated HTTPS -> one signed real-turn hold and one local response; reload replays without another operation."
+          ],
+          "scenarios": [
+            {
+              "scenario": "success",
+              "javaControl": true,
+              "serverTaskId": "884f647c-b8d4-4da8-b943-3c99051d2244",
+              "nativeThreadId": "01a14767-d45b-71e0-83ea-682dbcaefd80",
+              "preparation": {
+                "schemaVersion": 1,
+                "profile": "DESKTOP_GENERATION_CREATE_V1",
+                "operationId": "2eaa1e6e-09c8-41a7-b996-d4b2e1e301bc",
+                "taskId": "884f647c-b8d4-4da8-b943-3c99051d2244",
+                "enterpriseId": "4cd9ca76-ede4-47f9-a56a-92346070da59",
+                "sessionRef": "c2a9a2e1-c0d7-481b-a4ce-0e1f6798a8af",
+                "executionInstanceId": "f0162388-6e1d-4c07-8f24-34f17c4485bc",
+                "version": "2",
+                "expectedVersion": "1",
+                "nativeThreadId": "01a14767-d45b-71e0-83ea-682dbcaefd80",
+                "bodyHash": "e9e693c9652cd2d2b216675203e3a9a41659fafc77411a206b2c1e5406954e3b",
+                "createdAt": "2026-10-17T01:09:10.697512Z",
+                "runtimeQualified": false,
+                "executionAuthorized": false,
+                "state": "PREPARED",
+                "errorCode": null,
+                "httpStatus": 200,
+                "preparation": {
+                  "generation": "1",
+                  "bindingId": "8317a3e9-d2e8-455a-ae1a-f1aa2b820e28",
+                  "credentialId": "5e50d08d-48b9-4307-8b21-3319e33dd326",
+                  "credentialDeliveryId": "2acb364b-a7a9-495e-91b6-56f970731564",
+                  "credentialState": "ISSUING",
+                  "lease": {
+                    "id": "890381f3-b105-4acd-be7d-9fc522eaa395",
+                    "sequence": "1",
+                    "issuedAt": "2026-10-17T01:09:10.262961Z",
+                    "expiresAt": "2026-10-17T01:14:10.262961Z"
+                  }
+                }
+              },
+              "proof": {
+                "schemaVersion": 1,
+                "executionInstanceId": "f0162388-6e1d-4c07-8f24-34f17c4485bc",
+                "sessionRef": "c2a9a2e1-c0d7-481b-a4ce-0e1f6798a8af",
+                "enterpriseId": "4cd9ca76-ede4-47f9-a56a-92346070da59",
+                "keyFingerprint": "da21d56ca81e4924a888bb6c481b4cb133d0f044e9199700e468c9d4c3eaa14c",
+                "registeredAt": "2026-10-17T01:09:06.277854Z",
+                "expiresAt": "2026-10-17T09:08:53.873252Z",
+                "proofStatus": "VERIFIED",
+                "runtimeQualified": false
+              },
+              "stats": {
+                "registrationPosts": 1,
+                "taskPosts": 1,
+                "preparationPosts": 1,
+                "issuePosts": 1,
+                "claimPosts": 1,
+                "nativePosts": 1,
+                "nativeModelDiscoveryRequests": 3,
+                "confirmationPosts": 1,
+                "lifecyclePosts": 1,
+                "lifecycleGets": 2,
+                "lifecyclePendingGets": 1,
+                "upstreamCalls": 1,
+                "signatureChecks": 3,
+                "requestPromptExact": true
+              },
+              "events": [
+                "AUTHENTICATED_NATIVE_REQUEST",
+                "HELD",
+                "MAIN_SIGNED_REAL_TURN",
+                "SEND_CLAIMED",
+                "LOCAL_RESPONSE_FINISHED"
+              ],
+              "failures": [],
+              "nativePids": [
+                12214
+              ],
+              "ownerCount": 1,
+              "nativeTurnId": "01a14767-dc1f-77a2-a641-d80defd7d180",
+              "nativeState": "COMPLETED",
+              "confirmations": 1,
+              "lifecycles": [
+                {
+                  "intent": {
+                    "schemaVersion": 1,
+                    "operationId": "91c964d8-90f9-4673-ad9f-573dd34f1513",
+                    "taskId": "884f647c-b8d4-4da8-b943-3c99051d2244",
+                    "generation": "1",
+                    "preparationOperationId": "2eaa1e6e-09c8-41a7-b996-d4b2e1e301bc",
+                    "executionInstanceId": "f0162388-6e1d-4c07-8f24-34f17c4485bc",
+                    "nativeThreadId": "01a14767-d45b-71e0-83ea-682dbcaefd80",
+                    "nativeTurnId": "01a14767-dc1f-77a2-a641-d80defd7d180",
+                    "action": "NATIVE_TERMINAL",
+                    "nativeResult": "COMPLETED"
+                  },
+                  "sessionRef": "c2a9a2e1-c0d7-481b-a4ce-0e1f6798a8af",
+                  "receipt": {
+                    "schemaVersion": 1,
+                    "operationId": "91c964d8-90f9-4673-ad9f-573dd34f1513",
+                    "taskId": "884f647c-b8d4-4da8-b943-3c99051d2244",
+                    "generation": "1",
+                    "preparationOperationId": "2eaa1e6e-09c8-41a7-b996-d4b2e1e301bc",
+                    "executionInstanceId": "f0162388-6e1d-4c07-8f24-34f17c4485bc",
+                    "nativeThreadId": "01a14767-d45b-71e0-83ea-682dbcaefd80",
+                    "nativeTurnId": "01a14767-dc1f-77a2-a641-d80defd7d180",
+                    "action": "NATIVE_TERMINAL",
+                    "nativeResult": "COMPLETED",
+                    "profile": "DESKTOP_GENERATION_LIFECYCLE_V1",
+                    "enterpriseId": "4cd9ca76-ede4-47f9-a56a-92346070da59",
+                    "sessionRef": "c2a9a2e1-c0d7-481b-a4ce-0e1f6798a8af",
+                    "bodyHash": "f7a7c3afc25d75f82c199aea3934ea09885dbd7af9238ccbdc85742d07e513b2",
+                    "state": "ACCEPTED",
+                    "errorCode": null,
+                    "createdAt": "2026-10-17T01:09:12.521769Z",
+                    "fenceRecorded": true,
+                    "nativeResultSource": "MAIN_REPORT",
+                    "taskClosureState": "UNCONFIRMED",
+                    "upstreamStopState": "UNKNOWN",
+                    "costSettlementState": "UNKNOWN",
+                    "runtimeQualified": false,
+                    "executionAuthorized": false
+                  }
+                }
+              ],
+              "holdState": "UPSTREAM_FINISHED",
+              "runtimeQualified": false,
+              "processGeneration": null,
+              "journalContainsKey": false,
+              "snapshots": [
+                {
+                  "requestId": "c0cd539e-b616-40ca-aee6-7f8ead132099",
+                  "clientTaskId": "c1b1efde-593e-48f3-a444-61865ffc3fae",
+                  "phase": "COMPLETED",
+                  "rejection": null,
+                  "nativeTurnId": "01a14767-dc1f-77a2-a641-d80defd7d180",
+                  "runtimeQualified": false,
+                  "stop": null
+                }
+              ]
+            }
+          ],
+          "failures": [],
+          "resourcesClosed": true,
+          "paidCalls": 0,
+          "costCny": "0.00",
+          "originalCnyCap": "1.00",
+          "capReset": false,
+          "runtimeQualified": false,
+          "independentProcessAttestation": false,
+          "limitations": [
+            "Login identity and bearer transport are fixtures; the original session, model grants, proof registration, task, preparation and lifecycle signatures/transactions/receipts/audit use actual Java/PG.",
+            "Bootstrap, credential issuance/delivery, TLS gateway, hold-confirm-send and local Provider are explicit fixtures. No actual business Key issuance, Java hold/activation, LiteLLM inference, enterprise entitlement or CNY budget acceptance.",
+            "Actual native results are accepted only as MAIN_REPORT. Java task remains READY and generation remains PREPARED, native turn binding is not invented, task closure is UNCONFIRMED, and Provider stop/cost settlement are UNKNOWN.",
+            "The proxy deliberately loses one committed lifecycle acknowledgment; Main recovers by original GET only. Independent attestation, production login/CA deployment, workspace/approvals and release gates remain unproven."
+          ],
+          "runtimeVersion": "codex-cli 0.158.0-alpha.2.1",
+          "verifierSha256": "2319ca189a8463779cbc971006aafd927a2e055802b95bec33201eac7ab0fb95",
+          "fixtureSha256": "db1cb5d6724489781d59175a77d99b624d405172e50347334f7c9595527a1e9f",
+          "helperSha256": "a3336e859bb2fa33e145e1319c9298584afc29976d2f9f28473202ca4f8535e4",
+          "nativeBinarySha256": "2499f139b9ef437f3733d41cd1bf35ceee40eb26e9b7d38e04fd27ab9364720e",
+          "protocolVersion": "0.158.0-alpha.2.1",
+          "ownedNativeProcesses": 1
+        },
+        "javaHttpCalls": {
+          "POST /desktop/ai/tasks/884f647c-b8d4-4da8-b943-3c99051d2244/generations": 1,
+          "POST /desktop/ai/tasks": 1,
+          "GET /desktop/ai/generation-lifecycle-operations/91c964d8-90f9-4673-ad9f-573dd34f1513": 2,
+          "POST /desktop/ai/instances/registrations": 1,
+          "POST /desktop/ai/tasks/884f647c-b8d4-4da8-b943-3c99051d2244/generations/1/lifecycle": 1,
+          "POST /desktop/ai/tasks/884f647c-b8d4-4da8-b943-3c99051d2244/generations/challenges": 1,
+          "POST /desktop/ai/instances/challenges": 1,
+          "GET /desktop/ai/tasks/884f647c-b8d4-4da8-b943-3c99051d2244": 5,
+          "POST /desktop/ai/tasks/884f647c-b8d4-4da8-b943-3c99051d2244/generations/1/lifecycle/challenges": 1,
+          "POST /desktop/ai/tasks/challenges": 1,
+          "GET /desktop/ai/models": 5
+        },
+        "javaTaskState": "READY",
+        "javaGenerationState": "PREPARED",
+        "javaCredentialState": "ISSUING",
+        "javaNativeTurnId": null,
+        "generationFenced": true,
+        "javaHoldAndActivationCount": 0,
+        "paidCalls": 0
+      },
+      {
+        "node": {
+          "schemaVersion": 1,
+          "generatedAt": "2026-10-17T01:09:22.363Z",
+          "scope": "actual-employee-main-native-terminal-java-http-pg-with-explicit-inference-fixtures",
+          "checks": [
+            "lost-confirm-ack: actual persisted native terminal -> durable Main lifecycle intent -> one verified signature -> deliberately lost POST acknowledgment -> original GET only.",
+            "lost-confirm-ack: real employee UI -> production catalog/IPC/TaskService/identity/store/host/private helper -> pinned native -> CA-validated HTTPS -> one signed real-turn hold and one local response; reload replays without another operation."
+          ],
+          "scenarios": [
+            {
+              "scenario": "lost-confirm-ack",
+              "javaControl": true,
+              "serverTaskId": "ec31c4cd-5f0f-473d-9190-504528efd1ce",
+              "nativeThreadId": "01a14768-1e0e-7a52-8812-31ba79a1feb5",
+              "preparation": {
+                "schemaVersion": 1,
+                "profile": "DESKTOP_GENERATION_CREATE_V1",
+                "operationId": "6bc739b2-1b79-4412-b926-ca56e9ca9fbb",
+                "taskId": "ec31c4cd-5f0f-473d-9190-504528efd1ce",
+                "enterpriseId": "7f75edee-eada-41e4-a914-380da88dc100",
+                "sessionRef": "013b9bad-d78b-4c29-b3e2-e5a6fdee3e45",
+                "executionInstanceId": "7b9b851a-96e1-4606-adbe-0de34519136e",
+                "version": "2",
+                "expectedVersion": "1",
+                "nativeThreadId": "01a14768-1e0e-7a52-8812-31ba79a1feb5",
+                "bodyHash": "69a6f703080be37235c7da09c0701f59db0fca423df1c17eb7d5bd01d6f8696a",
+                "createdAt": "2026-10-17T01:09:29.406379Z",
+                "runtimeQualified": false,
+                "executionAuthorized": false,
+                "state": "PREPARED",
+                "errorCode": null,
+                "httpStatus": 200,
+                "preparation": {
+                  "generation": "1",
+                  "bindingId": "d0666b3c-9166-4c67-b50e-bc8a5098935a",
+                  "credentialId": "daa302b7-6375-498f-830d-d3cd10433fc3",
+                  "credentialDeliveryId": "841add18-f398-4c45-b849-4c16e437e53e",
+                  "credentialState": "ISSUING",
+                  "lease": {
+                    "id": "8d78370d-6186-41fb-b05d-e0d972a2f044",
+                    "sequence": "1",
+                    "issuedAt": "2026-10-17T01:09:29.038337Z",
+                    "expiresAt": "2026-10-17T01:14:29.038337Z"
+                  }
+                }
+              },
+              "proof": {
+                "schemaVersion": 1,
+                "executionInstanceId": "7b9b851a-96e1-4606-adbe-0de34519136e",
+                "sessionRef": "013b9bad-d78b-4c29-b3e2-e5a6fdee3e45",
+                "enterpriseId": "7f75edee-eada-41e4-a914-380da88dc100",
+                "keyFingerprint": "2077ab7150405d43b3a7bcd80d8980054105a98ae0649ec08a9ce49ca2fd3cc6",
+                "registeredAt": "2026-10-17T01:09:24.501662Z",
+                "expiresAt": "2026-10-17T09:09:17.541674Z",
+                "proofStatus": "VERIFIED",
+                "runtimeQualified": false
+              },
+              "stats": {
+                "registrationPosts": 1,
+                "taskPosts": 1,
+                "preparationPosts": 1,
+                "issuePosts": 1,
+                "claimPosts": 1,
+                "nativePosts": 1,
+                "nativeModelDiscoveryRequests": 3,
+                "confirmationPosts": 1,
+                "lifecyclePosts": 1,
+                "lifecycleGets": 2,
+                "lifecyclePendingGets": 1,
+                "upstreamCalls": 1,
+                "signatureChecks": 3,
+                "requestPromptExact": true
+              },
+              "events": [
+                "AUTHENTICATED_NATIVE_REQUEST",
+                "HELD",
+                "MAIN_SIGNED_REAL_TURN",
+                "SEND_CLAIMED",
+                "LOCAL_RESPONSE_FINISHED"
+              ],
+              "failures": [],
+              "nativePids": [
+                12255
+              ],
+              "ownerCount": 1,
+              "nativeTurnId": "01a14768-24f4-7912-a859-118dd6197ac3",
+              "nativeState": "COMPLETED",
+              "confirmations": 1,
+              "lifecycles": [
+                {
+                  "intent": {
+                    "schemaVersion": 1,
+                    "operationId": "e92a43c0-9c7a-4f5c-9e8b-50bbd3016b73",
+                    "taskId": "ec31c4cd-5f0f-473d-9190-504528efd1ce",
+                    "generation": "1",
+                    "preparationOperationId": "6bc739b2-1b79-4412-b926-ca56e9ca9fbb",
+                    "executionInstanceId": "7b9b851a-96e1-4606-adbe-0de34519136e",
+                    "nativeThreadId": "01a14768-1e0e-7a52-8812-31ba79a1feb5",
+                    "nativeTurnId": "01a14768-24f4-7912-a859-118dd6197ac3",
+                    "action": "NATIVE_TERMINAL",
+                    "nativeResult": "COMPLETED"
+                  },
+                  "sessionRef": "013b9bad-d78b-4c29-b3e2-e5a6fdee3e45",
+                  "receipt": {
+                    "schemaVersion": 1,
+                    "operationId": "e92a43c0-9c7a-4f5c-9e8b-50bbd3016b73",
+                    "taskId": "ec31c4cd-5f0f-473d-9190-504528efd1ce",
+                    "generation": "1",
+                    "preparationOperationId": "6bc739b2-1b79-4412-b926-ca56e9ca9fbb",
+                    "executionInstanceId": "7b9b851a-96e1-4606-adbe-0de34519136e",
+                    "nativeThreadId": "01a14768-1e0e-7a52-8812-31ba79a1feb5",
+                    "nativeTurnId": "01a14768-24f4-7912-a859-118dd6197ac3",
+                    "action": "NATIVE_TERMINAL",
+                    "nativeResult": "COMPLETED",
+                    "profile": "DESKTOP_GENERATION_LIFECYCLE_V1",
+                    "enterpriseId": "7f75edee-eada-41e4-a914-380da88dc100",
+                    "sessionRef": "013b9bad-d78b-4c29-b3e2-e5a6fdee3e45",
+                    "bodyHash": "23183b9a340412180e90fcefaab488c0d6eaf0375f5905b93e082a9a4f1f80dd",
+                    "state": "ACCEPTED",
+                    "errorCode": null,
+                    "createdAt": "2026-10-17T01:09:31.185159Z",
+                    "fenceRecorded": true,
+                    "nativeResultSource": "MAIN_REPORT",
+                    "taskClosureState": "UNCONFIRMED",
+                    "upstreamStopState": "UNKNOWN",
+                    "costSettlementState": "UNKNOWN",
+                    "runtimeQualified": false,
+                    "executionAuthorized": false
+                  }
+                }
+              ],
+              "holdState": "UPSTREAM_FINISHED",
+              "runtimeQualified": false,
+              "processGeneration": null,
+              "journalContainsKey": false,
+              "snapshots": [
+                {
+                  "requestId": "958036d7-035b-41ac-8012-db226ba44b1f",
+                  "clientTaskId": "8bf12164-15dc-42f7-9426-1b36dfa2c6a5",
+                  "phase": "COMPLETED",
+                  "rejection": null,
+                  "nativeTurnId": "01a14768-24f4-7912-a859-118dd6197ac3",
+                  "runtimeQualified": false,
+                  "stop": null
+                }
+              ]
+            }
+          ],
+          "failures": [],
+          "resourcesClosed": true,
+          "paidCalls": 0,
+          "costCny": "0.00",
+          "originalCnyCap": "1.00",
+          "capReset": false,
+          "runtimeQualified": false,
+          "independentProcessAttestation": false,
+          "limitations": [
+            "Login identity and bearer transport are fixtures; the original session, model grants, proof registration, task, preparation and lifecycle signatures/transactions/receipts/audit use actual Java/PG.",
+            "Bootstrap, credential issuance/delivery, TLS gateway, hold-confirm-send and local Provider are explicit fixtures. No actual business Key issuance, Java hold/activation, LiteLLM inference, enterprise entitlement or CNY budget acceptance.",
+            "Actual native results are accepted only as MAIN_REPORT. Java task remains READY and generation remains PREPARED, native turn binding is not invented, task closure is UNCONFIRMED, and Provider stop/cost settlement are UNKNOWN.",
+            "The proxy deliberately loses one committed lifecycle acknowledgment; Main recovers by original GET only. Independent attestation, production login/CA deployment, workspace/approvals and release gates remain unproven."
+          ],
+          "runtimeVersion": "codex-cli 0.158.0-alpha.2.1",
+          "verifierSha256": "2319ca189a8463779cbc971006aafd927a2e055802b95bec33201eac7ab0fb95",
+          "fixtureSha256": "db1cb5d6724489781d59175a77d99b624d405172e50347334f7c9595527a1e9f",
+          "helperSha256": "a3336e859bb2fa33e145e1319c9298584afc29976d2f9f28473202ca4f8535e4",
+          "nativeBinarySha256": "2499f139b9ef437f3733d41cd1bf35ceee40eb26e9b7d38e04fd27ab9364720e",
+          "protocolVersion": "0.158.0-alpha.2.1",
+          "ownedNativeProcesses": 1
+        },
+        "javaHttpCalls": {
+          "GET /desktop/ai/generation-lifecycle-operations/e92a43c0-9c7a-4f5c-9e8b-50bbd3016b73": 2,
+          "POST /desktop/ai/tasks/ec31c4cd-5f0f-473d-9190-504528efd1ce/generations/1/lifecycle/challenges": 1,
+          "POST /desktop/ai/tasks": 1,
+          "POST /desktop/ai/instances/registrations": 1,
+          "POST /desktop/ai/tasks/ec31c4cd-5f0f-473d-9190-504528efd1ce/generations/1/lifecycle": 1,
+          "POST /desktop/ai/instances/challenges": 1,
+          "GET /desktop/ai/tasks/ec31c4cd-5f0f-473d-9190-504528efd1ce": 5,
+          "POST /desktop/ai/tasks/challenges": 1,
+          "GET /desktop/ai/models": 5,
+          "POST /desktop/ai/tasks/ec31c4cd-5f0f-473d-9190-504528efd1ce/generations": 1,
+          "POST /desktop/ai/tasks/ec31c4cd-5f0f-473d-9190-504528efd1ce/generations/challenges": 1
+        },
+        "javaTaskState": "READY",
+        "javaGenerationState": "PREPARED",
+        "javaCredentialState": "ISSUING",
+        "javaNativeTurnId": null,
+        "generationFenced": true,
+        "javaHoldAndActivationCount": 0,
+        "paidCalls": 0
+      },
+      {
+        "node": {
+          "schemaVersion": 1,
+          "generatedAt": "2026-10-17T01:09:41.349Z",
+          "scope": "actual-employee-main-native-terminal-java-http-pg-with-explicit-inference-fixtures",
+          "checks": [
+            "wrong-turn: original native call terminates, no hold signature or upstream send, and status reads do not retry."
+          ],
+          "scenarios": [
+            {
+              "scenario": "wrong-turn",
+              "javaControl": true,
+              "serverTaskId": "4349b304-e4ba-442b-bfe5-708f339cb9ff",
+              "nativeThreadId": "01a14768-67dd-7150-a730-b7456047d8f5",
+              "preparation": {
+                "schemaVersion": 1,
+                "profile": "DESKTOP_GENERATION_CREATE_V1",
+                "operationId": "3ecca167-1650-48cb-8608-5ad496bde5ae",
+                "taskId": "4349b304-e4ba-442b-bfe5-708f339cb9ff",
+                "enterpriseId": "5de891eb-0abf-4ad6-98cf-3dbe2a9f9446",
+                "sessionRef": "348d412d-3671-4bb3-8725-9e9dc972cbbe",
+                "executionInstanceId": "68c54157-be1e-496d-981b-18581eaabb41",
+                "version": "2",
+                "expectedVersion": "1",
+                "nativeThreadId": "01a14768-67dd-7150-a730-b7456047d8f5",
+                "bodyHash": "45d25367583ada886c6aaee0bcaeff2f365bc78a4a4867dd6d23db262124b34e",
+                "createdAt": "2026-10-17T01:09:48.319067Z",
+                "runtimeQualified": false,
+                "executionAuthorized": false,
+                "state": "PREPARED",
+                "errorCode": null,
+                "httpStatus": 200,
+                "preparation": {
+                  "generation": "1",
+                  "bindingId": "c93e6155-b05c-409a-b597-509022df8cc0",
+                  "credentialId": "4d720315-e264-4906-a234-a8e39ee9dda8",
+                  "credentialDeliveryId": "cae3bf46-aa4f-4d0a-8b7f-2a3b12aa7790",
+                  "credentialState": "ISSUING",
+                  "lease": {
+                    "id": "c1ebe2be-5b63-4aec-b2e2-001a87a72cff",
+                    "sequence": "1",
+                    "issuedAt": "2026-10-17T01:09:47.954023Z",
+                    "expiresAt": "2026-10-17T01:14:47.954023Z"
+                  }
+                }
+              },
+              "proof": {
+                "schemaVersion": 1,
+                "executionInstanceId": "68c54157-be1e-496d-981b-18581eaabb41",
+                "sessionRef": "348d412d-3671-4bb3-8725-9e9dc972cbbe",
+                "enterpriseId": "5de891eb-0abf-4ad6-98cf-3dbe2a9f9446",
+                "keyFingerprint": "82a521d676a13a8bb8c14de50e679ddebfc816eb7f988e2ccbef7ef2cb008cd5",
+                "registeredAt": "2026-10-17T01:09:43.474270Z",
+                "expiresAt": "2026-10-17T09:09:36.615867Z",
+                "proofStatus": "VERIFIED",
+                "runtimeQualified": false
+              },
+              "stats": {
+                "registrationPosts": 1,
+                "taskPosts": 1,
+                "preparationPosts": 1,
+                "issuePosts": 1,
+                "claimPosts": 1,
+                "nativePosts": 1,
+                "nativeModelDiscoveryRequests": 3,
+                "confirmationPosts": 0,
+                "lifecyclePosts": 0,
+                "lifecycleGets": 0,
+                "lifecyclePendingGets": 0,
+                "upstreamCalls": 0,
+                "signatureChecks": 2,
+                "requestPromptExact": true
+              },
+              "events": [
+                "AUTHENTICATED_NATIVE_REQUEST",
+                "HELD"
+              ],
+              "failures": [],
+              "nativePids": [
+                12879
+              ],
+              "ownerCount": 1,
+              "nativeTurnId": "01a14768-6eba-7ad1-8173-5673abb3aa52",
+              "nativeState": "UNKNOWN",
+              "confirmations": 0,
+              "lifecycles": [],
+              "holdState": "HELD",
+              "runtimeQualified": false,
+              "processGeneration": null,
+              "journalContainsKey": false,
+              "snapshots": [
+                {
+                  "requestId": "f180d99a-290d-4dd7-8a21-866ddb382def",
+                  "clientTaskId": "b27f4336-4b50-4cfc-8ac2-4806ad963a99",
+                  "phase": "UNKNOWN",
+                  "rejection": null,
+                  "nativeTurnId": "01a14768-6eba-7ad1-8173-5673abb3aa52",
+                  "runtimeQualified": false,
+                  "stop": null
+                }
+              ]
+            }
+          ],
+          "failures": [],
+          "resourcesClosed": true,
+          "paidCalls": 0,
+          "costCny": "0.00",
+          "originalCnyCap": "1.00",
+          "capReset": false,
+          "runtimeQualified": false,
+          "independentProcessAttestation": false,
+          "limitations": [
+            "Login identity and bearer transport are fixtures; the original session, model grants, proof registration, task, preparation and lifecycle signatures/transactions/receipts/audit use actual Java/PG.",
+            "Bootstrap, credential issuance/delivery, TLS gateway, hold-confirm-send and local Provider are explicit fixtures. No actual business Key issuance, Java hold/activation, LiteLLM inference, enterprise entitlement or CNY budget acceptance.",
+            "Actual native results are accepted only as MAIN_REPORT. Java task remains READY and generation remains PREPARED, native turn binding is not invented, task closure is UNCONFIRMED, and Provider stop/cost settlement are UNKNOWN.",
+            "The proxy deliberately loses one committed lifecycle acknowledgment; Main recovers by original GET only. Independent attestation, production login/CA deployment, workspace/approvals and release gates remain unproven."
+          ],
+          "runtimeVersion": "codex-cli 0.158.0-alpha.2.1",
+          "verifierSha256": "2319ca189a8463779cbc971006aafd927a2e055802b95bec33201eac7ab0fb95",
+          "fixtureSha256": "db1cb5d6724489781d59175a77d99b624d405172e50347334f7c9595527a1e9f",
+          "helperSha256": "a3336e859bb2fa33e145e1319c9298584afc29976d2f9f28473202ca4f8535e4",
+          "nativeBinarySha256": "2499f139b9ef437f3733d41cd1bf35ceee40eb26e9b7d38e04fd27ab9364720e",
+          "protocolVersion": "0.158.0-alpha.2.1",
+          "ownedNativeProcesses": 1
+        },
+        "javaHttpCalls": {
+          "POST /desktop/ai/tasks": 1,
+          "GET /desktop/ai/tasks/4349b304-e4ba-442b-bfe5-708f339cb9ff": 4,
+          "POST /desktop/ai/instances/registrations": 1,
+          "POST /desktop/ai/instances/challenges": 1,
+          "POST /desktop/ai/tasks/challenges": 1,
+          "POST /desktop/ai/tasks/4349b304-e4ba-442b-bfe5-708f339cb9ff/generations/challenges": 1,
+          "GET /desktop/ai/models": 4,
+          "POST /desktop/ai/tasks/4349b304-e4ba-442b-bfe5-708f339cb9ff/generations": 1
+        },
+        "javaTaskState": "READY",
+        "javaGenerationState": "PREPARED",
+        "javaCredentialState": "ISSUING",
+        "javaNativeTurnId": null,
+        "generationFenced": false,
+        "javaHoldAndActivationCount": 0,
+        "paidCalls": 0
+      },
+      {
+        "node": {
+          "schemaVersion": 1,
+          "generatedAt": "2026-10-17T01:09:59.033Z",
+          "scope": "actual-employee-main-native-terminal-java-http-pg-with-explicit-inference-fixtures",
+          "checks": [
+            "authentication-failure: actual persisted native terminal -> durable Main lifecycle intent -> one verified signature -> deliberately lost POST acknowledgment -> original GET only.",
+            "authentication-failure: original native call terminates, no hold signature or upstream send, and status reads do not retry."
+          ],
+          "scenarios": [
+            {
+              "scenario": "authentication-failure",
+              "javaControl": true,
+              "serverTaskId": "6913d854-3696-4f2d-8b4c-9670895bd725",
+              "nativeThreadId": "01a14768-b9bb-7fc1-a254-df4215d03053",
+              "preparation": {
+                "schemaVersion": 1,
+                "profile": "DESKTOP_GENERATION_CREATE_V1",
+                "operationId": "40ad679d-2eb1-4412-bf08-34ee2c3a8154",
+                "taskId": "6913d854-3696-4f2d-8b4c-9670895bd725",
+                "enterpriseId": "0eff6015-a38d-4136-89dc-38276a19a4a8",
+                "sessionRef": "bbcce5fb-0163-4a76-aea6-1badef2fcd91",
+                "executionInstanceId": "d31c609f-8201-427a-9aff-418f990762cc",
+                "version": "2",
+                "expectedVersion": "1",
+                "nativeThreadId": "01a14768-b9bb-7fc1-a254-df4215d03053",
+                "bodyHash": "d67745bdc141d47949ef47412fc343c16c496ce2e6b6b57e430b92f7aea4d518",
+                "createdAt": "2026-10-17T01:10:09.214034Z",
+                "runtimeQualified": false,
+                "executionAuthorized": false,
+                "state": "PREPARED",
+                "errorCode": null,
+                "httpStatus": 200,
+                "preparation": {
+                  "generation": "1",
+                  "bindingId": "fa7083c2-104d-42ba-9141-8e2befb781ba",
+                  "credentialId": "592a38d5-5d1c-499b-8fbc-79f0173ac9cc",
+                  "credentialDeliveryId": "ec9d81d8-24be-4985-aa2b-cf9b429dd32c",
+                  "credentialState": "ISSUING",
+                  "lease": {
+                    "id": "ea7a8bd9-318f-4b7f-a9d2-b62cc13d6547",
+                    "sequence": "1",
+                    "issuedAt": "2026-10-17T01:10:08.873087Z",
+                    "expiresAt": "2026-10-17T01:15:08.873087Z"
+                  }
+                }
+              },
+              "proof": {
+                "schemaVersion": 1,
+                "executionInstanceId": "d31c609f-8201-427a-9aff-418f990762cc",
+                "sessionRef": "bbcce5fb-0163-4a76-aea6-1badef2fcd91",
+                "enterpriseId": "0eff6015-a38d-4136-89dc-38276a19a4a8",
+                "keyFingerprint": "db50050a3e88159cbb7fed4501ad43e196c28eb9036a28b546c89daf1f84dda4",
+                "registeredAt": "2026-10-17T01:10:03.447128Z",
+                "expiresAt": "2026-10-17T09:09:54.234479Z",
+                "proofStatus": "VERIFIED",
+                "runtimeQualified": false
+              },
+              "stats": {
+                "registrationPosts": 1,
+                "taskPosts": 1,
+                "preparationPosts": 1,
+                "issuePosts": 1,
+                "claimPosts": 1,
+                "nativePosts": 1,
+                "nativeModelDiscoveryRequests": 3,
+                "confirmationPosts": 0,
+                "lifecyclePosts": 1,
+                "lifecycleGets": 2,
+                "lifecyclePendingGets": 1,
+                "upstreamCalls": 0,
+                "signatureChecks": 2,
+                "requestPromptExact": true
+              },
+              "events": [
+                "AUTHENTICATED_NATIVE_REQUEST"
+              ],
+              "failures": [],
+              "nativePids": [
+                13511
+              ],
+              "ownerCount": 1,
+              "nativeTurnId": "01a14768-c046-71d2-a7cd-2da5b1942acf",
+              "nativeState": "FAILED",
+              "confirmations": 0,
+              "lifecycles": [
+                {
+                  "intent": {
+                    "schemaVersion": 1,
+                    "operationId": "76ba350f-c34b-464f-80b5-949f82d636de",
+                    "taskId": "6913d854-3696-4f2d-8b4c-9670895bd725",
+                    "generation": "1",
+                    "preparationOperationId": "40ad679d-2eb1-4412-bf08-34ee2c3a8154",
+                    "executionInstanceId": "d31c609f-8201-427a-9aff-418f990762cc",
+                    "nativeThreadId": "01a14768-b9bb-7fc1-a254-df4215d03053",
+                    "nativeTurnId": "01a14768-c046-71d2-a7cd-2da5b1942acf",
+                    "action": "NATIVE_TERMINAL",
+                    "nativeResult": "FAILED"
+                  },
+                  "sessionRef": "bbcce5fb-0163-4a76-aea6-1badef2fcd91",
+                  "receipt": {
+                    "schemaVersion": 1,
+                    "operationId": "76ba350f-c34b-464f-80b5-949f82d636de",
+                    "taskId": "6913d854-3696-4f2d-8b4c-9670895bd725",
+                    "generation": "1",
+                    "preparationOperationId": "40ad679d-2eb1-4412-bf08-34ee2c3a8154",
+                    "executionInstanceId": "d31c609f-8201-427a-9aff-418f990762cc",
+                    "nativeThreadId": "01a14768-b9bb-7fc1-a254-df4215d03053",
+                    "nativeTurnId": "01a14768-c046-71d2-a7cd-2da5b1942acf",
+                    "action": "NATIVE_TERMINAL",
+                    "nativeResult": "FAILED",
+                    "profile": "DESKTOP_GENERATION_LIFECYCLE_V1",
+                    "enterpriseId": "0eff6015-a38d-4136-89dc-38276a19a4a8",
+                    "sessionRef": "bbcce5fb-0163-4a76-aea6-1badef2fcd91",
+                    "bodyHash": "204664f6ec68b820db57c3373411191bb11a1704cdece1b97320c3ce8970617b",
+                    "state": "ACCEPTED",
+                    "errorCode": null,
+                    "createdAt": "2026-10-17T01:10:10.935131Z",
+                    "fenceRecorded": true,
+                    "nativeResultSource": "MAIN_REPORT",
+                    "taskClosureState": "UNCONFIRMED",
+                    "upstreamStopState": "UNKNOWN",
+                    "costSettlementState": "UNKNOWN",
+                    "runtimeQualified": false,
+                    "executionAuthorized": false
+                  }
+                }
+              ],
+              "holdState": null,
+              "runtimeQualified": false,
+              "processGeneration": null,
+              "journalContainsKey": false,
+              "snapshots": [
+                {
+                  "requestId": "d73938a1-bc18-4d58-a7e4-985efe19c9bb",
+                  "clientTaskId": "164fd404-9731-44a6-ac24-45f0316387e0",
+                  "phase": "FAILED",
+                  "rejection": null,
+                  "nativeTurnId": "01a14768-c046-71d2-a7cd-2da5b1942acf",
+                  "runtimeQualified": false,
+                  "stop": null
+                }
+              ]
+            }
+          ],
+          "failures": [],
+          "resourcesClosed": true,
+          "paidCalls": 0,
+          "costCny": "0.00",
+          "originalCnyCap": "1.00",
+          "capReset": false,
+          "runtimeQualified": false,
+          "independentProcessAttestation": false,
+          "limitations": [
+            "Login identity and bearer transport are fixtures; the original session, model grants, proof registration, task, preparation and lifecycle signatures/transactions/receipts/audit use actual Java/PG.",
+            "Bootstrap, credential issuance/delivery, TLS gateway, hold-confirm-send and local Provider are explicit fixtures. No actual business Key issuance, Java hold/activation, LiteLLM inference, enterprise entitlement or CNY budget acceptance.",
+            "Actual native results are accepted only as MAIN_REPORT. Java task remains READY and generation remains PREPARED, native turn binding is not invented, task closure is UNCONFIRMED, and Provider stop/cost settlement are UNKNOWN.",
+            "The proxy deliberately loses one committed lifecycle acknowledgment; Main recovers by original GET only. Independent attestation, production login/CA deployment, workspace/approvals and release gates remain unproven."
+          ],
+          "runtimeVersion": "codex-cli 0.158.0-alpha.2.1",
+          "verifierSha256": "2319ca189a8463779cbc971006aafd927a2e055802b95bec33201eac7ab0fb95",
+          "fixtureSha256": "db1cb5d6724489781d59175a77d99b624d405172e50347334f7c9595527a1e9f",
+          "helperSha256": "a3336e859bb2fa33e145e1319c9298584afc29976d2f9f28473202ca4f8535e4",
+          "nativeBinarySha256": "2499f139b9ef437f3733d41cd1bf35ceee40eb26e9b7d38e04fd27ab9364720e",
+          "protocolVersion": "0.158.0-alpha.2.1",
+          "ownedNativeProcesses": 1
+        },
+        "javaHttpCalls": {
+          "POST /desktop/ai/tasks/6913d854-3696-4f2d-8b4c-9670895bd725/generations/challenges": 1,
+          "POST /desktop/ai/tasks": 1,
+          "POST /desktop/ai/instances/registrations": 1,
+          "GET /desktop/ai/generation-lifecycle-operations/76ba350f-c34b-464f-80b5-949f82d636de": 2,
+          "POST /desktop/ai/tasks/6913d854-3696-4f2d-8b4c-9670895bd725/generations/1/lifecycle": 1,
+          "GET /desktop/ai/tasks/6913d854-3696-4f2d-8b4c-9670895bd725": 4,
+          "POST /desktop/ai/instances/challenges": 1,
+          "POST /desktop/ai/tasks/6913d854-3696-4f2d-8b4c-9670895bd725/generations": 1,
+          "POST /desktop/ai/tasks/challenges": 1,
+          "POST /desktop/ai/tasks/6913d854-3696-4f2d-8b4c-9670895bd725/generations/1/lifecycle/challenges": 1,
+          "GET /desktop/ai/models": 4
+        },
+        "javaTaskState": "READY",
+        "javaGenerationState": "PREPARED",
+        "javaCredentialState": "ISSUING",
+        "javaNativeTurnId": null,
+        "generationFenced": true,
+        "javaHoldAndActivationCount": 0,
+        "paidCalls": 0
+      }
+    ],
+    "defaultNativeFixtureRegression": {
+      "schemaVersion": 1,
+      "generatedAt": "2026-10-17T01:11:47.134Z",
+      "scope": "production-employee-renderer-preload-main-task-service-identity-catalog-native-host-helper-real-native-tls-fixture",
+      "checks": [
+        "success: actual persisted native terminal -> durable Main lifecycle intent -> one verified signature -> deliberately lost POST acknowledgment -> original GET only.",
+        "success: real employee UI -> production catalog/IPC/TaskService/identity/store/host/private helper -> pinned native -> CA-validated HTTPS -> one signed real-turn hold and one local response; reload replays without another operation.",
+        "lost-confirm-ack: actual persisted native terminal -> durable Main lifecycle intent -> one verified signature -> deliberately lost POST acknowledgment -> original GET only.",
+        "lost-confirm-ack: real employee UI -> production catalog/IPC/TaskService/identity/store/host/private helper -> pinned native -> CA-validated HTTPS -> one signed real-turn hold and one local response; reload replays without another operation.",
+        "wrong-turn: original native call terminates, no hold signature or upstream send, and status reads do not retry.",
+        "authentication-failure: actual persisted native terminal -> durable Main lifecycle intent -> one verified signature -> deliberately lost POST acknowledgment -> original GET only.",
+        "authentication-failure: original native call terminates, no hold signature or upstream send, and status reads do not retry."
+      ],
+      "scenarios": [
+        {
+          "scenario": "success",
+          "javaControl": false,
+          "serverTaskId": "810ab383-aa9e-415f-82d6-5216840578f2",
+          "nativeThreadId": "01a1476a-5aa7-7873-b999-b5c6af938f4b",
+          "preparation": {
+            "schemaVersion": 1,
+            "profile": "DESKTOP_GENERATION_CREATE_V1",
+            "operationId": "16a9b963-696b-42f2-877a-cc1157a276f2",
+            "taskId": "810ab383-aa9e-415f-82d6-5216840578f2",
+            "enterpriseId": "c11ef1e8-e4b8-4b6f-a195-b21eac40cfda",
+            "sessionRef": "90e4bb14-84b5-4eda-8270-b007e573274d",
+            "executionInstanceId": "84e184a6-1510-4e33-834d-93da8e9f7b06",
+            "version": "2",
+            "expectedVersion": "1",
+            "nativeThreadId": "01a1476a-5aa7-7873-b999-b5c6af938f4b",
+            "bodyHash": "fcc99e89b964f1f5bd6a2d02b07851bc3bb9c2af3081aee01ca03d9d9e49ae83",
+            "createdAt": "2026-10-17T01:11:55.026Z",
+            "runtimeQualified": false,
+            "executionAuthorized": false,
+            "state": "PREPARED",
+            "errorCode": null,
+            "httpStatus": 200,
+            "preparation": {
+              "generation": "1",
+              "bindingId": "2f2278a3-e0b4-4c9a-a604-f4f9684fc90e",
+              "credentialId": "eaac0f8c-b98f-44e8-ba5c-bea1b49e71c2",
+              "credentialDeliveryId": "1ec7f188-3be7-4d59-b544-3e62fb3c3db2",
+              "credentialState": "ISSUING",
+              "lease": {
+                "id": "5d693444-8749-4bb9-b21f-c44ac94008d8",
+                "sequence": "1",
+                "issuedAt": "2026-10-17T01:11:55.024Z",
+                "expiresAt": "2026-10-17T01:16:55.024Z"
+              }
+            }
+          },
+          "proof": {
+            "schemaVersion": 1,
+            "executionInstanceId": "84e184a6-1510-4e33-834d-93da8e9f7b06",
+            "sessionRef": "90e4bb14-84b5-4eda-8270-b007e573274d",
+            "enterpriseId": "c11ef1e8-e4b8-4b6f-a195-b21eac40cfda",
+            "keyFingerprint": "a76844b9d28dd522a668465cf2ae7d624678c23114027147c0310c04f4498140",
+            "registeredAt": "2026-10-17T01:11:50.238Z",
+            "expiresAt": "2026-10-17T01:16:49.634Z",
+            "proofStatus": "VERIFIED",
+            "runtimeQualified": false
+          },
+          "stats": {
+            "registrationPosts": 1,
+            "taskPosts": 1,
+            "preparationPosts": 1,
+            "issuePosts": 1,
+            "claimPosts": 1,
+            "nativePosts": 1,
+            "nativeModelDiscoveryRequests": 3,
+            "confirmationPosts": 1,
+            "lifecyclePosts": 1,
+            "lifecycleGets": 2,
+            "lifecyclePendingGets": 1,
+            "upstreamCalls": 1,
+            "signatureChecks": 7,
+            "requestPromptExact": true
+          },
+          "events": [
+            "AUTHENTICATED_NATIVE_REQUEST",
+            "HELD",
+            "MAIN_SIGNED_REAL_TURN",
+            "SEND_CLAIMED",
+            "LOCAL_RESPONSE_FINISHED"
+          ],
+          "failures": [],
+          "nativePids": [
+            16067
+          ],
+          "ownerCount": 1,
+          "nativeTurnId": "01a1476a-5d1f-7223-be03-edec92d2888d",
+          "nativeState": "COMPLETED",
+          "confirmations": 1,
+          "lifecycles": [
+            {
+              "intent": {
+                "schemaVersion": 1,
+                "operationId": "290be4c8-d87f-452c-8355-88c2329a9870",
+                "taskId": "810ab383-aa9e-415f-82d6-5216840578f2",
+                "generation": "1",
+                "preparationOperationId": "16a9b963-696b-42f2-877a-cc1157a276f2",
+                "executionInstanceId": "84e184a6-1510-4e33-834d-93da8e9f7b06",
+                "nativeThreadId": "01a1476a-5aa7-7873-b999-b5c6af938f4b",
+                "nativeTurnId": "01a1476a-5d1f-7223-be03-edec92d2888d",
+                "action": "NATIVE_TERMINAL",
+                "nativeResult": "COMPLETED"
+              },
+              "sessionRef": "90e4bb14-84b5-4eda-8270-b007e573274d",
+              "receipt": {
+                "schemaVersion": 1,
+                "operationId": "290be4c8-d87f-452c-8355-88c2329a9870",
+                "taskId": "810ab383-aa9e-415f-82d6-5216840578f2",
+                "generation": "1",
+                "preparationOperationId": "16a9b963-696b-42f2-877a-cc1157a276f2",
+                "executionInstanceId": "84e184a6-1510-4e33-834d-93da8e9f7b06",
+                "nativeThreadId": "01a1476a-5aa7-7873-b999-b5c6af938f4b",
+                "nativeTurnId": "01a1476a-5d1f-7223-be03-edec92d2888d",
+                "action": "NATIVE_TERMINAL",
+                "nativeResult": "COMPLETED",
+                "profile": "DESKTOP_GENERATION_LIFECYCLE_V1",
+                "enterpriseId": "c11ef1e8-e4b8-4b6f-a195-b21eac40cfda",
+                "sessionRef": "90e4bb14-84b5-4eda-8270-b007e573274d",
+                "bodyHash": "ec09e08e636b615db4fa1ec443525f792b5bb015949f14378121734f89c78e73",
+                "state": "ACCEPTED",
+                "errorCode": null,
+                "createdAt": "2026-10-17T01:11:56.280Z",
+                "fenceRecorded": true,
+                "nativeResultSource": "MAIN_REPORT",
+                "taskClosureState": "UNCONFIRMED",
+                "upstreamStopState": "UNKNOWN",
+                "costSettlementState": "UNKNOWN",
+                "runtimeQualified": false,
+                "executionAuthorized": false
+              }
+            }
+          ],
+          "holdState": "UPSTREAM_FINISHED",
+          "runtimeQualified": false,
+          "processGeneration": null,
+          "journalContainsKey": false,
+          "snapshots": [
+            {
+              "requestId": "acc32f76-82d8-4aee-8f89-cef0829e4113",
+              "clientTaskId": "b0a1d2cc-fdce-4115-ab6e-1d724048ec5c",
+              "phase": "COMPLETED",
+              "rejection": null,
+              "nativeTurnId": "01a1476a-5d1f-7223-be03-edec92d2888d",
+              "runtimeQualified": false,
+              "stop": null
+            }
+          ]
+        },
+        {
+          "scenario": "lost-confirm-ack",
+          "javaControl": false,
+          "serverTaskId": "cc50e1b1-9a63-466d-a89c-57769c7febfe",
+          "nativeThreadId": "01a1476a-771f-7350-b8da-c5215cab4887",
+          "preparation": {
+            "schemaVersion": 1,
+            "profile": "DESKTOP_GENERATION_CREATE_V1",
+            "operationId": "c9259951-3db4-48c0-8fce-5c5e33f80a96",
+            "taskId": "cc50e1b1-9a63-466d-a89c-57769c7febfe",
+            "enterpriseId": "af569053-4fa6-4310-ac53-2dde249a78bc",
+            "sessionRef": "fc9293b5-2118-4e4b-b7cb-e25708f80895",
+            "executionInstanceId": "d6c3ee27-d6f1-4247-a77e-ff3f4602723e",
+            "version": "2",
+            "expectedVersion": "1",
+            "nativeThreadId": "01a1476a-771f-7350-b8da-c5215cab4887",
+            "bodyHash": "fbda09b5ad9c3789b99ddb3bbb7a38d258f24786886f1481f0bff219be04a8e0",
+            "createdAt": "2026-10-17T01:12:02.341Z",
+            "runtimeQualified": false,
+            "executionAuthorized": false,
+            "state": "PREPARED",
+            "errorCode": null,
+            "httpStatus": 200,
+            "preparation": {
+              "generation": "1",
+              "bindingId": "f8e702c9-3609-4fce-8faf-710788d8ee39",
+              "credentialId": "7076cef2-0f55-4173-ba59-c52004c711be",
+              "credentialDeliveryId": "5997ca71-1748-41b8-a90f-a95b1bd61b03",
+              "credentialState": "ISSUING",
+              "lease": {
+                "id": "3874b469-ffbe-4dd2-89e8-ac366c4cea42",
+                "sequence": "1",
+                "issuedAt": "2026-10-17T01:12:02.338Z",
+                "expiresAt": "2026-10-17T01:17:02.338Z"
+              }
+            }
+          },
+          "proof": {
+            "schemaVersion": 1,
+            "executionInstanceId": "d6c3ee27-d6f1-4247-a77e-ff3f4602723e",
+            "sessionRef": "fc9293b5-2118-4e4b-b7cb-e25708f80895",
+            "enterpriseId": "af569053-4fa6-4310-ac53-2dde249a78bc",
+            "keyFingerprint": "66c4f229dd9a0b1461141627e7859e5d66ece49ad8dd92d0e856f5a4166c34fa",
+            "registeredAt": "2026-10-17T01:11:58.592Z",
+            "expiresAt": "2026-10-17T01:16:58.309Z",
+            "proofStatus": "VERIFIED",
+            "runtimeQualified": false
+          },
+          "stats": {
+            "registrationPosts": 1,
+            "taskPosts": 1,
+            "preparationPosts": 1,
+            "issuePosts": 1,
+            "claimPosts": 1,
+            "nativePosts": 1,
+            "nativeModelDiscoveryRequests": 3,
+            "confirmationPosts": 1,
+            "lifecyclePosts": 1,
+            "lifecycleGets": 2,
+            "lifecyclePendingGets": 1,
+            "upstreamCalls": 1,
+            "signatureChecks": 7,
+            "requestPromptExact": true
+          },
+          "events": [
+            "AUTHENTICATED_NATIVE_REQUEST",
+            "HELD",
+            "MAIN_SIGNED_REAL_TURN",
+            "SEND_CLAIMED",
+            "LOCAL_RESPONSE_FINISHED"
+          ],
+          "failures": [],
+          "nativePids": [
+            16098
+          ],
+          "ownerCount": 1,
+          "nativeTurnId": "01a1476a-7a19-7551-aba5-863e63e12234",
+          "nativeState": "COMPLETED",
+          "confirmations": 1,
+          "lifecycles": [
+            {
+              "intent": {
+                "schemaVersion": 1,
+                "operationId": "4dfc5dc6-56f2-4e06-adf4-a2fc2dba0317",
+                "taskId": "cc50e1b1-9a63-466d-a89c-57769c7febfe",
+                "generation": "1",
+                "preparationOperationId": "c9259951-3db4-48c0-8fce-5c5e33f80a96",
+                "executionInstanceId": "d6c3ee27-d6f1-4247-a77e-ff3f4602723e",
+                "nativeThreadId": "01a1476a-771f-7350-b8da-c5215cab4887",
+                "nativeTurnId": "01a1476a-7a19-7551-aba5-863e63e12234",
+                "action": "NATIVE_TERMINAL",
+                "nativeResult": "COMPLETED"
+              },
+              "sessionRef": "fc9293b5-2118-4e4b-b7cb-e25708f80895",
+              "receipt": {
+                "schemaVersion": 1,
+                "operationId": "4dfc5dc6-56f2-4e06-adf4-a2fc2dba0317",
+                "taskId": "cc50e1b1-9a63-466d-a89c-57769c7febfe",
+                "generation": "1",
+                "preparationOperationId": "c9259951-3db4-48c0-8fce-5c5e33f80a96",
+                "executionInstanceId": "d6c3ee27-d6f1-4247-a77e-ff3f4602723e",
+                "nativeThreadId": "01a1476a-771f-7350-b8da-c5215cab4887",
+                "nativeTurnId": "01a1476a-7a19-7551-aba5-863e63e12234",
+                "action": "NATIVE_TERMINAL",
+                "nativeResult": "COMPLETED",
+                "profile": "DESKTOP_GENERATION_LIFECYCLE_V1",
+                "enterpriseId": "af569053-4fa6-4310-ac53-2dde249a78bc",
+                "sessionRef": "fc9293b5-2118-4e4b-b7cb-e25708f80895",
+                "bodyHash": "7dd21314171c612048c6f8748ae80196c0e3aa3ca6391b2f1c085b6f6aee1ea3",
+                "state": "ACCEPTED",
+                "errorCode": null,
+                "createdAt": "2026-10-17T01:12:03.674Z",
+                "fenceRecorded": true,
+                "nativeResultSource": "MAIN_REPORT",
+                "taskClosureState": "UNCONFIRMED",
+                "upstreamStopState": "UNKNOWN",
+                "costSettlementState": "UNKNOWN",
+                "runtimeQualified": false,
+                "executionAuthorized": false
+              }
+            }
+          ],
+          "holdState": "UPSTREAM_FINISHED",
+          "runtimeQualified": false,
+          "processGeneration": null,
+          "journalContainsKey": false,
+          "snapshots": [
+            {
+              "requestId": "49f0cb65-1f17-4997-988e-5a8b71595231",
+              "clientTaskId": "af1a1f6d-194a-4be5-9540-644d4b6ddb0f",
+              "phase": "COMPLETED",
+              "rejection": null,
+              "nativeTurnId": "01a1476a-7a19-7551-aba5-863e63e12234",
+              "runtimeQualified": false,
+              "stop": null
+            }
+          ]
+        },
+        {
+          "scenario": "wrong-turn",
+          "javaControl": false,
+          "serverTaskId": "ac49437f-0184-4937-b851-15f62a10e845",
+          "nativeThreadId": "01a1476a-93c0-76f3-b554-fad26ab1c2f3",
+          "preparation": {
+            "schemaVersion": 1,
+            "profile": "DESKTOP_GENERATION_CREATE_V1",
+            "operationId": "42c61a1b-f809-4fe3-b127-4015f5b6ee53",
+            "taskId": "ac49437f-0184-4937-b851-15f62a10e845",
+            "enterpriseId": "a8a5fb4a-f2f1-4311-ac30-24691869221a",
+            "sessionRef": "3571a13c-0f9d-48a9-907f-4490003af641",
+            "executionInstanceId": "913feb10-700d-4a1a-9639-f7f5792fbe6f",
+            "version": "2",
+            "expectedVersion": "1",
+            "nativeThreadId": "01a1476a-93c0-76f3-b554-fad26ab1c2f3",
+            "bodyHash": "df4dc8af8509ceab4232fbf76a70377b7380f98941f4d21ecc845e693017ca40",
+            "createdAt": "2026-10-17T01:12:09.601Z",
+            "runtimeQualified": false,
+            "executionAuthorized": false,
+            "state": "PREPARED",
+            "errorCode": null,
+            "httpStatus": 200,
+            "preparation": {
+              "generation": "1",
+              "bindingId": "1fd0bcd0-1a69-495a-b026-694c397eb908",
+              "credentialId": "bf0e7603-71ab-47ec-a763-74870e306e7b",
+              "credentialDeliveryId": "3df2cbab-a5d9-4bca-a89f-5ae89b0f1254",
+              "credentialState": "ISSUING",
+              "lease": {
+                "id": "ac139936-a111-40de-8f72-b4e8294ecc21",
+                "sequence": "1",
+                "issuedAt": "2026-10-17T01:12:09.597Z",
+                "expiresAt": "2026-10-17T01:17:09.597Z"
+              }
+            }
+          },
+          "proof": {
+            "schemaVersion": 1,
+            "executionInstanceId": "913feb10-700d-4a1a-9639-f7f5792fbe6f",
+            "sessionRef": "3571a13c-0f9d-48a9-907f-4490003af641",
+            "enterpriseId": "a8a5fb4a-f2f1-4311-ac30-24691869221a",
+            "keyFingerprint": "6c69929d89da65a7980017aa0945b80b9815076b775389b7561e37b2722d6a78",
+            "registeredAt": "2026-10-17T01:12:05.976Z",
+            "expiresAt": "2026-10-17T01:17:05.677Z",
+            "proofStatus": "VERIFIED",
+            "runtimeQualified": false
+          },
+          "stats": {
+            "registrationPosts": 1,
+            "taskPosts": 1,
+            "preparationPosts": 1,
+            "issuePosts": 1,
+            "claimPosts": 1,
+            "nativePosts": 1,
+            "nativeModelDiscoveryRequests": 3,
+            "confirmationPosts": 0,
+            "lifecyclePosts": 0,
+            "lifecycleGets": 0,
+            "lifecyclePendingGets": 0,
+            "upstreamCalls": 0,
+            "signatureChecks": 5,
+            "requestPromptExact": true
+          },
+          "events": [
+            "AUTHENTICATED_NATIVE_REQUEST",
+            "HELD"
+          ],
+          "failures": [],
+          "nativePids": [
+            16125
+          ],
+          "ownerCount": 1,
+          "nativeTurnId": "01a1476a-9603-7df1-a647-4b5210e4cb74",
+          "nativeState": "UNKNOWN",
+          "confirmations": 0,
+          "lifecycles": [],
+          "holdState": "HELD",
+          "runtimeQualified": false,
+          "processGeneration": null,
+          "journalContainsKey": false,
+          "snapshots": [
+            {
+              "requestId": "16042082-a373-4b78-bc4e-e91850df8842",
+              "clientTaskId": "72d86efe-661d-469d-94bd-b0ff310db914",
+              "phase": "UNKNOWN",
+              "rejection": null,
+              "nativeTurnId": "01a1476a-9603-7df1-a647-4b5210e4cb74",
+              "runtimeQualified": false,
+              "stop": null
+            }
+          ]
+        },
+        {
+          "scenario": "authentication-failure",
+          "javaControl": false,
+          "serverTaskId": "74a5b0c6-35c4-4360-974a-f32ab02e21a3",
+          "nativeThreadId": "01a1476a-b11e-7763-9ff7-f426bc33c038",
+          "preparation": {
+            "schemaVersion": 1,
+            "profile": "DESKTOP_GENERATION_CREATE_V1",
+            "operationId": "dc155094-964d-4583-9f76-c95948c02325",
+            "taskId": "74a5b0c6-35c4-4360-974a-f32ab02e21a3",
+            "enterpriseId": "811af5a1-c34b-4464-acb4-0549c613a647",
+            "sessionRef": "47458ff2-ac82-4044-a07c-25e46b402538",
+            "executionInstanceId": "860c2a9c-afa9-4d13-9756-6bfbfd9c8e22",
+            "version": "2",
+            "expectedVersion": "1",
+            "nativeThreadId": "01a1476a-b11e-7763-9ff7-f426bc33c038",
+            "bodyHash": "477dad23cedf569480324efad77b99bfb468b2743437c997801bd9320d9f7ef8",
+            "createdAt": "2026-10-17T01:12:17.136Z",
+            "runtimeQualified": false,
+            "executionAuthorized": false,
+            "state": "PREPARED",
+            "errorCode": null,
+            "httpStatus": 200,
+            "preparation": {
+              "generation": "1",
+              "bindingId": "cb42cb01-cc48-4272-9cad-986ad5b189c7",
+              "credentialId": "3c35d6dc-576d-42d1-be91-9eed30af5a9c",
+              "credentialDeliveryId": "4b88cca0-269e-416a-b106-846901707c2d",
+              "credentialState": "ISSUING",
+              "lease": {
+                "id": "5cbb93f2-0d8a-437e-aefb-1e13e22e9502",
+                "sequence": "1",
+                "issuedAt": "2026-10-17T01:12:17.131Z",
+                "expiresAt": "2026-10-17T01:17:17.131Z"
+              }
+            }
+          },
+          "proof": {
+            "schemaVersion": 1,
+            "executionInstanceId": "860c2a9c-afa9-4d13-9756-6bfbfd9c8e22",
+            "sessionRef": "47458ff2-ac82-4044-a07c-25e46b402538",
+            "enterpriseId": "811af5a1-c34b-4464-acb4-0549c613a647",
+            "keyFingerprint": "6d017f6fe990a3c197a9ff1384824387bafb0a4a19f14045ae24693b3578914a",
+            "registeredAt": "2026-10-17T01:12:12.512Z",
+            "expiresAt": "2026-10-17T01:17:12.249Z",
+            "proofStatus": "VERIFIED",
+            "runtimeQualified": false
+          },
+          "stats": {
+            "registrationPosts": 1,
+            "taskPosts": 1,
+            "preparationPosts": 1,
+            "issuePosts": 1,
+            "claimPosts": 1,
+            "nativePosts": 1,
+            "nativeModelDiscoveryRequests": 3,
+            "confirmationPosts": 0,
+            "lifecyclePosts": 1,
+            "lifecycleGets": 2,
+            "lifecyclePendingGets": 1,
+            "upstreamCalls": 0,
+            "signatureChecks": 6,
+            "requestPromptExact": true
+          },
+          "events": [
+            "AUTHENTICATED_NATIVE_REQUEST"
+          ],
+          "failures": [],
+          "nativePids": [
+            16742
+          ],
+          "ownerCount": 1,
+          "nativeTurnId": "01a1476a-b388-7990-b63e-2359a34577b0",
+          "nativeState": "FAILED",
+          "confirmations": 0,
+          "lifecycles": [
+            {
+              "intent": {
+                "schemaVersion": 1,
+                "operationId": "d71ca5b0-8bc8-4a01-ac15-07095474bf81",
+                "taskId": "74a5b0c6-35c4-4360-974a-f32ab02e21a3",
+                "generation": "1",
+                "preparationOperationId": "dc155094-964d-4583-9f76-c95948c02325",
+                "executionInstanceId": "860c2a9c-afa9-4d13-9756-6bfbfd9c8e22",
+                "nativeThreadId": "01a1476a-b11e-7763-9ff7-f426bc33c038",
+                "nativeTurnId": "01a1476a-b388-7990-b63e-2359a34577b0",
+                "action": "NATIVE_TERMINAL",
+                "nativeResult": "FAILED"
+              },
+              "sessionRef": "47458ff2-ac82-4044-a07c-25e46b402538",
+              "receipt": {
+                "schemaVersion": 1,
+                "operationId": "d71ca5b0-8bc8-4a01-ac15-07095474bf81",
+                "taskId": "74a5b0c6-35c4-4360-974a-f32ab02e21a3",
+                "generation": "1",
+                "preparationOperationId": "dc155094-964d-4583-9f76-c95948c02325",
+                "executionInstanceId": "860c2a9c-afa9-4d13-9756-6bfbfd9c8e22",
+                "nativeThreadId": "01a1476a-b11e-7763-9ff7-f426bc33c038",
+                "nativeTurnId": "01a1476a-b388-7990-b63e-2359a34577b0",
+                "action": "NATIVE_TERMINAL",
+                "nativeResult": "FAILED",
+                "profile": "DESKTOP_GENERATION_LIFECYCLE_V1",
+                "enterpriseId": "811af5a1-c34b-4464-acb4-0549c613a647",
+                "sessionRef": "47458ff2-ac82-4044-a07c-25e46b402538",
+                "bodyHash": "18709deeec4f988c60aa30f05b28f9b4383e9cd5dd8bc8ec2442d8981a3cc0c4",
+                "state": "ACCEPTED",
+                "errorCode": null,
+                "createdAt": "2026-10-17T01:12:18.096Z",
+                "fenceRecorded": true,
+                "nativeResultSource": "MAIN_REPORT",
+                "taskClosureState": "UNCONFIRMED",
+                "upstreamStopState": "UNKNOWN",
+                "costSettlementState": "UNKNOWN",
+                "runtimeQualified": false,
+                "executionAuthorized": false
+              }
+            }
+          ],
+          "holdState": null,
+          "runtimeQualified": false,
+          "processGeneration": null,
+          "journalContainsKey": false,
+          "snapshots": [
+            {
+              "requestId": "a09c92c1-3657-447e-93f8-8356ded5e696",
+              "clientTaskId": "41399d89-f18e-4aa1-8a05-283aa8e07adc",
+              "phase": "FAILED",
+              "rejection": null,
+              "nativeTurnId": "01a1476a-b388-7990-b63e-2359a34577b0",
+              "runtimeQualified": false,
+              "stop": null
+            }
+          ]
+        }
+      ],
+      "failures": [],
+      "resourcesClosed": true,
+      "paidCalls": 0,
+      "costCny": "0.00",
+      "originalCnyCap": "1.00",
+      "capReset": false,
+      "runtimeQualified": false,
+      "independentProcessAttestation": false,
+      "limitations": [
+        "Account/session verification and server-side task, model, credential/lease authority are explicit fixtures. Main classes and real native execution are not replaced or spied on.",
+        "The certificate-validating HTTPS gateway, signed hold store and provider response are explicit local fixtures, not LiteLLM, Java/PostgreSQL or licensed enterprise/CNY budget acceptance.",
+        "An owned native exec wrapper trusts only the ephemeral fixture CA. Production private-CA installation and packaged distribution are not exercised.",
+        "Lifecycle acknowledgments are explicit authority fixtures, not Java/PG acceptance, task closure, Provider stop or fee settlement. No continuation or workspace/approval acceptance; authentication-failure case exercises a terminal gateway response, not production LiteLLM denial persistence."
+      ],
+      "runtimeVersion": "codex-cli 0.158.0-alpha.2.1",
+      "verifierSha256": "2319ca189a8463779cbc971006aafd927a2e055802b95bec33201eac7ab0fb95",
+      "fixtureSha256": "db1cb5d6724489781d59175a77d99b624d405172e50347334f7c9595527a1e9f",
+      "helperSha256": "a3336e859bb2fa33e145e1319c9298584afc29976d2f9f28473202ca4f8535e4",
+      "nativeBinarySha256": "2499f139b9ef437f3733d41cd1bf35ceee40eb26e9b7d38e04fd27ab9364720e",
+      "protocolVersion": "0.158.0-alpha.2.1",
+      "ownedNativeProcesses": 4
+    },
+    "sourceConsistency": {
+      "roots": [
+        {
+          "root": "management/backend/ruoyi-admin/src",
+          "files": 355
+        },
+        {
+          "root": "management/database/enterprise",
+          "files": 60
+        },
+        {
+          "root": "management/litellm-runtime/native-policy-v1/daswork_native_policy",
+          "files": 6
+        },
+        {
+          "root": "desktop-app/src",
+          "files": 766
+        },
+        {
+          "root": "desktop-app/resources/enterprise-native",
+          "files": 1
+        },
+        {
+          "root": "desktop-app/vendors/codex-app-server-client/src",
+          "files": 914
+        }
+      ],
+      "mismatches": [],
+      "candidateHashes": {
+        "desktop-app/scripts/verify-enterprise-native-chat.mjs": "2319ca189a8463779cbc971006aafd927a2e055802b95bec33201eac7ab0fb95",
+        "desktop-app/scripts/fixtures/enterprise-native-chat-fixture.mjs": "db1cb5d6724489781d59175a77d99b624d405172e50347334f7c9595527a1e9f",
+        "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/gateway/NativeTurnActivationIT.java": "a7df0d13279b827513d52f6f7ec256777370b84a954fc1ae187336d753c09bb4"
+      }
+    },
+    "earlierRunExplanation": "All four new Java assertions originally confused task READY with generation PREPARED. Actual Main/native/lifecycle paths and 14 regression plus 2 proof tests passed; corrected the test expectation and prose only, then reran the whole selected suite. No production source or deadline changed.",
+    "evidenceHashes": {
+      "contracts.log": "87b7da7fe74ef1a4777f8882e50774d8c7ebfd3cbc3861688e2651b5713dd5a2",
+      "final.log": "85027352150b06991c0da18b147a495d784f42a709a4d4e3f93848fa4ce3500c",
+      "first.log": "9747b50fb2f52d6b97fa4b4218bc0f893a4fcdcd2af00b073cfd60e23b47acd2",
+      "lint.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "native-fixture.log": "d6a83cd4608721dbac27ea4bad5749c4cf3a7edea10316f7400afa4f00fead7b"
+    },
+    "priorChecksNotRecounted": "Prior 3325 desktop unit tests, full lint/typecheck/build, 89 contracts, 25 earlier backend tests and licensed-Key refusal/STOP evidence retain their original scopes. No production source changed in this stage."
+  },
+  "fidelity": {
+    "actual": [
+      "Employee React/Lexical renderer, production preload and business IPC",
+      "Production Main CatalogService/TaskService/ExecutionIdentity/encrypted owner store/native host/private helper",
+      "Actual Electron OS safeStorage and pinned native process, actual original thread/turn and native terminal event",
+      "Java model grant and catalog, actual Main public-key registration and signatures, task and preparation source",
+      "Production Java HTTP lifecycle controller/service, current original PG session/permanent ownership, Ed25519 signature, transaction, immutable receipt, generation fence and audit",
+      "Actual physical local HTTP control transport and certificate-validating local inference TLS"
+    ],
+    "fixtures": [
+      "Account requireDesktop identity/login bearer transport",
+      "Native subject, organization mappings and model/CNY price observations from existing isolated setup",
+      "Explicit unrelated initial task/credential fixture needed by the existing integration suite",
+      "Bootstrap, credential issuance/delivery/material, inference gateway hold/confirm/send and local Provider are explicit fixtures; no LiteLLM management or inference is invoked",
+      "One proxy acknowledgment destroyed after actual Java lifecycle commit; no production error or retry policy is changed"
+    ],
+    "javaExecutionState": {
+      "task": "READY",
+      "generation": "PREPARED",
+      "credential": "ISSUING",
+      "credentialNativeFingerprint": null,
+      "physicalKeyIssueStartedAt": null,
+      "nativeTurnId": null,
+      "deliveryRecordsForActualCredential": 0,
+      "holds": 0,
+      "activations": 0,
+      "attempts": 0,
+      "receiptResultSource": "MAIN_REPORT",
+      "taskClosure": "UNCONFIRMED",
+      "upstreamStop": "UNKNOWN",
+      "costSettlement": "UNKNOWN"
+    },
+    "notProven": [
+      "Successful actual restricted business Key issuance, delivery or adoption",
+      "Same-call Main/Java/LiteLLM production hold-confirm-send inference",
+      "Task authoritative closure, remote/background Provider stop, final cost settlement or later-generation continuation",
+      "Independent device/process attestation or production login/CA deployment",
+      "Entitled fixed LiteLLM Organization/ancestor Tag/User/CNY budget enforcement",
+      "Workspace, attachment, tool approvals or AT-PIPE/AT-BUNDLE release readiness"
+    ]
+  },
+  "nativeVersion": {
+    "targetCore": "1.106.0",
+    "targetEnterprise": "0.1.76",
+    "referenceCommit": "246c0e126b6ef09654af058a9f0cb966ad78c18d",
+    "liteLlmNotInvokedThisStage": true,
+    "codexRuntimeVersion": "codex-cli 0.158.0-alpha.2.1",
+    "codexBinarySha256": "2499f139b9ef437f3733d41cd1bf35ceee40eb26e9b7d38e04fd27ab9364720e"
+  },
+  "sourceChanges": [
+    {
+      "path": "desktop-app/scripts/fixtures/enterprise-native-chat-fixture.mjs",
+      "beforeSha256": "943b9d488c84f04cab6c3b18d01ac4a48c3ebf83c25d3e45d8504b229259db4e",
+      "afterSha256": "db1cb5d6724489781d59175a77d99b624d405172e50347334f7c9595527a1e9f"
+    },
+    {
+      "path": "desktop-app/scripts/verify-enterprise-native-chat.mjs",
+      "beforeSha256": "4daa835329cf23724423ecca00ccd2f305d3152ca1ed7683fcc7866580e3cff1",
+      "afterSha256": "2319ca189a8463779cbc971006aafd927a2e055802b95bec33201eac7ab0fb95"
+    },
+    {
+      "path": "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/gateway/NativeTurnActivationIT.java",
+      "beforeSha256": "2ca6f6ae7e81e114c49298a8f4ea324b2659cab13cbdc65660a3813dc24f80d3",
+      "afterSha256": "a7df0d13279b827513d52f6f7ec256777370b84a954fc1ae187336d753c09bb4"
+    },
+    {
+      "path": "docs/specs/litellm-integration-architecture.md",
+      "beforeSha256": "e6fddf99177f690353c5ba79d4f337ddcf440e0a63535179ccf8aaa47c4aef42",
+      "afterSha256": "25ae29383d51ca3a4aa37fa3a26b0e93465918a0a43a0e81c06967aee385427b"
+    },
+    {
+      "path": "docs/specs/litellm-a04-implementation-plan.md",
+      "beforeSha256": "226dc8eb4cd886be70e695ddcc59f0845eea3446a89347af71d0aeea2622d5c1",
+      "afterSha256": "d5922c4c5e46be02baf409ec2012e66a4ef3f819ffd6e4a9b39e8b652a1edc54"
+    },
+    {
+      "path": "docs/specs/litellm-a04-feature-api-mapping.md",
+      "beforeSha256": "3972358afaec45cd359ef00ea824725bf9616311a2b98a2a7ed2d98e8389395c",
+      "afterSha256": "0dbdf8f2d0421f6dfd28434330111b580d010f55cb6857dad34fa4d05b1efc32"
+    },
+    {
+      "path": "docs/product/v1.0/implementation-readiness.md",
+      "beforeSha256": "6580dda4f312534e8ad865019c71544adf50a40155547de879e72eb1400686a6",
+      "afterSha256": "790cf25e60e8ac0e3f135d01f32e7042cffe59f6d5bebf23ddd522b91bd9aec0"
+    },
+    {
+      "path": "management/testing/README.md",
+      "beforeSha256": "821da83987e98dee8712033b0c939b7b012ac5ec6baada58a035586aa20b35a4",
+      "afterSha256": "9d397df78702518a1c2fb37d376f5ffb47b1474cb0c265e92fc1cbf0cc45a56c"
+    }
+  ],
+  "cleanup": {
+    "loggedContainerIds": [
+      "1dfe8a2723dbec4fc872310977e488412452d9752fe86e9484e47321f44cc2eb",
+      "961b044d49d53aea3ab62a30a36e9b1634390b28d69f68ce605c2c5245967e14",
+      "abaf220f04e7e174d181d037d1834ec099e4cd2de35bf23078b93b3b96996301",
+      "f922de5219e6f33e72b4f224430510b68edeb4c856d73a786ab1c2804d0e9e59"
+    ],
+    "observedContainers": {
+      "f922de5219e6f33e72b4f224430510b68edeb4c856d73a786ab1c2804d0e9e59": {
+        "image": "testcontainers/ryuk:0.14.0",
+        "labels": {
+          "org.testcontainers": "true",
+          "org.testcontainers.lang": "java",
+          "org.testcontainers.ryuk": "true",
+          "org.testcontainers.version": "2.0.5"
+        },
+        "volumes": []
+      },
+      "abaf220f04e7e174d181d037d1834ec099e4cd2de35bf23078b93b3b96996301": {
+        "image": "postgres:17-alpine",
+        "labels": {
+          "org.testcontainers": "true",
+          "org.testcontainers.lang": "java",
+          "org.testcontainers.sessionId": "6373905f-55c2-4823-965c-b00f8a775a3a",
+          "org.testcontainers.version": "2.0.5"
+        },
+        "volumes": [
+          "56f78dae54145309baed4550c66775d91d7b849e863ffc5f270ac037deba44db"
+        ]
+      },
+      "1dfe8a2723dbec4fc872310977e488412452d9752fe86e9484e47321f44cc2eb": {
+        "image": "testcontainers/ryuk:0.14.0",
+        "labels": {
+          "org.testcontainers": "true",
+          "org.testcontainers.lang": "java",
+          "org.testcontainers.ryuk": "true",
+          "org.testcontainers.version": "2.0.5"
+        },
+        "volumes": []
+      },
+      "961b044d49d53aea3ab62a30a36e9b1634390b28d69f68ce605c2c5245967e14": {
+        "image": "postgres:17-alpine",
+        "labels": {
+          "org.testcontainers": "true",
+          "org.testcontainers.lang": "java",
+          "org.testcontainers.sessionId": "56a5dc3a-93a4-48e5-b82c-4e7a8638ca3c",
+          "org.testcontainers.version": "2.0.5"
+        },
+        "volumes": [
+          "e3171b08350d3239d1a59fda422bef22e5d15e2f36a2b98916c8dbce2360469f"
+        ]
+      }
+    },
+    "scopedVolumeIds": [
+      "56f78dae54145309baed4550c66775d91d7b849e863ffc5f270ac037deba44db",
+      "e3171b08350d3239d1a59fda422bef22e5d15e2f36a2b98916c8dbce2360469f"
+    ],
+    "remainingContainers": [],
+    "remainingVolumes": [],
+    "remainingOwnedTlsDirectories": [],
+    "desktopRuns": [
+      {
+        "report": "final-reports/native-main-java-terminal-authentication-failure-node.json",
+        "resourcesClosed": true,
+        "ownedNativeProcesses": 1
+      },
+      {
+        "report": "final-reports/native-main-java-terminal-lost-confirm-ack-node.json",
+        "resourcesClosed": true,
+        "ownedNativeProcesses": 1
+      },
+      {
+        "report": "final-reports/native-main-java-terminal-success-node.json",
+        "resourcesClosed": true,
+        "ownedNativeProcesses": 1
+      },
+      {
+        "report": "final-reports/native-main-java-terminal-wrong-turn-node.json",
+        "resourcesClosed": true,
+        "ownedNativeProcesses": 1
+      },
+      {
+        "report": "first-reports/native-main-java-terminal-authentication-failure-node.json",
+        "resourcesClosed": true,
+        "ownedNativeProcesses": 1
+      },
+      {
+        "report": "first-reports/native-main-java-terminal-lost-confirm-ack-node.json",
+        "resourcesClosed": true,
+        "ownedNativeProcesses": 1
+      },
+      {
+        "report": "first-reports/native-main-java-terminal-success-node.json",
+        "resourcesClosed": true,
+        "ownedNativeProcesses": 1
+      },
+      {
+        "report": "first-reports/native-main-java-terminal-wrong-turn-node.json",
+        "resourcesClosed": true,
+        "ownedNativeProcesses": 1
+      },
+      {
+        "report": "native-fixture-report.json",
+        "resourcesClosed": true,
+        "ownedNativeProcesses": 4
+      }
+    ],
+    "nativePidsChecked": [
+      712,
+      754,
+      1876,
+      2506,
+      12214,
+      12255,
+      12879,
+      13511,
+      16067,
+      16098,
+      16125,
+      16742
+    ],
+    "remainingNativePids": [],
+    "globalPrunePerformed": false,
+    "unrelatedResourcesTouched": false,
+    "productionResourcesTouched": false
+  },
+  "paidInference": {
+    "cumulativeCalls": 0,
+    "cny": "0.00",
+    "originalCnyCap": "1.00",
+    "capReset": false,
+    "localFixtureProviderCallsThisStage": 6
+  },
+  "preserved": {
+    "stagedDiffSha256": "fb2810d2c2ffa3ec737834dfc621baaeb1002d44f1421eff6d9ef37d92272288",
+    "codexCoreAppServerRolloutTraceUnchanged": true,
+    "referenceClean": true,
+    "licenseChecksUnchanged": true,
+    "productionImplementationAndSqlUnchanged": true,
+    "noDeploymentStagingOrCommit": true,
+    "noJavaMoneyLedger": true,
+    "A11Deferred": true,
+    "AT_PIPE_AT_BUNDLEGatesRemain": true
+  },
+  "remaining": [
+    "Authoritative task closure and explicit next generation without releasing unknown send occupancy",
+    "Workspace/attachment/tool approval integration and release gates",
+    "Entitled fixed target successful restricted Key plus same-call Main/Java/native hold-confirm-send and formal CNY/budget/cache/revocation/cleanup acceptance"
+  ],
+  "earlierRuns": [
+    {
+      "label": "first",
+      "command": {
+        "command": [
+          "./mvnw",
+          "-B",
+          "-ntp",
+          "-Pdev,gen,integration-tests",
+          "-pl",
+          "ruoyi-admin",
+          "-am",
+          "-Dtest=DesktopGenerationLifecycleProofTest",
+          "-Dsurefire.failIfNoSpecifiedTests=false",
+          "-Dit.test=NativeTurnActivationIT#businessActualMainReportsNativeTerminalToJava+businessLifecycle*",
+          "-Dfailsafe.failIfNoSpecifiedTests=false",
+          "-Ddaswork.native.desktop-java-terminal=true",
+          "-Ddaswork.native.desktop-java.node=/Users/nallylin/.nvm/versions/node/v22.23.2/bin/node",
+          "verify"
+        ],
+        "exitCode": 1,
+        "elapsedSeconds": 283.45,
+        "sourceHashes": {
+          "desktop-app/scripts/verify-enterprise-native-chat.mjs": "e6dad4be88ab525036e034c35cbdb9725731a8debde0ac626885137b1ed210df",
+          "desktop-app/scripts/fixtures/enterprise-native-chat-fixture.mjs": "db1cb5d6724489781d59175a77d99b624d405172e50347334f7c9595527a1e9f",
+          "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/gateway/NativeTurnActivationIT.java": "63126eda7bd6e00fa683e1adb8e162988cf1905fcee12811593203e18f4893d2"
+        }
+      },
+      "notCountedAsPass": true
+    }
+  ]
+}

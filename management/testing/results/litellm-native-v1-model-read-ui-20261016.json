@@ -1,0 +1,215 @@
+{
+  "schemaVersion": 1,
+  "recordedAt": "2026-10-15T18:47:18.773250+00:00",
+  "status": "PARTIAL_READ_UI_VERIFIED",
+  "scope": "Native M05/M06/M09/M10 read UI; M07/M11 editors and native positive browser chain remain open",
+  "reference": {
+    "commit": "246c0e126b6ef09654af058a9f0cb966ad78c18d",
+    "core": "1.106.0",
+    "enterprise": "0.1.76",
+    "clean": true
+  },
+  "behavior": [
+    "Explicit native contract header and source-separated tabs",
+    "Credentials ACK/source, declared CNY evidence and raw management-channel sample are separate facts",
+    "Exact decimal strings and nested native fee values preserved",
+    "503 retains prior record with error; selection change discards prior sample; no legacy fallback",
+    "No native activation, deletion or write controls"
+  ],
+  "validation": {
+    "lintAndApplicationTypes": {
+      "status": "PASS",
+      "exitCode": 0
+    },
+    "testTypes": {
+      "status": "PASS",
+      "exitCode": 0
+    },
+    "testLint": {
+      "status": "PASS",
+      "exitCode": 0
+    },
+    "productionBuild": {
+      "status": "PASS",
+      "exitCode": 0,
+      "note": "Existing third-party annotation/glob warnings retained"
+    },
+    "browser": {
+      "status": "PASS",
+      "exitCode": 0,
+      "tests": 3,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "cases": [
+        {
+          "name": "新增模型、缺字段映射和精确价格均保存草稿，三种状态分开展示",
+          "className": "e2e/ai-models.spec.ts"
+        },
+        {
+          "name": "LiteLLM 模型和价格页使用真实独立空查询，切换历史合同不写入",
+          "className": "e2e/ai-native-model-read.spec.ts"
+        },
+        {
+          "name": "目录响应夹具：原生详情保留精度和未核验状态，503 保留原记录且不回落旧合同",
+          "className": "e2e/ai-native-model-read.spec.ts"
+        }
+      ],
+      "scopeCounts": {
+        "realNativeEmptyRead": 1,
+        "explicitNativeResponseDisplayFixture": 1,
+        "legacyModelPricePositiveRegression": 1
+      },
+      "nativePositiveBrowserWrite": "NOT_RUN",
+      "xmlSha256": "d81ada7c6171e92ca626d629c33551081a0bd5fc84d2a2c0c1f234bbf1c05484"
+    }
+  },
+  "cleanup": {
+    "recordedAt": "2026-10-15T18:45:45.095395+00:00",
+    "runId": "85bb1bc5",
+    "captureLimitation": "Container and network IDs were captured as 12-character Docker prefixes; no full-ID lifecycle audit is claimed.",
+    "resourceCounts": {
+      "containers": 5,
+      "volumes": 2,
+      "networks": 1
+    },
+    "checkedCapturedIdentifiers": [
+      {
+        "kind": "container",
+        "capturedIdentifier": "c8b0c1c1dd68",
+        "absent": true
+      },
+      {
+        "kind": "container",
+        "capturedIdentifier": "4b6f85e95a21",
+        "absent": true
+      },
+      {
+        "kind": "container",
+        "capturedIdentifier": "373242ff4a33",
+        "absent": true
+      },
+      {
+        "kind": "container",
+        "capturedIdentifier": "a3498c4cc091",
+        "absent": true
+      },
+      {
+        "kind": "container",
+        "capturedIdentifier": "fc1f6a4a934c",
+        "absent": true
+      },
+      {
+        "kind": "volume",
+        "capturedIdentifier": "daswork-test-9c0e15f2_test-database",
+        "absent": true
+      },
+      {
+        "kind": "volume",
+        "capturedIdentifier": "daswork-test-9c0e15f2_test-provider-secrets",
+        "absent": true
+      },
+      {
+        "kind": "network",
+        "capturedIdentifier": "5060c146abfb",
+        "absent": true
+      }
+    ],
+    "currentLabelInventories": [
+      {
+        "kind": "container",
+        "label": "com.daswork.test-run=85bb1bc5",
+        "remaining": []
+      },
+      {
+        "kind": "volume",
+        "label": "com.daswork.test-run=85bb1bc5",
+        "remaining": []
+      },
+      {
+        "kind": "network",
+        "label": "com.daswork.test-run=85bb1bc5",
+        "remaining": []
+      },
+      {
+        "kind": "container",
+        "label": "com.docker.compose.project=daswork-test-9c0e15f2",
+        "remaining": []
+      },
+      {
+        "kind": "volume",
+        "label": "com.docker.compose.project=daswork-test-9c0e15f2",
+        "remaining": []
+      },
+      {
+        "kind": "network",
+        "label": "com.docker.compose.project=daswork-test-9c0e15f2",
+        "remaining": []
+      }
+    ],
+    "verificationOnly": true,
+    "removedByThisCheck": [],
+    "allCapturedAbsentAndLabelsEmpty": true
+  },
+  "preservation": {
+    "stagedFiles": 417,
+    "stagedAdded": 364,
+    "stagedModified": 53,
+    "stagedPatchSha256": "0076254664285bc83b01253c5c0bd0c624d08b7bacfe24c79ff843daf12f539d",
+    "referenceClean": true,
+    "stagedCommittedOrDeployedByThisWork": false,
+    "licenseChecks": "UNCHANGED"
+  },
+  "acceptance": {
+    "formalLicensedEnterpriseAcceptance": "NOT_PASSED",
+    "costFreezeAcceptance": "NOT_PASSED",
+    "currencyEvidence": "UNVERIFIED",
+    "freezeState": "UNVERIFIED",
+    "serviceSetAdoption": "UNVERIFIED",
+    "modelActivated": false
+  },
+  "paidInference": {
+    "cumulativeCalls": 0,
+    "cumulativeCny": "0.00",
+    "originalCapCny": "1.00",
+    "capReset": false
+  },
+  "remaining": [
+    "Exact target image verification and target HTTPS/PG contracts",
+    "Valid enterprise license and EB01–EB06",
+    "Native M07/M11 editors and real positive browser chain",
+    "CNY full costs, serving-set adoption and native subject/Key enforcement",
+    "Trusted Main/client/real app-server, diagnostics, activation, retirement and T13"
+  ],
+  "files": {
+    "management/frontend/src/pages/admin/ai-catalog/NativeModelCatalog.tsx": "4b2ff30a9dc8c4e6db9481ce485c6deb9f55833c9a3c2c250d2435fea3ae9631",
+    "management/frontend/src/pages/admin/ai-catalog/ModelDetail.tsx": "c53d55080173f2c397826b3d7febe243a9b8f3b6d2f1e24d8d6b01d83842bb44",
+    "management/frontend/src/pages/admin/ai-catalog/labels.ts": "9aaaa976fe7b3f31e1f78bec1160a935917a371993924d974851668d76397b32",
+    "management/frontend/tests/e2e/ai-native-model-read.spec.ts": "3147bf646bc9340859a3ce79df3f2d3460fa90d6eb5dbce711fa232501cb31e0",
+    "docs/specs/litellm-a04-implementation-plan.md": "eace826d71b058e53b4215c30216386d11878eeb5620ff843f168007dc5ca4e6",
+    "docs/specs/litellm-a04-t01-contract-checklist.md": "d3643862f15fa78aaff183149f7e48f6706f26e2d5e33e066d3f5a0281085bca",
+    "docs/specs/litellm-a04-feature-api-mapping.md": "a4de6ec97bcd3d029102f310bec1788c36c8c230b0776e84a1e5af91307bc1ba"
+  },
+  "logs": {
+    "lintAndApplicationTypes": {
+      "path": "/private/tmp/daswork-native-model-read-final-lint.log",
+      "sha256": "3fb27834f8a4c1948f16630dedb181db6c452e1ea04c50f5015d86af808d0c4b"
+    },
+    "testTypes": {
+      "path": "/private/tmp/daswork-native-model-read-final-test-types.log",
+      "sha256": "daae68a924beb71d4fc4342de2599f778ac066f6750c7d652b40ab9c9d4f7fab"
+    },
+    "testLint": {
+      "path": "/private/tmp/daswork-native-model-read-test-lint.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "productionBuild": {
+      "path": "/private/tmp/daswork-native-model-read-final-build.log",
+      "sha256": "5324253459dfa91fb926dd7224586eccf75ba0e30b6c0ab49f2687f46fe57d72"
+    },
+    "browser": {
+      "path": "/private/tmp/daswork-native-model-read-browser.log",
+      "sha256": "bccaa21d788b4fb1790afffa1bccc544346fb066c3f05129fe730d968def22b7"
+    }
+  }
+}

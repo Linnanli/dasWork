@@ -1,0 +1,218 @@
+{
+  "schemaVersion": 1,
+  "release": "enterprise-ai-m1-20261012",
+  "status": "M1_COMPLETE_ISOLATED_ACCEPTANCE",
+  "scope": "A04_M1_T02_T07",
+  "buildIdentity": {
+    "release": "enterprise-ai-m1-20261012",
+    "verifiedJarSha256": "75a45bfe07298b50256b8c2e82cd2cad72b89f0266aa290fc8d39b0f659d56ac",
+    "imageReference": "daswork-enterprise-backend:enterprise-ai-m1-20261012",
+    "imageId": "sha256:cd202cda94869abbd6929589bf530dd4189dcec2d1830728804ae1c45d30445a",
+    "buildMethod": "VERIFIED_SOURCE_JAR_IMAGE",
+    "mainClass": "org.dromara.DromaraApplication",
+    "recoveryClass": "BOOT-INF/classes/org/dromara/web/enterprise/EnterpriseRecoveryCli.class",
+    "applicationMainClassSha256": "845526965d0cf517c9eea62ac6e36c61ba8c4a776c023489a2bf5c65f3213e41",
+    "enterpriseAndInterceptorClassSha256": "13829f1ff2c5c77d3bebee25959a38d0e062dc5972958824ecd126c6226f0eca",
+    "classCount": 201,
+    "securityWebConfigurationClassSha256": "25ec1f6dc5f9435a92d06e4a77192a1df58bc83d2e9d96e8d0dd928d25000573",
+    "securityWebConfigurationClasses": {
+      "org/dromara/common/security/config/SecurityConfig.class": "e724202b1f07d01f6fbebd1b5adaa8fe18819fee981a44f1ee6e98d5952ff642",
+      "org/dromara/common/security/handler/AllUrlHandler.class": "9d2ed158c57796cd8a11e984a62e2d675a6ed799b1f8a22827f8dc4f14829734"
+    }
+  },
+  "source": {
+    "baseCommit": "2e44c62cc711e587a4efd9756d351abc9dc8988f",
+    "workingTreeChangesIncluded": true,
+    "algorithm": "SHA256(sorted(path + NUL + fileSHA256 + LF))",
+    "files": 409,
+    "sha256": "93b5e41d605da45a9ee475bbff8ae911511cff9b03b78ecab638fc617ebfe006",
+    "coverage": "frontend src/config and lockfiles; ruoyi-admin main and reactor poms; enterprise migrations, Compose and launchers"
+  },
+  "frontend": {
+    "algorithm": "SHA256(sorted(relativePath + NUL + fileSHA256 + LF))",
+    "files": 45,
+    "sha256": "a0ca1f90772fb0b89b9f5f09003422e9d6af92ce3f9de7629cb0fa409e093b7d",
+    "fileSha256": {
+      "assets/401-ixINvQ6d.js": "af819cd4486f0838d7484963aef3dfe42a273ffa75a6575bd208ab742fd2409f",
+      "assets/404-hW2gn2I-.js": "89f2232cd6625f3f03f92f076160c87e1edafff1322eb9899a1653d032e6eb67",
+      "assets/AuthLayout-BmfusQe8.js": "8729fa07e0249e0f2aa74daf1e7a0bd5527f761d94c6ffd8a0966db822880bad",
+      "assets/DeliveryModal-xdH44BBA.js": "66a28cb5b30cb283e0dd7b33b6f91533e380d60bd31be1fe4ed20e77bf72167a",
+      "assets/EmptyRoute-D46ZvXiS.js": "e8c9af03406792dac45a9bf966402e33968c64ae8db9269555d5cf1ba57bba91",
+      "assets/EnterpriseLayout-D-RGg9_v.js": "47c36f9703a18ba26c5d105a3a132a166ecf7d5b35481593818c4fb771a548ed",
+      "assets/LocaleSelect-DGdn09OT.js": "a25d4f60bf5d669318f98b96f3a7e0ee74dd7dd153373cc52fb9a31119948c2b",
+      "assets/ManagementLayout-CiekClQM.js": "ecfca27aa1008d8a9c5428ce15c70c2ebbdc4c63725890e1b0b2844d0f1ead3c",
+      "assets/ModeGate-BY06fxzr.js": "d8cc226a222811913b20a948a0c311b1a64542fabae3c10b421b6b8336ec2a4b",
+      "assets/ModeGate-g_P4dMDo.css": "825cff1b3f88ac950226f3ce2ccf4c9119084dddcd01f41e2caf6e54484b2a2a",
+      "assets/ant-design-pro-components-DJPrFVRc.js": "a69ef574b6bed4392045cea719482a9639ea4284a086b797c3a5a93379f0dbcc",
+      "assets/change-password-CKloSQXw.js": "8c13a5afb00fd562712389cd0d5bdbfc9570ba8d1db6ec9535bd9992afde6163",
+      "assets/common-Bhz9x5p7.js": "8d906401ceb2931636838ddefdef1ee90614f5f6fd25351252f6d7bfaf45a744",
+      "assets/detail-BTOIlRRq.js": "a3b0ce255a39f74de876b23371bffec422b2d12d6abcf039a4fd89ac90066203",
+      "assets/dynamicPage-DrrMgWhN.js": "5dea4fd859641ceaabf95feacde17e6282e1dbfe982851d10e8510b7301bb65d",
+      "assets/dynamicPage-yKrY9BB3.css": "4274dab7df74cab6b623660f5c482a8a2b8c8a2a84d3f0e67e9d36688eced5a2",
+      "assets/enterpriseStore-CU4lRVkQ.js": "360a0502f987ffb73ea825e32417e9a570b5f82c2040eaa5a0cdd03441ae90ec",
+      "assets/index-36vDCkj6.js": "2473905fcc9f221dee8ff7bd41047bc7ae5c04bcda78c1084777ff5d894c04cd",
+      "assets/index-CDe3TEra.js": "b0f5b4085397b41647c2928897b1e8286c2fecd876e2deb2ddb7617a5098ca0a",
+      "assets/index-D9AWtIJN.js": "8eeb471f136b0ea5677e955dbdc6e58516269934d9d25f075ec242084bbb7746",
+      "assets/index-DV8j1adR.js": "5c1ca1606ebdf178cd68ba03f011fedec45c910c4de1d90438348e902afee917",
+      "assets/index-DdB755QO.css": "033d9582e31ba1f74e030392a3194984dba40a8c3548369cedb0d68aeaa22b5e",
+      "assets/index-DfhcXWt-.js": "59e4acbcb660c77fe4cece93ebcb79f0b836e1f48d25c8b41a1e1d55785b12a2",
+      "assets/index-DniCJm2_.js": "c15163489bbc69b3e5c45001c5ecfd5f243b05a4121b4e0b5c9403a9f168cc03",
+      "assets/index-DtHuO-7d.js": "390f92097ecf83d61c685867e65dee6fae0e4b55229e96e930966841e78eca03",
+      "assets/index-MVk5jL4D.js": "6984feb5b0ea9d15b524ca06f45f38e006638af03a2dd1a40f5e5c4a04ecbaf0",
+      "assets/login-B0tvQY51.js": "57bb92c268f189d420b42c483b34bb5685ef1f1332d756efc83a3adfde5e4942",
+      "assets/login-Bys_iRFE.js": "eb223059d207d41ee378c08e0f0d9d7ab7e824ef1f166acca1a3f6e00c1d03f1",
+      "assets/login-DkmeIRZk.js": "5da5dd317c67dde59f23cba4a0d44bb1e02ce2b6b0596ab7eca9a73335c6c045",
+      "assets/logo-BCbpRHkf.png": "04032b7524d319db3e2a1c8e493ada1fb84d65eedd72b3f73fa4ae07fcb9854c",
+      "assets/maxkey-BQHOSwiS.svg": "266fbf04bf75a4be86d436c08f7a108ae6156dbe5d6f499e6d34a4f075aeda5d",
+      "assets/permissionStore-waM13J-k.js": "e3f78a529f90e41ece329998271411792509e4e64009ddd3c8fa7bb67fb1c970",
+      "assets/profile-ypoSwBLm.jpg": "841bcceca681328c2bb89ebadadbd5977941488ccfddb58ed88d03cb4a3d24cb",
+      "assets/push-DmhcLBvo.js": "b2c4cb7b7adbeed794c16a86e8c28c19919930ecb78e65d0d60f1017b9d85e16",
+      "assets/register-CATQk0eM.js": "d09f17be7849cbb8b614fd8c06b516f1cd851b123bcc4d59bab1e2e65d03aefc",
+      "assets/ruoyi-DMtt1ME6.js": "1d63f63a9064e4b16b742d8fe1ed8935b3133a4a83e4b31ab03b19b0bf33a7ec",
+      "assets/setup-BZv-XsMO.js": "e8ed94435dc04c340cdec6b659917215e810e2bbc7a80457994ef3f30a72b2f6",
+      "assets/templateAdapter-DTylNdqD.js": "e775d05247cdc0605e36f9e5aae4b704009bb4bf1f24c1820b6dccac5dfa83d4",
+      "assets/umi-CDMhhH68.css": "508d6627e981b8ccbbfb325a0679f67a2b4ab4ade51bf0ace0b76569e79dce87",
+      "assets/umi-DtnW8wuv.js": "8ee709e9aafb3174b35b0acb1c9350fe3069e0c0aeb097bb02501db471a26595",
+      "assets/useCommand-C4KfBy4c.js": "9d97c2381c958dba66e758b56ef71b3376e688676c7fb1cd452b592511a85210",
+      "assets/useLoading-USvmLAUw.js": "cb90d3fcf245d196c66b8d24a52b8e80a16e8d0187d65df2355a7102dbf050dd",
+      "assets/zh_CN-CXRE_Bxh.js": "0c4d861485ade73fb185d5b8d14838a5474e2c8ec2d0dbc2621835a4def75801",
+      "favicon.ico": "04032b7524d319db3e2a1c8e493ada1fb84d65eedd72b3f73fa4ae07fcb9854c",
+      "index.html": "cd590a68cec2288c5151063f4eb75e4f040e6f5fe866e837a6c29f925b5635ef"
+    }
+  },
+  "migrationFileSha256": {
+    "management/database/enterprise/migrations/V001__upstream_schema.sql": "270c2c74d0d4baee2907a7a0c58a07fba1f49bc39f6be69b7819d188b8d83459",
+    "management/database/enterprise/migrations/V002__enterprise_contract.sql": "b9bfafb56f7785b2161a16ed630a465d5a1218ba6423f51580ca35fecb318396",
+    "management/database/enterprise/migrations/V003__recovery_credentials.sql": "c1d3ca70168d9ae9c9ac8626d27e775fd9c25801fa6901317e8713a9c69f822e",
+    "management/database/enterprise/migrations/V004__restore_template_menus.sql": "acff505ff0de824ad69e3aa7e10625c5e291e15b8d1edd9792225eb248ab4f51",
+    "management/database/enterprise/migrations/V005__template_parity_and_row_import.sql": "a2a69951bb52abc5b3f68cb2faf7d22ba01b4dc2647a846cd67ede142ce5c8ae",
+    "management/database/enterprise/migrations/V006__row_import_command_claim.sql": "3ae0adceef11eeb2001561fdb2be16d3729d70e2e422b0da11cab2c7e2334559",
+    "management/database/enterprise/migrations/V007__enterprise_root_department.sql": "2f152036b58a3aa06c10dfcb13ec65723d6f0efa8f60ea9ea5efdfb55f2d78ba",
+    "management/database/enterprise/migrations/V008__command_digest_metadata.sql": "5f049fcb61fcd92b366a1d9aff8a76365f1a269966fb8d23661984eb87cc6437",
+    "management/database/enterprise/migrations/V009__ai_operation_and_preview.sql": "ffc7c1ae7935aa0f126be0990f1e94f19f1a3c2e43e9a35293ba8d0b8e3091ff",
+    "management/database/enterprise/migrations/V010__ai_configuration_drafts.sql": "fa88c69f2168ee05f5d8feeaf259146fa4d4804e4bada03312c90addf53fcb17",
+    "management/database/enterprise/migrations/V011__ai_grants_and_control.sql": "72d2a34f617e51cdf616bcbb5100232c91d5219ddf7d8dd225bb97b42813c390",
+    "management/database/enterprise/migrations/V012__ai_secret_metadata.sql": "7b694ebbcee9d44be39fba94c3f61ff53af8dcda15677256c21e367d93dbba4e",
+    "management/database/enterprise/migrations/V013__ai_recovery_authorization.sql": "67912f1bb51ef834fdc625da6d22aa57fc0f6c44fec3941ebabddec3c175c0a4",
+    "management/database/enterprise/migrations/V014__ai_secret_volume_authority.sql": "791dc6b5254e6b11017cada5b2786ed412ab30b4f2ba4c4383e44af837b2b667",
+    "management/database/enterprise/migrations/V015__ai_secret_orphan_reservation.sql": "9c7c7ad191c6e6147800b2fa6ad4ec9e7b0f928facbb8a4c409d84c85accf75f"
+  },
+  "tests": {
+    "backendUnit": {
+      "total": 127,
+      "passed": 126,
+      "skipped": 1,
+      "failures": 0,
+      "errors": 0
+    },
+    "backendIntegration": {
+      "passed": 122,
+      "skipped": 0,
+      "failures": 0,
+      "errors": 0
+    },
+    "frontendUnit": {
+      "passed": 24
+    },
+    "artifactExportGuards": {
+      "checks": [
+        {
+          "case": "verified-image",
+          "passed": true
+        },
+        {
+          "case": "enterpriseAndInterceptorClassSha256",
+          "passed": true
+        },
+        {
+          "case": "applicationMainClassSha256",
+          "passed": true
+        },
+        {
+          "case": "securityWebConfigurationClassSha256",
+          "passed": true
+        },
+        {
+          "case": "missing-identity",
+          "passed": true
+        },
+        {
+          "case": "template-image",
+          "passed": true
+        }
+      ],
+      "exportedJarSha256": "75a45bfe07298b50256b8c2e82cd2cad72b89f0266aa290fc8d39b0f659d56ac"
+    },
+    "acceptance": {
+      "strategy": "Independent batches; changed behavior rechecked after fixes; counts deduplicated against the final 18-file inventory.",
+      "uniquePassed": 65,
+      "apiPassed": 40,
+      "browserPassed": 25,
+      "skipped": 0,
+      "batches": [
+        {
+          "name": "shared-api-and-command-rotation",
+          "passed": 30,
+          "localLog": "/private/tmp/daswork-m1-final-acceptance.log",
+          "note": "All API cases passed; the same run later stopped on two browser failures that were repaired and rechecked."
+        },
+        {
+          "name": "credential-http-rotation-and-secret-cli",
+          "passed": 9,
+          "uniqueAdditional": 8,
+          "localLog": "/private/tmp/daswork-t06-rotation-fixed-playwright.log"
+        },
+        {
+          "name": "real-pg-backup-restore",
+          "passed": 1,
+          "localLog": "/private/tmp/daswork-t02-backup.log"
+        },
+        {
+          "name": "real-host-launcher",
+          "passed": 1,
+          "localLog": "/private/tmp/daswork-t02-host-realpath.log"
+        },
+        {
+          "name": "browser-main",
+          "passed": 22,
+          "localLog": "/private/tmp/daswork-m1-fixed-browser.log",
+          "note": "Two cases failed on test assumptions (timeout transport and credential identifiers); both passed in the focused recovery batch. Residual cleanup interpolation was corrected and verified separately."
+        },
+        {
+          "name": "browser-process-pg-recovery-and-fields",
+          "passed": 3,
+          "localLog": "/private/tmp/daswork-m1-outage-fields.log"
+        },
+        {
+          "name": "browser-denial-and-session-boundary",
+          "passed": 3,
+          "localLog": "/private/tmp/daswork-m1-final-auth.log"
+        }
+      ]
+    }
+  },
+  "deploymentChanged": false,
+  "externalGates": [
+    "production historical-key provenance, writer draining and personal sudo identity",
+    "production capacity, HTTPS and operating procedures",
+    "T08-T13 / X01-X03 controlled online gateway, qualification and desktop invocation"
+  ],
+  "verifiedAtUTC": "2026-10-11T16:57:16.848690+00:00",
+  "checks": {
+    "lint": true,
+    "frontendTypecheck": true,
+    "testTypecheck": true,
+    "frontendProductionBuild": true,
+    "ciExecution": "NOT_RUN",
+    "containerSourceRebuild": "Registry authentication timed out; image packaging used the exact Maven verify artifact and the existing JRE test Dockerfile.",
+    "deployment": "No existing development or deployed instance was changed.",
+    "interruptedWorkerCleanup": {
+      "passed": true,
+      "localLog": "/private/tmp/daswork-m1-cleanup-verification.log",
+      "remainingResources": 0,
+      "scope": "Only the independently labelled interrupted project from this task; no deployed instance modified."
+    },
+    "docLinksChecked": 98,
+    "gitDiffCheck": true
+  }
+}

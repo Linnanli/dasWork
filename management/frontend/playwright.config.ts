@@ -13,11 +13,15 @@ export default defineConfig({
   timeout: 90_000,
   expect: { timeout: 15_000 },
   outputDir: 'test-results/playwright',
-  reporter: [
-    ['list'],
-    ['html', { outputFolder: 'playwright-report', open: 'never' }],
-    ['junit', { outputFile: 'test-results/playwright.xml' }]
-  ],
+  // Sensitive native form inputs must not enter HTML reporter API-step metadata.
+  reporter:
+    process.env.MANAGEMENT_NATIVE_BROWSER === 'true'
+      ? [['list'], ['junit', { outputFile: 'test-results/playwright.xml' }]]
+      : [
+          ['list'],
+          ['html', { outputFolder: 'playwright-report', open: 'never' }],
+          ['junit', { outputFile: 'test-results/playwright.xml' }]
+        ],
   use: {
     ...devices['Desktop Chrome'],
     viewport: { width: 1440, height: 960 },

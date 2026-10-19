@@ -1,3 +1,4 @@
+import { registerEnterpriseChatIpc } from './enterprise/registerEnterpriseChatIpc'
 import {
   app,
   shell,
@@ -11,6 +12,9 @@ import {
   safeStorage,
   session
 } from 'electron'
+import { randomUUID } from 'node:crypto'
+import { EnterpriseCatalogService } from './enterprise/EnterpriseCatalogService'
+import { registerEnterpriseCatalogIpc } from './enterprise/registerEnterpriseCatalogIpc'
 import { stat } from 'node:fs/promises'
 import { join } from 'path'
 import { electronApp, optimizer, is } from '@electron-toolkit/utils'
@@ -58,6 +62,14 @@ import {
   registerAppSchemePrivileges
 } from './localMediaProtocol'
 import { LocalModelStore } from './localModels/LocalModelStore'
+import { EnterpriseAuthService } from './enterprise/EnterpriseAuthService'
+import { EnterpriseExecutionIdentity } from './enterprise/EnterpriseExecutionIdentity'
+import { EnterpriseSessionStore } from './enterprise/EnterpriseSessionStore'
+import { registerEnterpriseAuthIpc } from './enterprise/registerEnterpriseAuthIpc'
+import { EnterpriseTaskService } from './enterprise/EnterpriseTaskService'
+import { EnterpriseThreadOwnerStore } from './enterprise/EnterpriseThreadOwnerStore'
+import { EnterpriseNativeThreadHost } from './enterprise/EnterpriseNativeThreadHost'
+import { registerEnterpriseTaskIpc } from './enterprise/registerEnterpriseTaskIpc'
 import { ComposerContextCatalogService } from './composerContext/ComposerContextCatalogService'
 import { ComposerContextChangeBroker } from './composerContext/ComposerContextChangeBroker'
 import { ComposerContextSearchService } from './composerContext/ComposerContextSearchService'
@@ -201,6 +213,15 @@ let chatImageIpc: ReturnType<typeof registerChatImageIpc> | undefined
 let dasWorkAppToolsPipe: DasWorkAppToolsNativePipeServer | undefined
 let primaryRuntimeService: PrimaryRuntimeService | undefined
 let primaryRuntimeUpdateCoordinator: PrimaryRuntimeUpdateCoordinator | undefined
+let enterpriseAuth: EnterpriseAuthService | undefined
+let enterpriseExecutionIdentity: EnterpriseExecutionIdentity | undefined
+let enterpriseAuthIpc: ReturnType<typeof registerEnterpriseAuthIpc> | undefined
+let enterpriseTasks: EnterpriseTaskService | undefined
+let enterpriseCatalog: EnterpriseCatalogService | undefined
+let enterpriseCatalogIpc: ReturnType<typeof registerEnterpriseCatalogIpc> | undefined
+let enterpriseChatIpc: ReturnType<typeof registerEnterpriseChatIpc> | undefined
+let enterpriseTaskIpc: ReturnType<typeof registerEnterpriseTaskIpc> | undefined
+let enterpriseWindow: BrowserWindow | undefined
 const localImageCapabilities = new LocalImageCapabilityStore()
 const localPathCapabilities = new LocalPathCapabilityStore()
 const artifactPreviewCapabilities = new ArtifactPreviewCapabilityStore()
@@ -208,14 +229,17 @@ const artifactComposerAttachments = new ArtifactComposerAttachmentStore()
 const convergingConversationThreadIds = new Set<string>()
 
 const e2eUserDataPath = process.env.DASWORK_E2E_USER_DATA_DIR?.trim()
+const enterpriseModeConfigured = Boolean(process.env.DASWORK_ENTERPRISE_API_BASE_URL?.trim())
 const currentAppDataPath = join(app.getPath('appData'), 'DasWork')
 const userDataPath =
   e2eUserDataPath ??
-  migrateAppData({
-    target: currentAppDataPath,
-    legacyPaths: LEGACY_APP_DATA_NAMES.map((name) => join(app.getPath('appData'), name)),
-    onError: (error) => console.warn('[daswork] application data migration deferred', error)
-  })
+  (enterpriseModeConfigured
+    ? currentAppDataPath
+    : migrateAppData({
+        target: currentAppDataPath,
+        legacyPaths: LEGACY_APP_DATA_NAMES.map((name) => join(app.getPath('appData'), name)),
+        onError: (error) => console.warn('[daswork] application data migration deferred', error)
+      }))
 // Electron captures the macOS/Linux encryption identity before ready. Keep it
 // for upgraded profiles, then expose the new application name after ready.
 const encryptionAppName =
@@ -224,6 +248,17 @@ const encryptionAppName =
 app.setName(encryptionAppName)
 app.setPath('userData', userDataPath)
 app.setPath('sessionData', userDataPath)
+// One Main owns the private session checkpoint for this enterprise profile.
+const enterpriseProfileOwned = !enterpriseModeConfigured || app.requestSingleInstanceLock()
+// A rejected singleton may never reach ready, so relinquish the process immediately.
+if (!enterpriseProfileOwned) app.quit()
+if (enterpriseModeConfigured && enterpriseProfileOwned) {
+  app.on('second-instance', () => {
+    const window = BrowserWindow.getAllWindows().find((candidate) => !candidate.isDestroyed())
+    if (window?.isMinimized()) window.restore()
+    window?.focus()
+  })
+}
 const primaryRuntimeCacheRoot = resolvePrimaryRuntimeCacheRoot({
   userDataPath: app.getPath('userData'),
   localFeedCachePath: process.env.DASWORK_DEV_LOCAL_FEED_RUNTIME_CACHE_DIR,
@@ -1015,7 +1050,7 @@ function delay(ms: number): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, ms))
 }
 
-function createWindow(runtime: CodexChatRuntimeService): void {
+function createWindow(runtime?: CodexChatRuntimeService): void {
   const mainWindow = new BrowserWindow(
     createMainWindowOptions({
       preloadPath: join(__dirname, '../preload/index.js'),
@@ -1023,6 +1058,7 @@ function createWindow(runtime: CodexChatRuntimeService): void {
     })
   )
   const ownerWebContentsId = mainWindow.webContents.id
+  if (enterpriseModeConfigured) enterpriseWindow = mainWindow
   if (rightWorkspaceIpc) bindRightWorkspaceWindowLifecycle(mainWindow, rightWorkspaceIpc)
 
   mainWindow.on('ready-to-show', () => mainWindow.show())
@@ -1034,19 +1070,21 @@ function createWindow(runtime: CodexChatRuntimeService): void {
   })
   installWindowContextMenu(mainWindow, Menu)
 
-  const unsubscribeApprovals = runtime.onApprovalRequest((request) => {
+  const unsubscribeApprovals = runtime?.onApprovalRequest((request) => {
     if (!mainWindow.isDestroyed()) {
       sendToActiveRenderer(mainWindow.webContents, 'codex:approval-request', request)
     }
   })
-  const unsubscribeSettledApprovals = runtime.onApprovalSettled((requestId) => {
+  const unsubscribeSettledApprovals = runtime?.onApprovalSettled((requestId) => {
     if (!mainWindow.isDestroyed()) {
       sendToActiveRenderer(mainWindow.webContents, 'codex:approval-settled', requestId)
     }
   })
   mainWindow.on('closed', () => {
-    unsubscribeApprovals()
-    unsubscribeSettledApprovals()
+    if (enterpriseWindow === mainWindow) enterpriseWindow = undefined
+    unsubscribeApprovals?.()
+    unsubscribeSettledApprovals?.()
+    enterpriseAuth?.cancelPending()
   })
   mainWindow.webContents.once('destroyed', () => {
     void composerContextSearch?.stopOwnedBy(ownerWebContentsId)
@@ -1060,6 +1098,10 @@ function createWindow(runtime: CodexChatRuntimeService): void {
 }
 
 app.whenReady().then(async () => {
+  if (!enterpriseProfileOwned) {
+    app.quit()
+    return
+  }
   app.setName('DasWork')
   registerAppProtocol({
     protocol,
@@ -1069,6 +1111,77 @@ app.whenReady().then(async () => {
     netFetch: (url, init) => net.fetch(url, init),
     logger: console
   })
+  enterpriseExecutionIdentity = new EnterpriseExecutionIdentity({ allowLoopback: !app.isPackaged })
+  if (enterpriseModeConfigured)
+    enterpriseCatalog = new EnterpriseCatalogService({
+      allowLoopback: !app.isPackaged,
+      verifySession: async () => {
+        const result = await enterpriseAuth?.execute('getState', {}, randomUUID())
+        return result?.ok === true && result.state.status === 'authenticated'
+      }
+    })
+  if (enterpriseModeConfigured)
+    enterpriseTasks = new EnterpriseTaskService(
+      new EnterpriseThreadOwnerStore(app.getPath('userData'), safeStorage),
+      new EnterpriseNativeThreadHost(app.getPath('userData'), process.env, {
+        helperPath: app.isPackaged
+          ? join(process.resourcesPath, 'enterprise-native', 'credential-helper.mjs')
+          : join(app.getAppPath(), 'resources', 'enterprise-native', 'credential-helper.mjs')
+      }),
+      enterpriseExecutionIdentity,
+      async () => {
+        const result = await enterpriseAuth?.execute('getState', {}, randomUUID())
+        return result?.ok === true && result.state.status === 'authenticated'
+      },
+      enterpriseCatalog
+    )
+  enterpriseAuth = new EnterpriseAuthService({
+    baseUrl: process.env.DASWORK_ENTERPRISE_API_BASE_URL,
+    allowLoopback: !app.isPackaged,
+    store: new EnterpriseSessionStore(app.getPath('userData'), safeStorage),
+    onSession: (session) => {
+      enterpriseExecutionIdentity?.updateSession(session)
+      enterpriseTasks?.updateSession(session)
+      enterpriseCatalog?.updateSession(session)
+    }
+  })
+  enterpriseAuthIpc = registerEnterpriseAuthIpc({
+    ipcMain,
+    service: enterpriseAuth,
+    windowForSender: (event) => BrowserWindow.fromWebContents(event.sender),
+    devRendererUrl: is.dev ? process.env.ELECTRON_RENDERER_URL : undefined
+  })
+  if (enterpriseAuth.enabled) {
+    enterpriseCatalogIpc = registerEnterpriseCatalogIpc({
+      ipcMain,
+      service: enterpriseCatalog!,
+      windowForSender: (event) =>
+        enterpriseWindow?.webContents === event.sender ? enterpriseWindow : null,
+      devRendererUrl: is.dev ? process.env.ELECTRON_RENDERER_URL : undefined
+    })
+    enterpriseTaskIpc = registerEnterpriseTaskIpc({
+      ipcMain,
+      service: enterpriseTasks!,
+      windowForSender: (event) =>
+        enterpriseWindow?.webContents === event.sender ? enterpriseWindow : null,
+      devRendererUrl: is.dev ? process.env.ELECTRON_RENDERER_URL : undefined
+    })
+    enterpriseChatIpc = registerEnterpriseChatIpc({
+      ipcMain,
+      service: enterpriseTasks!,
+      windowForSender: (event) =>
+        enterpriseWindow?.webContents === event.sender ? enterpriseWindow : null,
+      devRendererUrl: is.dev ? process.env.ELECTRON_RENDERER_URL : undefined
+    })
+    // Managed enterprise inference stays inside the original Main business workflow.
+
+    // Do not expose the personal catalog, history, follow-ups or alternate inference entries in this mode.
+    createWindow()
+    app.on('activate', () => {
+      if (BrowserWindow.getAllWindows().length === 0) createWindow()
+    })
+    return
+  }
   const runtimeConfig = await loadPrimaryRuntimeStartupConfig({
     isPackaged: app.isPackaged,
     resourcesPath: process.resourcesPath,
@@ -1571,6 +1684,14 @@ app.on(
   createBeforeQuitHandler({
     shutdown: async () => {
       try {
+        enterpriseAuthIpc?.dispose()
+        enterpriseChatIpc?.dispose()
+        enterpriseTaskIpc?.dispose()
+        enterpriseCatalogIpc?.dispose()
+        await enterpriseAuth?.shutdown()
+        await enterpriseTasks?.shutdown()
+        await enterpriseCatalog?.shutdown()
+        await enterpriseExecutionIdentity?.shutdown()
         await composerContextSearch?.shutdown()
       } finally {
         localGitWatchBroker?.dispose()

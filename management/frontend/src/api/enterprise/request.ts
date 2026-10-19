@@ -16,6 +16,28 @@ export class EnterpriseError extends Error {
 
 const client = axios.create({ baseURL: appEnv.baseApi, timeout: 30000 });
 
+export interface EnterpriseErrorDetails {
+  correlationId?: string;
+  currentVersion?: string;
+  operationId?: string;
+  retryAfterSeconds?: number;
+  fieldErrors?: Array<{ field: string; code: string; message: string }>;
+}
+
+/** Only the public error contract may reach forms; transport config and arbitrary server data are excluded. */
+function errorDetails(payload: any): EnterpriseErrorDetails | undefined {
+  if (!payload || typeof payload !== 'object') return undefined;
+  const details: EnterpriseErrorDetails = {};
+  for (const name of ['correlationId', 'currentVersion', 'operationId'] as const)
+    if (typeof payload[name] === 'string') details[name] = payload[name];
+  if (typeof payload.retryAfterSeconds === 'number') details.retryAfterSeconds = payload.retryAfterSeconds;
+  if (Array.isArray(payload.fieldErrors))
+    details.fieldErrors = payload.fieldErrors
+      .filter((item: any) => item && ['field', 'code', 'message'].every(name => typeof item[name] === 'string'))
+      .map(({ field, code, message }: { field: string; code: string; message: string }) => ({ field, code, message }));
+  return Object.keys(details).length ? details : undefined;
+}
+
 /** This client never caches request bodies or shares the template administrator token. */
 export async function enterpriseRequest<T>(config: AxiosRequestConfig, anonymous = false): Promise<T> {
   const { token, generation } = useEnterpriseStore.getState();
@@ -34,7 +56,12 @@ export async function enterpriseRequest<T>(config: AxiosRequestConfig, anonymous
     });
     const payload = response.data;
     if (payload?.code !== undefined && payload.code !== 200 && payload.code !== 'SUCCESS') {
-      throw new EnterpriseError(payload.msg || payload.message || '操作失败', String(payload.errorCode || payload.code), response.status, payload.data);
+      throw new EnterpriseError(
+        payload.msg || payload.message || '操作失败',
+        String(payload.errorCode || payload.code),
+        response.status,
+        errorDetails(payload)
+      );
     }
     return (payload?.code !== undefined ? payload.data : payload) as T;
   } catch (error) {
@@ -48,10 +75,14 @@ export async function enterpriseRequest<T>(config: AxiosRequestConfig, anonymous
       if (status === 401) clearRequestSession();
       // Do not expose Axios config: it contains submitted passwords and authorization headers.
       throw new EnterpriseError(
-        payload?.msg || payload?.message || (error.code === 'ETIMEDOUT' || error.code === 'ECONNABORTED' ? '响应超时，操作结果待确认' : '连接失败，请重试'),
+        payload?.msg ||
+          payload?.message ||
+          (error.code === 'ETIMEDOUT' || error.code === 'ECONNABORTED'
+            ? '响应超时，操作结果待确认'
+            : '连接失败，请重试'),
         String(payload?.errorCode || payload?.code || (status ? status : 'CONNECTION_FAILED')),
         status,
-        payload?.retryAfterSeconds !== undefined ? { retryAfterSeconds: payload.retryAfterSeconds } : payload?.data
+        errorDetails(payload)
       );
     }
     throw new EnterpriseError('操作失败，请重试', 'UNKNOWN');

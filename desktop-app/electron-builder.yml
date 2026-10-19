@@ -7,6 +7,7 @@ files:
   - '!.bundle-resources/**'
   - '!.code-review-graph/**'
   - '!dist/**'
+  - '!resources/enterprise-native/**'
   - '!src/*'
   - '!vendors/codex-app-server-client/**'
   - '!electron.vite.config.{js,ts,mjs,cjs}'
@@ -20,6 +21,10 @@ asarUnpack:
   - resources/**
   - node_modules/node-pty/**
 extraResources:
+  - from: resources/enterprise-native
+    to: enterprise-native
+    filter:
+      - credential-helper.mjs
   - from: resources/runtime/primary-runtime-product-config.json
     to: primary-runtime-product-config.json
   - from: resources/bundled-plugins

@@ -1,0 +1,264 @@
+{
+  "schemaVersion": 1,
+  "stage": "NATIVE_FIXED_SERVER_COMPOSE_CONTAINER_OBSERVATION_V1",
+  "generatedAt": "2026-10-17T14:25:48.813317+00:00",
+  "goalStatus": "ACTIVE",
+  "thisGoalTurnClassification": "PROGRESS",
+  "scope": "Operator-run strict manifest validation, read-only Docker container snapshots and original-identity comparison. This is a container metadata precursor, not a complete fleet/process/event/retirement source.",
+  "nativeVersion": {
+    "liteLlmCore": "1.106.0",
+    "liteLlmEnterprise": "0.1.76",
+    "referenceCommit": "246c0e126b6ef09654af058a9f0cb966ad78c18d",
+    "referenceUnmodified": true,
+    "codexCoreAppServerRolloutTraceUnmodified": true
+  },
+  "userDecisions": {
+    "admissionProfile": "TRUSTED_MAIN_V1",
+    "independentDeviceAndProcessAttestation": "DEFERRED",
+    "independentClientSystemService": "DEFERRED",
+    "runtimeQualified": false,
+    "processGeneration": null,
+    "authenticationFailure": "TERMINATE_WITHOUT_CODEX_CORE_EXTENSION",
+    "liteLlmDeployment": "DOCKER_COMPOSE_ON_FIXED_SERVERS"
+  },
+  "deploymentInput": {
+    "confirmedByUser": "Docker Compose / 固定服务器",
+    "repositoryEvidence": [
+      "management/compose.yml",
+      "management/compose.enterprise.yml",
+      "management/testing/compose.native-management.yml",
+      "management/scripts/enterprise-compose.sh"
+    ],
+    "finding": "Management production Compose files have no LiteLLM service; native Compose file is explicitly a local browser-test fixture.",
+    "stillRequired": "Actual server addresses, formal release/configuration/access and complete deployment-owned fleet with process/restart/replacement evidence. Complete Desktop inventory remains separate.",
+    "formalFleetConnected": false,
+    "locationDesignAuthorizedByUser": true,
+    "paths": {
+      "compose": "/opt/daswork/litellm/compose.yml",
+      "releases": "/opt/daswork/litellm/releases/<releaseId>/",
+      "config": "/etc/daswork/litellm/config.yaml",
+      "fleet": "/etc/daswork/litellm/fleet.json",
+      "host": "/etc/daswork/litellm/host.json",
+      "secrets": "/etc/daswork/litellm/secrets/",
+      "evidence": "/var/lib/daswork/litellm/evidence/",
+      "logs": "/var/log/daswork/litellm/",
+      "managementD04Catalog": "/etc/daswork/governance/d04.json"
+    },
+    "fleetSchemaValidatorImplemented": true,
+    "operatorReadOnlyContainerCollectorImplemented": true,
+    "fleetCompletenessAttested": false,
+    "nativeWorkerSetConnected": false,
+    "continuousDockerEventHistoryConnected": false,
+    "trustedCollectorProvenanceConnected": false,
+    "nativeRetirementConsumerConnected": false,
+    "actualFormalFleetManifestProvided": false,
+    "hostJsonRuntimeLoaderImplemented": false
+  },
+  "paidInference": {
+    "calls": 0,
+    "costCny": "0.00",
+    "cumulativeCapCny": "1.00",
+    "capReset": false
+  },
+  "implemented": [
+    "Portable POSIX Python standard-library CLI, no production default manifest or background task",
+    "Closed bounded UTF-8 JSON with exact original-byte SHA-256, positive decimal-string revisions, validity, fixed target-version declaration and unique host/context/Engine identities",
+    "Engine ID check before container access, union of expected Compose project and same-enterprise/environment ownership scopes, including stopped/stray-project containers",
+    "Whitelisted public metadata only; no shell, secret fields, logs, container exec, image pull or Docker mutation in collector",
+    "Before/after container and metadata rechecks with per-host incomplete/unavailable records, retained original facts and explicit expiry/failure gaps",
+    "Pinned chronological comparison retaining original container IDs across restart/replacement/unavailability and reporting revision rollback/reuse",
+    "Private exclusive atomic output, bounded command output/timeouts, fixed error codes and UNVERIFIED conclusion for every result",
+    "Operator contract, deployment-layout update and opt-in disposable local Docker verification"
+  ],
+  "verification": {
+    "checkedAt": "2026-10-17T14:23:36.060845+00:00",
+    "unit": {
+      "tests": 14,
+      "failures": 0,
+      "errors": 0,
+      "exitCode": 0,
+      "toolSession": 71019,
+      "command": "python3 -m unittest discover -s management/testing/fleet -p 'test_*.py' -v"
+    },
+    "docker": {
+      "tests": 1,
+      "failures": 0,
+      "errors": 0,
+      "exitCode": 0,
+      "toolSession": 21795,
+      "command": "DASWORK_FLEET_DOCKER_IT=1 python3 management/testing/fleet/docker_fleet_it.py",
+      "sourceHashes": {
+        "management/scripts/litellm_fleet.py": "9e48fc0ca0b25e3fc88b583c106171e8d7df71498cf046615204a823a1ddfd11",
+        "management/testing/fleet/docker_fleet_it.py": "cf185de5a02e8eee913daa4f72f436390f9d56f3d3047225abfd1451e4746312",
+        "management/testing/fleet/test_litellm_fleet.py": "14ab0642542c92dc0a519907491423ee224b93f49d20db94ae27aff7ae744a4a"
+      }
+    },
+    "sourceHashes": {
+      "docs/product/v1.0/implementation-readiness.md": "ba9991fd4cb2e78738aecdc61a905cebdaffa6f831703df8c7de230fc81964c9",
+      "docs/specs/litellm-a04-implementation-plan.md": "770fe0fc03e09f720e38da0706b5e34f1ae1a0b7ead548d413e76cfa0775db21",
+      "docs/specs/litellm-compose-deployment-layout.md": "a829761ebdcdb34ecf8cc359986de330ad0852b093388cf7883bc79357f46072",
+      "docs/specs/litellm-compose-fleet-inventory-contract.md": "12cfff9da344bb468a659c9e1f990e00bcfda7db6a21e47227e254b12279a84f",
+      "management/scripts/litellm_fleet.py": "9e48fc0ca0b25e3fc88b583c106171e8d7df71498cf046615204a823a1ddfd11",
+      "management/testing/README.md": "7dec68128f71aa3b2bbc341d47ace24b728e6416851f089330d2342b4656734a",
+      "management/testing/fleet/docker_fleet_it.py": "cf185de5a02e8eee913daa4f72f436390f9d56f3d3047225abfd1451e4746312",
+      "management/testing/fleet/test_litellm_fleet.py": "14ab0642542c92dc0a519907491423ee224b93f49d20db94ae27aff7ae744a4a"
+    },
+    "logHashes": {
+      "unit.log": "b9adadb680b8e17d8bc1120d98c1cd918997a864695dd6fa9f10bf8458852b49",
+      "docker.log": "b47b0c6c7a24cb8aed27de33f2b0adc2fb3a05bafe97dc8a37eeb947711ffa76",
+      "docker-attempt1.log": "8d3e54044fbc41c81615f1a2598d3df5cc735888623fa444d9eaae221a04932d",
+      "docker-attempt2.log": "23febf40580339eb559a8ee201ba46b3cf68c77128d853c830bd7681e20ae775"
+    },
+    "dockerArtifacts": {
+      "fixtureRunId": "8351d7bb6647",
+      "fileHashes": {
+        "first.json": "a60c9b40e5b13c791a70c95aaf0ffb7daad7404c6270e20531cd0bc801dfc320",
+        "extra-service.json": "56023b88c50cf6b2897a4be5ce68f0aea9fac85e8ec00c59434165dca240905f",
+        "artifact-hashes.json": "91c52ddee334f5362c4feefe9db64f151d1e9a3794603472467c68752b1568a6",
+        "replacement-comparison.json": "9f72fa0befab716628adaf8d3ff3eff583d95bed2780692d46eaba48367bc76f",
+        "restart-comparison.json": "18394b77de71234cc3b64395f2d5095fa48d8299c925ce56d4bc073b0f11ad55",
+        "cleanup.json": "7ef604c1eabf4c8001b7e42ccd49e262c9515c7b7dfaa156e1e9b4a8b08bca2d",
+        "replacement.json": "a35b74151943d557c6437b5f6b8491f75e44addb45b53500859785783a5bffe1",
+        "other-project.json": "a5bf40852996178f197631dae9f5a2b06f9ca87e312d649dc71281da95f129bf",
+        "restarted.json": "ca7bb5bcd1382968b9e485f97dce47d025294ca79e63197ed6311d47a05fcb83",
+        "fleet.json": "f7154d17b0557ceb4f5fc2d7077fd2231379b3e38b099ae2e7b31848c3583c6f"
+      },
+      "snapshotCount": 5,
+      "comparisonCount": 2,
+      "cleanup": {
+        "fixtureRunId": "8351d7bb6647",
+        "createdContainerIds": [
+          "ceed0dd93c98059f39e7377bc063911742e18654ac6915867435ae459e9bd496",
+          "315e8965904a2effa9320383800a7efd5a9b6e1879dcb026add252c3e2125ea5",
+          "18b8e6876b11bc7fcfd4b3de9dedbe24c4389fb542b274eb6268dbf23e2fe6c8",
+          "2c2784e86097159725d04b3d99a774126836e244118627e26007f84ebaa41c00"
+        ],
+        "remainingFixtureContainerIds": [],
+        "cleanupObservedAt": "2026-10-17T14:20:57.939446Z",
+        "nativeLiteLlmRuntimeTested": false,
+        "fixtureImageId": "sha256:b0f9560a2de083e2cc7382e75f808c7381a32852a7ec49117deedb300e552b24",
+        "fixtureImageDigest": "sha256:b0f9560a2de083e2cc7382e75f808c7381a32852a7ec49117deedb300e552b24"
+      },
+      "laterCleanupRecheck": {
+        "checkedAt": "2026-10-17T14:24:18.461382+00:00",
+        "fixtureRunId": "8351d7bb6647",
+        "sameEngine": true,
+        "capturedCreatedIds": [
+          "ceed0dd93c98059f39e7377bc063911742e18654ac6915867435ae459e9bd496",
+          "315e8965904a2effa9320383800a7efd5a9b6e1879dcb026add252c3e2125ea5",
+          "18b8e6876b11bc7fcfd4b3de9dedbe24c4389fb542b274eb6268dbf23e2fe6c8",
+          "2c2784e86097159725d04b3d99a774126836e244118627e26007f84ebaa41c00"
+        ],
+        "allCapturedCreatedIdsAbsent": true,
+        "remainingFixtureLabelContainerIds": [],
+        "productionInventoryChecked": false
+      },
+      "retainedEvidenceLocation": "work/native-compose-fleet/docker-artifacts/<fixtureRunId>/"
+    },
+    "actualCases": [
+      "Local Engine metadata collection through actual CLI",
+      "Same original container restarted",
+      "Unexpected stopped service retained and blocks clean observation",
+      "Owned container in different project discovered",
+      "Same-slot replacement preserves old/new full container IDs",
+      "Original pinned snapshot unchanged",
+      "Environment secret sentinel excluded from CLI output and all retained JSON",
+      "All four created fixture container IDs later absent"
+    ],
+    "fixture": {
+      "image": "cached postgres:17-alpine digest-addressed image",
+      "entrypoint": "sleep",
+      "nativeLiteLlmRuntimeTested": false,
+      "nativeVersionDeclarationIsFixtureOnly": true,
+      "imagePulls": 0,
+      "productionDockerContextsAccessed": false
+    },
+    "applicationTestSuitesRerun": false,
+    "scopeNote": "Only Python CLI and documentation changed. No Java/React/Desktop implementation change; prior application test results are not claimed as rerun.",
+    "protectedBeforeInstall": {
+      "indexSha256": "fb2810d2c2ffa3ec737834dfc621baaeb1002d44f1421eff6d9ef37d92272288",
+      "protectedSourceHashes": {
+        "codex/codex-rs/core/src/client.rs": "e619a85307d07681c299c824a9925d650ba80b64b7c469d2a6ac8117d1d53b03",
+        "codex/codex-rs/rollout-trace/src/inference.rs": "c68e1e5caab09b441a7e6a80f0892354d9775e34795e63b9ad9d07b5831bf2b9"
+      }
+    }
+  },
+  "attempts": {
+    "initialUnitCorrection": "Unknown observed Engine ID during unavailability was initially classified as Engine change. Require both known IDs for that claim; regression checks retain original container and incomplete-host facts. Earlier unit log was overwritten; final 14-test log retained.",
+    "firstDocker": {
+      "tests": 1,
+      "failures": 1,
+      "cause": "Initial observation returned incomplete instead of expected clean result; original log retained."
+    },
+    "secondDockerDiagnostic": {
+      "tests": 1,
+      "failures": 1,
+      "cause": "Preserved HOST_OBSERVATION_INCOMPLETE / DOCKER_READ_FAILED; original log retained."
+    },
+    "dockerCorrection": "Docker Go template rejected missing .State.Health on containers without health checks. Read optional map entry by index; actual final Docker integration passed.",
+    "sourceReviewCorrections": [
+      "Union same-enterprise/environment containers outside expected project",
+      "Preserve declared host rows when input expires during capture",
+      "Report revision rollback/reuse while retaining old facts",
+      "Explicitly retain unknown fleet completeness and unconnected collector provenance"
+    ]
+  },
+  "fidelity": {
+    "formalFleetManifestProvided": false,
+    "completeFormalLiteLlmFleetConnected": false,
+    "containerSnapshotScope": "CONTAINER_METADATA_ONLY",
+    "retirementConclusion": "UNVERIFIED",
+    "fleetCompletenessAttested": false,
+    "unknownUnlabelledOrUnlistedHostsProvenAbsent": false,
+    "nativeWorkerProcessIdentityProven": false,
+    "continuousDockerEventsImplemented": false,
+    "trustedCollectorProvenanceConnected": false,
+    "nativeRetirementConsumerConnected": false,
+    "replacementInheritsOriginalQuiescenceAck": false,
+    "providerOrFeeReconciliationImplemented": false,
+    "declaredTargetVersionProvesInstalledVersionOrEntitlement": false,
+    "managementWebDockerSocketAdded": false,
+    "productionQualificationSources": 0,
+    "requiredQualificationSources": 8,
+    "fullApplicationAcceptance": false,
+    "noDeployment": true,
+    "noProductionMigration": true,
+    "noGitStagingOrCommit": true,
+    "noLicenseBypass": true,
+    "noPaidInference": true
+  },
+  "remainingScope": [
+    "Restricted Key same-call positive and authoritative result/fee closure",
+    "Native diagnostics, activation, retirement and management pages with full fixed-server Compose fleet/drain sources",
+    "A08 UI and qualification sources, actual workspace tools/attachments/confirmation/activity and AT-PIPE/AT-BUNDLE",
+    "Entitled fixed-version CNY budget/cache/revocation/cleanup"
+  ],
+  "a08Remaining": [
+    "Actual frozen customer D04 classifications/destinations and validation of deployment/rollout provenance; D04 implementation alone does not qualify sources",
+    "Other six actual qualification projections: measured D06 execution limits, artifact sources, dependency breakers, entry coverage, SDK bundle and complete Desktop inventory",
+    "Five complete template families and trusted source-category/runtime-fact/reference/parameter extensions",
+    "Global policy name search and template/scope/status filtering in the backend and UI",
+    "All-entry Registry tools, files/attachments, once-only operation/parameter/current-authorization-bound confirmation, cumulative limits, immediate revocation/activity and AT-PIPE/AT-BUNDLE",
+    "Actual qualified positive publication, immutable history/copy and full packaged Desktop loading acceptance"
+  ],
+  "nativeFleetRemaining": [
+    "Actual deployment-owned complete host/project/service manifest and controlled access",
+    "Trusted collector provenance and backend immutable source ingestion",
+    "Complete original native worker process set and event/history gaps",
+    "Original-process/original-channel quiescence integration without replacement ACK inheritance",
+    "Original model-creation sender, execution, Provider and fee unresolved-item closure",
+    "Native diagnostic/activation/retirement management pages"
+  ],
+  "progress": {
+    "priorCoarseDevelopmentEstimatePercent": 70,
+    "notReestimatedThisStage": true,
+    "notReleaseAcceptancePercent": true
+  },
+  "documents": [
+    "docs/product/v1.0/implementation-readiness.md",
+    "docs/specs/litellm-a04-implementation-plan.md",
+    "docs/specs/litellm-compose-deployment-layout.md",
+    "docs/specs/litellm-compose-fleet-inventory-contract.md",
+    "management/testing/README.md"
+  ]
+}

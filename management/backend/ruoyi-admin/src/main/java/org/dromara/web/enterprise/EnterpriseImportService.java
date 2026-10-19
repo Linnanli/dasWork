@@ -202,7 +202,7 @@ public class EnterpriseImportService {
                         saveRow(batchId, rowNumber, result); return result;
                     });
                 } catch (EnterpriseException failure) {
-                    if (Set.of("AUTH_REVOKED", "FORBIDDEN", "SERVICE_UNAVAILABLE").contains(failure.code())) throw failure;
+                    if (Set.of("AUTH_REVOKED", "FORBIDDEN", "SERVICE_UNAVAILABLE", "COMMAND_VERIFICATION_UNAVAILABLE", "COMMAND_CONFLICT").contains(failure.code())) throw failure;
                     recordRowFailure(actor, batchId, rowNumber, string(row.get("object")), failure.code(), failure.getMessage());
                 } catch (org.springframework.dao.DataAccessException | org.dromara.common.core.exception.ServiceException failure) {
                     recordRowFailure(actor, batchId, rowNumber, string(row.get("object")), "ROW_SAVE_FAILED", "本行保存失败，业务变更已回滚；请联系部署负责人核对");

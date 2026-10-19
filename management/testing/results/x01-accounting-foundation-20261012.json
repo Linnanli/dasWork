@@ -1,0 +1,663 @@
+{
+  "schemaVersion": 1,
+  "generatedAt": "2026-10-12T10:09:25.637972+00:00",
+  "status": "ACCOUNTING_BODY_PRIMITIVES_PASSED_X01_IN_PROGRESS",
+  "scope": "REAL_PG_ACCOUNTING_BODY_AND_UPGRADE_FOUNDATION_WITH_TRUSTED_RECORD_FIXTURES",
+  "x01AcceptanceComplete": false,
+  "t08AcceptanceComplete": false,
+  "sourceSnapshotIsHistorical": true,
+  "sources": [
+    {
+      "path": "docs/specs/litellm-a04-implementation-plan.md",
+      "sha256": "a11eafd1df00fe8b660b6f3098c69be3e0b615d1e1df06433d48d7ae97e09cb7"
+    },
+    {
+      "path": "docs/specs/litellm-a04-t08-implementation-record.md",
+      "sha256": "4d10a89e3dbd4d8269d25af47c3847f0fbe42afad38dfc3eb7cb77ad66a1643c"
+    },
+    {
+      "path": "docs/specs/litellm-x01-implementation-record.md",
+      "sha256": "8ad2343966a783c117fcfa56d982749b4ce879317e82a57f256d2cc74c1bdff5"
+    },
+    {
+      "path": "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/EnterpriseStore.java",
+      "sha256": "027403077b95d263e3553d8a3925c1f8ace04a0eaa6a1c842322ec0578522305"
+    },
+    {
+      "path": "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/gateway/GatewayAccountingService.java",
+      "sha256": "a7ea7df84e3c8590168025300fe363e86df321ff6a704f9e7a59a95ead6d0a00"
+    },
+    {
+      "path": "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/integration/AiJson.java",
+      "sha256": "f0c892fb1c6e3bdb64582c3545867f3b41319433caacf9f425c9789feb7b49af"
+    },
+    {
+      "path": "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/model/AiControlService.java",
+      "sha256": "0b8cc83cc231b7cc52c147a8f9300ba0a3cc5e9d8d8bdb0c5ff584e8097bb16c"
+    },
+    {
+      "path": "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/deployment/AiDeploymentResourceMigrationIT.java",
+      "sha256": "feb9a4017e534a0a1476e8b8202bb4df20a25c76879008b7b7a03a848f195863"
+    },
+    {
+      "path": "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/deployment/ResourceAuthorityIT.java",
+      "sha256": "e620566511434fecf4e5de8f996c46b37acb2d7cbfc237dc8423a364bd929fe0"
+    },
+    {
+      "path": "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/gateway/GatewayAccountingIT.java",
+      "sha256": "18aa6fed9bceb7ead007f93cda32cd96984ec19a341a0c217f7c43151d0888e8"
+    },
+    {
+      "path": "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/gateway/GatewayAccountingMigrationIT.java",
+      "sha256": "48022f2a08f2e106ceb3972a1375e6817f95c54d931a5888c71d73f8a53e61e2"
+    },
+    {
+      "path": "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/integration/AiJsonTest.java",
+      "sha256": "50d4aa71db79b2a2f5dfc6b5d4776c9fb89cea4323773b9a06560c64c2161872"
+    },
+    {
+      "path": "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/integration/AiOperationIT.java",
+      "sha256": "9325dc78ca69280ef26c64cda23e17bbb0d70cd5f10f91d009939669faf0d8d8"
+    },
+    {
+      "path": "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/model/AiCatalogIT.java",
+      "sha256": "83d5877fbea33f7628a28a0c79545407ef5a91369c65b80e4a881b10a56015e8"
+    },
+    {
+      "path": "management/database/enterprise/README.md",
+      "sha256": "dae62a7dc1b3d1c36c8df80404790a9ddba261b769a04910cac9ef70b6efa83c"
+    },
+    {
+      "path": "management/database/enterprise/migrations/V001__upstream_schema.sql",
+      "sha256": "270c2c74d0d4baee2907a7a0c58a07fba1f49bc39f6be69b7819d188b8d83459"
+    },
+    {
+      "path": "management/database/enterprise/migrations/V002__enterprise_contract.sql",
+      "sha256": "b9bfafb56f7785b2161a16ed630a465d5a1218ba6423f51580ca35fecb318396"
+    },
+    {
+      "path": "management/database/enterprise/migrations/V003__recovery_credentials.sql",
+      "sha256": "c1d3ca70168d9ae9c9ac8626d27e775fd9c25801fa6901317e8713a9c69f822e"
+    },
+    {
+      "path": "management/database/enterprise/migrations/V004__restore_template_menus.sql",
+      "sha256": "acff505ff0de824ad69e3aa7e10625c5e291e15b8d1edd9792225eb248ab4f51"
+    },
+    {
+      "path": "management/database/enterprise/migrations/V005__template_parity_and_row_import.sql",
+      "sha256": "a2a69951bb52abc5b3f68cb2faf7d22ba01b4dc2647a846cd67ede142ce5c8ae"
+    },
+    {
+      "path": "management/database/enterprise/migrations/V006__row_import_command_claim.sql",
+      "sha256": "3ae0adceef11eeb2001561fdb2be16d3729d70e2e422b0da11cab2c7e2334559"
+    },
+    {
+      "path": "management/database/enterprise/migrations/V007__enterprise_root_department.sql",
+      "sha256": "2f152036b58a3aa06c10dfcb13ec65723d6f0efa8f60ea9ea5efdfb55f2d78ba"
+    },
+    {
+      "path": "management/database/enterprise/migrations/V008__command_digest_metadata.sql",
+      "sha256": "5f049fcb61fcd92b366a1d9aff8a76365f1a269966fb8d23661984eb87cc6437"
+    },
+    {
+      "path": "management/database/enterprise/migrations/V009__ai_operation_and_preview.sql",
+      "sha256": "ffc7c1ae7935aa0f126be0990f1e94f19f1a3c2e43e9a35293ba8d0b8e3091ff"
+    },
+    {
+      "path": "management/database/enterprise/migrations/V010__ai_configuration_drafts.sql",
+      "sha256": "fa88c69f2168ee05f5d8feeaf259146fa4d4804e4bada03312c90addf53fcb17"
+    },
+    {
+      "path": "management/database/enterprise/migrations/V011__ai_grants_and_control.sql",
+      "sha256": "72d2a34f617e51cdf616bcbb5100232c91d5219ddf7d8dd225bb97b42813c390"
+    },
+    {
+      "path": "management/database/enterprise/migrations/V012__ai_secret_metadata.sql",
+      "sha256": "7b694ebbcee9d44be39fba94c3f61ff53af8dcda15677256c21e367d93dbba4e"
+    },
+    {
+      "path": "management/database/enterprise/migrations/V013__ai_recovery_authorization.sql",
+      "sha256": "67912f1bb51ef834fdc625da6d22aa57fc0f6c44fec3941ebabddec3c175c0a4"
+    },
+    {
+      "path": "management/database/enterprise/migrations/V014__ai_secret_volume_authority.sql",
+      "sha256": "791dc6b5254e6b11017cada5b2786ed412ab30b4f2ba4c4383e44af837b2b667"
+    },
+    {
+      "path": "management/database/enterprise/migrations/V015__ai_secret_orphan_reservation.sql",
+      "sha256": "9c7c7ad191c6e6147800b2fa6ad4ec9e7b0f928facbb8a4c409d84c85accf75f"
+    },
+    {
+      "path": "management/database/enterprise/migrations/V016__ai_deployment_resource_authority.sql",
+      "sha256": "2622aad28be1d106b9e933adeb3dabf5338ceda2e7cdf4fc5a27defa20fe79e9"
+    },
+    {
+      "path": "management/database/enterprise/migrations/V017__ai_immutable_deployment_packages.sql",
+      "sha256": "4e2a8b06b4dd2fe4b6443d1a776807f380bd0089654542a61e790f6700fd9827"
+    },
+    {
+      "path": "management/database/enterprise/migrations/V018__ai_serving_set_evidence.sql",
+      "sha256": "5e7f05b9371ef8f13fddbcf83fbe587c0fd88d945f5b7e22031a6a71c5106a4e"
+    },
+    {
+      "path": "management/database/enterprise/migrations/V019__ai_deployment_service_identity.sql",
+      "sha256": "188d282b69d2b18453dc9995f37ddab09459a0c34cded9c0c58ed6104a200aff"
+    },
+    {
+      "path": "management/database/enterprise/migrations/V020__ai_deployment_desired_intent.sql",
+      "sha256": "4a6188ee28c1a6a06e6432a2efb203b6598f2bfd09c075070eed8e70572b4248"
+    },
+    {
+      "path": "management/database/enterprise/migrations/V021__ai_serving_proxy_target_authority.sql",
+      "sha256": "a1205dda9866fa4414d801566d4496c4b63b7c00a715b7793a3cf7baf5b890f7"
+    },
+    {
+      "path": "management/database/enterprise/migrations/V022__ai_current_proxy_resource_ownership.sql",
+      "sha256": "a3a39bf0f36f10b901b7ce4fc2abdfd7b64acafbd104ca08f60def55c9a10174"
+    },
+    {
+      "path": "management/database/enterprise/migrations/V023__ai_gateway_accounting.sql",
+      "sha256": "c24a0ffb7bec41366e49c8bc3475e5233d4257d1cdffa6781b11f45327eb710c"
+    },
+    {
+      "path": "management/testing/README.md",
+      "sha256": "a0813a9e3f185e3a319c02400b522d4c27758805283f8200be2efe0042a3351c"
+    }
+  ],
+  "frozenCodeSnapshot": {
+    "path": "/private/tmp/dascowork-x01-accounting-frozen-20261012.json",
+    "sha256": "9970bfafc2c2814046d25c6821c4947390e07a5b3f8e2bdcfb682fe1398c4d38",
+    "files": 4
+  },
+  "validationRuns": [
+    {
+      "path": "/private/tmp/dascowork-x01-accounting-first-20261012.log",
+      "sha256": "ddbbddb1ef956fa5e6a2f2090c80f60f8089ae30e7b23d3e9734b7e4dbf8e954",
+      "result": "BUILD_FAILURE",
+      "scopeNote": "3 units passed; all 12 IT failed during fixture setup because Provider/config were committed separately despite the deferred FK; no new accounting behaviors accepted."
+    },
+    {
+      "path": "/private/tmp/dascowork-x01-accounting-recovery-20261012.log",
+      "sha256": "d077fdbaa1e00e952cc6a6261e248a3b0b40923703cac0e4eb220e501f48cc27",
+      "result": "BUILD_SUCCESS",
+      "scopeNote": "3 units and 14 accounting/body PG IT passed before the final SQL byte/capacity guards and new migration cases."
+    },
+    {
+      "path": "/private/tmp/dascowork-x01-accounting-final-20261012.log",
+      "sha256": "71636836b18524eae40a6e45298dbc189e43560946a970405b396301e2f7835f",
+      "result": "BUILD_SUCCESS",
+      "scopeNote": "Frozen final accounting code, 3 units and 65 related IT passed; 14 new accounting/body and 2 new upgrade/rollback cases are included."
+    }
+  ],
+  "junit": [
+    {
+      "className": "org.dromara.web.enterprise.integration.AiJsonTest",
+      "tests": 3,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "report": "management/backend/ruoyi-admin/target/surefire-reports/TEST-org.dromara.web.enterprise.integration.AiJsonTest.xml",
+      "sha256": "ad8c5ac5f2dcc43b312bd8f65805ac42b436676a7c83ad3eba6bea356c289683",
+      "cases": [
+        {
+          "name": "enumAndIdentifierValidationRejectsUnlistedValuesAndOverflow",
+          "className": "org.dromara.web.enterprise.integration.AiJsonTest",
+          "seconds": "0.137"
+        },
+        {
+          "name": "versionStringsDoNotAcceptNumericOrBooleanCoercion",
+          "className": "org.dromara.web.enterprise.integration.AiJsonTest",
+          "seconds": "0.018"
+        },
+        {
+          "name": "unknownDuplicateAndTrailingFieldsAreRejectedWithoutEchoingSecrets",
+          "className": "org.dromara.web.enterprise.integration.AiJsonTest",
+          "seconds": "0.032"
+        }
+      ]
+    },
+    {
+      "className": "org.dromara.web.enterprise.gateway.GatewayAccountingIT",
+      "tests": 14,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "report": "management/backend/ruoyi-admin/target/failsafe-reports/TEST-org.dromara.web.enterprise.gateway.GatewayAccountingIT.xml",
+      "sha256": "5074335192f0d02e21b295bd67a520aec353606d142c3d15b4266b53332972f5",
+      "cases": [
+        {
+          "name": "upperBoundFailureRetainsOccupancyAndRequiresEvidenceReview",
+          "className": "org.dromara.web.enterprise.gateway.GatewayAccountingIT",
+          "seconds": "1.639"
+        },
+        {
+          "name": "invalidBindingAndForeignSubjectScopesRollbackAllAccounting",
+          "className": "org.dromara.web.enterprise.gateway.GatewayAccountingIT",
+          "seconds": "0.5"
+        },
+        {
+          "name": "requestBudgetAndExactBytesCommitOnceAndReplayConflictDoesNotCreateAnotherAttempt",
+          "className": "org.dromara.web.enterprise.gateway.GatewayAccountingIT",
+          "seconds": "0.803"
+        },
+        {
+          "name": "usageReplayAndConflictingLateEvidenceNeverDoubleSettleOrOverwrite",
+          "className": "org.dromara.web.enterprise.gateway.GatewayAccountingIT",
+          "seconds": "0.64"
+        },
+        {
+          "name": "rejectBeforeDispatchReleasesAllBudgetsAndCanBeReplayed",
+          "className": "org.dromara.web.enterprise.gateway.GatewayAccountingIT",
+          "seconds": "0.617"
+        },
+        {
+          "name": "restartUsesExistingAccountingAndBodyHistoryWithoutResettingLimits",
+          "className": "org.dromara.web.enterprise.gateway.GatewayAccountingIT",
+          "seconds": "0.449"
+        },
+        {
+          "name": "unknownRetainsItsSingleReservationAndCannotBeReleasedAsAnUnsentRequest",
+          "className": "org.dromara.web.enterprise.gateway.GatewayAccountingIT",
+          "seconds": "0.588"
+        },
+        {
+          "name": "missingMonthlyBudgetAndCapacityRollbackRatherThanAssumeAvailability",
+          "className": "org.dromara.web.enterprise.gateway.GatewayAccountingIT",
+          "seconds": "0.406"
+        },
+        {
+          "name": "directWritersCannotRewriteOwnershipPriceOrBudgetAndBodySummaries",
+          "className": "org.dromara.web.enterprise.gateway.GatewayAccountingIT",
+          "seconds": "0.474"
+        },
+        {
+          "name": "concurrentAdmissionsCannotExceedOneYuanAndRollbackAllOtherFacts",
+          "className": "org.dromara.web.enterprise.gateway.GatewayAccountingIT",
+          "seconds": "0.691"
+        },
+        {
+          "name": "settledHistoryBackfillsOnlyItsFrozenDepartmentAndAdjustingBelowOccupiedIsRejected",
+          "className": "org.dromara.web.enterprise.gateway.GatewayAccountingIT",
+          "seconds": "1.092"
+        },
+        {
+          "name": "binaryChunksAcknowledgeOnlyPersistedOrderedBytesAndTerminalReleasesUnusedSpace",
+          "className": "org.dromara.web.enterprise.gateway.GatewayAccountingIT",
+          "seconds": "0.741"
+        },
+        {
+          "name": "responseOverBoundAndBadHashDoNotProduceAcknowledgementOrModifySavedWatermark",
+          "className": "org.dromara.web.enterprise.gateway.GatewayAccountingIT",
+          "seconds": "0.456"
+        },
+        {
+          "name": "optionalBudgetCreationBackfillsUnknownAndLateSettlementUsesTheNewAccount",
+          "className": "org.dromara.web.enterprise.gateway.GatewayAccountingIT",
+          "seconds": "0.546"
+        }
+      ]
+    },
+    {
+      "className": "org.dromara.web.enterprise.gateway.GatewayAccountingMigrationIT",
+      "tests": 2,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "report": "management/backend/ruoyi-admin/target/failsafe-reports/TEST-org.dromara.web.enterprise.gateway.GatewayAccountingMigrationIT.xml",
+      "sha256": "e93d0961e1c56104ea5899d4ef7578facd322697bc6f34f13e191c2ba4b15dc4",
+      "cases": [
+        {
+          "name": "lateFailureRollsBackTheWholeFileAndRetryKeepsHistoricalChecksums",
+          "className": "org.dromara.web.enterprise.gateway.GatewayAccountingMigrationIT",
+          "seconds": "4.418"
+        },
+        {
+          "name": "upgradeAndRepeatPreserveExistingFactsAndGrantNoInferenceOrBudget",
+          "className": "org.dromara.web.enterprise.gateway.GatewayAccountingMigrationIT",
+          "seconds": "3.698"
+        }
+      ]
+    },
+    {
+      "className": "org.dromara.web.enterprise.deployment.ResourceAuthorityIT",
+      "tests": 17,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "report": "management/backend/ruoyi-admin/target/failsafe-reports/TEST-org.dromara.web.enterprise.deployment.ResourceAuthorityIT.xml",
+      "sha256": "815c60ae91abb72a52de475d686b1068d7f74f64e337572f39694b0238e1aaa0",
+      "cases": [
+        {
+          "name": "catalogChangeInvalidatesDeletePermitAndAuditFailureRollsBackReservation",
+          "className": "org.dromara.web.enterprise.deployment.ResourceAuthorityIT",
+          "seconds": "1.97"
+        },
+        {
+          "name": "environmentSerializesWritersAndRenewalUsesOriginalFenceAndSequence",
+          "className": "org.dromara.web.enterprise.deployment.ResourceAuthorityIT",
+          "seconds": "1.283"
+        },
+        {
+          "name": "sameResourceNameWithNewIncarnationNeverReceivesOldDeletionOrOldOwnership",
+          "className": "org.dromara.web.enterprise.deployment.ResourceAuthorityIT",
+          "seconds": "0.709"
+        },
+        {
+          "name": "reservationAndRacingReferenceUseSameLockBeforeAnyExternalDelete",
+          "className": "org.dromara.web.enterprise.deployment.ResourceAuthorityIT",
+          "seconds": "0.698"
+        },
+        {
+          "name": "everyOwnerKindAndUnknownDependencyBlocksDeletionUntilExplicitlyReleased(OwnerType)[1]",
+          "className": "org.dromara.web.enterprise.deployment.ResourceAuthorityIT",
+          "seconds": "0.681"
+        },
+        {
+          "name": "everyOwnerKindAndUnknownDependencyBlocksDeletionUntilExplicitlyReleased(OwnerType)[2]",
+          "className": "org.dromara.web.enterprise.deployment.ResourceAuthorityIT",
+          "seconds": "0.615"
+        },
+        {
+          "name": "everyOwnerKindAndUnknownDependencyBlocksDeletionUntilExplicitlyReleased(OwnerType)[3]",
+          "className": "org.dromara.web.enterprise.deployment.ResourceAuthorityIT",
+          "seconds": "0.629"
+        },
+        {
+          "name": "everyOwnerKindAndUnknownDependencyBlocksDeletionUntilExplicitlyReleased(OwnerType)[4]",
+          "className": "org.dromara.web.enterprise.deployment.ResourceAuthorityIT",
+          "seconds": "0.691"
+        },
+        {
+          "name": "everyOwnerKindAndUnknownDependencyBlocksDeletionUntilExplicitlyReleased(OwnerType)[5]",
+          "className": "org.dromara.web.enterprise.deployment.ResourceAuthorityIT",
+          "seconds": "0.738"
+        },
+        {
+          "name": "everyOwnerKindAndUnknownDependencyBlocksDeletionUntilExplicitlyReleased(OwnerType)[6]",
+          "className": "org.dromara.web.enterprise.deployment.ResourceAuthorityIT",
+          "seconds": "0.648"
+        },
+        {
+          "name": "everyOwnerKindAndUnknownDependencyBlocksDeletionUntilExplicitlyReleased(OwnerType)[7]",
+          "className": "org.dromara.web.enterprise.deployment.ResourceAuthorityIT",
+          "seconds": "0.601"
+        },
+        {
+          "name": "everyOwnerKindAndUnknownDependencyBlocksDeletionUntilExplicitlyReleased(OwnerType)[8]",
+          "className": "org.dromara.web.enterprise.deployment.ResourceAuthorityIT",
+          "seconds": "0.747"
+        },
+        {
+          "name": "fixedSecretVersionStaysProtectedUntilExactPhysicalResourceIsConfirmedAbsent",
+          "className": "org.dromara.web.enterprise.deployment.ResourceAuthorityIT",
+          "seconds": "1.315"
+        },
+        {
+          "name": "expiredLeaseCannotRenewAndRestartGetsHigherFence",
+          "className": "org.dromara.web.enterprise.deployment.ResourceAuthorityIT",
+          "seconds": "5.517"
+        },
+        {
+          "name": "executingUnknownDeletionSurvivesSlotReleaseAndRequiresOriginalIntentReconciliation",
+          "className": "org.dromara.web.enterprise.deployment.ResourceAuthorityIT",
+          "seconds": "0.794"
+        },
+        {
+          "name": "queuedRollbackTakesOverReservationAndRejectsEveryLateDeletePermit",
+          "className": "org.dromara.web.enterprise.deployment.ResourceAuthorityIT",
+          "seconds": "0.57"
+        },
+        {
+          "name": "databaseGuardsRejectRawReferenceAdmissionAndDirectDeletionWithoutPermit",
+          "className": "org.dromara.web.enterprise.deployment.ResourceAuthorityIT",
+          "seconds": "0.477"
+        }
+      ]
+    },
+    {
+      "className": "org.dromara.web.enterprise.deployment.AiDeploymentResourceMigrationIT",
+      "tests": 16,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "report": "management/backend/ruoyi-admin/target/failsafe-reports/TEST-org.dromara.web.enterprise.deployment.AiDeploymentResourceMigrationIT.xml",
+      "sha256": "6decf4317460e4f5b86bde96263ab3494a7914ecbe7b94596f89aa54d0e99925",
+      "cases": [
+        {
+          "name": "upgradeRefusesAnUnregisteredExistingProxyInsteadOfInventingResourceOwnership",
+          "className": "org.dromara.web.enterprise.deployment.AiDeploymentResourceMigrationIT",
+          "seconds": "3.129"
+        },
+        {
+          "name": "proxyTargetGuardLateFailureRollsBackItsFunctionsAndResumesWithoutChangingExistingAuthority(String)[1]",
+          "className": "org.dromara.web.enterprise.deployment.AiDeploymentResourceMigrationIT",
+          "seconds": "4.714"
+        },
+        {
+          "name": "proxyTargetGuardLateFailureRollsBackItsFunctionsAndResumesWithoutChangingExistingAuthority(String)[2]",
+          "className": "org.dromara.web.enterprise.deployment.AiDeploymentResourceMigrationIT",
+          "seconds": "4.369"
+        },
+        {
+          "name": "repeatedUpgradeRetainsOriginalMetadataAndCreatesNoDeploymentSuccess(int)[1]",
+          "className": "org.dromara.web.enterprise.deployment.AiDeploymentResourceMigrationIT",
+          "seconds": "3.204"
+        },
+        {
+          "name": "repeatedUpgradeRetainsOriginalMetadataAndCreatesNoDeploymentSuccess(int)[2]",
+          "className": "org.dromara.web.enterprise.deployment.AiDeploymentResourceMigrationIT",
+          "seconds": "2.911"
+        },
+        {
+          "name": "repeatedUpgradeRetainsOriginalMetadataAndCreatesNoDeploymentSuccess(int)[3]",
+          "className": "org.dromara.web.enterprise.deployment.AiDeploymentResourceMigrationIT",
+          "seconds": "3.451"
+        },
+        {
+          "name": "repeatedUpgradeRetainsOriginalMetadataAndCreatesNoDeploymentSuccess(int)[4]",
+          "className": "org.dromara.web.enterprise.deployment.AiDeploymentResourceMigrationIT",
+          "seconds": "3.599"
+        },
+        {
+          "name": "repeatedUpgradeRetainsOriginalMetadataAndCreatesNoDeploymentSuccess(int)[5]",
+          "className": "org.dromara.web.enterprise.deployment.AiDeploymentResourceMigrationIT",
+          "seconds": "4.214"
+        },
+        {
+          "name": "repeatedUpgradeRetainsOriginalMetadataAndCreatesNoDeploymentSuccess(int)[6]",
+          "className": "org.dromara.web.enterprise.deployment.AiDeploymentResourceMigrationIT",
+          "seconds": "4.482"
+        },
+        {
+          "name": "repeatedUpgradeRetainsOriginalMetadataAndCreatesNoDeploymentSuccess(int)[7]",
+          "className": "org.dromara.web.enterprise.deployment.AiDeploymentResourceMigrationIT",
+          "seconds": "4.594"
+        },
+        {
+          "name": "lateDdlFailureRollsBackWholeFileAndUpgradeResumesWithoutDataReset(int)[1]",
+          "className": "org.dromara.web.enterprise.deployment.AiDeploymentResourceMigrationIT",
+          "seconds": "2.409"
+        },
+        {
+          "name": "lateDdlFailureRollsBackWholeFileAndUpgradeResumesWithoutDataReset(int)[2]",
+          "className": "org.dromara.web.enterprise.deployment.AiDeploymentResourceMigrationIT",
+          "seconds": "2.714"
+        },
+        {
+          "name": "lateDdlFailureRollsBackWholeFileAndUpgradeResumesWithoutDataReset(int)[3]",
+          "className": "org.dromara.web.enterprise.deployment.AiDeploymentResourceMigrationIT",
+          "seconds": "3.085"
+        },
+        {
+          "name": "lateDdlFailureRollsBackWholeFileAndUpgradeResumesWithoutDataReset(int)[4]",
+          "className": "org.dromara.web.enterprise.deployment.AiDeploymentResourceMigrationIT",
+          "seconds": "2.753"
+        },
+        {
+          "name": "lateDdlFailureRollsBackWholeFileAndUpgradeResumesWithoutDataReset(int)[5]",
+          "className": "org.dromara.web.enterprise.deployment.AiDeploymentResourceMigrationIT",
+          "seconds": "3.939"
+        },
+        {
+          "name": "physicalOwnershipLateFailureRollsBackTheWholeMigrationAndResumes",
+          "className": "org.dromara.web.enterprise.deployment.AiDeploymentResourceMigrationIT",
+          "seconds": "4.47"
+        }
+      ]
+    },
+    {
+      "className": "org.dromara.web.enterprise.model.AiCatalogIT",
+      "tests": 8,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "report": "management/backend/ruoyi-admin/target/failsafe-reports/TEST-org.dromara.web.enterprise.model.AiCatalogIT.xml",
+      "sha256": "8d6446f227f3f8718b1776c2b99e50b3480ab703c44f2e9eb5e36e8e9ec28a31",
+      "cases": [
+        {
+          "name": "metadataEditsDoNotChangeInferenceDigestAndAuthorityIsCurrent",
+          "className": "org.dromara.web.enterprise.model.AiCatalogIT",
+          "seconds": "1.598"
+        },
+        {
+          "name": "invalidPricesAndForeignSourcesRollBackWithoutConsumingARevision",
+          "className": "org.dromara.web.enterprise.model.AiCatalogIT",
+          "seconds": "0.982"
+        },
+        {
+          "name": "completeNewSnapshotsFreezeOldProviderConfigurationAndMissingFields",
+          "className": "org.dromara.web.enterprise.model.AiCatalogIT",
+          "seconds": "1.014"
+        },
+        {
+          "name": "priceUsesExactDecimalAndFrozenSourcesAndNeverActivatesFuturePrices",
+          "className": "org.dromara.web.enterprise.model.AiCatalogIT",
+          "seconds": "0.754"
+        },
+        {
+          "name": "databaseRejectsSnapshotEditsAliasChangesAndCrossModelActivePointers",
+          "className": "org.dromara.web.enterprise.model.AiCatalogIT",
+          "seconds": "0.761"
+        },
+        {
+          "name": "previewRechecksCatalogAndArchivePreservesImmutableHistory",
+          "className": "org.dromara.web.enterprise.model.AiCatalogIT",
+          "seconds": "0.702"
+        },
+        {
+          "name": "concurrentCommandsCreateOnceAndReplaysRetainTheirOriginalSnapshot",
+          "className": "org.dromara.web.enterprise.model.AiCatalogIT",
+          "seconds": "0.578"
+        },
+        {
+          "name": "pendingCredentialValidationAndAuditFailureDoNotInventSuccessfulDrafts",
+          "className": "org.dromara.web.enterprise.model.AiCatalogIT",
+          "seconds": "0.552"
+        }
+      ]
+    },
+    {
+      "className": "org.dromara.web.enterprise.integration.AiOperationIT",
+      "tests": 8,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "report": "management/backend/ruoyi-admin/target/failsafe-reports/TEST-org.dromara.web.enterprise.integration.AiOperationIT.xml",
+      "sha256": "0e6075e70e256f0f2e1441dd33e5e5788a87cf30df7ee8194d27681fee0952d5",
+      "cases": [
+        {
+          "name": "auditFailureRollsBackOperationOutboxAndReceiptTogether",
+          "className": "org.dromara.web.enterprise.integration.AiOperationIT",
+          "seconds": "2.389"
+        },
+        {
+          "name": "expiredWorkerIsReconciledAndLateLeaseCannotCommit",
+          "className": "org.dromara.web.enterprise.integration.AiOperationIT",
+          "seconds": "0.86"
+        },
+        {
+          "name": "cleanupFailurePreservesSucceededBusinessAndDisallowsCancel",
+          "className": "org.dromara.web.enterprise.integration.AiOperationIT",
+          "seconds": "0.815"
+        },
+        {
+          "name": "externalWorkerRunsAfterClaimTransactionAndUncertainResultsAreNotRetried",
+          "className": "org.dromara.web.enterprise.integration.AiOperationIT",
+          "seconds": "0.49"
+        },
+        {
+          "name": "concurrentAcceptanceReturnsOneReceiptOperationAndOutbox",
+          "className": "org.dromara.web.enterprise.integration.AiOperationIT",
+          "seconds": "0.591"
+        },
+        {
+          "name": "previewBindsActorActionVersionsExpiryAndPaginatesRealItems",
+          "className": "org.dromara.web.enterprise.integration.AiOperationIT",
+          "seconds": "0.521"
+        },
+        {
+          "name": "originRevocationAndDemotionRejectBeforeLocalCommit",
+          "className": "org.dromara.web.enterprise.integration.AiOperationIT",
+          "seconds": "0.491"
+        },
+        {
+          "name": "recoveryAndCancelUseOriginalOperationAndInvalidateEarlierWork",
+          "className": "org.dromara.web.enterprise.integration.AiOperationIT",
+          "seconds": "0.82"
+        }
+      ]
+    }
+  ],
+  "finalQa": {
+    "unitTestsPassed": 3,
+    "integrationTestsPassed": 65,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "frozenCodeMatches": true,
+    "existingDeploymentJarPreserved": true,
+    "existingDeploymentJarSha256": "4fb891895831245c6e14bbfa223a05578048c7a9c0cf49c661ec17df6a8fb25a",
+    "isolatedTestcontainersReaped": true,
+    "desktopAndClientChanged": false,
+    "desktopAndClientChecksRun": false,
+    "sourceHashesVerified": 39,
+    "junitHashesVerified": 7,
+    "localMarkdownLinksChecked": 88,
+    "localMarkdownLinks": "PASSED",
+    "budgetJsonFilesChecked": 10,
+    "unstagedDiffCheck": "PASSED",
+    "stagedDiffBaseline": "Existing detailed-design EOF blank line retained; staged files were not changed"
+  },
+  "evidenceScope": [
+    "Actual isolated PostgreSQL 17, accounting/body/upgrade/rollback and related control-lock regressions; no model inference or upstream Provider calls.",
+    "Task/generation/binding metadata, recorded scopes, conservative amounts and verified costs are explicit trusted fixtures; real gateway identity, native Key, runtime qualification, pricing authority and dispatch are not accepted by these tests.",
+    "The restart case constructs a new Java accounting object against existing PG records. It is not an actual JVM/host crash recovery test.",
+    "CNY 1.00 in the tests is a monthly account, not the durable cumulative acceptance allowance across periods.",
+    "Prior T08 physical deletion evidence remains separately scoped to its original report; this run does not repeat physical LiteLLM or proxy acceptance."
+  ],
+  "verifiedBehaviors": [
+    "Shared fixed task/generation/binding/request/attempt foreign-key chain; immutable request facts, attempt prices/scopes, ledger and event history.",
+    "Atomic request/attempt/scopes, all applicable budget reservations, body capacity and exact request bytes; insufficient budgets/storage roll back all new facts.",
+    "Concurrent CNY 1.00 monthly budget cannot reserve two CNY 0.60 attempts; same actual exchange replay is idempotent and different content conflicts.",
+    "Optional monthly accounts backfill frozen historical scopes, SETTLED and held UNKNOWN reservations under the same control/attempt/account lock order; late settlement sees the new account.",
+    "UNKNOWN retains one reservation, consumed dispatch fixtures cannot be released as unsent; conflicting evidence never overwrites or double charges; over-bound costs retain occupancy for review.",
+    "Ordered binary byte chunks independently validate real SHA-256/offset/sequence/terminal, duplicate confirmation is stable, terminal releases unused response reservation and original receivedAt determines retention.",
+    "PG deferred constraints protect ownership/price identity and budget/body totals from alternate SQL writers; V022-to-V023 upgrade, repeat and late whole-file rollback preserve legacy users/checksums."
+  ],
+  "unverified": [
+    "Independent gateway mTLS/service identity, native credential/binding/300-second lease and execution-instance/check qualification owners; full business/diagnostic current authorization.",
+    "Official-price conservative upper-bound calculation, Provider-authoritative usage pricing, durable cumulative CNY 1.00 acceptance envelope, over-bound model pause and administrator evidence reconciliation/adjustments.",
+    "XAPI01-XAPI06 HTTP endpoints, once-only dispatch consumption, actual Provider request/exits with retries/fallback/cache disabled, reliable event outbox and recovery without new inference.",
+    "ASGI final-byte persist-before-delivery, save failure/cancellation/stream/unknown bounded recovery, physical space/WAL readiness, body expiration/purge/archive/backup restoration.",
+    "Actual JVM/host failures and request/attempt/UNKNOWN resource-reference lifecycle and drain integration; T08 continuous service tied to T10 appliedRelease, proxy retirement and T11 cleanup.",
+    "X02/X03 and T09-T13 complete native/desktop/employee end-to-end acceptance."
+  ],
+  "userAuthorizedNewAcceptanceLimit": "1.00",
+  "budgetScope": "NEW_A04_T08_T13_X01_X03_ACCEPTANCE",
+  "paidProviderCalls": 0,
+  "paidProviderCost": "0.00",
+  "paidProviderCostCurrency": "CNY",
+  "budgetEnforcementReady": false,
+  "productionOrExistingDeploymentUpgraded": false,
+  "supersededBy": "x01-gateway-service-20261012.json"
+}

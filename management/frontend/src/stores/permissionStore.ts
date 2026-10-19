@@ -23,7 +23,7 @@ export const usePermissionStore = create<PermissionState>(set => ({
       const generation = useEnterpriseStore.getState().generation;
       const result = await enterpriseNavigation();
       if (generation !== useEnterpriseStore.getState().generation) return;
-      const backendRoutes = enterpriseMenuRoutes(result.routes);
+      const backendRoutes = enterpriseMenuRoutes(result.routes, result.userInfo.roles.includes('ENTERPRISE_ADMIN'));
       useUserStore.getState().setUserInfo(result.userInfo);
       useEnterpriseStore.getState().setModules(result.modules);
       set({ backendRoutes, menuData: backendRoutesToMenu(backendRoutes) });

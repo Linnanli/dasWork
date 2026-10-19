@@ -2,7 +2,7 @@ package org.dromara.web.enterprise;
 
 import cn.hutool.core.util.IdUtil;
 import org.dromara.common.json.utils.JsonUtils;
-import org.springframework.beans.factory.annotation.Value;
+import org.dromara.web.enterprise.command.CommandDigest;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
@@ -10,9 +10,6 @@ import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.TransactionDefinition;
 import org.springframework.transaction.support.TransactionTemplate;
 
-import javax.crypto.Mac;
-import javax.crypto.spec.SecretKeySpec;
-import java.nio.charset.StandardCharsets;
 import java.time.Instant;
 import java.util.*;
 import java.util.function.Supplier;
@@ -24,19 +21,21 @@ public class EnterpriseStore {
     private final JdbcTemplate jdbc;
     private final TransactionTemplate transaction;
     private final TransactionTemplate recoveryEvidence;
-    private final byte[] commandKey;
+    private final CommandDigest commandDigest;
     private org.springframework.cache.CacheManager cacheManager;
+    private List<EnterpriseOrganizationChangeListener> organizationListeners = List.of();
+    @org.springframework.beans.factory.annotation.Autowired
+    public void setOrganizationListeners(List<EnterpriseOrganizationChangeListener> listeners) { this.organizationListeners = List.copyOf(listeners); }
     @org.springframework.beans.factory.annotation.Autowired
     public void setTemplateCacheManager(org.springframework.cache.CacheManager cacheManager) { this.cacheManager = cacheManager; }
 
     public EnterpriseStore(JdbcTemplate jdbc, PlatformTransactionManager manager,
-                           @Value("${sa-token.jwt-secret-key}") String commandKey) {
+                           CommandDigest commandDigest) {
         this.jdbc = jdbc;
         this.transaction = new TransactionTemplate(manager);
         this.recoveryEvidence = new TransactionTemplate(manager);
         this.recoveryEvidence.setPropagationBehavior(TransactionDefinition.PROPAGATION_REQUIRES_NEW);
-        this.commandKey = commandKey.getBytes(StandardCharsets.UTF_8);
-        if (this.commandKey.length < 32) throw new IllegalStateException("企业模式需要至少 32 字节的实例密钥");
+        this.commandDigest = commandDigest;
     }
 
     public JdbcTemplate jdbc() { return jdbc; }
@@ -52,12 +51,15 @@ public class EnterpriseStore {
     public Map<String, Object> lockInstance() {
         List<Map<String, Object>> rows = jdbc.queryForList("select * from enterprise_instance where id=1 for update");
         if (rows.size() != 1) throw new EnterpriseException("INITIALIZATION_BLOCKED", 503, "初始化状态无法核对，请联系部署负责人");
+        organizationListeners.forEach(EnterpriseOrganizationChangeListener::lockControl);
         return rows.getFirst();
     }
 
     public long bumpOrgVersion() {
-        return Objects.requireNonNull(jdbc.queryForObject(
+        long version = Objects.requireNonNull(jdbc.queryForObject(
             "update enterprise_instance set organization_version=organization_version+1,version=version+1 where id=1 returning organization_version", Long.class));
+        organizationListeners.forEach(listener -> listener.changed(version));
+        return version;
     }
 
     public Map<String, Object> user(long userId) {
@@ -79,53 +81,96 @@ public class EnterpriseStore {
     public Map<String, Object> command(EnterpriseActor actor, String commandId, String type, String target,
                                        Map<String, Object> input, Supplier<Map<String, Object>> work) {
         requireCommandId(commandId);
-        String hash = requestHash(Map.of("type", type, "target", target, "input", input));
         return tx(() -> {
             lockInstance();
             if (actor.userId() > 0) requireCurrentActor(actor);
             if (!Set.of("CHANGE_PASSWORD", "SELF_PASSWORD", "SELF_PROFILE").contains(type)) actor.requireEnterpriseAdmin();
-            validateCommandClaim(actor, commandId, hash);
-            List<Map<String, Object>> prior = jdbc.queryForList("select * from enterprise_command where command_id=?", commandId);
-            if (!prior.isEmpty()) {
-                Map<String, Object> row = prior.getFirst();
-                if (number(row.get("actor_id")) != actor.userId() || !hash.equals(row.get("request_hash"))) {
-                    throw new EnterpriseException("COMMAND_CONFLICT", 409, "该操作编号已用于另一项操作");
-                }
-                return jsonMap(row.get("result"));
+            if (type.startsWith("AI_")) actor.requireAiAdmin();
+            List<Map<String, Object>> prior = commandRecords(commandId);
+            CommandDigest.Stamp stamp = commandStamp(actor, type, target, input, prior);
+            for (Map<String, Object> row : prior) {
+                if (row.get("result") != null) return jsonMap(row.get("result"));
             }
             Map<String, Object> result = work.get();
             assertNoCredentials(result);
             jdbc.update("""
-                insert into enterprise_command(command_id,actor_id,command_type,target,request_hash,result,created_at)
-                values (?,?,?,?,?,?::jsonb,now())
-                """, commandId, actor.userId(), type, target, hash, JsonUtils.toJsonString(result));
+                insert into enterprise_command(command_id,actor_id,command_type,target,request_hash,result,
+                  command_hash_key_id,hash_algorithm,canonical_version,created_at)
+                values (?,?,?,?,?,?::jsonb,?,?,?,now())
+                """, commandId, actor.userId(), type, target, stamp.hash(), JsonUtils.toJsonString(result),
+                stamp.keyId(), stamp.algorithm(), stamp.canonicalVersion());
             return result;
         });
     }
 
-    /** Claims the public command before an import starts its independent row transactions. */
+    /** Read-only historical guard before external staging. Does not expose stamps or create a claim. */
+    public boolean requireCommandVerification(EnterpriseActor actor, String commandId) {
+        requireCommandId(commandId);
+        return tx(() -> {
+            lockInstance(); requireCurrentActor(actor); actor.requireAiAdmin();
+            var prior = commandRecords(commandId);
+            for (var row : prior) {
+                if (number(row.get("actor_id")) != actor.userId()) throw CommandDigest.conflict();
+                commandDigest.requireVerifiable(CommandDigest.Stamp.from(row));
+            }
+            if (!prior.isEmpty() && prior.stream().anyMatch(row -> !CommandDigest.Stamp.from(prior.getFirst()).equals(CommandDigest.Stamp.from(row))))
+                throw CommandDigest.unavailable();
+            // Fail before staging if even a new command cannot be durably verified later.
+            if (prior.isEmpty()) commandDigest.create("AI_PREFLIGHT", "new", Map.of());
+            return !prior.isEmpty();
+        });
+    }
+
+    /** Verifies both claim/receipt histories before external I/O; returns a receipt only after content verification. */
+    public Optional<Map<String, Object>> preflightCommand(EnterpriseActor actor, String commandId, String type, String target, Map<String, Object> input) {
+        requireCommandId(commandId);
+        return tx(() -> {
+            lockInstance(); requireCurrentActor(actor); actor.requireAiAdmin();
+            var prior = commandRecords(commandId); commandStamp(actor, type, target, input, prior);
+            return prior.stream().filter(row -> row.get("result") != null).findFirst().map(row -> jsonMap(row.get("result")));
+        });
+    }
+
+    /** Claims the public command before independently staged import or secret work. Caller may join a local transaction. */
     public void reserveCommand(EnterpriseActor actor, String commandId, String type, String target, Map<String, Object> input) {
         requireCommandId(commandId);
-        String hash = requestHash(Map.of("type", type, "target", target, "input", input));
         tx(() -> {
             lockInstance(); requireCurrentActor(actor); actor.requireEnterpriseAdmin();
-            validateCommandClaim(actor, commandId, hash);
-            jdbc.update("insert into enterprise_command_claim(command_id,actor_id,request_hash) values(?,?,?) on conflict do nothing",
-                commandId, actor.userId(), hash);
+            if (type.startsWith("AI_")) actor.requireAiAdmin();
+            List<Map<String, Object>> prior = commandRecords(commandId);
+            CommandDigest.Stamp stamp = commandStamp(actor, type, target, input, prior);
+            if (prior.isEmpty()) {
+                jdbc.update("""
+                    insert into enterprise_command_claim(command_id,actor_id,request_hash,
+                      command_hash_key_id,hash_algorithm,canonical_version) values(?,?,?,?,?,?)
+                    """, commandId, actor.userId(), stamp.hash(), stamp.keyId(), stamp.algorithm(), stamp.canonicalVersion());
+            }
             return null;
         });
     }
 
-    private void validateCommandClaim(EnterpriseActor actor, String commandId, String hash) {
-        List<Map<String, Object>> rows = jdbc.queryForList("""
-            select actor_id,request_hash from enterprise_command where command_id=?
-            union all select actor_id,request_hash from enterprise_command_claim where command_id=?
+    private List<Map<String, Object>> commandRecords(String commandId) {
+        return jdbc.queryForList("""
+            select actor_id,request_hash,command_hash_key_id,hash_algorithm,canonical_version,result
+              from enterprise_command where command_id=?
+            union all
+            select actor_id,request_hash,command_hash_key_id,hash_algorithm,canonical_version,null::jsonb as result
+              from enterprise_command_claim where command_id=?
             """, commandId, commandId);
-        for (Map<String, Object> row : rows) {
-            if (number(row.get("actor_id")) != actor.userId() || !hash.equals(row.get("request_hash"))) {
-                throw new EnterpriseException("COMMAND_CONFLICT", 409, "该操作编号已用于另一项操作");
-            }
+    }
+
+    private CommandDigest.Stamp commandStamp(EnterpriseActor actor, String type, String target,
+                                             Map<String, Object> input, List<Map<String, Object>> prior) {
+        if (prior.isEmpty()) return commandDigest.create(type, target, input);
+        for (Map<String, Object> row : prior) {
+            if (number(row.get("actor_id")) != actor.userId()) throw CommandDigest.conflict();
         }
+        CommandDigest.Stamp stamp = CommandDigest.Stamp.from(prior.getFirst());
+        for (Map<String, Object> row : prior) {
+            if (!stamp.equals(CommandDigest.Stamp.from(row))) throw CommandDigest.unavailable();
+        }
+        commandDigest.verify(type, target, input, stamp);
+        return stamp;
     }
 
     public Map<String, Object> commandResult(EnterpriseActor actor, String commandId) {
@@ -142,6 +187,7 @@ public class EnterpriseStore {
 
     public static void requireCommandResultAccess(EnterpriseActor actor, long ownerId, String type) {
         if (Set.of("CHANGE_PASSWORD", "SELF_PASSWORD", "SELF_PROFILE").contains(type) && ownerId == actor.userId()) return;
+        if (type.startsWith("AI_")) actor.requireAiAdmin();
         // Business results contain object snapshots. Ownership never preserves access after demotion.
         actor.requireEnterpriseAdmin();
     }
@@ -256,26 +302,6 @@ public class EnterpriseStore {
     @SuppressWarnings("unchecked")
     public static Map<String, Object> jsonMap(Object value) {
         return (Map<String, Object>) JsonUtils.parseObject(String.valueOf(value), Map.class);
-    }
-
-    private String requestHash(Object input) {
-        try {
-            Mac mac = Mac.getInstance("HmacSHA256");
-            mac.init(new SecretKeySpec(commandKey, "HmacSHA256"));
-            return HexFormat.of().formatHex(mac.doFinal(JsonUtils.toJsonString(canonical(input)).getBytes(StandardCharsets.UTF_8)));
-        } catch (java.security.GeneralSecurityException failure) {
-            throw new IllegalStateException("操作摘要不可用", failure);
-        }
-    }
-
-    private Object canonical(Object input) {
-        if (input instanceof Map<?, ?> map) {
-            SortedMap<String, Object> ordered = new TreeMap<>();
-            map.forEach((key, value) -> ordered.put(String.valueOf(key), canonical(value)));
-            return ordered;
-        }
-        if (input instanceof List<?> list) return list.stream().map(this::canonical).toList();
-        return input;
     }
 
     private static void assertNoCredentials(Object input) {

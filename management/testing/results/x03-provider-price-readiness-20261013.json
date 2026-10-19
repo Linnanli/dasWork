@@ -1,0 +1,29 @@
+{
+  "schemaVersion": 1,
+  "generatedAt": "2026-10-13T08:32:29.146016+00:00",
+  "status": "PRICE_VERIFIED_EXECUTION_UPPER_BOUND_NOT_YET_QUALIFIED",
+  "configuredModel": "deepseek-flash",
+  "configuredProviderModel": "openai/deepseek-flash",
+  "configurationPath": "deployments/ai-gateway-validation/.env.local",
+  "configurationRestoredByUser": true,
+  "configurationRead": true,
+  "credentialOutput": false,
+  "priceSource": "https://api-docs.deepseek.com/zh-cn/quick_start/pricing/",
+  "verifiedOn": "2026-10-13",
+  "currency": "CNY",
+  "unitTokens": 1000000,
+  "peakInputUncached": "2.00",
+  "peakInputCached": "0.04",
+  "peakOutput": "8.00",
+  "upperBoundMustUsePeakAndUncachedInput": true,
+  "paidProviderCalls": 0,
+  "paidProviderCost": "0.00",
+  "userAuthorizedCumulativeLimit": "1.00",
+  "budgetReset": false,
+  "onlineExecutionAuthorizedByCurrentImplementation": false,
+  "remaining": [
+    "Freeze complete native request input and reasoning/output bounds, extra-item and retry/attempt count bounds.",
+    "Reserve cumulative budget before each actual dispatch; do not treat maximum response tokens alone as a cost ceiling.",
+    "Wire real task/generation/binding/current permission, Main credential adoption and one-time gateway dispatch before online acceptance."
+  ]
+}

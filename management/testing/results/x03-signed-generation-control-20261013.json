@@ -1,0 +1,572 @@
+{
+  "schemaVersion": 1,
+  "stage": "X03_SIGNED_GENERATION_CONTROL_AND_DURABLE_REFUSAL",
+  "recordedAt": "2026-10-13T14:16:23.777154+00:00",
+  "status": "SIGNED_REFUSAL_REAL_ELECTRON_PG_VERIFIED_POSITIVE_PREPARATION_PENDING",
+  "scope": "Actual Main/native owned thread and real Java/PG signed generation request with durable rejection. No positive generation/binding/lease/credential/dispatch authority.",
+  "implementation": {
+    "migration": "V033__ai_desktop_generation_control.sql",
+    "profile": "DESKTOP_GENERATION_CREATE_V1",
+    "routes": [
+      "POST /desktop/ai/tasks/{taskId}/generations/challenges",
+      "POST /desktop/ai/tasks/{taskId}/generations",
+      "GET /desktop/ai/operations/{operationId}"
+    ],
+    "normalDesktopCurrentSourceAndPermanentTaskOwner": true,
+    "realRegisteredNativeThreadRequired": true,
+    "exactCanonicalIntentPathAndEd25519Signature": true,
+    "pgOriginalChallengeMaxSeconds": 60,
+    "pendingChallengesPerSource": 8,
+    "globalOperationNamespaceAcrossTaskGenerationAndAdmin": true,
+    "validSignatureConsumptionRefusalAndAuditSameTransaction": true,
+    "deferredConsumptionRequiresOriginalReceipt": true,
+    "auditFailureRollsBack": true,
+    "refusalImmutableAndQueryableByCurrentSameOwnerNewSession": true,
+    "historicalSourceAndExpectedVersionNeverReassigned": true,
+    "replayNeverCreatesPermission": true,
+    "positivePreparedBranchImplemented": false,
+    "qualification": {
+      "independentCommittedLocalPort": "ExecutionRuntimeQualification",
+      "productionAffirmativeImplementationPresent": false,
+      "missingSource": "RUNTIME_NOT_QUALIFIED",
+      "ambiguousFailedOrMismatchedSource": "RUNTIME_QUALIFICATION_UNAVAILABLE",
+      "acceptsMainSelfReportedBuild": false,
+      "gateDoesNotProveOsBinaryQualification": true
+    },
+    "main": {
+      "freshCatalogOnlyExplicitChoiceNoDefault": true,
+      "readsCurrentServerTaskVersion": true,
+      "encryptedOriginalIntentBeforeChallenge": true,
+      "originalReceiptPrivatePersistence": true,
+      "unknownPostOnlyOriginalOperationGetNoSignedResend": true,
+      "unconfirmedPriorOperationBlocksNewPrepare": true,
+      "lateSubjectChangeDropsResult": true,
+      "maxSavedGenerationOperationsPerOwner": 128,
+      "restartOldRefusalQueryableButMissingNativeHistoryBlocksNewPrepare": true
+    },
+    "rendererInput": [
+      "requestId",
+      "clientTaskId"
+    ],
+    "rendererReceivesPrivateScopeSignatureOrModelConfig": false,
+    "rendererProductionUiChangedThisPhase": false,
+    "bindTurnAndCredentialRoutesOpened": false
+  },
+  "validation": {
+    "backendFinal": {
+      "relatedUnitTests": 9,
+      "passedRelatedUnitTests": 9,
+      "actualIntegrationTests": 139,
+      "passedActualIntegrationTests": 139,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "suites": [
+        {
+          "name": "org.dromara.web.enterprise.execution.ExecutionRuntimeQualificationGateTest",
+          "tests": 2,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0,
+          "timeSeconds": "0.039",
+          "xml": {
+            "path": "/private/tmp/dascowork-desktop-task-repair-20261013/generation-control-final-reports/TEST-org.dromara.web.enterprise.execution.ExecutionRuntimeQualificationGateTest.xml",
+            "sha256": "1ce35f1d9da1c306abf8447041432a157f58c42111c47bea210a1f35aa8236ef",
+            "bytes": 84417
+          }
+        },
+        {
+          "name": "org.dromara.web.enterprise.gateway.GatewayServiceHttpIT",
+          "tests": 19,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0,
+          "timeSeconds": "50.106",
+          "xml": {
+            "path": "/private/tmp/dascowork-desktop-task-repair-20261013/generation-control-final-reports/TEST-org.dromara.web.enterprise.gateway.GatewayServiceHttpIT.xml",
+            "sha256": "05030ad54a0e7fa4b8baffce513afc60aea7ea2650311f0ab45285783f08116c",
+            "bytes": 102226
+          }
+        },
+        {
+          "name": "org.dromara.web.enterprise.gateway.GatewayResourceMigrationIT",
+          "tests": 3,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0,
+          "timeSeconds": "35.499",
+          "xml": {
+            "path": "/private/tmp/dascowork-desktop-task-repair-20261013/generation-control-final-reports/TEST-org.dromara.web.enterprise.gateway.GatewayResourceMigrationIT.xml",
+            "sha256": "58d5bd2d8b4f5f8d9046134b11fda8e6826d8d352041b40f938511650c5c5c42",
+            "bytes": 87278
+          }
+        },
+        {
+          "name": "org.dromara.web.enterprise.execution.DesktopGenerationMigrationIT",
+          "tests": 2,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0,
+          "timeSeconds": "22.395",
+          "xml": {
+            "path": "/private/tmp/dascowork-desktop-task-repair-20261013/generation-control-final-reports/TEST-org.dromara.web.enterprise.execution.DesktopGenerationMigrationIT.xml",
+            "sha256": "62f1d0ba07f6e096e6b073afc9af0c04d05b0168d8befdc5ff0163cabbe735c7",
+            "bytes": 87112
+          }
+        },
+        {
+          "name": "org.dromara.web.enterprise.execution.DesktopGenerationProofTest",
+          "tests": 3,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0,
+          "timeSeconds": "0.666",
+          "xml": {
+            "path": "/private/tmp/dascowork-desktop-task-repair-20261013/generation-control-final-reports/TEST-org.dromara.web.enterprise.execution.DesktopGenerationProofTest.xml",
+            "sha256": "c2e964654d828aa82b55c49f1d2822262a2edfbf3fea57ef9aebd1c51224e9fc",
+            "bytes": 84555
+          }
+        },
+        {
+          "name": "org.dromara.web.enterprise.EnterpriseContractIT",
+          "tests": 57,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0,
+          "timeSeconds": "410.037",
+          "xml": {
+            "path": "/private/tmp/dascowork-desktop-task-repair-20261013/generation-control-final-reports/TEST-org.dromara.web.enterprise.EnterpriseContractIT.xml",
+            "sha256": "a2d8f1ca08c53f02f92f8f63a042940c247ccdb9d92f84e4e20b10c8745a54e2",
+            "bytes": 408405
+          }
+        },
+        {
+          "name": "org.dromara.web.enterprise.gateway.GatewayAccountingIT",
+          "tests": 30,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0,
+          "timeSeconds": "38.93",
+          "xml": {
+            "path": "/private/tmp/dascowork-desktop-task-repair-20261013/generation-control-final-reports/TEST-org.dromara.web.enterprise.gateway.GatewayAccountingIT.xml",
+            "sha256": "fc5e61ab034c876fce1b7519201950f556d35a5586868bd3772c7648614b0a16",
+            "bytes": 91949
+          }
+        },
+        {
+          "name": "org.dromara.web.enterprise.execution.DesktopTaskProofTest",
+          "tests": 2,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0,
+          "timeSeconds": "0.969",
+          "xml": {
+            "path": "/private/tmp/dascowork-desktop-task-repair-20261013/generation-control-final-reports/TEST-org.dromara.web.enterprise.execution.DesktopTaskProofTest.xml",
+            "sha256": "2a3b0c95790fe69ca8afad25ed82460c3cffc4ca6f50604bfc9558ebc8e376e0",
+            "bytes": 84348
+          }
+        },
+        {
+          "name": "org.dromara.web.enterprise.deployment.DeploymentPackageIT",
+          "tests": 28,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0,
+          "timeSeconds": "61.522",
+          "xml": {
+            "path": "/private/tmp/dascowork-desktop-task-repair-20261013/generation-control-final-reports/TEST-org.dromara.web.enterprise.deployment.DeploymentPackageIT.xml",
+            "sha256": "aadad6f01345f5f1de6e1f87de0226f2e65a6d526be3a6738df093441d5e2ed2",
+            "bytes": 91679
+          }
+        },
+        {
+          "name": "org.dromara.web.enterprise.execution.ExecutionProofTest",
+          "tests": 2,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0,
+          "timeSeconds": "1.438",
+          "xml": {
+            "path": "/private/tmp/dascowork-desktop-task-repair-20261013/generation-control-final-reports/TEST-org.dromara.web.enterprise.execution.ExecutionProofTest.xml",
+            "sha256": "d73c314b19aebcf226371011ad65be43b31d9850b3c2576cfed576d9bb353a39",
+            "bytes": 84325
+          }
+        }
+      ],
+      "fullBackendAllUnitSuiteRerunThisPhase": false
+    },
+    "desktopDirectedFinal": {
+      "files": 11,
+      "passed": 147
+    },
+    "desktopFullFinal": {
+      "vitestPassedFiles": 280,
+      "vitestSkippedFiles": 3,
+      "vitestPassedTests": 2834,
+      "vitestSkippedTests": 3,
+      "originalSkipsUnchanged": true,
+      "vitestDurationSeconds": "335.72",
+      "releaseContractPassed": 44,
+      "referenceAnalysisPassed": 10,
+      "nativeVerifierPassed": 23,
+      "command": "npm --prefix desktop-app test",
+      "exitCode": 0,
+      "heavyBuildOrElectronParallelWithFinalRun": false
+    },
+    "typecheck": "PASS",
+    "strictE2eTypecheck": "PASS",
+    "productionBuild": "PASS",
+    "scopedLint": "PASS",
+    "fullLint": {
+      "errors": 0,
+      "existingWarnings": 584
+    },
+    "nativeBoundary": {
+      "ok": true,
+      "violations": []
+    },
+    "electronFirstBuild": {
+      "authPassed": 1,
+      "catalogPassed": 1,
+      "nativeFailed": 1,
+      "nativeFailure": "Production currentGenerationSelection omitted mandatory requestId and returned CATALOG_UNAVAILABLE before signed generation submission. Original assertion retained; Main now generates UUID. Added production-class unit coverage."
+    },
+    "electronRepairedBuild": {
+      "nativePassed": 1,
+      "usesRealElectronSafeStorageJavaPgRedisAndPinnedAppServer": true,
+      "mockKeychain": false,
+      "passwordStoreBasic": false,
+      "evidence": {
+        "project": "daswork-desktop-auth-5436a666",
+        "paidCalls": 0,
+        "costCny": "0.00",
+        "runtimeQualified": false,
+        "dispatchPermitGranted": false,
+        "modelInferenceQualified": false,
+        "realMainAndNativeOwnedThreadSignedGenerationDeniedByIndependentQualification": true,
+        "originalGenerationOperationDoesNotRepeatSignedPost": true,
+        "realElectronNativeThreadOwnedAndRegistered": true,
+        "originalOperationDoesNotCreateAnotherThread": true,
+        "systemSafeStorage": {
+          "mockKeychain": false,
+          "passwordStore": "",
+          "encryptionAvailable": true
+        },
+        "foreignSubjectReadAndOriginalOperationDenied": true,
+        "lateGenerationRefusalNotDeliveredAfterLogoutAndReconciledByOriginalOperationOnly": true,
+        "lateReceiptNotDeliveredAfterLogout": true,
+        "restartReconcilesOriginalTaskMetadataWithoutNativeOrHttpCreateReplay": true,
+        "zeroTurnNativeHistoryNotMaterializedByPinnedRuntime": true,
+        "missingNativeHistoryExplicitlyUnavailableAndNotRecreated": true,
+        "restartRecoversRefusalButMissingNativeHistoryCannotStartAnotherGeneration": true,
+        "noGenerationBindingLeaseOrCredentialGranted": true,
+        "binarySha256": "2499f139b9ef437f3733d41cd1bf35ceee40eb26e9b7d38e04fd27ab9364720e",
+        "cleanupConfirmed": true
+      },
+      "authCatalogNotRerunAfterGenerationOnlyInternalRefreshFix": true
+    },
+    "intermediateFailuresRetained": [
+      {
+        "log": "/private/tmp/dascowork-desktop-task-repair-20261013/generation-control-main-unit-first.log",
+        "tests": 141,
+        "failed": 1,
+        "cause": "Raw JSON field-order comparison falsely rejected persisting the original logical generation intent. Replaced with the same canonical signed body hash; original immutability constraints retained. Repair 141 passed; additional identity tests later 145 passed; final catalog repair 147 passed."
+      },
+      {
+        "log": "/private/tmp/dascowork-desktop-task-repair-20261013/generation-control-electron-first.log",
+        "failureArtifactDirectory": "/private/tmp/dascowork-desktop-task-repair-20261013/generation-control-electron-first-artifacts",
+        "cause": "Missing Main catalog refresh requestId; original strict schema and native assertion unchanged."
+      },
+      {
+        "log": "/private/tmp/dascowork-desktop-task-repair-20261013/generation-control-catalog-repair-units.log",
+        "exitCode": 130,
+        "completed": false,
+        "cause": "npm test filtering arguments reached only its final chained script, so an unintended full run overlapped build/lint in the restricted sandbox. Chart and local Pipe failures retained; only the owned Vitest was interrupted. Correct direct entry and the final isolated complete run passed; no blanket claim all first failures shared one cause."
+      },
+      {
+        "log": "/private/tmp/dascowork-desktop-task-repair-20261013/generation-control-e2e-typecheck.log",
+        "cause": "External temporary tsconfig could not resolve electron-vite/node config-relative type paths. Corrected explicit node type roots; strict/noEmit source checks retained; repaired and final checks passed."
+      },
+      {
+        "log": "/private/tmp/dascowork-desktop-task-repair-20261013/generation-control-native-boundary-repair.log",
+        "cause": "Wrong verifier script filename in a shell invocation; actual documented native boundary script then passed."
+      },
+      {
+        "record": "/private/tmp/dascowork-desktop-task-repair-20261013/generation-control-independent-cleanup-first.json",
+        "cause": "Docker no-such-object error is lowercase; exact-case matcher failed to classify absent containers. Re-read actual error type and independently rechecked original IDs."
+      }
+    ],
+    "sourceAndBuild": {
+      "files": 281,
+      "hashesMatch": true,
+      "manifest": {
+        "path": "/private/tmp/dascowork-desktop-task-repair-20261013/generation-control-repaired-source-and-build-manifest.json",
+        "sha256": "2fe3f2b396dbf0a375e3e426b536ac0e02f8db7083b0ad0a86bbb19176f7cece",
+        "bytes": 72708
+      },
+      "snapshot": "/private/tmp/dascowork-desktop-task-repair-20261013/generation-control-repaired-source-snapshot",
+      "firstFailedElectronBuildManifest": "/private/tmp/dascowork-desktop-task-repair-20261013/generation-control-source-and-build-manifest.json",
+      "firstSnapshotNameDoesNotDeclareFullAcceptance": true
+    },
+    "testJar": {
+      "path": "/Users/nallylin/Documents/code/dasCowork/management/backend/ruoyi-admin/target/ruoyi-admin.jar",
+      "sha256": "0961a137f2a8bb0145387b67b1f9ba06c3829f94463eeb030f2e3ab30ffdc216",
+      "bytes": 143530796
+    },
+    "frozenTestJar": "/private/tmp/dascowork-desktop-task-repair-20261013/generation-control-verified-snapshot/test-runtime/ruoyi-admin.jar",
+    "deployedJar": {
+      "path": "/Users/nallylin/Documents/code/dasCowork/management/scripts/enterprise-admin.jar",
+      "sha256": "4fb891895831245c6e14bbfa223a05578048c7a9c0cf49c661ec17df6a8fb25a",
+      "bytes": 142591467
+    },
+    "deployedJarUnchanged": true,
+    "knownJavaContainersIndependentlyAbsent": 19,
+    "knownElectronProjectsIndependentlyEmpty": 4,
+    "cleanup": {
+      "path": "/private/tmp/dascowork-desktop-task-repair-20261013/generation-control-independent-cleanup.json",
+      "sha256": "7d63ae4f9bff8b612d0848e1a33b131bfeff251304a45e9ba0746d0145dcc2de",
+      "bytes": 3358
+    },
+    "gitDiffCheck": "PASS",
+    "forbiddenAppServerPathChanged": false,
+    "automaticallyStagedOrCommitted": false,
+    "isolatedFixtureQualificationIsProductionTrustedQualification": false,
+    "isolatedDomainRowsAreNativeProviderFullAcceptance": false
+  },
+  "authorizationState": {
+    "goalComplete": false,
+    "runtimeQualified": false,
+    "trustedQualificationIssuerAvailable": false,
+    "positivePreparedGenerationAccepted": false,
+    "nativeTurnBindingAccepted": false,
+    "credentialAdoptionAccepted": false,
+    "dispatchPermitGranted": false,
+    "actualProviderAccepted": false,
+    "fullCRWorkflowAccepted": false,
+    "fullT08T13X01X03Accepted": false
+  },
+  "cumulativeAcceptanceBudget": {
+    "currency": "CNY",
+    "limit": "1.00",
+    "reset": false,
+    "paidCalls": 0,
+    "actualCost": "0.00",
+    "reliableFullNativeInputOutputRetryAttemptFeeBoundAccepted": false
+  },
+  "remaining": [
+    "Independent trusted OS/software/runtime qualification source; no Main self-report substitute.",
+    "Task cumulative call/time/failure constraints, current generation pointer, positive PREPARED and authoritative prior-execution closure.",
+    "Actual native turn binding, V028 Main credential claim and verified adoption/rotation, full native entrypoint coverage.",
+    "XAPI01/02/05 full owners, one-shot dispatch and actual ASGI/native/Provider exit with reliable fee bound before any paid call.",
+    "Consume C/R snapshot ports with durable diagnostic authority; T09/X02 checks, T10 serving activation/recovery, T11 exact proxy retirement/draining, T12 pages, T13 full acceptance."
+  ],
+  "environment": {
+    "javaHome": "/Users/nallylin/Library/Java/JavaVirtualMachines/temurin-21.jdk/Contents/Home",
+    "dockerBin": "/usr/local/bin/docker",
+    "nodeBin": "/Users/nallylin/.nvm/versions/node/v22.23.2/bin/node",
+    "pinnedNativeVersion": "0.158.0-alpha.2.1",
+    "pinnedNativeSha256": "2499f139b9ef437f3733d41cd1bf35ceee40eb26e9b7d38e04fd27ab9364720e"
+  },
+  "artifacts": [
+    {
+      "path": "/private/tmp/dascowork-desktop-task-repair-20261013/generation-control-build-repair.log",
+      "sha256": "870e354919c482e79b83b91e63750b64f4f8105c226aca8a58fb03778bbd12e7",
+      "bytes": 44819
+    },
+    {
+      "path": "/private/tmp/dascowork-desktop-task-repair-20261013/generation-control-build.log",
+      "sha256": "becb8a5024523d5f4e997a038d3389d9fba62be1517723b73b522c981a2531d0",
+      "bytes": 44819
+    },
+    {
+      "path": "/private/tmp/dascowork-desktop-task-repair-20261013/generation-control-catalog-repair-directed.log",
+      "sha256": "33f7b45d4e6dd79fa200e8b510faa448f47261240f099dab57ec29407a4879e8",
+      "bytes": 242
+    },
+    {
+      "path": "/private/tmp/dascowork-desktop-task-repair-20261013/generation-control-catalog-repair-units.log",
+      "sha256": "cf6f7dc71bac551e43101d13c74989a3175d037ca5acccbe837a1295a2e45540",
+      "bytes": 2948
+    },
+    {
+      "path": "/private/tmp/dascowork-desktop-task-repair-20261013/generation-control-containers-known.json",
+      "sha256": "8e88f1ce39689bb21e3e93bbc3ac733c465fd1e11ba26a5749beebfea5a69018",
+      "bytes": 1333
+    },
+    {
+      "path": "/private/tmp/dascowork-desktop-task-repair-20261013/generation-control-desktop-full.log",
+      "sha256": "7d660aa69c9f3980b5e868ce438148a7b172299cbd7e9cb0274c81d4f6b15854",
+      "bytes": 23164
+    },
+    {
+      "path": "/private/tmp/dascowork-desktop-task-repair-20261013/generation-control-e2e-tsconfig.json",
+      "sha256": "5c94d5708aa5e9e3f749c585ddb0befb8e2b76b923e0e628af00582e753f845b",
+      "bytes": 942
+    },
+    {
+      "path": "/private/tmp/dascowork-desktop-task-repair-20261013/generation-control-e2e-typecheck-final.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    },
+    {
+      "path": "/private/tmp/dascowork-desktop-task-repair-20261013/generation-control-e2e-typecheck-repair.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    },
+    {
+      "path": "/private/tmp/dascowork-desktop-task-repair-20261013/generation-control-e2e-typecheck.log",
+      "sha256": "7548ada95eb3aea26bfbaf01b1f3e06d7be75d7b009273b7d6167298d32d6dec",
+      "bytes": 193
+    },
+    {
+      "path": "/private/tmp/dascowork-desktop-task-repair-20261013/generation-control-electron-first.log",
+      "sha256": "3c0185a26aca6aec804f6847456d89f777ca5c35c256fad9b63a9455f4dfa1fd",
+      "bytes": 3787
+    },
+    {
+      "path": "/private/tmp/dascowork-desktop-task-repair-20261013/generation-control-electron-native-repair.log",
+      "sha256": "078fbd96b40443d2512cf85d4e2eed06e42e17a85edcba8c6569e0109ba8310e",
+      "bytes": 406
+    },
+    {
+      "path": "/private/tmp/dascowork-desktop-task-repair-20261013/generation-control-final-hash-check.json",
+      "sha256": "44b65ea3f120a099a728c8526d03dadbc0c6f3c2934e3a4f55057f54c843dcf0",
+      "bytes": 62
+    },
+    {
+      "path": "/private/tmp/dascowork-desktop-task-repair-20261013/generation-control-final-verify.log",
+      "sha256": "4b66a4eb474d3ac04b1ab35e8e8ed2d313bcb0c0989a8f447251682daf42e990",
+      "bytes": 270473
+    },
+    {
+      "path": "/private/tmp/dascowork-desktop-task-repair-20261013/generation-control-first-verify.log",
+      "sha256": "3cae076b6fcef673a04fe539b7b6942b7deb4565b3fe038fe4110f045653d15a",
+      "bytes": 242585
+    },
+    {
+      "path": "/private/tmp/dascowork-desktop-task-repair-20261013/generation-control-independent-cleanup-first.json",
+      "sha256": "5b7d79df62ea59052fff8d3f256dc81f2a628c2a6a98cf74843b265d729480a8",
+      "bytes": 2781
+    },
+    {
+      "path": "/private/tmp/dascowork-desktop-task-repair-20261013/generation-control-independent-cleanup.json",
+      "sha256": "7d63ae4f9bff8b612d0848e1a33b131bfeff251304a45e9ba0746d0145dcc2de",
+      "bytes": 3358
+    },
+    {
+      "path": "/private/tmp/dascowork-desktop-task-repair-20261013/generation-control-lint-repair.log",
+      "sha256": "1f4c110a8489244ea6a9e5072efdc3980562abf01d487bbda3badb62479d4140",
+      "bytes": 171412
+    },
+    {
+      "path": "/private/tmp/dascowork-desktop-task-repair-20261013/generation-control-lint.log",
+      "sha256": "c825e01c5cf531b16e76701e1f53afd0d8276a3c0ff62ccd525119dfd045d260",
+      "bytes": 171589
+    },
+    {
+      "path": "/private/tmp/dascowork-desktop-task-repair-20261013/generation-control-main-unit-final.log",
+      "sha256": "edb948f8f5f8dd09e1e5df32b0353714e3a5ba68113a61aba7d58c3d3befcde7",
+      "bytes": 344
+    },
+    {
+      "path": "/private/tmp/dascowork-desktop-task-repair-20261013/generation-control-main-unit-first.log",
+      "sha256": "1f66e8a90c44570fead64a99af15a3ae30a8c7fcb90db6e8c502f1375cf720b2",
+      "bytes": 1674
+    },
+    {
+      "path": "/private/tmp/dascowork-desktop-task-repair-20261013/generation-control-main-unit-repair.log",
+      "sha256": "ce5de13f28203c0f502df3f6be37cf748e96134d3c46f1e6a8cec435c430954a",
+      "bytes": 344
+    },
+    {
+      "path": "/private/tmp/dascowork-desktop-task-repair-20261013/generation-control-native-boundary-final.log",
+      "sha256": "3103fbc1b1fc69cdcb9be7bac470d16248d4307a7878c0d2754f0451ca74df64",
+      "bytes": 1510
+    },
+    {
+      "path": "/private/tmp/dascowork-desktop-task-repair-20261013/generation-control-native-boundary-repair.log",
+      "sha256": "02794c25f59e3e6f181b9bd01a4fd1b23c183a1026ffff495b3288dc34abdd70",
+      "bytes": 734
+    },
+    {
+      "path": "/private/tmp/dascowork-desktop-task-repair-20261013/generation-control-native-boundary.log",
+      "sha256": "3103fbc1b1fc69cdcb9be7bac470d16248d4307a7878c0d2754f0451ca74df64",
+      "bytes": 1510
+    },
+    {
+      "path": "/private/tmp/dascowork-desktop-task-repair-20261013/generation-control-repaired-source-and-build-manifest.json",
+      "sha256": "2fe3f2b396dbf0a375e3e426b536ac0e02f8db7083b0ad0a86bbb19176f7cece",
+      "bytes": 72708
+    },
+    {
+      "path": "/private/tmp/dascowork-desktop-task-repair-20261013/generation-control-scoped-lint.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    },
+    {
+      "path": "/private/tmp/dascowork-desktop-task-repair-20261013/generation-control-source-and-build-manifest.json",
+      "sha256": "5b4745aa8255d0c520794731cfad7870088844812e5fcdf15456dade5e95d138",
+      "bytes": 72708
+    },
+    {
+      "path": "/private/tmp/dascowork-desktop-task-repair-20261013/generation-control-test-runtime.json",
+      "sha256": "22762851731814f6cf1553af104e99a169dd635a14c52e0df907015db231cab9",
+      "bytes": 497
+    },
+    {
+      "path": "/private/tmp/dascowork-desktop-task-repair-20261013/generation-control-typecheck-final.log",
+      "sha256": "a9dd368070515dd8569732b675fac2d8a1e7e240fe4a8d48434430962674554d",
+      "bytes": 532
+    },
+    {
+      "path": "/private/tmp/dascowork-desktop-task-repair-20261013/generation-control-typecheck-first.log",
+      "sha256": "a9dd368070515dd8569732b675fac2d8a1e7e240fe4a8d48434430962674554d",
+      "bytes": 532
+    },
+    {
+      "path": "/private/tmp/dascowork-desktop-task-repair-20261013/generation-control-electron-auth/electron-acceptance.json",
+      "sha256": "2419b337f99e012ffa2f75e3d70746eac64450e5a77f348068b27ac5649e855d",
+      "bytes": 2239
+    },
+    {
+      "path": "/private/tmp/dascowork-desktop-task-repair-20261013/generation-control-electron-catalog/electron-catalog-acceptance.json",
+      "sha256": "bf14b4950cc9fb8549b07c21cc55d742e5b326e898c752879ff79f5f4d004bf0",
+      "bytes": 625
+    },
+    {
+      "path": "/private/tmp/dascowork-desktop-task-repair-20261013/generation-control-electron-native/electron-native-task-acceptance.json",
+      "sha256": "a4ca5f3bfd8660da1eebb7af17cc7f7fa16afe3226f6361f4dcaf19f36a8d4e7",
+      "bytes": 215
+    },
+    {
+      "path": "/private/tmp/dascowork-desktop-task-repair-20261013/generation-control-electron-native-repair/electron-native-task-acceptance.json",
+      "sha256": "a1f169e126b1d7b8ec0bd21c01593420b1d4ab14a0dc81a67dfd3a03ae794e19",
+      "bytes": 1219
+    },
+    {
+      "path": "/Users/nallylin/Documents/code/dasCowork/docs/specs/litellm-execution-proof-v1.md",
+      "sha256": "58eb520142baffa0603045b359da3048da9b02e1b30c83e23d913e925ee0a12b",
+      "bytes": 8294
+    },
+    {
+      "path": "/Users/nallylin/Documents/code/dasCowork/docs/specs/litellm-a04-implementation-plan.md",
+      "sha256": "b0fed8d31a52d31785b4b73b93eeba1c0d0386d76f6e71f6719091c2bddd9537",
+      "bytes": 45042
+    },
+    {
+      "path": "/Users/nallylin/Documents/code/dasCowork/docs/specs/litellm-a04-t01-contract-checklist.md",
+      "sha256": "cb9f5eade464e3ce08150f9a8b68a8010a78bafb2f468b124a578c7dae370b58",
+      "bytes": 55574
+    },
+    {
+      "path": "/Users/nallylin/Documents/code/dasCowork/docs/specs/litellm-x01-implementation-record.md",
+      "sha256": "b539482e217d6993b21d70186c2f0a043277dbad82dc64dfe8d73e46a4df70cc",
+      "bytes": 68762
+    },
+    {
+      "path": "/Users/nallylin/Documents/code/dasCowork/management/testing/README.md",
+      "sha256": "a73d92fa4da77cc595d6041ed53a0eed50bcc5b7b992d25b126ec01c689ffe3a",
+      "bytes": 28557
+    }
+  ]
+}

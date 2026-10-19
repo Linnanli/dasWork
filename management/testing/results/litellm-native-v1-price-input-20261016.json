@@ -1,0 +1,176 @@
+{
+  "schemaVersion": 1,
+  "recordedAt": "2026-10-15T19:43:30.445569+00:00",
+  "status": "PARTIAL_NATIVE_PRICE_INPUT_VERIFIED",
+  "scope": "M11 input for the current three flat declared CNY/token fields; independent candidate registration acceptance only",
+  "reference": {
+    "commit": "246c0e126b6ef09654af058a9f0cb966ad78c18d",
+    "core": "1.106.0",
+    "enterprise": "0.1.76",
+    "clean": true
+  },
+  "behavior": [
+    "Explicit LITELLM_NATIVE_V1 / LITELLM_DB_API and native mapping reads; no legacy fallback",
+    "Require complete, non-retired mapping with original credential ACK source; adoption remains unverified",
+    "Three flat cost fields remain decimal strings without conversion, rounding, implicit zero or missing-value substitution",
+    "Explicit zero requires its own explanation; one common frozen source is attached to all three fields",
+    "Catalog identity, declared CNY and frozen source text remain caller declarations, not verified native pricing evidence",
+    "409 explicit model reread retains input and creates a new command only after confirmation",
+    "Unknown outcome queries the original command; explicit retry preserves original command ID and complete payload",
+    "Receipt opens the original MODEL_REGISTER operation; acceptance does not activate the model or claim completion",
+    "Session invalidation clears input and command state; closed or obsolete asynchronous responses are ignored"
+  ],
+  "validation": {
+    "lintAndApplicationTypes": {
+      "status": "PASS",
+      "exitCode": 0
+    },
+    "testTypes": {
+      "status": "PASS",
+      "exitCode": 0
+    },
+    "testLint": {
+      "status": "PASS",
+      "exitCode": 0
+    },
+    "productionBuild": {
+      "status": "PASS",
+      "exitCode": 0
+    },
+    "browser": {
+      "status": "PASS_LATEST_PER_CASE_ACROSS_TWO_RUNS",
+      "distinctCases": 7,
+      "totalExecutionsIncludingInitialFailure": 8,
+      "initialFailures": [
+        {
+          "phase": "first-browser",
+          "className": "e2e/ai-native-price-input.spec.ts",
+          "name": "响应夹具：原生价格保留十进制和零价依据，409 重读及未知结果恢复后仅展示原操作受理"
+        }
+      ],
+      "firstRunExitCode": 1,
+      "retryExitCode": 0,
+      "scopeCounts": {
+        "realNativeEmptyReadOrInputGate": 3,
+        "explicitNativeResponseFixture": 3,
+        "legacyPositiveRegression": 1
+      },
+      "cases": [
+        "新增模型、缺字段映射和精确价格均保存草稿，三种状态分开展示",
+        "原生映射输入使用真实来源空查询，无原生凭据时不允许保存",
+        "响应夹具：配置来源筛选、版本冲突重读及未知结果原编号恢复均使用原生映射合同",
+        "LiteLLM 模型和价格页使用真实独立空查询，切换历史合同不写入",
+        "目录响应夹具：原生详情保留精度和未核验状态，503 保留原记录且不回落旧合同",
+        "原生价格输入使用真实空映射来源，无原生映射时不创建候选或操作",
+        "响应夹具：原生价格保留十进制和零价依据，409 重读及未知结果恢复后仅展示原操作受理"
+      ],
+      "xmlSha256": {
+        "first-browser": "f97e110a4da525453308882d3a3a0ba4c6c4a088a868fbd69d04f0b3cb2584c9",
+        "retry-browser": "cd3fc4a926bcc1ea1671019ca6b56cfa1de97be33167d01c4c2842d7c32292dc"
+      },
+      "repair": "Wait for the post-reread save button to be enabled, match its loading-inclusive accessible name, and assert exact request count",
+      "nativePositivePublicHttpWrite": "NOT_RUN",
+      "nativePositiveBrowserWrite": "NOT_RUN"
+    },
+    "backend": "NO_JAVA_CHANGES_OR_NEW_BACKEND_EXECUTION_THIS_PHASE",
+    "targetRuntime": "NOT_VERIFIED_THIS_PHASE"
+  },
+  "cleanup": {
+    "browser": [
+      {
+        "runId": "c44139b3",
+        "containerCount": 5,
+        "volumeCount": 2,
+        "networkCount": 1,
+        "allContainerIdsFullLength": true,
+        "remaining": [],
+        "labelInventories": {
+          "container": [],
+          "volume": [],
+          "network": []
+        },
+        "verificationOnly": true
+      },
+      {
+        "runId": "2da615f1",
+        "containerCount": 5,
+        "volumeCount": 2,
+        "networkCount": 1,
+        "allContainerIdsFullLength": true,
+        "remaining": [],
+        "labelInventories": {
+          "container": [],
+          "volume": [],
+          "network": []
+        },
+        "verificationOnly": true
+      }
+    ]
+  },
+  "preservation": {
+    "stagedFiles": 417,
+    "stagedAdded": 364,
+    "stagedModified": 53,
+    "stagedPatchSha256": "0076254664285bc83b01253c5c0bd0c624d08b7bacfe24c79ff843daf12f539d",
+    "referenceClean": true,
+    "stagedCommittedOrDeployedByThisWork": false,
+    "licenseChecks": "UNCHANGED"
+  },
+  "acceptance": {
+    "formalLicensedEnterpriseAcceptance": "NOT_PASSED",
+    "currencyEvidence": "UNVERIFIED",
+    "freezeState": "UNVERIFIED",
+    "serviceSetAdoption": "UNVERIFIED",
+    "modelActivated": false,
+    "fullCostFieldInput": "NOT_IMPLEMENTED"
+  },
+  "paidInference": {
+    "callsThisPhase": 0,
+    "cumulativeCalls": 0,
+    "cumulativeCny": "0.00",
+    "originalCapCny": "1.00",
+    "capReset": false
+  },
+  "remaining": [
+    "Real positive native public HTTP/browser writes",
+    "Exact target runtime verification and explicit target HTTP contracts",
+    "Valid enterprise license and EB01–EB06",
+    "Complete CNY cost source/freeze and serving-set adoption; native subjects and Key enforcement",
+    "Trusted Main/client/real app-server, diagnostics, activation, references/retirement and T13"
+  ],
+  "files": {
+    "management/frontend/src/pages/admin/ai-catalog/NativePriceEditor.tsx": "b8fe140697c9ef81cfc518cd8408b1ef7da7ceeabf12da7394a6ff57115b3f14",
+    "management/frontend/src/pages/admin/ai-catalog/NativeModelCatalog.tsx": "146735f2f72d36476fa581b5a3a637600c305f09843b1390f947fe662f7ca375",
+    "management/frontend/src/pages/admin/ai-catalog/ModelDetail.tsx": "62bbc6bac38d89041852f4b8bbbbdb0cdbd2389f6495213dcd3560839db747c2",
+    "management/frontend/tests/e2e/ai-native-price-input.spec.ts": "b3c831508042caff9933fb24ff9c2b885cc416df991acb85be8962330db09243",
+    "docs/specs/litellm-a04-implementation-plan.md": "cd7cacddd677a324a82b9f8383806db218f1546398967125339e124d3c8c4c1e",
+    "docs/specs/litellm-a04-t01-contract-checklist.md": "a4f60ad26a69375f3dff2a060bd5e60cbff55b76d615f64167aca89b7053bfc6",
+    "docs/specs/litellm-a04-feature-api-mapping.md": "fc0983b2cc27804a95fe1cf4a870ac2a66286a05259a680572ec1a1e1c599f76"
+  },
+  "logs": {
+    "lintAndApplicationTypes": {
+      "path": "/private/tmp/daswork-native-price-input-lint.log",
+      "sha256": "01649208f05750ea4f60fab71718a1099dc226074178e118611a117a663f949c"
+    },
+    "testTypes": {
+      "path": "/private/tmp/daswork-native-price-input-test-types-retry.log",
+      "sha256": "daae68a924beb71d4fc4342de2599f778ac066f6750c7d652b40ab9c9d4f7fab"
+    },
+    "testLint": {
+      "path": "/private/tmp/daswork-native-price-input-test-lint-retry.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "productionBuild": {
+      "path": "/private/tmp/daswork-native-price-input-build.log",
+      "sha256": "c31e24027701ddbd8decdef97f5cb3f4864584aabdbfada0386e67e4ad3c0c2e"
+    },
+    "browser": {
+      "path": "/private/tmp/daswork-native-price-input-browser.log",
+      "sha256": "b824afe022a9041116a58ad13c487c9df0b33bb2c392655167234278cf03b132"
+    },
+    "browserRetry": {
+      "path": "/private/tmp/daswork-native-price-input-browser-retry.log",
+      "sha256": "1e9541694f90fdf338387fb69d4a70f915561868f2f4a43337d3c34cdc0a84fd"
+    }
+  }
+}

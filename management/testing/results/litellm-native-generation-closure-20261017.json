@@ -1,0 +1,418 @@
+{
+  "schemaVersion": 1,
+  "date": "2026-10-17",
+  "stage": "DESKTOP_GENERATION_CLOSURE_V1",
+  "goalStatus": "ACTIVE",
+  "status": "SERVER_PURE_TEXT_CLOSURE_PASS_MAIN_INVOCATION_AND_CONTINUATION_OPEN",
+  "userDecisions": {
+    "admissionProfile": "TRUSTED_MAIN_V1",
+    "independentDeviceAndProcessAttestation": "DEFERRED",
+    "independentClientSystemService": "DEFERRED",
+    "runtimeQualified": false,
+    "processGeneration": null,
+    "authenticationFailure": "TERMINATE_WITHOUT_CODEX_CORE_EXTENSION",
+    "licenseChecksUnchanged": true
+  },
+  "changes": [
+    "V057 and Main-only Java challenge/POST/GET bind original task/generation/expected version/preparation/accepted lifecycle/execution instance/native IDs/result and complete text activity metadata. Challenges have a maximum 60-second lifetime, one consumption and global operation namespace protection.",
+    "Current normal account/session/authVersion/permanent owner and original business proof are checked. Original actual credential issue and claimed delivery are required. COMPLETED also requires the actual original activation and physical send; unactivated FAILED/INTERRUPTED cannot fabricate activation or a send.",
+    "Pending or unknown native sends, conflicting original scope, legacy current-generation requests, other unresolved attempts and other unclosed generation clocks prohibit closure. No empty tool database or unissued Main/Java fixture is promoted into authoritative completion.",
+    "Accepted original receipt, OPEN clock freeze at PG receipt time, generation/task closure, expected version increment and audit commit atomically. Deferred constraints recheck current owner, original sources, unresolved operations and exact closure effects. Audit failure or late account revocation rolls everything back.",
+    "Rejected receipts retain their original immutable error/version; late physical completion does not rewrite them. Replay/concurrent operations cannot close twice. Fresh legal owner sessions can GET old metadata without credentials or new execution rights.",
+    "Closed clocks retain original timestamps and closure owner. UNKNOWN clocks cannot be discounted or reopened. Cumulative calls, failures, unresolved logical results and cost occupancy are retained. Only the duration sum freezes known closed intervals."
+  ],
+  "verification": {
+    "checks": [
+      {
+        "command": [
+          "./mvnw",
+          "-B",
+          "-ntp",
+          "-Pdev,gen,integration-tests",
+          "-pl",
+          "ruoyi-admin",
+          "-am",
+          "-Dtest=DesktopGenerationClosureProofTest,DesktopGenerationLifecycleProofTest,TaskExecutionLimitServiceTest",
+          "-Dsurefire.failIfNoSpecifiedTests=false",
+          "-Dit.test=DesktopGenerationClosureMigrationIT,NativeTurnActivationIT#businessClosure*",
+          "-Dfailsafe.failIfNoSpecifiedTests=false",
+          "verify"
+        ],
+        "exitCode": 0,
+        "elapsedSeconds": 211.73,
+        "sourceHashes": {
+          "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/execution/DesktopGenerationClosureController.java": "ada0d9626b52eed5940f8f7106f286ed00390eb05e3b34a7c4dcf7e3cf528790",
+          "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/execution/DesktopGenerationClosureService.java": "64b4f65efd3ed56fe1b2c21a82702f025de7b94dddcd867585a0f2e7b1bb736c",
+          "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/execution/TaskExecutionLimitService.java": "e607995c5f23727d4e9bee5793713c6ef28e91dfc1fc554c71caf9b903f97f01",
+          "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/execution/DesktopGenerationClosureProof.java": "74decb111f189801872bdfee1c20c0eee534f50cd8843cf0c098b7ca9801aade",
+          "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/execution/DesktopGenerationClosureProofTest.java": "7c873e4916d27772daab80152e31890af2cb0225ee2a44c552301afc727702c4",
+          "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/execution/DesktopGenerationClosureMigrationIT.java": "0273786ab295afc27a1a9da5ce744001b7344905c152f91fc76e677ac2004def",
+          "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/gateway/NativeTurnActivationIT.java": "39693bd807bd06fc0c41207ddbe05c2acf07a285a6254fb21943389310eab8c5",
+          "management/database/enterprise/migrations/V057__ai_desktop_generation_closure.sql": "c34c5c25c51cfee6cbd3f398b53982a7f3ff69fc2534b659f3f26dbe12a0c6be"
+        }
+      },
+      {
+        "command": [
+          "./mvnw",
+          "-B",
+          "-ntp",
+          "-Pdev,gen,integration-tests",
+          "-pl",
+          "ruoyi-admin",
+          "-am",
+          "-Dtest=DesktopGenerationClosureProofTest,DesktopGenerationLifecycleProofTest,TaskExecutionLimitServiceTest",
+          "-Dsurefire.failIfNoSpecifiedTests=false",
+          "-Dit.test=TaskExecutionLimitIT,DesktopGenerationPreparationIT,NativeTurnActivationIT#businessLifecycle*+businessAdmission*+signatureAtomicallyActivatesRealTurnAndPreservesOriginalPreparedFacts+unclaimedKeyAndRawGenerationWriteCannotActivate+independentRuntimeQualificationIsRequiredAndLateWithdrawalRollsBackAllFacts+sameTurnToolContinuationReusesActivationButNeedsItsOwnSignatureAndSingleClaim+originalActivationCannotBeDeletedOrReopenedAfterStopping",
+          "-Dfailsafe.failIfNoSpecifiedTests=false",
+          "verify"
+        ],
+        "exitCode": 0,
+        "elapsedSeconds": 299.5,
+        "sourceHashes": {
+          "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/execution/DesktopGenerationClosureController.java": "ada0d9626b52eed5940f8f7106f286ed00390eb05e3b34a7c4dcf7e3cf528790",
+          "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/execution/DesktopGenerationClosureService.java": "64b4f65efd3ed56fe1b2c21a82702f025de7b94dddcd867585a0f2e7b1bb736c",
+          "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/execution/TaskExecutionLimitService.java": "e607995c5f23727d4e9bee5793713c6ef28e91dfc1fc554c71caf9b903f97f01",
+          "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/execution/DesktopGenerationClosureProof.java": "74decb111f189801872bdfee1c20c0eee534f50cd8843cf0c098b7ca9801aade",
+          "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/execution/DesktopGenerationClosureProofTest.java": "7c873e4916d27772daab80152e31890af2cb0225ee2a44c552301afc727702c4",
+          "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/execution/DesktopGenerationClosureMigrationIT.java": "0273786ab295afc27a1a9da5ce744001b7344905c152f91fc76e677ac2004def",
+          "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/gateway/NativeTurnActivationIT.java": "39693bd807bd06fc0c41207ddbe05c2acf07a285a6254fb21943389310eab8c5",
+          "management/database/enterprise/migrations/V057__ai_desktop_generation_closure.sql": "c34c5c25c51cfee6cbd3f398b53982a7f3ff69fc2534b659f3f26dbe12a0c6be"
+        }
+      }
+    ],
+    "suites": {
+      "corrected": [
+        {
+          "name": "org.dromara.web.enterprise.execution.DesktopGenerationClosureMigrationIT",
+          "tests": "2",
+          "failures": "0",
+          "errors": "0",
+          "skipped": "0"
+        },
+        {
+          "name": "org.dromara.web.enterprise.execution.DesktopGenerationClosureProofTest",
+          "tests": "2",
+          "failures": "0",
+          "errors": "0",
+          "skipped": "0"
+        },
+        {
+          "name": "org.dromara.web.enterprise.execution.DesktopGenerationLifecycleProofTest",
+          "tests": "2",
+          "failures": "0",
+          "errors": "0",
+          "skipped": "0"
+        },
+        {
+          "name": "org.dromara.web.enterprise.execution.TaskExecutionLimitServiceTest",
+          "tests": "4",
+          "failures": "0",
+          "errors": "0",
+          "skipped": "0"
+        },
+        {
+          "name": "org.dromara.web.enterprise.gateway.NativeTurnActivationIT",
+          "tests": "16",
+          "failures": "0",
+          "errors": "0",
+          "skipped": "0"
+        }
+      ],
+      "regression": [
+        {
+          "name": "org.dromara.web.enterprise.execution.DesktopGenerationClosureProofTest",
+          "tests": "2",
+          "failures": "0",
+          "errors": "0",
+          "skipped": "0"
+        },
+        {
+          "name": "org.dromara.web.enterprise.execution.DesktopGenerationLifecycleProofTest",
+          "tests": "2",
+          "failures": "0",
+          "errors": "0",
+          "skipped": "0"
+        },
+        {
+          "name": "org.dromara.web.enterprise.execution.DesktopGenerationPreparationIT",
+          "tests": "16",
+          "failures": "0",
+          "errors": "0",
+          "skipped": "0"
+        },
+        {
+          "name": "org.dromara.web.enterprise.execution.TaskExecutionLimitIT",
+          "tests": "11",
+          "failures": "0",
+          "errors": "0",
+          "skipped": "0"
+        },
+        {
+          "name": "org.dromara.web.enterprise.execution.TaskExecutionLimitServiceTest",
+          "tests": "4",
+          "failures": "0",
+          "errors": "0",
+          "skipped": "0"
+        },
+        {
+          "name": "org.dromara.web.enterprise.gateway.NativeTurnActivationIT",
+          "tests": "25",
+          "failures": "0",
+          "errors": "0",
+          "skipped": "0"
+        }
+      ]
+    },
+    "passedPerRun": {
+      "corrected": 26,
+      "regression": 60
+    },
+    "uniquePassingTestCases": 78,
+    "sourceReview": {
+      "sqlCallAdmissionFunctionChangedOnlyToFreezeKnownClosedClock": true,
+      "cumulativeCallFailureAndUnknownCountFunctionUnchanged": true,
+      "closureDoesNotCreateCredentialOrDispatch": true,
+      "scope": "Manual review plus exact function comparison. Full original call-count/admission semantics retained; owner/source joins, receipt immutability and deferred exact closure effects reviewed. No independent attestation or model end-to-end acceptance."
+    },
+    "inputConsistency": {
+      "roots": [
+        {
+          "root": "management/backend/ruoyi-admin/src",
+          "files": 360
+        },
+        {
+          "root": "management/database/enterprise",
+          "files": 61
+        },
+        {
+          "root": "management/litellm-runtime/native-policy-v1/daswork_native_policy",
+          "files": 6
+        },
+        {
+          "root": "desktop-app/src",
+          "files": 768
+        },
+        {
+          "root": "desktop-app/resources/enterprise-native",
+          "files": 1
+        },
+        {
+          "root": "desktop-app/vendors/codex-app-server-client/src",
+          "files": 914
+        }
+      ],
+      "mismatches": [],
+      "candidateHashes": {
+        "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/execution/DesktopGenerationClosureController.java": "ada0d9626b52eed5940f8f7106f286ed00390eb05e3b34a7c4dcf7e3cf528790",
+        "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/execution/DesktopGenerationClosureService.java": "64b4f65efd3ed56fe1b2c21a82702f025de7b94dddcd867585a0f2e7b1bb736c",
+        "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/execution/TaskExecutionLimitService.java": "e607995c5f23727d4e9bee5793713c6ef28e91dfc1fc554c71caf9b903f97f01",
+        "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/execution/DesktopGenerationClosureProof.java": "74decb111f189801872bdfee1c20c0eee534f50cd8843cf0c098b7ca9801aade",
+        "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/execution/DesktopGenerationClosureProofTest.java": "7c873e4916d27772daab80152e31890af2cb0225ee2a44c552301afc727702c4",
+        "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/execution/DesktopGenerationClosureMigrationIT.java": "0273786ab295afc27a1a9da5ce744001b7344905c152f91fc76e677ac2004def",
+        "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/gateway/NativeTurnActivationIT.java": "39693bd807bd06fc0c41207ddbe05c2acf07a285a6254fb21943389310eab8c5",
+        "management/database/enterprise/migrations/V057__ai_desktop_generation_closure.sql": "96d01889c3174b8471d3f9e15c00ee09668546a1bc036b9c42b8014eed2bfb51"
+      }
+    },
+    "postTestFormatting": {
+      "path": "management/database/enterprise/migrations/V057__ai_desktop_generation_closure.sql",
+      "onlyChange": "Removed one blank line at EOF after passing tests; SQL tokens and statements unchanged. Tested source retained for byte comparison.",
+      "testedSha256": "c34c5c25c51cfee6cbd3f398b53982a7f3ff69fc2534b659f3f26dbe12a0c6be",
+      "packagedSha256": "96d01889c3174b8471d3f9e15c00ee09668546a1bc036b9c42b8014eed2bfb51",
+      "sqlTokenContentUnchanged": true
+    },
+    "earlierFailedRun": {
+      "command": {
+        "command": [
+          "./mvnw",
+          "-B",
+          "-ntp",
+          "-Pdev,gen,integration-tests",
+          "-pl",
+          "ruoyi-admin",
+          "-am",
+          "-Dtest=DesktopGenerationClosureProofTest,DesktopGenerationLifecycleProofTest,TaskExecutionLimitServiceTest",
+          "-Dsurefire.failIfNoSpecifiedTests=false",
+          "-Dit.test=DesktopGenerationClosureMigrationIT,NativeTurnActivationIT#businessClosure*",
+          "-Dfailsafe.failIfNoSpecifiedTests=false",
+          "verify"
+        ],
+        "exitCode": 1,
+        "elapsedSeconds": 232.21,
+        "sourceHashes": {
+          "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/execution/DesktopGenerationClosureController.java": "ada0d9626b52eed5940f8f7106f286ed00390eb05e3b34a7c4dcf7e3cf528790",
+          "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/execution/DesktopGenerationClosureService.java": "da60b40c42a2a5d3a38f5ba5c827aab8321b1623ed957943b0b7e98116732d4d",
+          "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/execution/TaskExecutionLimitService.java": "e607995c5f23727d4e9bee5793713c6ef28e91dfc1fc554c71caf9b903f97f01",
+          "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/execution/DesktopGenerationClosureProof.java": "74decb111f189801872bdfee1c20c0eee534f50cd8843cf0c098b7ca9801aade",
+          "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/execution/DesktopGenerationClosureProofTest.java": "7c873e4916d27772daab80152e31890af2cb0225ee2a44c552301afc727702c4",
+          "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/execution/DesktopGenerationClosureMigrationIT.java": "0273786ab295afc27a1a9da5ce744001b7344905c152f91fc76e677ac2004def",
+          "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/gateway/NativeTurnActivationIT.java": "7e33f64a6e52f06d943cb937747c3bbcb0e2898c91a096f4fa225b3318d4602a",
+          "management/database/enterprise/migrations/V057__ai_desktop_generation_closure.sql": "7759276f48e696bd77cdcfcc2b3e2dd62db6b67ef2d98bc106018b06384bfe0a"
+        }
+      },
+      "classification": "FAILED_PREVIOUS_CANDIDATE_NOT_COUNTED_AS_PASS",
+      "issues": [
+        "Unresolved physical send was denied under a static-source error; static actual-send provenance was separated from the unresolved-state check, preserving denial and returning CLOSURE_OPERATIONS_UNRESOLVED.",
+        "Two deferred commit failures were correctly rolled back but tests expected a JDBC statement exception rather than TransactionSystemException.",
+        "Two test assertions included an unrelated legacy fixture generation; checks now retain all-generation count and scope original task metadata correctly."
+      ],
+      "failureLogRetained": true
+    },
+    "logHashes": {
+      "corrected.log": "61662981bdb048e30b0674ea9c15cef2ea223ae2a7988d9178b5c01d619a4c81",
+      "first.log": "a3df32184b1cbf3bf8aef83007ab3018ed79fd3fdd10519e7e1e9a66c22a77bf",
+      "regression.log": "52d36656bc4485c1346f325096a4c111135312f109dd33bc39da95c33199d3f8"
+    }
+  },
+  "fidelity": {
+    "actual": [
+      "Production Java proof/controller/service/store paths and real PostgreSQL migrations, constraints, transactions and snapshots",
+      "Actual original business credential metadata issue/claim, gateway hold/confirmation/activation/single-send records in PG",
+      "Real audit failure, deferred commit rejection, current account/session revocation, signature replay and concurrent closure transactions"
+    ],
+    "fixtures": [
+      "Login transport identity is a test spy with an actual current PG desktop session and permanent task owner",
+      "LiteLLM subject/budget/price/credential observations, original Key issuance metadata and Provider completion are explicit fixtures",
+      "MAIN_NATIVE_TEXT_ACTIVITY_V1 uses an explicit server-contract metadata fixture; the original live native observer is separately verified in the prior Main activity stage"
+    ],
+    "notProven": [
+      "Actual Main journal signing/submission/read-only recovery of this closure API",
+      "A real successful restricted business Key on the same Main/Java/native/LiteLLM invocation",
+      "Independent runtime/device/process attestation",
+      "Tool/MCP/command/background/remote side-effect completion, UNKNOWN clock reconciliation or Provider stop",
+      "Logical native model success or fee settlement; retained native unresolved counters are not reset",
+      "Explicit next generations and cross-generation cumulative-limit execution",
+      "Entitled fixed-version CNY Organization/ancestor Tag/User budgets and production cache/revocation/cleanup acceptance",
+      "Workspace/attachments/approval flows and AT-PIPE/AT-BUNDLE release readiness"
+    ]
+  },
+  "api": [
+    "POST /desktop/ai/tasks/{taskId}/generations/{generation}/closure/challenges",
+    "POST /desktop/ai/tasks/{taskId}/generations/{generation}/closure",
+    "GET /desktop/ai/generation-closure-operations/{operationId}"
+  ],
+  "nativeVersion": {
+    "targetCore": "1.106.0",
+    "targetEnterprise": "0.1.76",
+    "referenceCommit": "246c0e126b6ef09654af058a9f0cb966ad78c18d",
+    "liteLlmNotInvoked": true
+  },
+  "sourceChanges": [
+    {
+      "path": "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/execution/DesktopGenerationClosureProof.java",
+      "beforeSha256": null,
+      "afterSha256": "74decb111f189801872bdfee1c20c0eee534f50cd8843cf0c098b7ca9801aade"
+    },
+    {
+      "path": "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/execution/DesktopGenerationClosureService.java",
+      "beforeSha256": null,
+      "afterSha256": "64b4f65efd3ed56fe1b2c21a82702f025de7b94dddcd867585a0f2e7b1bb736c"
+    },
+    {
+      "path": "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/execution/DesktopGenerationClosureController.java",
+      "beforeSha256": null,
+      "afterSha256": "ada0d9626b52eed5940f8f7106f286ed00390eb05e3b34a7c4dcf7e3cf528790"
+    },
+    {
+      "path": "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/execution/TaskExecutionLimitService.java",
+      "beforeSha256": "8676ed8a419d192f5a181114e51993ec965989a783f13c8c521b62d179b3dc03",
+      "afterSha256": "e607995c5f23727d4e9bee5793713c6ef28e91dfc1fc554c71caf9b903f97f01"
+    },
+    {
+      "path": "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/execution/DesktopGenerationClosureProofTest.java",
+      "beforeSha256": null,
+      "afterSha256": "7c873e4916d27772daab80152e31890af2cb0225ee2a44c552301afc727702c4"
+    },
+    {
+      "path": "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/execution/DesktopGenerationClosureMigrationIT.java",
+      "beforeSha256": null,
+      "afterSha256": "0273786ab295afc27a1a9da5ce744001b7344905c152f91fc76e677ac2004def"
+    },
+    {
+      "path": "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/gateway/NativeTurnActivationIT.java",
+      "beforeSha256": "a7df0d13279b827513d52f6f7ec256777370b84a954fc1ae187336d753c09bb4",
+      "afterSha256": "39693bd807bd06fc0c41207ddbe05c2acf07a285a6254fb21943389310eab8c5"
+    },
+    {
+      "path": "management/database/enterprise/migrations/V057__ai_desktop_generation_closure.sql",
+      "beforeSha256": null,
+      "afterSha256": "96d01889c3174b8471d3f9e15c00ee09668546a1bc036b9c42b8014eed2bfb51"
+    },
+    {
+      "path": "docs/specs/litellm-integration-architecture.md",
+      "beforeSha256": "ded8bbbdba6fa7a194feb0975bcd760d63c41c9e0ead6fe4dab94d0bfe5109d5",
+      "afterSha256": "f81fd325ebabd5f0f86ac18db7303325771edd54311e673abe85e8c9102cc95c"
+    },
+    {
+      "path": "docs/specs/litellm-a04-implementation-plan.md",
+      "beforeSha256": "a8455daebb4e5c8ca015302a4d8613672792ed84e48e955eb5343357c8bcabe1",
+      "afterSha256": "4166a335b01d3029edb3077d5bd14842812157b7a82ccbd739bd3cfeca12654a"
+    },
+    {
+      "path": "docs/specs/litellm-a04-feature-api-mapping.md",
+      "beforeSha256": "bcc6a150560c5dcfbd137ae732d0400bd30a9d24a81c9263929c10773fbc1a3b",
+      "afterSha256": "0da5bbc9943d9859180283e44aa6f11c5322211b74714b56e65d3e12787a230c"
+    },
+    {
+      "path": "docs/product/v1.0/implementation-readiness.md",
+      "beforeSha256": "fae3ffb0395d1e476fd217bf17773e4cc96564345a65033dfb7ffc18635ea6cf",
+      "afterSha256": "23ff6177050463233eb86e5b9cb1b58d62d5b496ad252a2c904ee02e70700a06"
+    },
+    {
+      "path": "management/testing/README.md",
+      "beforeSha256": "96d0792e34c34a8ea323533ef3261a4f118c4c434b47f809620a1edac1951f25",
+      "afterSha256": "447565569ca27f27b49fc39faed860a5dfdde5cde3db5284276d29109767e0f9"
+    }
+  ],
+  "cleanup": {
+    "ownedContainerIds": [
+      "14eb89b030daaf7f131363e71c560c1632782992bd172333b92d554597eeb180",
+      "1bdf3b5452ac69065989d61466114bddc6e43fa17f53a1103ae694c05eb7f223",
+      "2025b09252d99e2b03c87d316f5c5cfe56e8e4ff3dc4427ec4c9c917d5257996",
+      "20b93e1064ded464ec563081a5460402bf280aead2861bf11aebab691d35519d",
+      "4a5b4cda3fe8c2b856f3831a61a5a3fefe9340ad350ffc78dab0acb6c853346a",
+      "699ecbde2cff7d640a292c038eb79df53c23e6182c3776de329efe51c8472582",
+      "7202b99caa4fb680cc7cf1487e8e2d50121fd6f3d0a976ebf4ed814c9b0bd2b2",
+      "762751d03c44bdbf962ba42fb952b3824c6f2174e722f904197e348cfff692b1",
+      "78fc777f7b953174f9b9b388dbcce8e548ad4968c71222131955a501da024400",
+      "952f190fa0e5e10eb564a5755d241f6e548733fb82a2560792daeb0f2fec484e",
+      "983e1eab3805c827837fa7b7935e52a805af406d2b602bdbfe1a4b0d90f481d0",
+      "bfdaf4efa39b3cbcb6e6865b96a19d6cfdd7a917a011839f0928ecf8f9339da4",
+      "cbec2b3f58ccf19f68080f991e0269d42fc6dd1dd7eb97b8c86d9d946ba79276",
+      "e9a08308ce0acf8e411f03ae804576606da465e40ca4297a7032143b238a190b"
+    ],
+    "ownedContainerCount": 14,
+    "remainingOwnedContainers": [],
+    "cleanupPerformedBy": "Testcontainers/Ryuk",
+    "nativeProcessStarted": false,
+    "paidModelCallsThisStage": 0,
+    "cumulativePaidModelCalls": 0,
+    "cumulativePaidCny": "0.00",
+    "originalCumulativeCnyCap": "1.00",
+    "capReset": false
+  },
+  "paidInference": {
+    "cumulativeCalls": 0,
+    "cny": "0.00",
+    "originalCnyCap": "1.00",
+    "capReset": false,
+    "providerCallsThisStage": 0
+  },
+  "preserved": {
+    "stagedDiffSha256": "fb2810d2c2ffa3ec737834dfc621baaeb1002d44f1421eff6d9ef37d92272288",
+    "codexCoreAppServerRolloutTraceUnchanged": true,
+    "referenceClean": true,
+    "licenseChecksUnchanged": true,
+    "desktopSourceUnchanged": true,
+    "noDeploymentStagingOrCommit": true,
+    "noJavaMoneyLedger": true,
+    "A11Deferred": true,
+    "AT_PIPE_AT_BUNDLEGatesRemain": true
+  },
+  "remaining": [
+    "Connect Main encrypted original terminal/activity journal to the new closure API with one durable intent and read-only recovery; retain immutable unknown/rejected outcomes",
+    "Real restricted business Key, same-call Main/Java/native/LiteLLM normal-positive integration",
+    "Explicit user-input next generation with fresh current permissions/preparation/lease/credential/real turn and original cumulative limits; no reload/automatic recovery execution",
+    "Workspace/attachments/tool approvals, broader activity reconciliation and release gates",
+    "Entitled fixed-version CNY native budget/cache/revocation/cleanup acceptance"
+  ]
+}

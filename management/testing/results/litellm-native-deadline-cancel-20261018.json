@@ -1,0 +1,352 @@
+{
+  "schemaVersion": 1,
+  "generatedAt": "2026-10-17T17:21:27.477305+00:00",
+  "goalStatus": "ACTIVE",
+  "fullGoalComplete": false,
+  "scope": "Original-turn cancellation reaches bound Main control requests; actual original native cutoff in three real Java/PG task-deadline waiting states",
+  "changes": [
+    "Combine optional original caller cancellation with current login cancellation for hold discovery, current task and credential metadata reads, and original hold confirmation GET/POST",
+    "Original EnterpriseNativeExecution passes its owned combined abort signal throughout the hold admission sequence; a pending control request no longer delays Main until its own 20-second timeout",
+    "A cancelled signed confirmation is not repeated or automatically recovered under expired authority; original attempted state remains and an explicit current-owner metadata read can observe a committed original result",
+    "Extend existing actual Electron/employee UI/Main/Java/PG/native verifier with before-HTTP stalled TLS, authenticated silent gateway and pending hold discovery",
+    "Each deadline test creates its own original task with actual Java-configured frozen six-second limits, real PG elapsed time and no clock/table rewrite; original native PID/socket closure must be observed before fixture shutdown",
+    "UNKNOWN, open PG clock, original READY/PREPARED and unknown Provider/fee state remain; recovery is read-only and the UI cannot continue an unclosed task"
+  ],
+  "verification": {
+    "focusedDesktop": {
+      "passed": 336,
+      "failed": 0,
+      "logSha256": "33e9c240f6c42d1850eb50230237290714fc86fc6c260cc9a6c4e76ce00d221a"
+    },
+    "completeDesktopUnitSuite": {
+      "passed": 3708,
+      "failed": 0,
+      "skipped": 3,
+      "total": 3711,
+      "maxWorkers": 2,
+      "testTimeoutsChanged": false,
+      "testsFiltered": false
+    },
+    "desktopQa": [
+      {
+        "command": [
+          "npm",
+          "run",
+          "test:unit",
+          "--",
+          "--maxWorkers=2"
+        ],
+        "exitCode": 0,
+        "elapsedSeconds": 745.74,
+        "log": "desktop-unit-all.log",
+        "sha256": "5833929d63042e803a0cbc7136ad9c760750b3ee0460af100ac48699c798d401"
+      },
+      {
+        "command": [
+          "npm",
+          "run",
+          "lint"
+        ],
+        "exitCode": 0,
+        "elapsedSeconds": 11.3,
+        "log": "desktop-lint.log",
+        "sha256": "4e60655148049a5be507232ce67a6ca9c984431d44ee2a2f89b69e1fb8057865"
+      }
+    ],
+    "desktopChecks": [
+      {
+        "command": [
+          "npm",
+          "run",
+          "typecheck"
+        ],
+        "exitCode": 0,
+        "elapsedSeconds": 81.4,
+        "log": "desktop-typecheck.log",
+        "sha256": "a9dd368070515dd8569732b675fac2d8a1e7e240fe4a8d48434430962674554d"
+      },
+      {
+        "command": [
+          "npm",
+          "run",
+          "test:release-contract"
+        ],
+        "exitCode": 0,
+        "elapsedSeconds": 8.04,
+        "log": "desktop-test-release-contract.log",
+        "sha256": "853d2e00c2cf0ce7067d1f2fc07f07d2c243b460894e801ebcf75c8d72d1adb4"
+      },
+      {
+        "command": [
+          "npm",
+          "run",
+          "test:reference-analysis"
+        ],
+        "exitCode": 0,
+        "elapsedSeconds": 5.46,
+        "log": "desktop-test-reference-analysis.log",
+        "sha256": "b74b81603002c8c2df9c8d39c342b2e6cd689cb20dde7a68f22358109d983433"
+      },
+      {
+        "command": [
+          "npm",
+          "run",
+          "test:codex-verifiers"
+        ],
+        "exitCode": 0,
+        "elapsedSeconds": 10.06,
+        "log": "desktop-test-codex-verifiers.log",
+        "sha256": "d2bab554aad399a3275790df0799d320ffa7d68ca764d5d08a098ba6d01c5955"
+      },
+      {
+        "command": [
+          "npm",
+          "run",
+          "test:governance-policy"
+        ],
+        "exitCode": 0,
+        "elapsedSeconds": 1.9,
+        "log": "desktop-test-governance-policy.log",
+        "sha256": "27e2f49cf79b83a7f6e5eb36a113b62c3c70a34ccfabd9ef128197c67a0e7f1d"
+      },
+      {
+        "command": [
+          "npm",
+          "run",
+          "test:governance-current"
+        ],
+        "exitCode": 0,
+        "elapsedSeconds": 2.36,
+        "log": "desktop-test-governance-current.log",
+        "sha256": "b89d2b98a20a39b8c97e3992823a025c986a10b8edc0a2c75109777d02e54b23"
+      },
+      {
+        "command": [
+          "npm",
+          "run",
+          "verify:codex-native-runtime-boundaries"
+        ],
+        "exitCode": 0,
+        "elapsedSeconds": 2.69,
+        "log": "desktop-verify-codex-native-runtime-boundaries.log",
+        "sha256": "3de44825a4744ca9e87cf31cfdcea99507126430bb78f025e48664fd581a0f8d"
+      },
+      {
+        "command": [
+          "npm",
+          "run",
+          "verify:codex-app-server-protocol-contract"
+        ],
+        "exitCode": 0,
+        "elapsedSeconds": 6.25,
+        "log": "desktop-verify-codex-app-server-protocol-contract.log",
+        "sha256": "c3292e8f0a79b4f5b87319eb63d99d9c7c1fe15c55ff43439ad4b4ba3b0ad52a"
+      }
+    ],
+    "lint": {
+      "errors": 0,
+      "warnings": 581
+    },
+    "actualMainJavaPgNative": {
+      "exitCode": 0,
+      "elapsedSeconds": 316.43,
+      "totals": {
+        "tests": 7,
+        "errors": 0,
+        "failures": 0,
+        "skipped": 0
+      }
+    },
+    "retainedFirstAttempt": {
+      "tests": 7,
+      "passed": 4,
+      "failed": 3,
+      "errors": 0,
+      "skipped": 0,
+      "cause": "Verifier attempted to fill a correctly read-only task editor after UNKNOWN; corrected to assert read-only and disabled submit. Raw reports retained in qa-attempt-1."
+    },
+    "nativeScenarios": [
+      {
+        "name": "authentication-failure",
+        "artifact": "native-main-java-terminal-authentication-failure.json",
+        "sha256": "6aebf831ea401be8840086232902a3ee4e658460bda474982fe2832dd75173ef",
+        "ownedNativePids": [
+          48461
+        ],
+        "originalTurnState": "FAILED",
+        "gatewayHttpRequests": 1,
+        "providerFixtureRequests": 0,
+        "frozenTaskMaxActiveMillis": 120000,
+        "actualPgActiveTimeMillis": 7180,
+        "stopEvidence": null
+      },
+      {
+        "name": "deadline-before-http",
+        "artifact": "native-main-java-terminal-deadline-before-http.json",
+        "sha256": "424b067fa1e4bd5ca9f68860fa118def20b7ebdf6cd86da0ae8e5bb825f732b5",
+        "ownedNativePids": [
+          50378
+        ],
+        "originalTurnState": "UNKNOWN",
+        "gatewayHttpRequests": 0,
+        "providerFixtureRequests": 0,
+        "frozenTaskMaxActiveMillis": 6000,
+        "actualPgActiveTimeMillis": 6852,
+        "stopEvidence": {
+          "nativeExitObservedAt": "2026-10-17T17:18:31.010Z",
+          "beforeFixtureShutdown": true,
+          "originalTaskDeadline": "2026-10-17T17:18:30.526628Z",
+          "originalTurnDeadline": "2026-10-17T17:18:30.464Z"
+        }
+      },
+      {
+        "name": "deadline-gateway-silent",
+        "artifact": "native-main-java-terminal-deadline-gateway-silent.json",
+        "sha256": "29578233c24ab25024dfa7ec0814a4030fe046a4d2af7b2cd813f55f9eee4799",
+        "ownedNativePids": [
+          51990
+        ],
+        "originalTurnState": "UNKNOWN",
+        "gatewayHttpRequests": 1,
+        "providerFixtureRequests": 0,
+        "frozenTaskMaxActiveMillis": 6000,
+        "actualPgActiveTimeMillis": 6625,
+        "stopEvidence": {
+          "nativeExitObservedAt": "2026-10-17T17:19:04.232Z",
+          "beforeFixtureShutdown": true,
+          "originalTaskDeadline": "2026-10-17T17:19:03.971468Z",
+          "originalTurnDeadline": "2026-10-17T17:19:03.921Z"
+        }
+      },
+      {
+        "name": "deadline-pending-hold",
+        "artifact": "native-main-java-terminal-deadline-pending-hold.json",
+        "sha256": "8f46b5828a839f54b2f96e1eb9d24bd6be12343f16ba8b410b39d597fc97279c",
+        "ownedNativePids": [
+          53392
+        ],
+        "originalTurnState": "UNKNOWN",
+        "gatewayHttpRequests": 1,
+        "providerFixtureRequests": 0,
+        "frozenTaskMaxActiveMillis": 6000,
+        "actualPgActiveTimeMillis": 6513,
+        "stopEvidence": {
+          "nativeExitObservedAt": "2026-10-17T17:19:34.548Z",
+          "beforeFixtureShutdown": true,
+          "originalTaskDeadline": "2026-10-17T17:19:34.434949Z",
+          "originalTurnDeadline": "2026-10-17T17:19:34.367Z"
+        }
+      },
+      {
+        "name": "lost-confirm-ack",
+        "artifact": "native-main-java-terminal-lost-confirm-ack.json",
+        "sha256": "d100d5538867b098ebda8a5dd624f27d855346c7901dfd17ef5bcf1bc46ca362",
+        "ownedNativePids": [
+          44447
+        ],
+        "originalTurnState": "COMPLETED",
+        "gatewayHttpRequests": 1,
+        "providerFixtureRequests": 1,
+        "frozenTaskMaxActiveMillis": 120000,
+        "actualPgActiveTimeMillis": 7366,
+        "stopEvidence": null
+      },
+      {
+        "name": "success",
+        "artifact": "native-main-java-terminal-success.json",
+        "sha256": "104c23a436ff3fe5e2845a5c9649de7210526eb2ca0ca5375650742072be7b83",
+        "ownedNativePids": [
+          42641
+        ],
+        "originalTurnState": "COMPLETED",
+        "gatewayHttpRequests": 1,
+        "providerFixtureRequests": 1,
+        "frozenTaskMaxActiveMillis": 120000,
+        "actualPgActiveTimeMillis": 6101,
+        "stopEvidence": null
+      },
+      {
+        "name": "wrong-turn",
+        "artifact": "native-main-java-terminal-wrong-turn.json",
+        "sha256": "2bd45a0c6ba8c214e5c1eb6fc919baaa1e106166c89cbf643f4d29e5a86a731b",
+        "ownedNativePids": [
+          46598
+        ],
+        "originalTurnState": "UNKNOWN",
+        "gatewayHttpRequests": 1,
+        "providerFixtureRequests": 0,
+        "frozenTaskMaxActiveMillis": 120000,
+        "actualPgActiveTimeMillis": 6303,
+        "stopEvidence": null
+      }
+    ],
+    "dockerCleanupAddedResources": {
+      "containers": [],
+      "networks": [],
+      "volumes": []
+    },
+    "javaProductionChanged": false,
+    "backendFullUnitRerunThisIncrement": false
+  },
+  "sourceHashes": {
+    "desktop-app/src/main/enterprise/EnterpriseExecutionIdentity.ts": "797a1b25d65cc321699b06c9196bc3c157e761fa6a84161aae2770536b00c74b",
+    "desktop-app/src/main/enterprise/EnterpriseNativeExecution.ts": "3f58217bf101b0385c6ca8f25cd4b3704815b5e6c0ec2a3a6bfde13b6435bba1",
+    "desktop-app/src/main/enterprise/EnterpriseNativeRequestHoldProof.test.ts": "e6d51ea2fbc11d8069e33968dd55bf18d26654ae1e36d17bde09e7dc3a5389ff",
+    "desktop-app/scripts/fixtures/enterprise-native-chat-fixture.mjs": "94157a0133bebe18612fe1ccb05aa536e87b9ce77cd981dc8a23d65458c1d7ff",
+    "desktop-app/scripts/verify-enterprise-native-chat.mjs": "b7d11a04004786167f9ecf10c689f447cc6ea0232b61b4c2bee0bb8e26c4bc87",
+    "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/gateway/NativeTurnActivationIT.java": "94dbb0dc6e8c6d4796d5bca5c68e8c2a1b548bdc28167b7efef10e93627fcb94",
+    "docs/specs/litellm-a04-implementation-plan.md": "dbe1448257b006697f09c03f8970cd7121e4d4fd2c36e5f5d1f9cb2e77f587e4",
+    "docs/product/v1.0/implementation-readiness.md": "662ebca0e416cb456872c6a46a9aaba15fc25f28de04879b95fdf67573298c69",
+    "management/testing/README.md": "a62a263e8f544a1cca91ff9229588d6cc420870221763920142fdd681e133499"
+  },
+  "fidelity": {
+    "inferenceAuthority": "EXPLICIT_CREDENTIAL_GATEWAY_PROVIDER_FIXTURES_NOT_LITELLM",
+    "loginTransport": "EXPLICIT_FIXTURE",
+    "originalJavaTaskSessionPreparationDeadlineLifecycleClosure": "ACTUAL_JAVA_HTTP_POSTGRESQL",
+    "deadlineBeforeHttp": "ACTUAL_ORIGINAL_NATIVE_WAITING_FOR_FIXTURE_TLS_HANDSHAKE",
+    "deadlineBeforeTurnId": "ACTUAL_ORIGINAL_NATIVE_TLS_WAIT_WITH_NO_KNOWN_TURN_ID; DOES_NOT_ASSERT_UPSTREAM_MODEL_EXECUTION_BEGAN",
+    "controlledDeadlineObservationToleranceMillis": 4000,
+    "toleranceExtendsBusinessDeadline": false,
+    "originalNativePidAndSocketStopObservedBeforeFixtureShutdown": true,
+    "nativeTerminalGuessedFromTimeout": false,
+    "providerStoppedOrFeesSettled": false,
+    "taskClockAutomaticallyClosed": false,
+    "successfulRestrictedBusinessKeySameCallAccepted": false,
+    "independentProcessAttestation": false,
+    "currentQualifiedA08Sources": 0,
+    "requiredQualifiedA08Sources": 8,
+    "fullFiveTemplateFamilyAndAllEntryToolsAccepted": false,
+    "completeFormalFleetConnected": false,
+    "formalEnterpriseEntitlementAndCnyAcceptance": false,
+    "noProductionDeploymentOrMigration": true,
+    "noCodexCoreAppServerRolloutTraceChange": true,
+    "noLicenseBypass": true,
+    "noA11OrJavaMoneyLedger": true,
+    "noGitStagingOrCommit": true
+  },
+  "userBoundary": {
+    "admissionProfile": "TRUSTED_MAIN_V1",
+    "runtimeQualified": false,
+    "processGeneration": null,
+    "independentClientServiceAndProof": "DEFERRED",
+    "authenticationFailure": "TERMINATE_WITHOUT_CODEX_CORE_EXTENSION",
+    "serverDeployment": "DOCKER_COMPOSE_ON_FIXED_SERVERS"
+  },
+  "paidInference": {
+    "calls": 0,
+    "costCny": "0.00",
+    "cumulativeCapCny": "1.00",
+    "capReset": false
+  },
+  "remainingScope": [
+    "Restricted Key same-call positive and authoritative result/fee closure",
+    "Native diagnostics, activation, retirement and management pages with full fixed-server Compose fleet/drain sources",
+    "A08 UI and qualification sources, actual workspace tools/attachments/confirmation/activity and AT-PIPE/AT-BUNDLE",
+    "Entitled fixed-version CNY budget/cache/revocation/cleanup"
+  ],
+  "evidenceArchive": {
+    "name": "litellm-native-deadline-cancel-20261018-evidence.zip",
+    "sha256": "5beec671c5ba7cc5e4793a4e483bd48ae5d1e5e6a5e247f259aef96e4c723fa8",
+    "files": 84
+  }
+}

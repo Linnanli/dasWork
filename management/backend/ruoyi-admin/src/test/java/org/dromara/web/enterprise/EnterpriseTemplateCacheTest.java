@@ -27,7 +27,7 @@ class EnterpriseTemplateCacheTest {
             @Override protected void doCommit(DefaultTransactionStatus status) { }
             @Override protected void doRollback(DefaultTransactionStatus status) { }
         };
-        var store = new EnterpriseStore(mock(JdbcTemplate.class), manager, "test-instance-key-at-least-32-bytes");
+        var store = new EnterpriseStore(mock(JdbcTemplate.class), manager, mock(org.dromara.web.enterprise.command.CommandDigest.class));
         store.setTemplateCacheManager(new TransactionAwareCacheManagerProxy(caches));
         cache.put(9L, "old");
         store.tx(() -> {

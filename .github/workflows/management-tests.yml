@@ -52,7 +52,7 @@ jobs:
   acceptance:
     needs: backend
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 50
     steps:
       - uses: actions/checkout@v6
         with:
@@ -72,6 +72,10 @@ jobs:
       - uses: actions/setup-python@v6
         with:
           python-version: '3.12'
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '21'
       - name: Install locked frontend and test dependencies
         working-directory: management/frontend
         run: pnpm install --frozen-lockfile

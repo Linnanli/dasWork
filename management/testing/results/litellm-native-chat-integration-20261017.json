@@ -1,0 +1,589 @@
+{
+  "schemaVersion": 1,
+  "date": "2026-10-17",
+  "stage": "REAL_EMPLOYEE_NATIVE_TLS_FIXTURE_V1",
+  "status": "FOUR_ISOLATED_DESKTOP_NATIVE_SCENARIOS_PASS_FULL_PRODUCTION_INTEGRATION_OPEN",
+  "userDecisions": {
+    "admissionProfile": "TRUSTED_MAIN_V1",
+    "businessControls": [
+      "session",
+      "task owner",
+      "organization/model permissions",
+      "credential/lease",
+      "budget"
+    ],
+    "independentDeviceAndProcessAttestation": "DEFERRED",
+    "independentClientSystemService": "DEFERRED",
+    "runtimeQualified": false,
+    "processGeneration": null,
+    "authenticationFailure": "TERMINATE_WITHOUT_CORE_EXTENSION",
+    "gatewayFirstRequestConfirmation": true,
+    "licenseChecksUnchanged": true
+  },
+  "implementation": [
+    "Adds an opt-in permanent verifier and explicit local fixture. Runs actual production employee React/Lexical/CSS/preload/Main IPC and Main CatalogService, TaskService, ExecutionIdentity, safeStorage owner store, journal, NativeThreadHost and private credential helper with the project-pinned native binary. Main control classes are not replaced or spied on.",
+    "Fixture business authority verifies real Main Ed25519 signatures and prior retained registration/task/preparation/credential/hold-confirmation intent. Actual native POST must adopt the claimed synthetic Key and exact multiline prompt. Main must retain the actual turn and original hold and persist its confirmation hash before signed confirmation POST.",
+    "Uses a private ephemeral CA, certificate-validating HTTPS gateway, separate local HTTP mock Provider, random loopback ports and isolated profiles. Gateway holds actual native request bytes until Main confirmation and one SEND_CLAIMED transition; the mock Provider receives the same bytes once. No direct model client is added to the production application.",
+    "Success and confirmation-acknowledgement loss each finish one real native call and one Provider send. Lost acknowledgement is reconciled through original read-only state. Actual window reload replays the original prompt and formatted answer without repeating task/preparation/credential/confirmation or inference POST.",
+    "Mismatched turn and fixture terminal authentication error each stop the original native call with zero hold confirmation and zero Provider send; explicit original-status reads do not retry. Native read-only model discovery is recorded and receives 404; it does not supply employee model choices.",
+    "Verifier checks the pinned runtime/version, hashes of scripts/helper/native binary, credential absence from owner/journal and cleanup of all four owned native processes. Documents reproduction commands, fixture boundaries and remaining acceptance work."
+  ],
+  "verification": {
+    "desktopUnitTestsPassed": 3291,
+    "desktopExistingTestsSkipped": 3,
+    "newUnitTestsThisStage": 0,
+    "desktopUnitCommand": "vitest run --maxWorkers=4",
+    "nodeContracts": [
+      {
+        "suite": "release",
+        "passed": 44
+      },
+      {
+        "suite": "reference-analysis",
+        "passed": 10
+      },
+      {
+        "suite": "codex-verifiers",
+        "passed": 35
+      }
+    ],
+    "distinctUnitAndNodeContractTestsPassed": 3380,
+    "typecheck": "PASS node/web; successful exit 0",
+    "changedFilesLintErrors": 0,
+    "changedFilesLintWarnings": 0,
+    "fullLintErrors": 0,
+    "fullLintExistingWarnings": 579,
+    "runtimeBoundary": {
+      "ok": true,
+      "violations": [],
+      "scanned": {
+        "production": {
+          "files": 1377,
+          "roots": {
+            "renderer": {
+              "root": "src/renderer",
+              "files": 264,
+              "extensions": {
+                ".ts": 115,
+                ".tsx": 149,
+                ".mts": 0,
+                ".cts": 0,
+                ".js": 0,
+                ".jsx": 0,
+                ".mjs": 0,
+                ".cjs": 0
+              }
+            },
+            "preload": {
+              "root": "src/preload",
+              "files": 11,
+              "extensions": {
+                ".ts": 11,
+                ".tsx": 0,
+                ".mts": 0,
+                ".cts": 0,
+                ".js": 0,
+                ".jsx": 0,
+                ".mjs": 0,
+                ".cjs": 0
+              }
+            },
+            "shared": {
+              "root": "src/shared",
+              "files": 25,
+              "extensions": {
+                ".ts": 25,
+                ".tsx": 0,
+                ".mts": 0,
+                ".cts": 0,
+                ".js": 0,
+                ".jsx": 0,
+                ".mjs": 0,
+                ".cjs": 0
+              }
+            },
+            "main": {
+              "root": "src/main",
+              "files": 164,
+              "extensions": {
+                ".ts": 164,
+                ".tsx": 0,
+                ".mts": 0,
+                ".cts": 0,
+                ".js": 0,
+                ".jsx": 0,
+                ".mjs": 0,
+                ".cjs": 0
+              }
+            },
+            "core": {
+              "root": "vendors/codex-app-server-client/src",
+              "files": 913,
+              "extensions": {
+                ".ts": 913,
+                ".tsx": 0,
+                ".mts": 0,
+                ".cts": 0,
+                ".js": 0,
+                ".jsx": 0,
+                ".mjs": 0,
+                ".cjs": 0
+              }
+            }
+          }
+        },
+        "tests": {
+          "files": 296,
+          "roots": {
+            "renderer": {
+              "root": "src/renderer",
+              "files": 128,
+              "extensions": {
+                ".ts": 69,
+                ".tsx": 59,
+                ".mts": 0,
+                ".cts": 0,
+                ".js": 0,
+                ".jsx": 0,
+                ".mjs": 0,
+                ".cjs": 0
+              }
+            },
+            "preload": {
+              "root": "src/preload",
+              "files": 10,
+              "extensions": {
+                ".ts": 10,
+                ".tsx": 0,
+                ".mts": 0,
+                ".cts": 0,
+                ".js": 0,
+                ".jsx": 0,
+                ".mjs": 0,
+                ".cjs": 0
+              }
+            },
+            "shared": {
+              "root": "src/shared",
+              "files": 16,
+              "extensions": {
+                ".ts": 16,
+                ".tsx": 0,
+                ".mts": 0,
+                ".cts": 0,
+                ".js": 0,
+                ".jsx": 0,
+                ".mjs": 0,
+                ".cjs": 0
+              }
+            },
+            "main": {
+              "root": "src/main",
+              "files": 141,
+              "extensions": {
+                ".ts": 141,
+                ".tsx": 0,
+                ".mts": 0,
+                ".cts": 0,
+                ".js": 0,
+                ".jsx": 0,
+                ".mjs": 0,
+                ".cjs": 0
+              }
+            },
+            "core": {
+              "root": "vendors/codex-app-server-client/src",
+              "files": 1,
+              "extensions": {
+                ".ts": 1,
+                ".tsx": 0,
+                ".mts": 0,
+                ".cts": 0,
+                ".js": 0,
+                ".jsx": 0,
+                ".mjs": 0,
+                ".cjs": 0
+              }
+            }
+          }
+        },
+        "compatibilityFixtures": {
+          "files": 0,
+          "roots": {}
+        }
+      },
+      "allowlist": []
+    },
+    "generatedProtocolContract": {
+      "ok": true,
+      "pinnedVersion": "0.158.0-alpha.2.1",
+      "runtimeVersion": "0.158.0-alpha.2.1",
+      "committedTreeHash": "66579d82043106642c5d43041a2c52071c61cb82764b274faef6d62781775451",
+      "generatedTreeHash": "66579d82043106642c5d43041a2c52071c61cb82764b274faef6d62781775451"
+    },
+    "realElectronNativeIntegration": {
+      "schemaVersion": 1,
+      "generatedAt": "2026-10-16T20:44:13.559Z",
+      "scope": "production-employee-renderer-preload-main-task-service-identity-catalog-native-host-helper-real-native-tls-fixture",
+      "checks": [
+        "success: real employee UI -> production catalog/IPC/TaskService/identity/store/host/private helper -> pinned native -> CA-validated HTTPS -> one signed real-turn hold and one local response; reload replays without another operation.",
+        "lost-confirm-ack: real employee UI -> production catalog/IPC/TaskService/identity/store/host/private helper -> pinned native -> CA-validated HTTPS -> one signed real-turn hold and one local response; reload replays without another operation.",
+        "wrong-turn: original native call terminates, no hold signature or upstream send, and status reads do not retry.",
+        "authentication-failure: original native call terminates, no hold signature or upstream send, and status reads do not retry."
+      ],
+      "scenarios": [
+        {
+          "scenario": "success",
+          "stats": {
+            "registrationPosts": 1,
+            "taskPosts": 1,
+            "preparationPosts": 1,
+            "issuePosts": 1,
+            "claimPosts": 1,
+            "nativePosts": 1,
+            "nativeModelDiscoveryRequests": 3,
+            "confirmationPosts": 1,
+            "upstreamCalls": 1,
+            "signatureChecks": 6,
+            "requestPromptExact": true
+          },
+          "events": [
+            "AUTHENTICATED_NATIVE_REQUEST",
+            "HELD",
+            "MAIN_SIGNED_REAL_TURN",
+            "SEND_CLAIMED",
+            "LOCAL_RESPONSE_FINISHED"
+          ],
+          "failures": [],
+          "nativePids": [
+            22840
+          ],
+          "ownerCount": 1,
+          "nativeTurnId": "01a14675-7573-7c81-ae4e-c1887b00e709",
+          "nativeState": "COMPLETED",
+          "confirmations": 1,
+          "holdState": "UPSTREAM_FINISHED",
+          "runtimeQualified": false,
+          "processGeneration": null,
+          "journalContainsKey": false,
+          "snapshots": [
+            {
+              "requestId": "0b0cbeff-2db0-4846-8957-af1ca42c8e4e",
+              "clientTaskId": "4b0f13bd-be61-43d4-857a-ea1d1cc8a569",
+              "phase": "COMPLETED",
+              "rejection": null,
+              "nativeTurnId": "01a14675-7573-7c81-ae4e-c1887b00e709",
+              "runtimeQualified": false,
+              "stop": null
+            }
+          ]
+        },
+        {
+          "scenario": "lost-confirm-ack",
+          "stats": {
+            "registrationPosts": 1,
+            "taskPosts": 1,
+            "preparationPosts": 1,
+            "issuePosts": 1,
+            "claimPosts": 1,
+            "nativePosts": 1,
+            "nativeModelDiscoveryRequests": 3,
+            "confirmationPosts": 1,
+            "upstreamCalls": 1,
+            "signatureChecks": 6,
+            "requestPromptExact": true
+          },
+          "events": [
+            "AUTHENTICATED_NATIVE_REQUEST",
+            "HELD",
+            "MAIN_SIGNED_REAL_TURN",
+            "SEND_CLAIMED",
+            "LOCAL_RESPONSE_FINISHED"
+          ],
+          "failures": [],
+          "nativePids": [
+            22862
+          ],
+          "ownerCount": 1,
+          "nativeTurnId": "01a14675-9ad8-7183-8798-893f5ab2952d",
+          "nativeState": "COMPLETED",
+          "confirmations": 1,
+          "holdState": "UPSTREAM_FINISHED",
+          "runtimeQualified": false,
+          "processGeneration": null,
+          "journalContainsKey": false,
+          "snapshots": [
+            {
+              "requestId": "7d1b09fc-6f1d-4a06-8253-d1984d18f377",
+              "clientTaskId": "12004725-2a87-42a9-884f-4d73d96c7c27",
+              "phase": "COMPLETED",
+              "rejection": null,
+              "nativeTurnId": "01a14675-9ad8-7183-8798-893f5ab2952d",
+              "runtimeQualified": false,
+              "stop": null
+            }
+          ]
+        },
+        {
+          "scenario": "wrong-turn",
+          "stats": {
+            "registrationPosts": 1,
+            "taskPosts": 1,
+            "preparationPosts": 1,
+            "issuePosts": 1,
+            "claimPosts": 1,
+            "nativePosts": 1,
+            "nativeModelDiscoveryRequests": 3,
+            "confirmationPosts": 0,
+            "upstreamCalls": 0,
+            "signatureChecks": 5,
+            "requestPromptExact": true
+          },
+          "events": [
+            "AUTHENTICATED_NATIVE_REQUEST",
+            "HELD"
+          ],
+          "failures": [],
+          "nativePids": [
+            22882
+          ],
+          "ownerCount": 1,
+          "nativeTurnId": "01a14675-bb52-7a62-9245-18920df4476d",
+          "nativeState": "UNKNOWN",
+          "confirmations": 0,
+          "holdState": "HELD",
+          "runtimeQualified": false,
+          "processGeneration": null,
+          "journalContainsKey": false,
+          "snapshots": [
+            {
+              "requestId": "0a9b8aed-874b-48b0-96f9-dbe1f9eac4ca",
+              "clientTaskId": "b2a71691-55d8-4668-85fa-2b878a6475b1",
+              "phase": "UNKNOWN",
+              "rejection": null,
+              "nativeTurnId": "01a14675-bb52-7a62-9245-18920df4476d",
+              "runtimeQualified": false,
+              "stop": null
+            }
+          ]
+        },
+        {
+          "scenario": "authentication-failure",
+          "stats": {
+            "registrationPosts": 1,
+            "taskPosts": 1,
+            "preparationPosts": 1,
+            "issuePosts": 1,
+            "claimPosts": 1,
+            "nativePosts": 1,
+            "nativeModelDiscoveryRequests": 3,
+            "confirmationPosts": 0,
+            "upstreamCalls": 0,
+            "signatureChecks": 5,
+            "requestPromptExact": true
+          },
+          "events": [
+            "AUTHENTICATED_NATIVE_REQUEST"
+          ],
+          "failures": [],
+          "nativePids": [
+            23492
+          ],
+          "ownerCount": 1,
+          "nativeTurnId": "01a14675-dc88-7212-8528-32016bd8da33",
+          "nativeState": "FAILED",
+          "confirmations": 0,
+          "holdState": null,
+          "runtimeQualified": false,
+          "processGeneration": null,
+          "journalContainsKey": false,
+          "snapshots": [
+            {
+              "requestId": "fcc4ae7c-b640-4304-98a6-5b9dd71abbb4",
+              "clientTaskId": "2d346d19-ac1b-402a-82cc-4b276dec1ebd",
+              "phase": "FAILED",
+              "rejection": null,
+              "nativeTurnId": "01a14675-dc88-7212-8528-32016bd8da33",
+              "runtimeQualified": false,
+              "stop": null
+            }
+          ]
+        }
+      ],
+      "failures": [],
+      "resourcesClosed": true,
+      "paidCalls": 0,
+      "costCny": "0.00",
+      "originalCnyCap": "1.00",
+      "capReset": false,
+      "runtimeQualified": false,
+      "independentProcessAttestation": false,
+      "limitations": [
+        "Account/session verification and server-side task, model, credential/lease authority are explicit fixtures. Main classes and real native execution are not replaced or spied on.",
+        "The certificate-validating HTTPS gateway, signed hold store and provider response are explicit local fixtures, not LiteLLM, Java/PostgreSQL or licensed enterprise/CNY budget acceptance.",
+        "An owned native exec wrapper trusts only the ephemeral fixture CA. Production private-CA installation and packaged distribution are not exercised.",
+        "No continuation, workspace/approval or Java terminal lifecycle acceptance; authentication-failure case exercises a terminal gateway response, not production LiteLLM denial persistence."
+      ],
+      "runtimeVersion": "codex-cli 0.158.0-alpha.2.1",
+      "verifierSha256": "7fdd7ff3d4de2afdcc85c452aa00488852056e12720ee33f382c4eecfd588dac",
+      "fixtureSha256": "bf707fb225373f861543291f110e4b51328d83ca0ad53df59e8931598d371086",
+      "helperSha256": "a3336e859bb2fa33e145e1319c9298584afc29976d2f9f28473202ca4f8535e4",
+      "nativeBinarySha256": "2499f139b9ef437f3733d41cd1bf35ceee40eb26e9b7d38e04fd27ab9364720e",
+      "protocolVersion": "0.158.0-alpha.2.1",
+      "ownedNativeProcesses": 4
+    },
+    "sourceAuditAfterChecks": {
+      "roots": [
+        {
+          "root": "desktop-app/src",
+          "files": 764
+        },
+        {
+          "root": "desktop-app/resources/enterprise-native",
+          "files": 1
+        },
+        {
+          "root": "desktop-app/vendors/codex-app-server-client/src",
+          "files": 914
+        }
+      ],
+      "compared": 1679,
+      "mismatches": []
+    },
+    "clientDistAudit": {
+      "actualAndTestedIdentical": true,
+      "files": 918
+    },
+    "buildScope": "No production source changed in this stage; uses the production UI/preload build verified in the preceding employee UI stage. All source/resource/client inputs rechecked against actual repository.",
+    "personalChatE2E": "Not repeated this stage because production application source is unchanged; preceding stage recorded 9 passed. Those checks are not counted as current-stage passes."
+  },
+  "developmentFailuresAndCorrections": [
+    {
+      "step": "initial fixture startup",
+      "result": "Created the fixture-owned private profile directory before opening the production owner store; prior UI could only show OWNER_UNAVAILABLE/revoked controls. No production store behavior changed."
+    },
+    {
+      "step": "multiline input",
+      "result": "Replaced an unsupported Playwright character key name with keyboard.insertText for Chinese text. Exact multiline prompt assertions retained."
+    },
+    {
+      "step": "native discovery route",
+      "result": "Real native calls already completed, but extra read-only /v1/models requests were initially reported as fixture failures. Corrected a fixture diagnostic expression and parsed query-bearing URL pathname before returning an explicit 404. Inference count and single-send assertions remain strict."
+    },
+    {
+      "step": "independent mock Provider",
+      "result": "Extended the fixture to forward actual request bytes to a separately bound local HTTP Provider after SEND_CLAIMED. Fixed a fixture-local missing declaration caught by lint before execution."
+    },
+    {
+      "step": "final verifier evidence",
+      "result": "Added source/runtime hashes and robust owned PID collection, and separated read-only native discovery counts from mutating-operation replay assertions. Final two full four-scenario probes passed, including the final source hashes."
+    }
+  ],
+  "limitations": [
+    "Account/session verification and server-side task, model, credential/lease authority are explicit fixtures. Main classes and real native execution are not replaced or spied on.",
+    "The certificate-validating HTTPS gateway, signed hold store and provider response are explicit local fixtures, not LiteLLM, Java/PostgreSQL or licensed enterprise/CNY budget acceptance.",
+    "An owned native exec wrapper trusts only the ephemeral fixture CA. Production private-CA installation and packaged distribution are not exercised.",
+    "No continuation, workspace/approval or Java terminal lifecycle acceptance; authentication-failure case exercises a terminal gateway response, not production LiteLLM denial persistence.",
+    "This is isolated desktop/native integration, not Java/PostgreSQL, real LiteLLM hook/admission, licensed enterprise/CNY budget or packaged deployment acceptance. Synthetic server-side authority does not establish real business permission/budget enforcement.",
+    "The authentication case validates consumption of a terminal gateway response; it does not test raw 401 retries or production denial persistence. Codex core is not modified.",
+    "Full workspace/attachment/tool approval, cross-generation continuation, Java terminal/stop lifecycle and T08-T13/X01-X03 remain open. A11/archive, Java money ledger, historical budget snapshots and manual fee tickets remain deferred; AT-PIPE/AT-BUNDLE release gates remain."
+  ],
+  "paidInference": {
+    "callsCumulative": 0,
+    "cnyCumulative": "0.00",
+    "originalCnyCap": "1.00",
+    "capReset": false
+  },
+  "reference": {
+    "core": "1.106.0",
+    "enterprise": "0.1.76",
+    "commit": "246c0e126b6ef09654af058a9f0cb966ad78c18d",
+    "sourceUnchanged": true,
+    "licenseChecksUnchanged": true
+  },
+  "resourceCleanup": {
+    "ownedNativeProcesses": 4,
+    "nativeProcessesReaped": true,
+    "httpTlsAndProviderServersClosed": true,
+    "ephemeralProfilesAndCaRemoved": true,
+    "dockerResourcesCreated": false
+  },
+  "evidence": {
+    "probe-seventh.json": "de049abefcf15b3c8f56881752fb714ce75181ac58e74f0e7fcb5346e008a931",
+    "probe-fifth.json": "fa735969d3e4dff8156fd89b1401c8338a98d2b2ca3728b0d14de784f9f2b84a",
+    "probe-final.json": "d3e218c61ba8159e0f0784f19f59a4e14082ae9540b74c86a493255a17234818",
+    "contracts.log": "e3f8e8d12ac05f49fb2cbefd1e590b6ca496dd43ac9773869c27e7244aac40ed",
+    "source-audit.json": "7acda00f1c36b65dc76329238fde0c909eec47b42f422f7bcd7c8df85f952714",
+    "probe-sixth.log": "6e9fe6832605371aecadc49a452aa25b4ecc6d4f2e01c7b81149d4a91cd1a354",
+    "lint.log": "7719572e1e2f3641f342e1d2f8c4c23ceeb7268e81f560ac99fe04460d37e313",
+    "probe-second.json": "c00fd22b32d5f6e95637bb06835b8d62c47a2abe18c08d0533c65b626c1e52d4",
+    "probe-third.log": "cf1716004ce1a3c6deeb366c34ab52f007f571f8bc864c2aafea47b4207fe390",
+    "probe-first.log": "ca63641174b245f935fac7f560e9cd8773e32729cd97026762088a3f8afe33b0",
+    "typecheck.log": "a9dd368070515dd8569732b675fac2d8a1e7e240fe4a8d48434430962674554d",
+    "probe-fifth.log": "fa735969d3e4dff8156fd89b1401c8338a98d2b2ca3728b0d14de784f9f2b84a",
+    "lint-changed-final.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "probe-sixth.json": "6e9fe6832605371aecadc49a452aa25b4ecc6d4f2e01c7b81149d4a91cd1a354",
+    "desktop-tests.log": "b31f477ed568e30236978c60c8b1299d3a51131c5f447d8dc0f43e7f8b226326",
+    "baseline.json": "1f513eabbb9fcb2d53da4b97e5787fdb5c8dbc43184683f3b36a26f280a386f1",
+    "probe-final.log": "d3e218c61ba8159e0f0784f19f59a4e14082ae9540b74c86a493255a17234818",
+    "probe-second.log": "c00fd22b32d5f6e95637bb06835b8d62c47a2abe18c08d0533c65b626c1e52d4",
+    "probe-eighth.json": "eab4a4bc103831b8354b46a45e1b837a2c9ed6a6e492f9b67edef2b7fa813926",
+    "source-audit-final.json": "b2eef832b75cac3624f6c8d3bf29852bbbc7fcda583ca5dc2855e603ec3704ae",
+    "probe-eighth.log": "eab4a4bc103831b8354b46a45e1b837a2c9ed6a6e492f9b67edef2b7fa813926",
+    "probe-fourth.json": "0235bc225f7ef0b403eb09a6b1d2f1c4a0f6aedd2e3b430ffa332364c72471e5",
+    "probe-first.json": "ca63641174b245f935fac7f560e9cd8773e32729cd97026762088a3f8afe33b0",
+    "probe-fourth.log": "0235bc225f7ef0b403eb09a6b1d2f1c4a0f6aedd2e3b430ffa332364c72471e5",
+    "probe-seventh.log": "de049abefcf15b3c8f56881752fb714ce75181ac58e74f0e7fcb5346e008a931",
+    "probe-third.json": "cf1716004ce1a3c6deeb366c34ab52f007f571f8bc864c2aafea47b4207fe390",
+    "protected.json": "6750604ca5d3a4835e49abc941dcb93a8c0bd5ba3053a3be7aae0c2e7095a292"
+  },
+  "changesExcludingThisReport": [
+    {
+      "path": "desktop-app/scripts/fixtures/enterprise-native-chat-fixture.mjs",
+      "beforeSha256": null,
+      "afterSha256": "bf707fb225373f861543291f110e4b51328d83ca0ad53df59e8931598d371086"
+    },
+    {
+      "path": "desktop-app/scripts/verify-enterprise-native-chat.mjs",
+      "beforeSha256": null,
+      "afterSha256": "7fdd7ff3d4de2afdcc85c452aa00488852056e12720ee33f382c4eecfd588dac"
+    },
+    {
+      "path": "docs/specs/litellm-integration-architecture.md",
+      "beforeSha256": "22e04c9e6f292667088cee28374eb987535db418e97f852afadbfceb1fe9ccf6",
+      "afterSha256": "2409e1dbce35529aca528877819cb48ba7c907e6dfc99346deb5592f4c4573c9"
+    },
+    {
+      "path": "docs/specs/litellm-a04-implementation-plan.md",
+      "beforeSha256": "cc292dcc9295bd4db1995b2f1ad22a308ec58efcb7147744826ee084578faa6b",
+      "afterSha256": "d69ad1267c7d3aaa0b107cec9d67604cf226787ca56984373e46ba3fde536297"
+    },
+    {
+      "path": "docs/product/v1.0/implementation-readiness.md",
+      "beforeSha256": "92eb7d4a27f0846bef7f9d9d22823e2d0cf33946f91d32d1a76e2e9ee9fbeefd",
+      "afterSha256": "93ccfb59a6db27d4a9ca2694cca8d1e31c529a75c5aaafa4ae359ed6c5120d58"
+    },
+    {
+      "path": "management/testing/README.md",
+      "beforeSha256": "368593cdf4e83ec41d84d9b6dc2ef1e9154a88bc0162fc11d11d479669ce558b",
+      "afterSha256": "550109c2fb153fed4f76f596fb5ec2394e505e82000f230a5cdf68c35d193fbd"
+    }
+  ],
+  "protected": {
+    "index": "7a66cfce3725a6187f4f43f8655c8b2d44efca943fa01c19b34a37b9740f3526",
+    "reference": "246c0e126b6ef09654af058a9f0cb966ad78c18d",
+    "codex/codex-rs/core/src/client.rs": "e619a85307d07681c299c824a9925d650ba80b64b7c469d2a6ac8117d1d53b03",
+    "codex/codex-rs/rollout-trace/src/inference.rs": "c68e1e5caab09b441a7e6a80f0892354d9775e34795e63b9ad9d07b5831bf2b9"
+  },
+  "next": [
+    "Connect the proven desktop/native path to actual Java/PG task, credential and hold authority plus the actual fixed LiteLLM gateway; preserve current business controls and truthful fixture boundaries.",
+    "Complete task stop/terminal semantics and authorized workspace, tool approval and cross-generation continuation without resubmitting uncertain original calls.",
+    "Complete licensed fixed-version enterprise/CNY budget acceptance when an authorized target environment is available."
+  ],
+  "deployment": {
+    "performed": false,
+    "gitIndexChanged": false,
+    "gitCommitCreated": false,
+    "userProviderConfigurationRead": false
+  }
+}

@@ -1,0 +1,569 @@
+{
+  "schemaVersion": 1,
+  "generatedAt": "2026-10-15T16:36:49.415936+00:00",
+  "status": "PARTIAL_PROGRESS",
+  "goal": {
+    "objective": "按照你的建议顺序完成接下来的开发工作",
+    "status": "active",
+    "complete": false
+  },
+  "reference": {
+    "commit": "246c0e126b6ef09654af058a9f0cb966ad78c18d",
+    "core": "1.106.0",
+    "enterprise": "0.1.76",
+    "clean": true,
+    "fixtureImage": "daswork/litellm-native-source-contract:246c0e12",
+    "fixtureImageId": "sha256:516d2342b735e60b327da1aca79a535305e17f3a21e325134e5e950a57c646e9",
+    "licenseMockEnabled": false,
+    "unlicensedOrganization403Verified": true,
+    "limitation": "Fixed target source on older development dependency layer/regenerated Prisma; not exact target dependencies/Rust or formal licensed acceptance."
+  },
+  "changes": [
+    "V045 adds immutable M07 original native credential sources and protects unpriced drafts. P05 counts source-only drafts without double-counting later deployment bindings.",
+    "Explicit LITELLM_NATIVE_V1 headers and independent DTOs on M05/M06/M07/M09/M10/M11 prevent PRICE_V1 or secret-volume fallback. Frontend has six native API methods/types; product UI remains pending.",
+    "M11 atomically creates declared CNY costs/evidence/source references, independent deployment, original model operation/intent/receipt/audit/outbox. Replay never adds another price or POST; audit failure rolls back every local write.",
+    "Only three flat CNY_PER_TOKEN candidate costs are supported. Unknown fields/currency reject; missing cache cost is not zero. Catalog/evidence remain explicitly unverified, including supplied zero-price explanations.",
+    "Existing irreversible send claim and recovery/cancellation semantics are retained. ACK plus PROCESS_LOCAL matching still does not activate a model or prove serving-set adoption.",
+    "Fixed-source HTTPS/two-database test now enters through M07/M11 services; four separate real Spring HTTP tests include the new catalog reads/strict write refusals. Full public HTTP positive writes and formal licensed acceptance remain pending."
+  ],
+  "validation": {
+    "finalDistinctChecks": 128,
+    "tests": [
+      {
+        "class": "gateway.NativeModelApiAdapterTest",
+        "scope": "unit",
+        "tests": 12,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "xmlSha256": "943d7be9ef3a5ca05e2d9e1245d5a22f61bbf7a211bb0d16449799b8940d78a5",
+        "cases": [
+          "transactionAndEgressPolicyRejectBeforeAnyHttpRequest",
+          "lostCreateReplyFollowedByMatchingReadbackRemainsOnlyAnObservation",
+          "frozenCostMapHasStableVersionedDigestAndCannotBeMutated",
+          "lostCreateReplyAndRepeatedLocalMissingResultsNeverCauseTransportResend",
+          "missingDuplicateWrongRouteOrChangedOriginNeverCountsAsOriginalResult",
+          "originalAckCannotBeFabricatedFromSuccessFlagOrAnotherRevisionRow",
+          "lookupVerifiesWholeOriginalAssociationAndReturnsOnlyProcessLocalMetadata",
+          "createAcceptsOnlyOriginalDatabaseRowAndSendsNamedCredentialWithoutSecret",
+          "prismaJsonStringMetadataIsVerifiedWithoutDecodingEncryptedParameters",
+          "changedCostNamedCredentialEndpointAndCompetingPriceAreUnknown",
+          "unsupportedCurrencyFieldsLossyNumbersAndCredentialBearingEndpointsReject",
+          "nonSuccessAndMalformedResponsesAreRedactedUnknownWithoutRetries"
+        ]
+      },
+      {
+        "class": "gateway.NativeCredentialApiAdapterTest",
+        "scope": "unit",
+        "tests": 5,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "xmlSha256": "0f5f39cfa0dc27e6acc28211f1f37441c28759a5dee003458ddfbe2f2db4d5c9",
+        "cases": [
+          "malformedAcknowledgementIsUnknownAndNeverRetried",
+          "metadataLookupCannotBecomeAnOriginalWriteAcknowledgementOrExposeMaskedValues",
+          "differentOriginalAssociationOrUnexpectedFieldRejectsReadback",
+          "acceptedCreateWithLostReplyAndSubsequent404NeverResends",
+          "ownTransactionAndMalformedSecretRejectBeforeAnyNetworkRequest"
+        ]
+      },
+      {
+        "class": "gateway.NativeV1ContractsTest",
+        "scope": "unit",
+        "tests": 4,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "xmlSha256": "ba685b7da09dbf89281e2681ee03b9581af3fcdf67f7e0fa6f464b2fabf9f7bd",
+        "cases": [
+          "adjustmentNeverResetsCycleOrSpendAndRemovalSendsExplicitNull",
+          "keyHasNonemptyPriceVersionRouteAllAncestorsAndNativePrincipals",
+          "explicitCalendarMonthCrossesShanghaiMidnightAndYear",
+          "zeroNullAndRemoveRemainDistinctAndEnterpriseCannotRemove"
+        ]
+      },
+      {
+        "class": "model.NativeModelCatalogContractsTest",
+        "scope": "unit",
+        "tests": 4,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "xmlSha256": "d209ccb9b052316465ab06da6a4260bbd36bdf60df3dbc9b00c448c7ecbbfa81",
+        "cases": [
+          "priceRejectsLegacyPricingAndNumberCoercion",
+          "duplicateFieldsAndTrailingValuesNeverEnterCommandDeduplication",
+          "revisionRejectsNativeNamesSecretsAndLegacyInputs",
+          "publicWriteNeedsBothExactNativeContractAndBackend"
+        ]
+      },
+      {
+        "class": "model.NativeModelRegistrationIT",
+        "scope": "integration",
+        "tests": 31,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "xmlSha256": "e44c25bfb1d389ce2a75f3953097d4f1b03f404775608219c9b24312d6a0bc84",
+        "cases": [
+          "sameCommandReplaysOriginalReceiptAndAnotherCommandCannotReuseTheDeployment",
+          "lostReplyAndMatchingLookupCannotInventAckOrAuthorizeRetry",
+          "crashAfterDurableClaimBeforePostNeverMakesTheSendAvailableAgain",
+          "repeatedBootstrapPreservesOriginalOperationAndMigrationChecksums",
+          "anotherTokenIdentityOrCostCannotSupplyOriginalAckOrObservation",
+          "changedModelVersionBeforeClaimDoesNotSend",
+          "sourceMetadataOperationAndSendClaimsCannotBeReboundOrReset",
+          "unsentCancellationIsDurableEvenIfAnOperationFlagIsAccidentallyReopened",
+          "nativePublicMetadataNeverFallsBackToLegacyPricesOrCredentialVolumes",
+          "nativePublicPriceCommitsEvidenceCandidateAndOriginalOperationTogether",
+          "nativePublicZeroCostsNeedExplicitEvidenceAndNeverBecomeVerifiedFreePricing",
+          "nativePublicPriceChangeUsesAnotherDeploymentAndKeepsOriginalSourceEvidence",
+          "nativePublicLostReplyAndOperationRecoveryNeverRepeatThePriceCreate",
+          "nativePublicCredentialCancellationClosesAnUnpricedDraftButRetainsItsReference",
+          "revokedOriginalSessionRequiresFreshRecoveryAuthorityBeforeFirstSend",
+          "nativePublicMappingPinsCredentialWithoutASecretVolumeOrPrematureHttp",
+          "concurrentProcessingOfTheSameWorkHasOneSendAndAStaleOriginalAckIsRetained",
+          "nativePublicRevokedCommitOriginCannotSaveAMappingOrPrice",
+          "cancellationDuringOriginalCreateRetainsLateAckAndRequiresUnknownCleanup",
+          "nativePublicStaleVersionAndChangedOriginalCommandCannotCreateAdditionalPrices",
+          "missingLocalResultKeepsOriginalAckAndLaterLookupStillDoesNotActivate",
+          "nativePublicSourceAndPriceSnapshotsAreImmutableAndPriceNeedsItsOperationAtCommit",
+          "staleWorkerCannotClaimButANewLeaseCanSendAnActuallyUnsentIntent",
+          "cancelledCredentialOriginClosesTheModelSendAdmission",
+          "nativePublicPriceAuditFailureRollsBackSourcesVersionsOperationAndSendIntent",
+          "changedCurrentActorAuthorizationCannotSendWithAnOldSession",
+          "nativePublicUnknownCostFieldsCurrencyAndMissingCacheRejectWithoutPartialMetadata",
+          "credentialCancellationDuringOriginalCreateRetainsAckAndRequiresUnknownCleanup",
+          "aNativeOperationWithoutItsDurableIntentCannotCommit",
+          "acceptedCandidateSendsOnceAndKeepsAckObservationAndAdoptionSeparate",
+          "auditFailureRollsBackAcceptanceIntentReceiptAndOutbox"
+        ]
+      },
+      {
+        "class": "credential.NativeProviderCredentialIT",
+        "scope": "integration",
+        "tests": 28,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "xmlSha256": "db8b89832b0ee0363ac7012954026844109a3428cac510f91561fc569f563147",
+        "cases": [
+          "nativeBindingRejectsWrongOriginProviderConfigurationAndImplicitLegacyVersion",
+          "nativeVersionQueryDistinguishesUnsentCancellationFromCleanupAndUnknownWrites",
+          "maskedPresenceWithoutOriginalAckAndUnsentMemoryLossCannotAcquireModelOwnership",
+          "revocationAfterAcceptanceClearsMemoryAndReturnsTheCommittedReceiptWithoutSending",
+          "directAckIsSeparateFromPresenceAndCannotActivateWithoutAdoption",
+          "lossBeforeClaimWaitsWithoutSpinAndSameValueRecoveryUsesNewAdmin",
+          "immutableBackendIntentAndClaimAreProtectedByDatabase",
+          "concurrentRecoveryClaimsOneSendAndKeepsOriginalIdentity",
+          "nativeVersionQueryIsOfflineReadOnlyAndProjectsNoSecretProofs",
+          "cancellationClosesFutureReferencesButRetainsExistingBindingsAndDoesNotDelete",
+          "failedPgAckPersistenceCannotBeRecreatedByLookup",
+          "nativeVersionQueryRechecksCurrentAuthorityAndRejectsInvalidPaging",
+          "nativeVersionQueryPaginatesRetainedIntentsAndDoesNotMixProviders",
+          "nativeVersionQueryKeepsMissingObjectSeparateFromSuccessfulWriteAck",
+          "lateOriginalWriteAckAfterCancellationRemainsFactButCannotAuthorizeNewReferences",
+          "nativeDeploymentWithoutExplicitCredentialAssociationRollsBackAtCommit",
+          "neverSentCredentialCannotAcquireModelOwnershipOrBeMistakenForLegacySecret",
+          "legacyVolumeFreezeDoesNotPreventNativeIntentAndAuditFailureRollsEverythingBack",
+          "cancellationBeforeClaimPreventsPostAndAfterClaimCannotPretendUnsent",
+          "nativeModelBindingUsesItsOriginalNativeAssociationAndReportsOnlyRegisteredReferences",
+          "revokedRecoverySessionOrChangedProviderCannotTakeSendClaim",
+          "concurrentCancellationAndNewModelReferenceHaveOneSerializedAdmissionBoundary",
+          "lostOriginalAckCannotBeSynthesizedFromMaskedObject",
+          "mismatchedContentAndMissingHistoricalKeyCannotConsumeRecovery",
+          "originalReplayReturnsSameReceiptOfflineButChangedSecretConflicts",
+          "afterClaimCrashAnd404NeverOfferResubmissionOrPostAgain",
+          "sameRecoveryCommandInParallelReturnsOneReceiptAndOnePost",
+          "nativeModelOwnershipIsAnUnknownRetirementDependencyUntilItsRealAbsenceIsProven"
+        ]
+      },
+      {
+        "class": "integration.AiOperationIT",
+        "scope": "integration",
+        "tests": 8,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "xmlSha256": "ac5c60303da67633ff8d65e9051ed5468376b015b7fb2f2f67f8096ecf4c5e1b",
+        "cases": [
+          "auditFailureRollsBackOperationOutboxAndReceiptTogether",
+          "expiredWorkerIsReconciledAndLateLeaseCannotCommit",
+          "cleanupFailurePreservesSucceededBusinessAndDisallowsCancel",
+          "externalWorkerRunsAfterClaimTransactionAndUncertainResultsAreNotRetried",
+          "concurrentAcceptanceReturnsOneReceiptOperationAndOutbox",
+          "previewBindsActorActionVersionsExpiryAndPaginatesRealItems",
+          "originRevocationAndDemotionRejectBeforeLocalCommit",
+          "recoveryAndCancelUseOriginalOperationAndInvalidateEarlierWork"
+        ]
+      },
+      {
+        "class": "model.AiCatalogIT",
+        "scope": "integration",
+        "tests": 8,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "xmlSha256": "8169720d68f4e40d5a950c86818b717f57747b5b5119b00e50e65fcd67f7e7d3",
+        "cases": [
+          "metadataEditsDoNotChangeInferenceDigestAndAuthorityIsCurrent",
+          "invalidPricesAndForeignSourcesRollBackWithoutConsumingARevision",
+          "completeNewSnapshotsFreezeOldProviderConfigurationAndMissingFields",
+          "priceUsesExactDecimalAndFrozenSourcesAndNeverActivatesFuturePrices",
+          "databaseRejectsSnapshotEditsAliasChangesAndCrossModelActivePointers",
+          "previewRechecksCatalogAndArchivePreservesImmutableHistory",
+          "concurrentCommandsCreateOnceAndReplaysRetainTheirOriginalSnapshot",
+          "pendingCredentialValidationAndAuditFailureDoNotInventSuccessfulDrafts"
+        ]
+      },
+      {
+        "class": "model.AiCatalogMigrationIT",
+        "scope": "integration",
+        "tests": 2,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "xmlSha256": "79fc57d965c581d06fe9abacdd94db529aa93ddf0e29bf4b688ccb984bc9497b",
+        "cases": [
+          "upgradeAndRepeatPreserveUsersCommandsAndOriginalChecksums",
+          "conflictingTableRollsBackTheWholeNewFileAndUpgradeCanResume"
+        ]
+      },
+      {
+        "class": "gateway.NativeV1MigrationIT",
+        "scope": "integration",
+        "tests": 11,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "xmlSha256": "1f4b5dd1aaedcff074f42d70e802fa8baf14a6c516012364429512e60ad68004",
+        "cases": [
+          "unassociatedNativeModelSurvivesUpgradeWithUnknownRetirementDependency",
+          "concurrentClaimsAllowExactlyOneSendAndUnknownCanOnlyBecomeObserved",
+          "failedLateMigrationRollsBackSchemaAndHistoricalChecksums",
+          "stableSubjectCannotChangeBudgetIdentityResetCycleOrBecomeReadyWithoutEvidence",
+          "coordinatorCommitsBeforeIoAndOnlyOneConcurrentCallerOwnsTheSend",
+          "upgradeIsRepeatableRetainsChecksumsAndDoesNotInventNativeReadinessOrMoney",
+          "missingRouterDoesNotConsumeTheOriginalDepartmentEntitySendClaim",
+          "unknownNativeCreateCanOnlyQueryItsOriginalBudgetAfterServiceRestart",
+          "bindingUsesRootAndAllParentsAndRejectsMovementOrMissingAncestor",
+          "originalCommandReplayKeepsStableBudgetAndAllStepsMustBeObserved",
+          "nextUpgradePreservesLegacyOperationBackendPhaseAndHistoricalChecksums"
+        ]
+      },
+      {
+        "class": "model.ModelRetirementMigrationIT",
+        "scope": "integration",
+        "tests": 6,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "xmlSha256": "3c06e4042fa23a0172d787da5ef9b76f6672a122fa90cf8a0817ed89f3bc22ea",
+        "cases": [
+          "newCheckAndActivationCannotRetainARetiredPreviousMappingOrUnresolvedCleanup",
+          "upgradeAndRepeatPreserveHistoryAndDoNotCompleteLiveOwnership",
+          "retiredMappingCannotBeReactivatedOrAdmittedAsAResourcePackageOrNewGeneration",
+          "existingInvalidRetirementStopsUpgradeAndRollsBackAllNewAuthority",
+          "lateFunctionCollisionRollsBackViewIndexAndAdmissionTriggers",
+          "rawRetirementAndGenerationAdmissionCannotBothCommit"
+        ]
+      },
+      {
+        "class": "gateway.NativeV1SourceContractIT",
+        "scope": "integration",
+        "tests": 5,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "xmlSha256": "39c52392f1ed3d2a0bf1720346ca21010d993a15e299062439182f0c3d1006bd",
+        "cases": [
+          "nativeProviderIntentCrossesIndependentBusinessAndLiteLlmDatabasesWithoutJavaSecretStorage",
+          "realCredentialCreateMasksLookupAndEncryptsTheDatabaseValue",
+          "independentDatabaseModelPricesCoexistAndTagBudgetKeepsItsOriginalCycle",
+          "importsAreFixedSourceAndOrganizationLicenseCheckRemainsIntact",
+          "explicitBudgetInitializationAndUserPeriodUseTheRealNativeEndpoints"
+        ]
+      },
+      {
+        "class": "EnterpriseContractIT",
+        "scope": "integration",
+        "tests": 4,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "xmlSha256": "3c37ecd1e2980098036a23cd59510d10b66af1d6a372a701ecfc40d85b1add05",
+        "cases": [
+          "aiNativeCredentialHttpRequiresExplicitVersionAndSeparateManagementReadiness",
+          "aiNativeModelCatalogWriteHttpRejectsLegacyFieldsAndUnavailableSources",
+          "aiNativeCredentialVersionsHaveIndependentStrictReadOnlyHttpContract",
+          "aiNativeModelCatalogReadHttpRequiresAnExplicitStrictContract"
+        ]
+      }
+    ],
+    "build": "SUCCESS",
+    "frontend": {
+      "lintAndApplicationTypecheck": "PASS",
+      "testTypecheck": "PASS",
+      "productionBuild": "PASS",
+      "browserTests": "Not repeated: no product UI behavior changed."
+    },
+    "diffCheck": "PASS",
+    "newFileWhitespace": "PASS",
+    "productionJarExcludesFixtures": true,
+    "correctedInitialFailures": [
+      {
+        "tests": 31,
+        "failures": 2,
+        "errors": 0,
+        "reason": "Assertions assumed a credential ID of 1 and a DataAccessException for a deferred commit failure; actual generated ID and specific TransactionSystemException/root constraint now asserted.",
+        "productionBehaviorRelaxed": false
+      },
+      {
+        "tests": 4,
+        "failures": 1,
+        "errors": 0,
+        "reason": "HTTP assertion read code rather than the existing errorCode field for the business error. Corrected the assertion; the public error handler is unchanged.",
+        "productionBehaviorRelaxed": false
+      }
+    ]
+  },
+  "resources": {
+    "container": {
+      "ids": [
+        "08dc740d9423c30155c7b36d6b8613cbead66185a7cdd450a027db368a4a7293",
+        "29be9b8d6e85cc31feb1fbe2cdf0bc4451320b133a7341f82baa55c36388c402",
+        "2a702eae5b22db519de9dcce6d175390cc726091f5a7ee6a6b8903b024d6d943",
+        "2ffb19f4b3473dff98fb6b7989ae0b627f21a8d9498fd6b021862744a83639c1",
+        "3c84f26c2551a6f166ca8ae50ab94391d961103cda232a8818b77ab441787970",
+        "4131997a2bff131d75cef2128208b08665d72cd81cc42cf3c9307cb7219f0e87",
+        "469b59e85a76e598271747ea7898a3b885c23da33c9883b4ae914ff6e31aae0a",
+        "4c86050db98a081ce3ead3fb4f885cd87d1bd4b759d862ed829b27f4ed8021c9",
+        "58c01b8975924816eec0f0234b96592dce4f3a99dfcb6798901941a3de00cf9d",
+        "5fbb4ee30b3e990b5c3ad4a2b6e8322b7d9db9e5fa34c48222d7481f41502971",
+        "641d1aeeaf6c3d6489c996951a222d417b73a8c88eb67c35d894dedc4ca473bb",
+        "6a58175a9192b66b47ac37d40ab9388c399b925a74ef914105c0c5e26efede06",
+        "6d280456a2b0d64a5a4445e5c875a90ccdac9f9063b1e641b0f9d50fb8f6784e",
+        "6f4e2846e8845344c63d26b058eed38db598aa0a3510467b481b7dd43e3e5ef4",
+        "70de4950e611840bcad194ed265c0560ae71ea412ab45251b37419289a11360a",
+        "79b4018c9a07610ba7ae591c33531d6034cdc02d66fd82b45730b7d8b834067e",
+        "7d15a284c19f279b197d658b05e53583497be4a15b1d160a0714793d91c5f0bb",
+        "8378193225ff88b85b6e94aa5236cecfb8fde70d5db400c78a953440bfbd8811",
+        "8b9fa5217f177396ef0dfb8b2ec45f28f0893299b1e13a79883f4da9ba1338b8",
+        "a9d50476eed67a4bf55f48edc711e2d619380c064bc483e26141344ce6a6615f",
+        "ba64a08aec6bda8af505d4678359162a0aa68fcd53391c6cf8e0d58df5afb6d6",
+        "c746df03ef18659df3e33a019d3b15a8eac2f4ff08036e9ba648f63735e25d94",
+        "d727b9cc18903c4ae85315ccf958354cfe92e02d33adebe883acd77991636d88",
+        "ed8be3821d8d121a36e2c40642c3088e6e33bd38a28748529e251607810d981b",
+        "fb6ea4298675e59d616dcb8d311093b33d65b404d5254952c1f7cf40762407aa",
+        "fb9bfb599c17a4d450368bccaddb7878f71b3e19e61332e75366a32bfb23384e",
+        "fe7dbdf4094cb3ae59f810c418f38f723062ab3e034019fb560120893b6f989f"
+      ],
+      "allGone": true
+    },
+    "volume": {
+      "ids": [
+        "1dacbe45305cc3f1638df981665466cfc04e98e9b2786d306b35a44b431d8689",
+        "37275bce0c836a67059db5bc1949f311be4c177b638e825ef629f70a84ad79d9",
+        "433c31cb5ba2dab45ef24b0dc7fdac3ebba96f079c54e6a1e4bd0f50d5898077",
+        "4ec42a432772172974ee2b56e0e68b7ac449e60185ac4c45dea405a9c6ddc843",
+        "504bcb1a8b6ea739706cffdaeaf205396100b969fa3d44c93fed2b8e9c487be3",
+        "52eccba89d7667f2c995dd8721d15c1c9b4a0e3f5b9f8be3593563e3a4c275db",
+        "5d2be681027738f80799b6a3a6d66984c7340bf157ee5abcd5d8be1d7232f778",
+        "6a715761b67c7fc2f4f3e35d5561a4746f48e6e80df6b2d7f4a1b890b4e79e7e",
+        "971c0430dd5ed3bb7ed187715f8c13581545414c4e037f043581fc8494241f19",
+        "be079a696031d074d9094341acf42d129c8c611556df02975b509ee77089e122",
+        "be5402705f0427be27d49724a39e7dc49a6255258b956c96687e5f41ea25b2e9",
+        "dd09c4eb59366826761651f47e1985152aca7662ef4107b23255d7bb9373fe07",
+        "f3602d21778f8522c2bcc19ad48b447a082cf40e13a3be45570787b1196bbb39",
+        "fe41e6bc6236b0a10e1d4dd08b4d60defb74820dbf7e692da36fcc7badb45bcd"
+      ],
+      "allGone": true
+    },
+    "network": {
+      "ids": [
+        "5561ab44e9f4ef6aa64cb16b73f379d7bbc08f717d9a83e131673aebc3b27ec1"
+      ],
+      "allGone": true
+    },
+    "capturedContainers": 25,
+    "scope": "Only exact test-owned IDs from this run. Captured volumes/networks checked separately; no global cleanup or claim about uncaptured volumes."
+  },
+  "paidInference": {
+    "thisIncrement": 0,
+    "cumulative": 0,
+    "cumulativeCny": "0.00",
+    "originalCapCny": "1.00",
+    "capReset": false
+  },
+  "preserved": {
+    "stagedAdded": 364,
+    "stagedModified": 53,
+    "stagedTotal": 417,
+    "v001ThroughV040ByteIdenticalToIndex": true,
+    "v041ThroughV044MatchPreviousEvidenceHashes": true,
+    "newMigrations": 1,
+    "licenseChecksModified": false,
+    "committed": false,
+    "deploymentUpgraded": false
+  },
+  "requirementAudit": [
+    {
+      "scope": "Version/license baseline",
+      "status": "partial",
+      "remaining": "Exact core/enterprise target runtime, valid enterprise authorization, formal EB01–EB06."
+    },
+    {
+      "scope": "T08/X01 native management",
+      "status": "partial",
+      "remaining": "Full actual native cost/catalog CNY source evidence and effective freeze; serving-set adoption; Organization/ancestor Tag/User periods/cache; trusted execution Key migration; public HTTP positive write acceptance and product pages."
+    },
+    {
+      "scope": "X03 real desktop chain",
+      "status": "incomplete",
+      "remaining": "Trusted bootstrap before thread creation, Main → AI-free client → real app-server qualification/binding/lease/Key adoption, native turn/once dispatch/usage."
+    },
+    {
+      "scope": "T09/X02 and T10",
+      "status": "incomplete",
+      "remaining": "Native restricted diagnostics/independent qualification, then native activation CAS and revocation."
+    },
+    {
+      "scope": "T11/T12",
+      "status": "incomplete",
+      "remaining": "Complete reference census/sender quiescence, original deletion intent and native physical retirement, remaining product pages/recovery."
+    },
+    {
+      "scope": "T13",
+      "status": "incomplete",
+      "remaining": "Full current-scope end-to-end acceptance. Development fixtures do not satisfy licensed acceptance."
+    },
+    {
+      "scope": "Deferred/removed scope",
+      "status": "preserved",
+      "remaining": "A11 body/trusted event collection remains deferred; historical budget snapshots/manual reconciliation and Java generic money ledger remain removed."
+    }
+  ],
+  "nextOrder": [
+    "Complete native cost/catalog CNY evidence and effective freeze, then serving-set adoption and explicit readiness.",
+    "Complete Organization/all-ancestor Tag/User/direct Team/Key migration and licensed EB01–EB06.",
+    "Complete trusted bootstrap before thread creation and Main/client/real app-server binding, once dispatch and native usage.",
+    "Complete native diagnostics/activation/physical retirement, remaining pages and full-chain acceptance."
+  ],
+  "files": [
+    {
+      "path": "management/database/enterprise/migrations/V045__ai_native_model_mapping_sources.sql",
+      "sha256": "d16386112c1cadf5265ab0385bb21022a748de80b94e4a26e839299dd933de53"
+    },
+    {
+      "path": "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/model/NativeModelCatalogContracts.java",
+      "sha256": "234c80beedda9feb2e6accb53acce4fb7e2a3184bb5fdc8bebc7d3a1bc1e8eea"
+    },
+    {
+      "path": "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/model/NativeModelCatalogService.java",
+      "sha256": "11a0c27dc9d62ff826f65ad5ca2b44890dcbaac1df07071e4c152e2c3604c8d7"
+    },
+    {
+      "path": "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/model/NativeModelCatalogController.java",
+      "sha256": "014b948f3ea2bf377dbf2e6ae6badb5cc899818b475cd3782edc132672cec8ab"
+    },
+    {
+      "path": "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/model/NativeModelRegistrationService.java",
+      "sha256": "5d9d825f2e0f2ff0d87d09fc122df9a4cf9d0c3900e02d4c96ad4471d368d36a"
+    },
+    {
+      "path": "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/model/ModelCatalogService.java",
+      "sha256": "568b9ee0fb4043c5accb576086900d99df48fa7869dd1cd4651286a71aaa5fb9"
+    },
+    {
+      "path": "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/model/AiCatalogController.java",
+      "sha256": "10e623f8d6d2146263c7e179ebeb83baada024cf668976b7ecb91ccba2f6a974"
+    },
+    {
+      "path": "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/credential/NativeProviderCredentialQueryService.java",
+      "sha256": "d639b41dcc6e7d177c3e14b9852b21bbb58477950e3b81e2014f80badfe51ee9"
+    },
+    {
+      "path": "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/model/NativeModelCatalogContractsTest.java",
+      "sha256": "e5be4c7045a9ff96df646762d7eceb4b8d6730ef199e612bf5f3b89e0f4f8c84"
+    },
+    {
+      "path": "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/model/NativeModelRegistrationIT.java",
+      "sha256": "0c383a3193100e3d86e53404b16cc486baae2e398892aa49738bda22fa573da9"
+    },
+    {
+      "path": "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/gateway/NativeV1SourceContractIT.java",
+      "sha256": "bac7b5e8cb5ac195594aa6aa2e11f0dd9a41d5704177758248babac65b2ff43d"
+    },
+    {
+      "path": "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/EnterpriseContractIT.java",
+      "sha256": "c97acabfbe713f146c42d3bcf06109200be89f9fb56777effd3a91da2e08c77f"
+    },
+    {
+      "path": "management/frontend/src/api/enterprise/ai.ts",
+      "sha256": "74e720b6047ecd18f6f543bc1766d14598468b60d7c8c75d8a07c338079cdd9d"
+    },
+    {
+      "path": "management/frontend/src/api/enterprise/aiTypes.ts",
+      "sha256": "e83885741de3d83d9b8106ca9f5f5ae7f9d76a7b3181884bc59a15ed2ab67c63"
+    },
+    {
+      "path": "management/frontend/tests/fixtures/enterprise.ts",
+      "sha256": "eff34638697b38291e200ef0d8726bc32eaf092e789d59d6faf4c9672f82a0cc"
+    },
+    {
+      "path": "docs/specs/litellm-a04-detailed-design.md",
+      "sha256": "77b3c08b8b6f7fb2db79baabcc641ac95547c7d7228b2cb879bf4ad36479d93d"
+    },
+    {
+      "path": "docs/specs/litellm-a04-feature-api-mapping.md",
+      "sha256": "e86ae5133e466a2dd9aaf1c63db6678466bf520d4d882c945b537ae777a28e48"
+    },
+    {
+      "path": "docs/specs/litellm-a04-t01-contract-checklist.md",
+      "sha256": "ba7fa2b38f4a17d1d997c1673602b0df549673f217242fc04c4983ef8888feb2"
+    },
+    {
+      "path": "docs/specs/litellm-a04-implementation-plan.md",
+      "sha256": "8c8859a5b3d31e34df1d93dab6a62a7ca9b5fedbdda9d4eb9bbfcf76992fe327"
+    },
+    {
+      "path": "management/testing/README.md",
+      "sha256": "3a7cc1431283b9d35cde682deae4c8e45f638d39b5ad2f84eb837e2811135a88"
+    },
+    {
+      "path": "management/testing/native-source-contract/README.md",
+      "sha256": "db2c74364369f561a4f2977256271e4588890bc125a9349003e388e527d8f761"
+    }
+  ],
+  "logs": {
+    "focused": {
+      "path": "/private/tmp/daswork-native-model-catalog-focused.log",
+      "sha256": "fb35f69c2df245ca0914601ed46e52bd5d637ee2953b9d41d6dd75982c490c11"
+    },
+    "final": {
+      "path": "/private/tmp/daswork-native-model-catalog-final.log",
+      "sha256": "5d35c7153ed4fad6c6ed5b671a35f84c086ea17ae21a7490a75d69bee70b3658"
+    },
+    "spring-initial": {
+      "path": "/private/tmp/daswork-native-model-catalog-spring-initial.log",
+      "sha256": "118ae6595c35ebeddf5e5a48bc31f36e0dfd8b649c78776cbbab215dd6a18690"
+    },
+    "spring": {
+      "path": "/private/tmp/daswork-native-model-catalog-spring.log",
+      "sha256": "afedbb399d71db91027daa794f0d577c99a2d9e6531a0e77ae1cd5566c4ad31c"
+    },
+    "frontend-lint": {
+      "path": "/private/tmp/daswork-native-model-catalog-frontend-lint.log",
+      "sha256": "5ff6621bcab0fe10a59977bc7ed5c9001f01d3f9a0b8327b836c4e77355fa50c"
+    },
+    "frontend-types": {
+      "path": "/private/tmp/daswork-native-model-catalog-frontend-types.log",
+      "sha256": "daae68a924beb71d4fc4342de2599f778ac066f6750c7d652b40ab9c9d4f7fab"
+    },
+    "frontend-build": {
+      "path": "/private/tmp/daswork-native-model-catalog-frontend-build.log",
+      "sha256": "d54fe4ba486cbac7f023aeb0dacc722d32fb4ec84293a139e03031019ff27fb6"
+    }
+  }
+}

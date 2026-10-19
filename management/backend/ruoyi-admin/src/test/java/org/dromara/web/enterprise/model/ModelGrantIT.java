@@ -1,0 +1,173 @@
+package org.dromara.web.enterprise.model;
+
+import cn.hutool.extra.spring.SpringUtil;
+import org.dromara.web.enterprise.*;
+import org.dromara.web.enterprise.command.CommandDigest;
+import org.dromara.web.enterprise.integration.*;
+import org.junit.jupiter.api.*;
+import org.springframework.beans.factory.support.DefaultListableBeanFactory;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.jdbc.datasource.DataSourceTransactionManager;
+import org.springframework.jdbc.datasource.DriverManagerDataSource;
+import org.testcontainers.containers.GenericContainer;
+import org.testcontainers.containers.wait.strategy.Wait;
+import org.testcontainers.junit.jupiter.Container;
+import org.testcontainers.junit.jupiter.Testcontainers;
+import org.testcontainers.utility.MountableFile;
+import tools.jackson.databind.json.JsonMapper;
+import java.nio.file.Path;
+import java.util.*;
+import java.util.concurrent.CompletableFuture;
+import static org.junit.jupiter.api.Assertions.*;
+import static org.dromara.web.enterprise.model.AiGrantContracts.*;
+import static org.dromara.web.enterprise.model.AiCatalogContracts.*;
+import static org.dromara.web.enterprise.integration.AiContracts.*;
+
+/** Real PG/production grant writes. Qualified bindings below are isolated local arithmetic fixtures, never live gateway evidence. */
+@Tag("integration")
+@Testcontainers
+class ModelGrantIT {
+    private static final String PASSWORD=UUID.randomUUID().toString();private static final JsonMapper JSON=JsonMapper.builder().build();
+    private final AiJson json=new AiJson(JSON);private final EnterpriseActor actor=new EnterpriseActor(1,"fixture.admin",EnterpriseActor.ADMIN,EnterpriseActor.NORMAL,1,EnterpriseActor.WEB);
+    private JdbcTemplate jdbc;private EnterpriseStore store;private AiControlService control;private ModelGrantPolicy policy;private ModelControlImpactSource source;
+    private AiImpactService impacts;private ModelGrantService grants;private ModelControlService disable;private AiOperationService operations;
+    private final Subject enterprise=new Subject(SubjectType.ENTERPRISE,"1"),department=new Subject(SubjectType.DEPARTMENT,"10"),child=new Subject(SubjectType.DEPARTMENT,"11"),user=new Subject(SubjectType.USER,"2");
+    @Container static final GenericContainer<?> postgres=new GenericContainer<>("postgres:17-alpine")
+        .withEnv("POSTGRES_DB","grant_test").withEnv("POSTGRES_USER","grant_test").withEnv("POSTGRES_PASSWORD",PASSWORD).withExposedPorts(5432)
+        .withCopyToContainer(MountableFile.forHostPath(Path.of("../../database/enterprise").toAbsolutePath().normalize()),"/opt/enterprise-database")
+        .withCopyToContainer(MountableFile.forHostPath(Path.of("../../database/enterprise/bootstrap.sh").toAbsolutePath().normalize()),"/docker-entrypoint-initdb.d/000-enterprise-bootstrap.sh")
+        .waitingFor(Wait.forLogMessage(".*database system is ready to accept connections.*\\n",2));
+    @BeforeAll static void context() {var beans=new DefaultListableBeanFactory();beans.registerSingleton("jsonMapper",JSON);new SpringUtil().postProcessBeanFactory(beans);}
+    @BeforeEach void setup() {
+        var data=new DriverManagerDataSource("jdbc:postgresql://"+postgres.getHost()+":"+postgres.getMappedPort(5432)+"/grant_test","grant_test",PASSWORD);jdbc=new JdbcTemplate(data);
+        jdbc.execute("truncate enterprise_ai_control_outbox,enterprise_ai_model_grant_item,enterprise_ai_model_grant,enterprise_ai_integration_outbox,enterprise_ai_operation,enterprise_ai_impact_item,enterprise_ai_impact_preview,enterprise_ai_origin_session,enterprise_ai_session_revocation,enterprise_ai_price_source_ref,enterprise_ai_price_item,enterprise_ai_price_revision,enterprise_ai_price_source,enterprise_ai_model_revision,enterprise_ai_model,enterprise_ai_provider_config_revision,enterprise_ai_provider,enterprise_command,enterprise_command_claim,enterprise_audit,sys_oper_log,sys_user_role,sys_user,sys_dept restart identity cascade");
+        jdbc.update("update enterprise_instance set state='NOT_INITIALIZED',root_dept_id=null,organization_version=1,version=1 where id=1");
+        jdbc.update("update enterprise_ai_control_state set version=1,policy_epoch=1,catalog_version=1,organization_version=1 where instance_id=1");
+        jdbc.update("insert into enterprise_ai_model_default(instance_id) values (1)");
+        jdbc.update("insert into sys_dept(dept_id,parent_id,ancestors,dept_name,dept_code) values (9,0,'0','根部门','root'),(10,9,'0,9','父部门','parent'),(11,10,'0,9,10','子部门','child'),(12,9,'0,9','其他部门','other')");
+        jdbc.update("insert into sys_user(user_id,user_name,nick_name,dept_id,account_status) values (1,'fixture.admin','管理员',9,'ACTIVE'),(2,'fixture.user','用户甲',11,'ACTIVE'),(3,'fixture.other','用户乙',10,'ACTIVE')");
+        jdbc.update("insert into sys_user_role(user_id,role_id) select 1,role_id from sys_role where role_key='ENTERPRISE_ADMIN'");
+        var digest=new CommandDigest(JSON,"key","key:"+Base64.getEncoder().encodeToString(new byte[32]));store=new EnterpriseStore(jdbc,new DataSourceTransactionManager(data),digest);control=new AiControlService(jdbc);store.setOrganizationListeners(List.of(control));
+        policy=new ModelGrantPolicy(store,json,List.of(binding->List.of()));source=new ModelControlImpactSource(store,json,policy);impacts=new AiImpactService(store,json,digest,List.of(source,new ProviderImpactSource(store,json,new AiCatalogPolicy("api.provider.test","USD"))));
+        grants=new ModelGrantService(store,json,policy,impacts,control,source);operations=new AiOperationService(store,new EnterpriseSessions(store),json,List.of());
+        var providers=new ProviderConfigurationService(store,json,new AiCatalogPolicy("api.provider.test","USD"),impacts,List.of(),control);
+        var models=new ModelCatalogService(store,json,new AiCatalogPolicy("api.provider.test","USD"),digest,List.of(),List.of(grants),control);
+        disable=new ModelControlService(store,json,control,impacts,operations,source,policy,providers,models);
+    }
+    @Test void missingGrantsAreExplicitOrInheritedAndUnconnectedQualificationNeverPermitsAccess() {
+        fixtureBinding(100);var root=grants.get(actor,"ENTERPRISE","1");assertEquals("0",root.version());assertEquals(AllowMode.EXPLICIT,root.allowMode());assertTrue(root.effectiveModelIds().isEmpty());
+        assertEquals(AllowMode.INHERIT,grants.get(actor,"USER","2").allowMode());assertCode("NOT_FOUND",()->grants.get(actor,"USER","999"));
+        assertCode("VALIDATION_ERROR",()->grants.get(actor,"ENTERPRISE","2"));
+        var failClosed=new ModelGrantPolicy(store,json,List.of());assertTrue(store.tx(()->failClosed.snapshot().universe().get("100").stream().anyMatch(reason->reason.code().equals("QUALIFICATION_NOT_CONNECTED"))));
+        assertCode("GRANT_OUTSIDE_PARENT",()->new ModelControlImpactSource(store,json,failClosed).inspect(actor,ModelGrantService.grantPreview(enterprise,"0",ModelGrantPolicy.input(enterprise,AllowMode.EXPLICIT,List.of("100"),List.of(),"0"))));
+    }
+    @Test void persistedIntersectionDenialAndExplicitEmptyHaveRealOriginReasons() {
+        fixtureBinding(100);fixtureBinding(101);save(enterprise,AllowMode.EXPLICIT,List.of("101","100"),List.of());save(department,AllowMode.EXPLICIT,List.of("100"),List.of());
+        assertEquals(List.of("100"),grants.get(actor,"USER","2").effectiveModelIds());
+        save(child,AllowMode.INHERIT,List.of(),List.of("100"));var denied=grants.get(actor,"USER","2");assertTrue(denied.effectiveModelIds().isEmpty());
+        assertTrue(denied.denied().stream().filter(item->item.modelId().equals("100")).findFirst().orElseThrow().reasons().contains(new DenialReason("DENIED_BY_SUBJECT","DEPARTMENT","11")));
+        save(child,AllowMode.EXPLICIT,List.of(),List.of());assertTrue(grants.get(actor,"USER","2").effectiveModelIds().isEmpty());
+        assertEquals(List.of("0","1","1","2"),grants.get(actor,"USER","2").ancestors().stream().map(AncestorVersion::version).sorted().toList());
+    }
+    @Test void parentNarrowingPreservesStoredAllowsAndRestorationPreviewShowsGainsAndDefaultLoss() {
+        fixtureBinding(100);fixtureBinding(101);save(enterprise,AllowMode.EXPLICIT,List.of("100","101"),List.of());save(department,AllowMode.EXPLICIT,List.of("100"),List.of());
+        var preview=impacts.preview(actor,ModelGrantService.defaultPreview("1","100"));grants.saveDefault(actor,new SaveDefault(command(),"设默认","1","100",preview.previewId()));
+        var narrowed=preview(enterprise,AllowMode.EXPLICIT,List.of("101"),List.of());assertEquals(3L,narrowed.counts().lostUserCount());assertEquals(3L,narrowed.counts().defaultLostUserCount());
+        saveWith(enterprise,narrowed,List.of("101"),List.of(),AllowMode.EXPLICIT,command());
+        var retained=save(department,AllowMode.EXPLICIT,List.of("100"),List.of());assertEquals(List.of("100"),retained.allowModelIds());assertTrue(retained.effectiveModelIds().isEmpty());
+        assertCode("GRANT_OUTSIDE_PARENT",()->preview(child,AllowMode.EXPLICIT,List.of("100"),List.of()));
+        var restored=preview(enterprise,AllowMode.EXPLICIT,List.of("100","101"),List.of());assertEquals(3L,restored.counts().gainedUserCount());
+        saveWith(enterprise,restored,List.of("100","101"),List.of(),AllowMode.EXPLICIT,command());assertEquals(List.of("100"),grants.get(actor,"USER","2").effectiveModelIds());
+        assertEquals("100",grants.getDefault(actor).modelId());
+    }
+    @Test void normalizedIdempotenceAndFirstSaveConcurrencyDoNotBumpEpochTwice() {
+        fixtureBinding(100);fixtureBinding(101);var preview=preview(enterprise,AllowMode.EXPLICIT,List.of("100","101"),List.of());String command=command();
+        var input=new SaveGrant(command,"授权","0",preview.previewId(),AllowMode.EXPLICIT,List.of("101","100","100"),List.of());
+        var futures=java.util.stream.IntStream.range(0,5).mapToObj(i->CompletableFuture.supplyAsync(()->grants.save(actor,"ENTERPRISE","1",input))).toList();var result=futures.getFirst().join();futures.forEach(future->assertEquals(result,future.join()));
+        assertEquals("2",control.epoch());assertEquals(1L,count("enterprise_ai_control_outbox"));
+        assertEquals(result,grants.save(actor,"ENTERPRISE","1",new SaveGrant(command,"授权","0",preview.previewId(),AllowMode.EXPLICIT,List.of("100","101"),List.of())));
+        var first=preview(user,AllowMode.INHERIT,List.of(),List.of());
+        var writes=List.of(command(),command()).stream().map(id->CompletableFuture.supplyAsync(()->{
+            try {grants.save(actor,"USER","2",new SaveGrant(id,"首次","0",first.previewId(),AllowMode.INHERIT,List.of(),List.of()));return "OK";}catch(EnterpriseException failure){return failure.code();}
+        })).toList();assertEquals(Set.of("OK","VERSION_CONFLICT"),Set.of(writes.get(0).join(),writes.get(1).join()));
+        assertEquals("1",grants.get(actor,"USER","2").version());
+    }
+    @Test void previewIsBoundToActorContentCurrentControlAndOrganizationAndRollbackIncludesOutbox() {
+        fixtureBinding(100);var preview=preview(enterprise,AllowMode.EXPLICIT,List.of("100"),List.of());
+        store.tx(()->{store.lockInstance();store.bumpOrgVersion();return null;});assertEquals("2",control.epoch());
+        assertCode("PREVIEW_STALE",()->saveWith(enterprise,preview,List.of("100"),List.of(),AllowMode.EXPLICIT,command()));
+        assertEquals(1L,count("enterprise_ai_control_outbox"));assertEquals("0",grants.get(actor,"ENTERPRISE","1").version());
+        var fresh=preview(enterprise,AllowMode.EXPLICIT,List.of("100"),List.of());
+        assertCode("PREVIEW_STALE",()->saveWith(enterprise,fresh,List.of(),List.of(),AllowMode.EXPLICIT,command()));
+        jdbc.execute("create function grant_audit_fault() returns trigger language plpgsql as $$ begin raise exception 'injected'; end; $$");jdbc.execute("create trigger grant_audit_fault before insert on enterprise_audit for each row execute function grant_audit_fault()");
+        try {assertThrows(org.springframework.dao.DataAccessException.class,()->saveWith(enterprise,fresh,List.of("100"),List.of(),AllowMode.EXPLICIT,command()));}
+        finally {jdbc.execute("drop trigger grant_audit_fault on enterprise_audit");jdbc.execute("drop function grant_audit_fault()");}
+        assertEquals("0",grants.get(actor,"ENTERPRISE","1").version());assertEquals(1L,count("enterprise_ai_control_outbox"));assertEquals("2",control.epoch());
+    }
+    @Test void modelDisableClearsDefaultRetainsAuthorizationAndNewRepeatedDisableAdvancesEpoch() {
+        fixtureBinding(100);save(enterprise,AllowMode.EXPLICIT,List.of("100"),List.of());var defaultPreview=impacts.preview(actor,ModelGrantService.defaultPreview("1","100"));
+        var defaultResult=grants.saveDefault(actor,new SaveDefault(command(),"默认","1","100",defaultPreview.previewId()));assertEquals("2",defaultResult.version());
+        var preview=impacts.preview(actor,ModelGrantService.disablePreview("MODEL","100","1"));var input=new Disable(command(),"停用","1",preview.previewId());
+        var result=disable.model(actor,"100",input);assertFalse(result.model().enabled());assertNull(result.cleanupOperationId());assertEquals(result,disable.model(actor,"100",input));
+        assertNull(grants.getDefault(actor).modelId());assertEquals("3",grants.getDefault(actor).version());assertEquals(List.of("100"),grants.get(actor,"ENTERPRISE","1").allowModelIds());
+        assertEquals("1",jdbc.queryForObject("select disable_epoch::text from enterprise_ai_model where id=100",String.class));
+        var again=impacts.preview(actor,ModelGrantService.disablePreview("MODEL","100","2"));disable.model(actor,"100",new Disable(command(),"再次撤销","2",again.previewId()));
+        assertEquals("2",jdbc.queryForObject("select disable_epoch::text from enterprise_ai_model where id=100",String.class));assertEquals("5",control.epoch());
+        assertEquals(4L,count("enterprise_ai_control_outbox"));assertEquals(0L,jdbc.queryForObject("select count(*) from enterprise_ai_control_outbox where state<>'PENDING'",Long.class));
+    }
+    @Test void providerDisableFencesPendingChecksAndPublishesWithoutPretendingTheyAreCancelled() {
+        // No current provider secret in this fixture: local control works even when that subsystem is unavailable.
+        store.tx(()->{jdbc.update("insert into enterprise_ai_provider(id,name,current_config_version) values (20,'provider',1)");jdbc.update("insert into enterprise_ai_provider_config_revision(provider_id,revision,protocol_profile_id,endpoint) values (20,1,'OPENAI_CHAT_COMPLETIONS_V1','https://api.provider.test/v1')");return null;});
+        String origin=command();jdbc.update("insert into enterprise_ai_origin_session(ref,token_fingerprint,actor_id,auth_version,expires_at,last_activity) values (?::uuid,repeat('a',64),1,1,now()+interval '8 hours',now())",origin);
+        String check=command(),publish=command();seedOperation(check,origin,"MODEL_CHECK","CHECKING");seedOperation(publish,origin,"MODEL_ACTIVATE","VALIDATING");
+        var lease=operations.claim(UUID.randomUUID()).orElseThrow();operations.requireLease(lease);
+        var preview=impacts.preview(actor,ModelGrantService.disablePreview("PROVIDER","20","1"));disable.provider(actor,"20",new Disable(command(),"停用","1",preview.previewId()));
+        assertEquals(2L,jdbc.queryForObject("select count(*) from enterprise_ai_operation where cancel_requested and version>=2 and state='RUNNING'",Long.class));
+        assertEquals(lease.operationVersion()+1,jdbc.queryForObject("select version from enterprise_ai_operation where id=?::uuid",Long.class,lease.operation().id()));
+        assertEquals(2L,jdbc.queryForObject("select count(*) from enterprise_ai_integration_outbox e join enterprise_ai_operation o on o.id=e.operation_id where e.event_type='CANCEL' and e.aggregate_version=o.version",Long.class));
+        assertEquals("DISABLED",jdbc.queryForObject("select state from enterprise_ai_provider where id=20",String.class));
+        assertEquals(1L,jdbc.queryForObject("select count(*) from enterprise_ai_control_outbox where event_type='PROVIDER_DISABLED' and state='PENDING'",Long.class));
+        assertCode("WORK_LEASE_LOST",()->operations.requireLease(lease));
+    }
+    @Test void dbRejectsOverlapInheritanceAllowsAndNonexistentSubjectsAndPolicyRecomputesMovedUsers() {
+        fixtureBinding(100);save(enterprise,AllowMode.EXPLICIT,List.of("100"),List.of());save(department,AllowMode.INHERIT,List.of(),List.of("100"));assertTrue(grants.get(actor,"USER","2").effectiveModelIds().isEmpty());
+        store.tx(()->{store.lockInstance();jdbc.update("update sys_user set dept_id=12 where user_id=2");store.bumpOrgVersion();return null;});
+        assertEquals(List.of("100"),grants.get(actor,"USER","2").effectiveModelIds());assertEquals("2",grants.get(actor,"USER","2").organizationVersion());
+        assertThrows(org.springframework.transaction.TransactionSystemException.class,()->store.tx(()->{jdbc.update("insert into enterprise_ai_model_grant(subject_type,subject_id,allow_mode,version) values ('USER',999,'INHERIT',1)");return null;}));
+        assertThrows(org.springframework.dao.DataAccessException.class,()->store.tx(()->{jdbc.update("insert into enterprise_ai_model_grant_item values ('DEPARTMENT',10,100,'ALLOW')");return null;}));
+        assertThrows(org.springframework.transaction.TransactionSystemException.class,()->store.tx(()->{jdbc.update("insert into enterprise_ai_model_grant(subject_type,subject_id,allow_mode,version) values ('USER',2,'INHERIT',1)");jdbc.update("insert into enterprise_ai_model_grant_item values ('USER',2,100,'ALLOW')");return null;}));
+    }
+    private void seedOperation(String id,String origin,String kind,String phase) {
+        var intent=new AiOperationService.Intent("20","100","1","1",null,"1",null,null,null,"1",null);
+        String command=command();store.command(actor,command,"AI_"+kind,"100",json.map(intent),()->{
+            jdbc.update("insert into enterprise_ai_operation(id,origin_command_id,actor_id,actor_login,actor_auth_version,origin_session_ref,kind,target_type,target_id,state,phase,intent) values (?::uuid,?,1,'fixture.admin',1,?::uuid,?,'MODEL',100,'RUNNING',?,?::jsonb)",id,command,origin,kind,phase,json.write(intent));
+            jdbc.update("insert into enterprise_ai_integration_outbox(id,operation_id,aggregate_version,event_type) values (?::uuid,?::uuid,1,'EXECUTE')",command(),id);
+            return Map.of("operationId",id);
+        });
+    }
+    private void fixtureBinding(long id) {
+        if(jdbc.queryForObject("select count(*) from enterprise_ai_provider where id=20",Long.class)==0)store.tx(()->{
+            jdbc.update("insert into enterprise_ai_provider(id,name,current_config_version,state) values (20,'local binding fixture',1,'ENABLED')");
+            jdbc.update("insert into enterprise_ai_provider_config_revision(provider_id,revision,protocol_profile_id,endpoint) values (20,1,'OPENAI_CHAT_COMPLETIONS_V1','https://api.provider.test/v1')");
+            // Metadata-only grant arithmetic fixture, not persistent-secret or gateway qualification evidence.
+            String command=command(),ref="sv1.1."+command;
+            jdbc.update("insert into enterprise_ai_provider_secret_version(provider_id,secret_version,secret_ref,origin_command_id,field_names,state,created_at) values (20,1,?,?, '[\"apiKey\"]'::jsonb,'AVAILABLE',now())",ref,command);
+            jdbc.update("insert into enterprise_ai_secret_staging_claim(instance_id,command_id,actor_id,provider_id,credential_version,secret_ref,secret_fingerprint,fingerprint_key_id,algorithm,canonical_version,field_names,created_at) values (1,?,1,20,1,?,repeat('a',64),'fixture','HMAC_SHA256','SECRET_FIELDS_V1','[\"apiKey\"]'::jsonb,now())",command,ref);
+            jdbc.update("update enterprise_ai_provider set current_credential_version=1 where id=20");return null;
+        });
+        store.tx(()->{
+            var mapping=new RevisionView(String.valueOf(id),"1","20","1","1","fixture-model","v1",List.of("TEXT"),100L,50L,List.of(),"a".repeat(64),List.of(),null);
+            var price=new PriceView(String.valueOf(id+1000),"1","1","USD",List.of(),List.of(),"2020-01-01T00:00:00Z","TOKEN_LIMIT_V1","1","PRICE_V1",List.of());
+            jdbc.update("insert into enterprise_ai_model(id,alias,display_name) values (?,?,'model')",id,"model-"+id);
+            jdbc.update("insert into enterprise_ai_model_revision(model_id,revision,provider_id,provider_config_version,credential_version,config_digest,snapshot) values (?,1,20,1,1,?,?::jsonb)",id,"a".repeat(64),json.write(mapping));
+            jdbc.update("insert into enterprise_ai_price_revision(id,model_id,revision,model_revision,currency,effective_at,snapshot) values (?,?,1,1,'USD','2020-01-01',?::jsonb)",id+1000,id,json.write(price));
+            jdbc.update("update enterprise_ai_model set enabled=true,active_revision=1,active_price_revision=1,active_release_id=?::uuid where id=?",command(),id);return null;
+        });
+    }
+    private GrantPreview preview(Subject subject,AllowMode mode,List<String> allows,List<String> denies) {return grants.preview(actor,new GrantPreviewRequest(subject.type(),subject.id(),grants.get(actor,subject.type().name(),subject.id()).version(),mode,allows,denies));}
+    private GrantView save(Subject subject,AllowMode mode,List<String> allows,List<String> denies) {return saveWith(subject,preview(subject,mode,allows,denies),allows,denies,mode,command());}
+    private GrantView saveWith(Subject subject,GrantPreview preview,List<String> allows,List<String> denies,AllowMode mode,String command) {return grants.save(actor,subject.type().name(),subject.id(),new SaveGrant(command,"授权",preview.before().version(),preview.previewId(),mode,allows,denies));}
+    private long count(String table) {return jdbc.queryForObject("select count(*) from "+table,Long.class);}
+    private static String command() {return UUID.randomUUID().toString();}
+    private static void assertCode(String code,org.junit.jupiter.api.function.Executable work) {assertEquals(code,assertThrows(EnterpriseException.class,work).code());}
+}

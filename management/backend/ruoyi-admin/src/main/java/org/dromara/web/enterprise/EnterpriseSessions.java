@@ -46,6 +46,79 @@ public class EnterpriseSessions {
     public EnterpriseActor requireEnterpriseAdmin() {
         EnterpriseActor actor = requireActor(); actor.requireEnterpriseAdmin(); return actor;
     }
+    public EnterpriseActor requireAiAdmin() {
+        EnterpriseActor actor = requireActor(); actor.requireAiAdmin(); store.requireCurrentActor(actor); return actor;
+    }
+    /** Opaque server-generated reference; the token itself stays exclusively in session Redis. */
+    public String aiOriginReference() {
+        EnterpriseActor actor = requireAiAdmin();
+        SaSession session = StpUtil.getTokenSession();
+        String token = StpUtil.getTokenValue(); String fingerprint = tokenFingerprint(token);
+        Instant expires = Instant.ofEpochSecond(EnterpriseStore.number(session.get("enterpriseExpiresAt")));
+        Instant activity = Instant.ofEpochSecond(EnterpriseStore.number(session.get("enterpriseLastActivity")));
+        String reference = store.tx(() -> {
+            // Serialize lazy legacy registration against logout even if a node cached an older session object.
+            lockTokenAuthority(fingerprint);
+            Integer revoked = store.jdbc().queryForObject("select count(*) from enterprise_ai_session_revocation where token_fingerprint=?", Integer.class, fingerprint);
+            if (!Integer.valueOf(0).equals(revoked)) throw unauthorized();
+            String ref = store.jdbc().queryForObject("""
+                insert into enterprise_ai_origin_session(ref,token_fingerprint,actor_id,auth_version,expires_at,last_activity)
+                values (?::uuid,?,?,?,?,?) on conflict(token_fingerprint) do update set token_fingerprint=excluded.token_fingerprint returning ref::text
+                """, String.class, java.util.UUID.randomUUID().toString(), fingerprint, actor.userId(), actor.authVersion(),
+                java.sql.Timestamp.from(expires), java.sql.Timestamp.from(activity));
+            requireAiOriginCommit(actor.userId(), actor.authVersion(), ref);
+            return ref;
+        });
+        session.set("enterpriseAiOrigin", reference);
+        RedisUtils.setCacheObject("enterprise:ai-origin:" + reference, token, Duration.ofSeconds(Math.max(1, StpUtil.getTokenTimeout())));
+        return reference;
+    }
+    private void lockTokenAuthority(String fingerprint) {
+        store.jdbc().queryForObject("select pg_advisory_xact_lock(hashtextextended(?,409))", Object.class, fingerprint);
+    }
+
+    /** PG is the commit authority. Logout locks this same row before acknowledging revocation. No Redis I/O here. */
+    public void requireAiOriginCommit(long userId, long authVersion, String reference) {
+        if (!org.springframework.transaction.support.TransactionSynchronizationManager.isActualTransactionActive())
+            throw new IllegalStateException("会话提交核对必须在事务中执行");
+        var rows = store.jdbc().queryForList("select * from enterprise_ai_origin_session where ref=?::uuid for update", reference);
+        if (rows.size() != 1) throw unauthorized();
+        var origin = rows.getFirst();
+        if (origin.get("revoked_at") != null || EnterpriseStore.number(origin.get("actor_id")) != userId
+            || EnterpriseStore.number(origin.get("auth_version")) != authVersion
+            || !validTime(Instant.now(), EnterpriseStore.instant(origin.get("expires_at")), EnterpriseStore.instant(origin.get("last_activity")), EnterpriseActor.NORMAL))
+            throw unauthorized();
+        Map<String, Object> user = store.user(userId);
+        if (user.get("credential_kind") != null) throw unauthorized();
+        EnterpriseActor actor = new EnterpriseActor(userId, user.get("user_name").toString(), user.get("role_key").toString(),
+            EnterpriseActor.NORMAL, authVersion, EnterpriseActor.WEB);
+        actor.requireAiAdmin(); store.requireCurrentActor(actor);
+    }
+
+    /** Rechecks the fixed acceptance or explicit recovery Web session before an availability-increasing commit. */
+    public EnterpriseActor requireAiOrigin(long userId, long authVersion, String reference) {
+        org.dromara.web.enterprise.integration.AiJson.uuid(reference);
+        String token = RedisUtils.getCacheObject("enterprise:ai-origin:" + reference);
+        if (token == null || RedisUtils.hasKey(logoutKey(token))) throw unauthorized();
+        try {
+            if (!Objects.equals("enterprise:" + userId, StpUtil.getLoginIdByToken(token))) throw unauthorized();
+            SaSession session = StpUtil.getTokenSessionByToken(token);
+            if (session == null || EnterpriseStore.number(session.get("enterpriseUserId")) != userId
+                || EnterpriseStore.number(session.get("enterpriseAuthVersion")) != authVersion
+                || !EnterpriseActor.NORMAL.equals(session.get("enterprisePurpose"))
+                || !EnterpriseActor.WEB.equals(audienceFromSession(session.get("enterpriseAudience"), StpUtil.getLoginDeviceTypeByToken(token))))
+                throw unauthorized();
+            Instant expires = Instant.ofEpochSecond(EnterpriseStore.number(session.get("enterpriseExpiresAt")));
+            Instant activity = Instant.ofEpochSecond(EnterpriseStore.number(session.get("enterpriseLastActivity")));
+            if (!validTime(Instant.now(), expires, activity, EnterpriseActor.NORMAL)) throw unauthorized();
+            Map<String, Object> user = store.user(userId);
+            if (user.get("credential_kind") != null) throw unauthorized();
+            EnterpriseActor actor = new EnterpriseActor(userId, user.get("user_name").toString(), user.get("role_key").toString(),
+                EnterpriseActor.NORMAL, authVersion, EnterpriseActor.WEB);
+            actor.requireAiAdmin(); store.requireCurrentActor(actor);
+            return actor;
+        } catch (NotLoginException | NumberFormatException failure) { throw unauthorized(); }
+    }
     public EnterpriseActor requireManagement() {
         EnterpriseActor actor = requireActor(); actor.requireManagement(); return actor;
     }
@@ -59,7 +132,8 @@ public class EnterpriseSessions {
             Object rawId = session.get("enterpriseUserId");
             if (rawId == null) throw unauthorized();
             long userId = EnterpriseStore.number(rawId);
-            Map<String, Object> user = store.user(userId);
+            String audience = audienceFromSession(session.get("enterpriseAudience"), StpUtil.getLoginDeviceType());
+            Map<String, Object> user = EnterpriseActor.DESKTOP.equals(audience) ? desktopUser(userId) : store.user(userId);
             long authVersion = EnterpriseStore.number(session.get("enterpriseAuthVersion"));
             String purpose = Objects.toString(session.get("enterprisePurpose"), "");
             Instant now = Instant.now();
@@ -69,7 +143,7 @@ public class EnterpriseSessions {
             if (EnterpriseActor.NORMAL.equals(purpose)) {
                 Instant lastActivity = Instant.ofEpochSecond(EnterpriseStore.number(session.get("enterpriseLastActivity")));
                 if (!"ACTIVE".equals(user.get("account_status")) || user.get("credential_kind") != null
-                    || !validTime(now, expiresAt, lastActivity, purpose)) throw unauthorized();
+                    || !validTime(now, expiresAt, EnterpriseActor.DESKTOP.equals(audience) ? null : lastActivity, purpose)) throw unauthorized();
             } else if (EnterpriseActor.CHANGE_PASSWORD.equals(purpose)) {
                 if (!Set.of("INITIAL", "RESET", "RECOVERY").contains(Objects.toString(user.get("credential_kind"), ""))
                     || EnterpriseStore.number(session.get("enterpriseGeneration")) != EnterpriseStore.number(user.get("credential_generation"))
@@ -77,9 +151,14 @@ public class EnterpriseSessions {
                     || !now.isBefore(EnterpriseStore.instant(user.get("credential_expires_at")))) throw unauthorized();
             } else throw unauthorized();
             EnterpriseActor actor = new EnterpriseActor(userId, user.get("user_name").toString(),
-                user.get("role_key").toString(), purpose, authVersion);
+                user.get("role_key").toString(), purpose, authVersion,
+                audience);
+            if (EnterpriseActor.DESKTOP.equals(audience)) {
+                String reference = Objects.toString(session.get("enterpriseDesktopOrigin"), "");
+                store.tx(() -> { checkDesktopOrigin(userId, authVersion, reference, purpose, tokenFingerprint(presentedToken)); return null; });
+            }
             request.setAttribute(REQUEST_ACTOR, actor);
-            if (EnterpriseActor.NORMAL.equals(purpose)) installTemplateIdentity(user, session);
+            if (EnterpriseActor.NORMAL.equals(purpose) && EnterpriseActor.WEB.equals(actor.audience())) installTemplateIdentity(user, session);
             return actor;
         } catch (NotLoginException failure) {
             throw unauthorized();
@@ -90,31 +169,160 @@ public class EnterpriseSessions {
     }
 
     public Map<String, Object> issue(Map<String, Object> user, String purpose) {
-        Instant now = Instant.now();
+        return issueForAudience(user, purpose, EnterpriseActor.WEB);
+    }
+
+    /** Private Desktop token issuance; external Redis I/O occurs outside the PG origin transaction. */
+    public Map<String, Object> issueDesktop(Map<String, Object> user, String purpose) {
+        if (org.springframework.transaction.support.TransactionSynchronizationManager.isActualTransactionActive())
+            throw new IllegalStateException("桌面会话签发不得持有业务事务");
+        return issueForAudience(user, purpose, EnterpriseActor.DESKTOP);
+    }
+
+    private Map<String, Object> issueForAudience(Map<String, Object> user, String purpose, String audience) {
+        boolean desktop = EnterpriseActor.DESKTOP.equals(audience);
+        Instant now = desktop ? EnterpriseStore.instant(store.jdbc().queryForObject("select clock_timestamp()", java.sql.Timestamp.class)) : Instant.now();
         Instant expires = EnterpriseActor.NORMAL.equals(purpose) ? now.plusSeconds(NORMAL_SECONDS)
             : EnterpriseStore.instant(user.get("credential_expires_at"));
         long timeout = expires.getEpochSecond() - now.getEpochSecond();
         if (timeout <= 0) throw unauthorized();
-        SaLoginParameter parameter = new SaLoginParameter().setDeviceType("enterprise-web").setTimeout(timeout).setActiveTimeout(-1)
+        String device = desktop ? "enterprise-desktop" : "enterprise-web";
+        SaLoginParameter parameter = new SaLoginParameter().setDeviceType(device).setTimeout(timeout).setActiveTimeout(-1)
             .setExtra(LoginHelper.USER_KEY, EnterpriseStore.number(user.get("user_id")))
             .setExtra(LoginHelper.USER_NAME_KEY, user.get("user_name"))
-            .setExtra(LoginHelper.CLIENT_KEY, "enterprise-web");
+            .setExtra(LoginHelper.CLIENT_KEY, device);
+        if (desktop) parameter.setIsShare(false);
         StpUtil.login("enterprise:" + user.get("user_id"), parameter);
         SaSession session = StpUtil.getTokenSession();
         session.set("enterpriseUserId", EnterpriseStore.number(user.get("user_id")));
         session.set("enterpriseAuthVersion", EnterpriseStore.number(user.get("auth_version")));
         session.set("enterprisePurpose", purpose);
+        session.set("enterpriseAudience", audience);
         session.set("enterpriseGeneration", EnterpriseStore.number(user.get("credential_generation")));
         session.set("enterpriseIssuedAt", now.getEpochSecond());
         session.set("enterpriseLastActivity", now.getEpochSecond());
         session.set("enterpriseExpiresAt", expires.getEpochSecond());
-        if (EnterpriseActor.NORMAL.equals(purpose)) installTemplateIdentity(user, session);
+        if (!desktop && EnterpriseActor.NORMAL.equals(purpose)) installTemplateIdentity(user, session);
         Map<String, Object> result = new LinkedHashMap<>();
         result.put("token", StpUtil.getTokenValue());
         result.put("purpose", purpose);
         result.put("user", publicUser(user));
         result.put("expiresAt", expires.toString());
+        if (desktop) {
+            String token = StpUtil.getTokenValue();
+            try {
+                DesktopOrigin origin = store.tx(() -> {
+                    store.lockInstance(); lockTokenAuthority(tokenFingerprint(token));
+                    Map<String, Object> current = store.user(EnterpriseStore.number(user.get("user_id")));
+                    EnterpriseActor actor = new EnterpriseActor(EnterpriseStore.number(user.get("user_id")), current.get("user_name").toString(),
+                        current.get("role_key").toString(), purpose, EnterpriseStore.number(user.get("auth_version")), EnterpriseActor.DESKTOP);
+                    store.requireCurrentActor(actor);
+                    requireDesktopPurpose(current, purpose, EnterpriseStore.number(user.get("credential_generation")));
+                    if (!expires.isAfter(databaseNow()) || !Integer.valueOf(0).equals(store.jdbc().queryForObject(
+                        "select count(*) from enterprise_ai_session_revocation where token_fingerprint=?", Integer.class, tokenFingerprint(token)))) throw unauthorized();
+                    String reference = java.util.UUID.randomUUID().toString();
+                    store.jdbc().update("""
+                        insert into enterprise_ai_desktop_session(ref,instance_id,token_fingerprint,actor_id,auth_version,credential_generation,purpose,issued_at,expires_at)
+                        values (?::uuid,1,?,?,?,?,?,?,?)
+                        """, reference, tokenFingerprint(token), actor.userId(), actor.authVersion(), EnterpriseStore.number(user.get("credential_generation")),
+                        purpose, java.sql.Timestamp.from(now), java.sql.Timestamp.from(expires));
+                    return checkDesktopOrigin(actor.userId(), actor.authVersion(), reference, purpose, tokenFingerprint(token));
+                });
+                session.set("enterpriseDesktopOrigin", origin.reference());
+                RedisUtils.setCacheObject("enterprise:desktop-origin:" + origin.reference(), token,
+                    Duration.ofSeconds(Math.max(1, expires.getEpochSecond() - Instant.now().getEpochSecond())));
+                result.put("sessionRef", origin.reference()); result.put("enterpriseId", origin.enterpriseId());
+            } catch (RuntimeException failure) {
+                try { logout(); } catch (RuntimeException unavailable) { try { StpUtil.logout(); } catch (RuntimeException ignored) { } }
+                throw new EnterpriseException("DESKTOP_SESSION_UNAVAILABLE", 503, "桌面会话未能完成登记，请重新登录");
+            }
+        }
         return result;
+    }
+
+    /** Durable metadata, without token material or execution-instance qualification. */
+    public record DesktopOrigin(String reference, String enterpriseId, long userId, long authVersion, String purpose, Instant expiresAt) { }
+
+    public EnterpriseActor requireDesktop() {
+        EnterpriseActor actor = requireActor(); actor.requireDesktop(); store.requireCurrentActor(actor); return actor;
+    }
+
+    public String desktopOriginReference() {
+        requireDesktop(); return Objects.toString(StpUtil.getTokenSession().get("enterpriseDesktopOrigin"), "");
+    }
+
+    /** Rechecks live token storage before entering the short PG commit check. No Redis call runs with a PG lock. */
+    public DesktopOrigin requireDesktopOrigin(long userId, long authVersion, String reference) {
+        org.dromara.web.enterprise.integration.AiJson.uuid(reference);
+        String token = RedisUtils.getCacheObject("enterprise:desktop-origin:" + reference);
+        if (token == null || RedisUtils.hasKey(logoutKey(token))) throw unauthorized();
+        try {
+            if (!Objects.equals("enterprise:" + userId, StpUtil.getLoginIdByToken(token))) throw unauthorized();
+            SaSession session = StpUtil.getTokenSessionByToken(token);
+            if (session == null || EnterpriseStore.number(session.get("enterpriseUserId")) != userId
+                || EnterpriseStore.number(session.get("enterpriseAuthVersion")) != authVersion
+                || !EnterpriseActor.NORMAL.equals(session.get("enterprisePurpose"))
+                || !reference.equals(session.get("enterpriseDesktopOrigin"))
+                || !EnterpriseActor.DESKTOP.equals(audienceFromSession(session.get("enterpriseAudience"), StpUtil.getLoginDeviceTypeByToken(token)))
+                || !Instant.now().isBefore(Instant.ofEpochSecond(EnterpriseStore.number(session.get("enterpriseExpiresAt"))))) throw unauthorized();
+            return store.tx(() -> checkDesktopOrigin(userId, authVersion, reference, EnterpriseActor.NORMAL, tokenFingerprint(token)));
+        } catch (NotLoginException | NumberFormatException failure) { throw unauthorized(); }
+    }
+
+    /** PG revocation/account state is the commit authority; caller must already have verified the live session. */
+    public DesktopOrigin requireDesktopOriginCommit(long userId, long authVersion, String reference) {
+        return checkDesktopOrigin(userId, authVersion, reference, EnterpriseActor.NORMAL, null);
+    }
+
+    private DesktopOrigin checkDesktopOrigin(long userId, long authVersion, String reference, String purpose, String fingerprint) {
+        if (!org.springframework.transaction.support.TransactionSynchronizationManager.isActualTransactionActive())
+            throw new IllegalStateException("桌面会话提交核对必须在事务中执行");
+        if (userId <= 0) throw unauthorized();
+        try { org.dromara.web.enterprise.integration.AiJson.uuid(reference); } catch (EnterpriseException malformed) { throw unauthorized(); }
+        if (!"READY".equals(store.lockInstance().get("state"))) throw unauthorized();
+        var rows = store.jdbc().queryForList("""
+            select s.*,i.public_id from enterprise_ai_desktop_session s
+            join enterprise_ai_desktop_identity i using(instance_id) where s.ref=?::uuid for update of s
+            """, reference);
+        if (rows.size() != 1) throw unauthorized();
+        var origin = rows.getFirst();
+        if (origin.get("revoked_at") != null || EnterpriseStore.number(origin.get("actor_id")) != userId
+            || EnterpriseStore.number(origin.get("auth_version")) != authVersion || !purpose.equals(origin.get("purpose"))
+            || (fingerprint != null && !fingerprint.equals(origin.get("token_fingerprint")))
+            || !databaseNow().isBefore(EnterpriseStore.instant(origin.get("expires_at")))) throw unauthorized();
+        Map<String, Object> user = desktopUser(userId);
+        store.requireCurrentActor(new EnterpriseActor(userId, user.get("user_name").toString(), user.get("role_key").toString(), purpose, authVersion, EnterpriseActor.DESKTOP));
+        requireDesktopPurpose(user, purpose, EnterpriseStore.number(origin.get("credential_generation")));
+        return new DesktopOrigin(reference, origin.get("public_id").toString(), userId, authVersion, purpose, EnterpriseStore.instant(origin.get("expires_at")));
+    }
+
+    private void requireDesktopPurpose(Map<String, Object> user, String purpose, long generation) {
+        if (EnterpriseActor.NORMAL.equals(purpose)) {
+            if (user.get("credential_kind") != null || !"ACTIVE".equals(user.get("account_status"))) throw unauthorized();
+        } else if (!EnterpriseActor.CHANGE_PASSWORD.equals(purpose)
+            || !Set.of("INITIAL", "RESET", "RECOVERY").contains(Objects.toString(user.get("credential_kind"), ""))
+            || generation != EnterpriseStore.number(user.get("credential_generation")) || user.get("credential_expires_at") == null
+            || !databaseNow().isBefore(EnterpriseStore.instant(user.get("credential_expires_at")))) throw unauthorized();
+    }
+
+    private Instant databaseNow() { return EnterpriseStore.instant(store.jdbc().queryForObject("select clock_timestamp()", java.sql.Timestamp.class)); }
+
+    private Map<String, Object> desktopUser(long userId) {
+        try { return store.user(userId); }
+        catch (EnterpriseException missing) {
+            if (missing.status() == 404) throw unauthorized();
+            throw missing;
+        }
+    }
+
+    public Map<String, Object> desktopMe() {
+        EnterpriseActor actor = requireActor();
+        if (!EnterpriseActor.DESKTOP.equals(actor.audience())) throw new EnterpriseException("DESKTOP_SESSION_REQUIRED", 403, "此入口需要桌面会话");
+        String reference = Objects.toString(StpUtil.getTokenSession().get("enterpriseDesktopOrigin"), "");
+        DesktopOrigin origin = store.tx(() -> checkDesktopOrigin(actor.userId(), actor.authVersion(), reference, actor.purpose(), tokenFingerprint(StpUtil.getTokenValue())));
+        Map<String, Object> result = new LinkedHashMap<>(publicUser(store.user(actor.userId())));
+        result.put("purpose", actor.purpose()); result.put("expiresAt", origin.expiresAt().toString());
+        result.put("sessionRef", origin.reference()); result.put("enterpriseId", origin.enterpriseId()); return result;
     }
 
     public Map<String, Object> me() {
@@ -156,6 +364,15 @@ public class EnterpriseSessions {
         return EnterpriseActor.ADMIN.equals(role) ? Set.of(role, "superadmin") : Set.of(role);
     }
 
+    /** Both inputs come from authenticated server state, never the request's clientid/header. */
+    static String audienceFromSession(Object issuedAudience, String serverDevice) {
+        // Before A04, this server's only enterprise issuer always fixed enterprise-web as device type.
+        if (issuedAudience == null && "enterprise-web".equals(serverDevice)) return EnterpriseActor.WEB;
+        if (EnterpriseActor.WEB.equals(issuedAudience) && "enterprise-web".equals(serverDevice)) return EnterpriseActor.WEB;
+        if (EnterpriseActor.DESKTOP.equals(issuedAudience) && "enterprise-desktop".equals(serverDevice)) return EnterpriseActor.DESKTOP;
+        return "UNKNOWN";
+    }
+
     static Set<String> templateMenuPermissions(String role) {
         if (EnterpriseActor.ADMIN.equals(role)) return Set.of("*:*:*");
         if (EnterpriseActor.DEPARTMENT_ADMIN.equals(role)) return Set.of("system:user:list", "system:user:query");
@@ -168,17 +385,44 @@ public class EnterpriseSessions {
         SaSession session = StpUtil.getTokenSession();
         long now = Instant.now().getEpochSecond();
         long last = EnterpriseStore.number(session.get("enterpriseLastActivity"));
-        if (now - last >= 30) session.set("enterpriseLastActivity", now);
+        if (now - last >= 30) {
+            session.set("enterpriseLastActivity", now);
+            Object origin = session.get("enterpriseAiOrigin");
+            if (origin != null) store.jdbc().update("update enterprise_ai_origin_session set last_activity=? where ref=?::uuid and revoked_at is null",
+                java.sql.Timestamp.from(Instant.ofEpochSecond(now)), origin.toString());
+        }
     }
 
     public void revokeAll(long userId) {
+        store.tx(() -> { store.lockInstance(); revokeAuthorities(userId); return null; });
         StpUtil.kickout("enterprise:" + userId);
+    }
+
+    /** Revoke both audience authorities inside the account mutation, without waiting on Redis. */
+    public void revokeAuthorities(long userId) {
+        if (!org.springframework.transaction.support.TransactionSynchronizationManager.isActualTransactionActive())
+            throw new IllegalStateException("会话撤销须与认证版本在同一事务内提交");
+        store.jdbc().update("update enterprise_ai_origin_session set revoked_at=coalesce(revoked_at,clock_timestamp()) where actor_id=?", userId);
+        store.jdbc().update("update enterprise_ai_desktop_session set revoked_at=coalesce(revoked_at,clock_timestamp()) where actor_id=?", userId);
     }
 
     public void logout() {
         try {
             String token = StpUtil.getTokenValue();
             if (token != null) {
+                String fingerprint = tokenFingerprint(token);
+                var origins = store.tx(() -> {
+                    store.lockInstance();
+                    lockTokenAuthority(fingerprint);
+                    store.jdbc().update("insert into enterprise_ai_session_revocation(token_fingerprint) values (?) on conflict do nothing", fingerprint);
+                    var cacheKeys = new java.util.ArrayList<String>();
+                    store.jdbc().queryForList("update enterprise_ai_desktop_session set revoked_at=coalesce(revoked_at,clock_timestamp()) where token_fingerprint=? returning ref", fingerprint)
+                        .forEach(origin -> cacheKeys.add("enterprise:desktop-origin:" + origin.get("ref")));
+                    store.jdbc().queryForList("update enterprise_ai_origin_session set revoked_at=coalesce(revoked_at,now()) where token_fingerprint=? returning ref", fingerprint)
+                        .forEach(origin -> cacheKeys.add("enterprise:ai-origin:" + origin.get("ref")));
+                    return cacheKeys;
+                });
+                origins.forEach(RedisUtils::deleteObject);
                 long timeout = Math.max(1, StpUtil.getTokenTimeout());
                 // Check this direct Redis tombstone across nodes; the framework DAO caches token mappings for five seconds.
                 RedisUtils.setCacheObject(logoutKey(token), true, Duration.ofSeconds(timeout));
@@ -193,8 +437,11 @@ public class EnterpriseSessions {
     }
 
     private static String logoutKey(String token) {
+        return "enterprise:logout:" + tokenFingerprint(token);
+    }
+    private static String tokenFingerprint(String token) {
         try {
-            return "enterprise:logout:" + HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(token.getBytes(StandardCharsets.UTF_8)));
+            return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(token.getBytes(StandardCharsets.UTF_8)));
         } catch (NoSuchAlgorithmException impossible) { throw new IllegalStateException(impossible); }
     }
 

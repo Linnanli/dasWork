@@ -1,0 +1,2370 @@
+import {
+  nativeChatContinuationSource,
+  requireNativeChatContinuationCapacity
+} from './EnterpriseNativeChatContinuation'
+import { generationClosureIntentSchema } from './EnterpriseGenerationClosure'
+import { generationLifecycleIntentSchema } from './EnterpriseGenerationLifecycle'
+import { EnterpriseNativeChatJournal } from './EnterpriseNativeChatJournal'
+import {
+  enterpriseChatAttachSchema,
+  type EnterpriseChatRejection,
+  type EnterpriseChatRecoveryResult,
+  type EnterpriseChatSubscriber
+} from '../../shared/enterpriseChatApi'
+import {
+  nativeChatWorkflows,
+  nativeChatBootstrapForPreparation,
+  type NativeChatWorkflow,
+  nativeChatStartSchema,
+  nativeChatStopRequestSchema,
+  nativeChatStopIntentSchema,
+  nativeChatStopIds,
+  nativeChatWorkflowSchema,
+  nativeChatStepIds,
+  nativeChatTextHash,
+  type NativeChatPhase,
+  type NativeChatSnapshot
+} from './EnterpriseNativeChatWorkflow'
+import type { UIMessageChunk } from 'ai'
+import { EnterpriseNativeMessageStream } from './EnterpriseNativeMessageStream'
+import { EnterpriseNativeExecution } from './EnterpriseNativeExecution'
+import { nativeTurnIntentSchema, type LocalNativeTurn } from './EnterpriseNativeTurn'
+import { createHash, randomUUID } from 'node:crypto'
+import { z } from 'zod'
+import {
+  enterpriseTaskViewSchema,
+  enterpriseTaskPrepareSchema,
+  enterpriseTaskCleanupSchema,
+  type EnterpriseTaskResult,
+  type EnterpriseTaskView
+} from '../../shared/enterpriseTaskApi'
+import type { PrivateEnterpriseSession } from './EnterpriseSessionStore'
+import { EnterpriseExecutionIdentity } from './EnterpriseExecutionIdentity'
+import {
+  EnterpriseThreadOwnerStore,
+  type LocalThreadOwner,
+  type LocalCredentialOperation,
+  type LocalCredentialCleanup
+} from './EnterpriseThreadOwnerStore'
+import { EnterpriseNativeThreadHost } from './EnterpriseNativeThreadHost'
+import type { EnterpriseCatalogService } from './EnterpriseCatalogService'
+import {
+  localNativeThreadBootstrapSchema,
+  type NativeThreadBootstrapConfig
+} from './EnterpriseNativeThreadBootstrap'
+import type { DesktopGenerationReceipt } from './EnterpriseDesktopGenerationProof'
+import type { DesktopCredentialReceipt } from './EnterpriseDesktopCredentialProof'
+import type { DesktopCredentialCleanupReceipt } from './EnterpriseDesktopCredentialCleanupProof'
+import {
+  enterpriseCredentialDeliveryMetadataSchema,
+  type EnterpriseCredentialDeliveryMetadata
+} from './EnterpriseCredentialDelivery'
+
+export type EnterpriseCredentialClaimScope = Readonly<{
+  operationId: string
+  enterpriseId: string
+  subjectId: string
+  sessionRef: string
+  executionInstanceId: string
+  taskId: string
+  nativeThreadId: string
+  generation: string
+  bindingId: string
+  credentialId: string
+  deliveryId: string
+  leaseId: string
+  expiresAt: string
+}>
+/** Main execution owner only. Implementations must authenticate the native channel before any claim. */
+export type EnterpriseCredentialRecipient = {
+  assertReady(scope: EnterpriseCredentialClaimScope, signal: AbortSignal): Promise<void>
+  consume(
+    scope: EnterpriseCredentialClaimScope,
+    metadata: Readonly<EnterpriseCredentialDeliveryMetadata>,
+    material: Uint8Array,
+    signal: AbortSignal
+  ): Promise<void>
+  invalidate(scope: EnterpriseCredentialClaimScope): Promise<void>
+}
+
+class TaskError extends Error {
+  constructor(readonly code: Extract<EnterpriseTaskResult, { ok: false }>['code']) {
+    super(code)
+  }
+}
+type TaskAction =
+  | 'create'
+  | 'list'
+  | 'read'
+  | 'prepare'
+  | 'issueCredential'
+  | 'credentialStatus'
+  | 'cleanupCredential'
+  | 'credentialCleanupStatus'
+type OwnerContext = {
+  enterpriseId: string
+  subjectId: string
+  epoch: number
+  expiresAt: number
+  sessionRef: string
+  signal: AbortSignal
+}
+export class EnterpriseTaskService {
+  private context?: OwnerContext
+  private epoch = 0
+  private queue: Promise<unknown> = Promise.resolve()
+  private closed = false
+  private controller?: AbortController
+  private readonly turns = new Set<Promise<unknown>>()
+  private readonly chatWorkflows = new Map<
+    string,
+    {
+      context: OwnerContext
+      phase: NativeChatPhase
+      controller: AbortController
+      done: Promise<NativeChatSnapshot>
+    }
+  >()
+  private readonly chatJournals = new Map<
+    string,
+    {
+      context: OwnerContext
+      journal: EnterpriseNativeChatJournal
+      operation: Promise<NativeChatSnapshot>
+    }
+  >()
+  private recipients = new Map<
+    string,
+    {
+      scope: EnterpriseCredentialClaimScope
+      recipient: EnterpriseCredentialRecipient
+      controller: AbortController
+      timer: ReturnType<typeof setTimeout>
+    }
+  >()
+  constructor(
+    private readonly store: EnterpriseThreadOwnerStore,
+    private readonly native: EnterpriseNativeThreadHost,
+    private readonly identity: EnterpriseExecutionIdentity,
+    private readonly verifySession: () => Promise<boolean>,
+    private readonly catalog?: Pick<EnterpriseCatalogService, 'currentGenerationSelection'>
+  ) {}
+
+  updateSession(session: PrivateEnterpriseSession | null): void {
+    if (
+      !this.closed &&
+      session?.purpose === 'NORMAL' &&
+      session.user.state === 'ACTIVE' &&
+      this.context?.sessionRef === session.sessionRef &&
+      this.context.enterpriseId === session.enterpriseId &&
+      this.context.subjectId === session.user.id &&
+      this.context.expiresAt === Date.parse(session.expiresAt)
+    )
+      return
+    for (const entry of this.chatJournals.values()) entry.journal.invalidate()
+    this.chatJournals.clear()
+    this.epoch++
+    this.controller?.abort()
+    this.controller = new AbortController()
+    for (const entry of this.recipients.values()) {
+      clearTimeout(entry.timer)
+      entry.controller.abort()
+      const invalidation = Promise.resolve()
+        .then(() => entry.recipient.invalidate(entry.scope))
+        .catch(() => undefined)
+      this.queue = this.queue.then(async () => {
+        await invalidation
+        await this.markClaimCleanup(entry.scope).catch(() => undefined)
+      })
+    }
+    this.recipients.clear()
+    this.context =
+      !this.closed &&
+      session?.purpose === 'NORMAL' &&
+      Date.parse(session.expiresAt) > Date.now() &&
+      session.user.state === 'ACTIVE'
+        ? {
+            enterpriseId: session.enterpriseId,
+            subjectId: session.user.id,
+            epoch: this.epoch,
+            expiresAt: Date.parse(session.expiresAt),
+            sessionRef: session.sessionRef,
+            signal: this.controller.signal
+          }
+        : undefined
+  }
+  execute(
+    action: TaskAction,
+    input: {
+      requestId?: string
+      clientTaskId?: string
+      credentialRequestId?: string
+    }
+  ): Promise<EnterpriseTaskResult> {
+    return this.executeControl(action, input)
+  }
+  private executeControl(
+    action: TaskAction,
+    input: {
+      requestId?: string
+      clientTaskId?: string
+      credentialRequestId?: string
+    },
+    workflowRequestId?: string
+  ): Promise<EnterpriseTaskResult> {
+    const context = this.context
+    const result = this.queue.then(async (): Promise<EnterpriseTaskResult> => {
+      try {
+        if (!context) throw new TaskError('AUTH_UNAVAILABLE')
+        this.requireCurrent(context)
+        if (!(await this.verifySession())) throw new TaskError('AUTH_UNAVAILABLE')
+        this.requireCurrent(context)
+        const owners = await this.load()
+        this.requireCurrent(context)
+        if (action === 'create') {
+          const requestId = z.string().uuid().parse(input.requestId)
+          const original = owners.find((owner) => owner.operationId === requestId)
+          if (original) {
+            this.requireOwner(context, original)
+            return {
+              ok: true,
+              tasks: [await this.reconcile(context, original)]
+            }
+          }
+          if (owners.some((entry) => this.controlOperationIds(entry).includes(requestId)))
+            throw new TaskError('INVALID_REQUEST')
+          if (owners.length >= 2048) throw new TaskError('OWNER_UNAVAILABLE')
+          const owner: LocalThreadOwner = {
+            schemaVersion: 1,
+            source: 'MAIN_NATIVE_THREAD_START_V1',
+            enterpriseId: context.enterpriseId,
+            subjectId: context.subjectId,
+            operationId: requestId,
+            clientTaskId: randomUUID(),
+            nativeThreadId: null,
+            receipt: null
+          }
+          await this.save(() => this.store.add(owner))
+          this.requireCurrent(context)
+          return {
+            ok: true,
+            tasks: [await this.createNativeOwner(context, owner)]
+          }
+        }
+        const owned = owners.filter((owner) => this.belongs(context, owner))
+        if (action === 'list') return { ok: true, tasks: owned.map((owner) => this.view(owner)) }
+        const owner = owned.find((owner) => owner.clientTaskId === input.clientTaskId)
+        if (!owner) throw new TaskError('NOT_FOUND')
+        if (
+          owner.chatWorkflow &&
+          (action === 'prepare' || action === 'issueCredential') &&
+          (workflowRequestId !== this.currentChatWorkflow(owner)!.requestId ||
+            this.currentChatWorkflow(owner)!.sessionRef !== context.sessionRef)
+        )
+          throw new TaskError('INVALID_REQUEST')
+        if (action === 'prepare') return await this.prepare(context, owner, owners, input)
+        if (action === 'issueCredential')
+          return await this.issueCredential(context, owner, owners, input)
+        if (action === 'credentialStatus') {
+          const request = enterpriseTaskPrepareSchema.parse(input)
+          const original = owner.credentialOperations?.find(
+            (entry) => entry.intent.operationId === request.requestId
+          )
+          if (!original) throw new TaskError('NOT_FOUND')
+          return await this.recoverCredential(context, owner, original, true)
+        }
+        if (action === 'cleanupCredential')
+          return await this.cleanupCredential(context, owner, owners, input)
+        if (action === 'credentialCleanupStatus') {
+          const request = enterpriseTaskPrepareSchema.parse(input)
+          const original = owner.credentialCleanups?.find(
+            (entry) => entry.intent.operationId === request.requestId
+          )
+          if (!original) throw new TaskError('NOT_FOUND')
+          return await this.recoverCleanup(context, owner, original)
+        }
+        let nativeHistory: EnterpriseTaskView['nativeHistory'] = 'UNCHECKED'
+        if (owner.nativeThreadId) {
+          this.requireCurrent(context)
+          try {
+            await this.native.read(owner.nativeThreadId, owner.bootstrap)
+            nativeHistory = 'AVAILABLE'
+          } catch {
+            nativeHistory = 'UNAVAILABLE'
+          }
+          this.requireCurrent(context)
+        }
+        return {
+          ok: true,
+          tasks: [await this.reconcile(context, owner, nativeHistory)]
+        }
+      } catch (error) {
+        return {
+          ok: false,
+          code: error instanceof TaskError ? error.code : 'INVALID_REQUEST'
+        }
+      }
+    })
+    this.queue = result.catch(() => undefined)
+    return result
+  }
+  /** Main-only one-shot business workflow. Repeating an original request observes metadata; it never advances it. */
+  startNativeChat(
+    raw: { requestId: string; text: string },
+    onChunk?: (chunk: UIMessageChunk) => void,
+    onReserved?: (snapshot: NativeChatSnapshot) => void
+  ): Promise<NativeChatSnapshot> {
+    return this.runNativeChat(raw, undefined, onChunk, onReserved)
+  }
+  /** Explicit subsequent input only. Replays never resume effects after an unknown result. */
+  continueNativeChat(
+    raw: { requestId: string; workflowRequestId: string; text: string },
+    onChunk?: (chunk: UIMessageChunk) => void,
+    onReserved?: (snapshot: NativeChatSnapshot) => void
+  ): Promise<NativeChatSnapshot> {
+    const input = z
+      .object({
+        requestId: z.string().uuid(),
+        workflowRequestId: z.string().uuid(),
+        text: z.string().min(1).max(256_000)
+      })
+      .strict()
+      .parse(raw)
+    if (input.requestId === input.workflowRequestId) throw new TaskError('INVALID_REQUEST')
+    return this.runNativeChat(
+      { requestId: input.requestId, text: input.text },
+      input.workflowRequestId,
+      onChunk,
+      onReserved
+    )
+  }
+  private runNativeChat(
+    raw: { requestId: string; text: string },
+    predecessorRequestId: string | undefined,
+    onChunk?: (chunk: UIMessageChunk) => void,
+    onReserved?: (snapshot: NativeChatSnapshot) => void
+  ): Promise<NativeChatSnapshot> {
+    const input = nativeChatStartSchema.parse(raw),
+      context = this.context
+    const reserved = this.queue.then(async () => {
+      if (!context) throw new TaskError('AUTH_UNAVAILABLE')
+      this.requireCurrent(context)
+      if (!(await this.verifySession())) throw new TaskError('AUTH_UNAVAILABLE')
+      this.requireCurrent(context)
+      const owners = await this.load()
+      this.requireCurrent(context)
+      const original = owners.find((entry) =>
+        nativeChatWorkflows(entry).some((workflow) => workflow.requestId === input.requestId)
+      )
+      if (original) {
+        this.requireOwner(context, original)
+        const workflow = nativeChatWorkflows(original).find(
+          (entry) => entry.requestId === input.requestId
+        )!
+        const continuation = original.chatContinuations?.find(
+          (entry) => entry.workflow.requestId === input.requestId
+        )
+        if (
+          workflow.textHash !== nativeChatTextHash(input.text) ||
+          continuation?.predecessor.workflowRequestId !== predecessorRequestId
+        )
+          throw new TaskError('INVALID_REQUEST')
+        onReserved?.(this.nativeChatSnapshot(original, workflow))
+        return { fresh: false as const, owner: original, context, workflow }
+      }
+      if (owners.some((entry) => this.controlOperationIds(entry).includes(input.requestId)))
+        throw new TaskError('INVALID_REQUEST')
+      if (this.chatWorkflows.size >= 16 || (!predecessorRequestId && owners.length >= 2048))
+        throw new TaskError('OWNER_UNAVAILABLE')
+      if (this.chatJournals.size >= 16) {
+        const retained = [...this.chatJournals.entries()].find(([, entry]) => entry.journal.settled)
+        if (!retained) throw new TaskError('OWNER_UNAVAILABLE')
+        retained[1].journal.invalidate('STREAM_UNAVAILABLE')
+        this.chatJournals.delete(retained[0])
+      }
+      const workflow = nativeChatWorkflowSchema.parse({
+        schemaVersion: 1,
+        profile: 'MAIN_NATIVE_CHAT_WORKFLOW_V1',
+        requestId: input.requestId,
+        sessionRef: context.sessionRef,
+        textHash: nativeChatTextHash(input.text),
+        preparationOperationId: randomUUID(),
+        issueOperationId: randomUUID(),
+        claimOperationId: randomUUID(),
+        turnOperationId: randomUUID()
+      })
+      let owner: LocalThreadOwner
+      if (predecessorRequestId) {
+        const permanent = owners.find((entry) =>
+          nativeChatWorkflows(entry).some((value) => value.requestId === predecessorRequestId)
+        )
+        if (!permanent?.chatWorkflow) throw new TaskError('NOT_FOUND')
+        this.requireOwner(context, permanent)
+        if (
+          this.currentChatWorkflow(permanent)!.requestId !== predecessorRequestId ||
+          nativeChatWorkflows(permanent).some((entry) => this.chatWorkflows.has(entry.requestId))
+        )
+          throw new TaskError('NATIVE_UNAVAILABLE')
+        requireNativeChatContinuationCapacity(permanent)
+        const source = nativeChatContinuationSource(permanent)
+        const result = await this.store.reserveNativeChatContinuation(permanent.operationId, {
+          workflow,
+          predecessor: source.predecessor
+        })
+        if (!result.fresh) throw new TaskError('NATIVE_UNAVAILABLE')
+        owner = {
+          ...permanent,
+          chatContinuations: [...(permanent.chatContinuations ?? []), result.entry]
+        }
+      } else {
+        owner = {
+          schemaVersion: 1,
+          source: 'MAIN_NATIVE_THREAD_START_V1',
+          enterpriseId: context.enterpriseId,
+          subjectId: context.subjectId,
+          operationId: input.requestId,
+          clientTaskId: randomUUID(),
+          nativeThreadId: null,
+          receipt: null,
+          chatWorkflow: workflow
+        }
+        await this.save(() => this.store.add(owner))
+      }
+      this.requireCurrent(context)
+      const journal = new EnterpriseNativeChatJournal(
+        input.requestId,
+        (bytes) =>
+          [...this.chatJournals.values()].reduce((total, entry) => total + entry.journal.bytes, 0) +
+            bytes <=
+          64 * 1024 * 1024,
+        input.text
+      )
+      this.chatWorkflows.set(input.requestId, {
+        context,
+        phase: 'CREATING',
+        controller: new AbortController(),
+        done: operation
+      })
+      this.chatJournals.set(input.requestId, { context, journal, operation })
+      onReserved?.(this.nativeChatSnapshot(owner, workflow))
+      return { fresh: true as const, owner, context, workflow }
+    })
+    this.queue = reserved.catch(() => undefined)
+    const operation: Promise<NativeChatSnapshot> = reserved.then(
+      async ({ fresh, owner, context, workflow }) => {
+        this.requireCurrent(context)
+        if (!fresh) return this.nativeChatSnapshot(owner, workflow)
+        const phase = (value: NativeChatPhase): void => {
+          this.requireCurrent(context)
+          const active = this.chatWorkflows.get(input.requestId)
+          if (!active || active.context !== context || active.controller.signal.aborted)
+            throw new TaskError('NATIVE_UNAVAILABLE')
+          active.phase = value
+        }
+        try {
+          const creation = this.queue.then(async () => {
+            if (predecessorRequestId) await this.createNativeContinuation(context, owner, workflow)
+            else await this.createNativeOwner(context, owner)
+          })
+          this.queue = creation.catch(() => undefined)
+          await creation
+          phase('PREPARING')
+          const prepared = await this.executeControl(
+            'prepare',
+            {
+              requestId: workflow.preparationOperationId,
+              clientTaskId: owner.clientTaskId
+            },
+            input.requestId
+          )
+          if (!prepared.ok || prepared.generationControl?.state !== 'PREPARED')
+            throw new Error('Original preparation unavailable')
+          phase('ISSUING')
+          const issued = await this.executeControl(
+            'issueCredential',
+            {
+              requestId: workflow.issueOperationId,
+              clientTaskId: owner.clientTaskId
+            },
+            input.requestId
+          )
+          if (!issued.ok || issued.credentialControl?.state !== 'ACCEPTED')
+            throw new Error('Original issue unavailable')
+          phase('CLAIMING')
+          const claimed = await this.claimCredential({
+            requestId: workflow.claimOperationId,
+            clientTaskId: owner.clientTaskId
+          })
+          if (!claimed.ok || claimed.credentialControl?.materialState !== 'CONSUMED')
+            throw new Error('Original claim unavailable')
+          phase('STARTING')
+          await this.startNativeTurn(
+            {
+              requestId: workflow.turnOperationId,
+              clientTaskId: owner.clientTaskId,
+              text: input.text
+            },
+            (chunk) => {
+              this.requireCurrent(context)
+              const entry = this.chatJournals.get(input.requestId)
+              if (!entry || entry.context !== context)
+                throw new Error('Original replay owner unavailable')
+              entry.journal.append({ type: 'chunk', chunk })
+              onChunk?.(chunk)
+            }
+          )
+          this.requireCurrent(context)
+        } catch {
+          // An uncertain workflow is never resumed. Close only its original live resources.
+          await this.withdrawTurnClaim(workflow.claimOperationId)
+          const latest = (await this.load()).find(
+            (entry) => entry.operationId === owner.operationId
+          )
+          const bootstrap =
+            latest && nativeChatBootstrapForPreparation(latest, workflow.preparationOperationId)
+          if (bootstrap) await this.native.abortCreation(bootstrap).catch(() => undefined)
+        } finally {
+          this.chatWorkflows.delete(input.requestId)
+        }
+        this.requireCurrent(context)
+        const latest = (await this.load()).find((entry) => entry.operationId === owner.operationId)
+        this.requireCurrent(context)
+        if (!latest) throw new TaskError('OWNER_UNAVAILABLE')
+        return this.nativeChatSnapshot(latest, workflow)
+      }
+    )
+    const finishJournal = (phase: NativeChatSnapshot['phase']): void => {
+      const entry = this.chatJournals.get(input.requestId)
+      if (entry?.operation === operation) entry.journal.complete(phase)
+    }
+    void operation.then(
+      (snapshot) => finishJournal(snapshot.phase),
+      () => finishJournal('UNKNOWN')
+    )
+    this.turns.add(operation)
+    void operation.finally(() => this.turns.delete(operation)).catch(() => undefined)
+    return operation
+  }
+  /** Owner-filtered original metadata for reconciling a lost admission reply or window reload. */
+  async listNativeChats(): Promise<NativeChatSnapshot[]> {
+    const context = this.context
+    if (!context) throw new TaskError('AUTH_UNAVAILABLE')
+    this.requireCurrent(context)
+    if (!(await this.verifySession())) throw new TaskError('AUTH_UNAVAILABLE')
+    this.requireCurrent(context)
+    const owners = await this.load()
+    this.requireCurrent(context)
+    return owners
+      .filter((owner) => owner.chatWorkflow && this.belongs(context, owner))
+      .map((owner) => this.nativeChatSnapshot(owner))
+  }
+  /** Renderer business admission acknowledges only the durable original reservation, never a successful inference. */
+  launchNativeChat(raw: { requestId: string; text: string }): Promise<NativeChatSnapshot> {
+    return new Promise((resolve, reject) => {
+      try {
+        void this.startNativeChat(raw, undefined, resolve).catch(reject)
+      } catch (error) {
+        reject(error)
+      }
+    })
+  }
+  /** Return the durable successor reservation without waiting for inference to finish. */
+  launchNativeChatContinuation(raw: {
+    requestId: string
+    workflowRequestId: string
+    text: string
+  }): Promise<NativeChatSnapshot> {
+    return new Promise((resolve, reject) => {
+      try {
+        void this.continueNativeChat(raw, undefined, resolve).catch(reject)
+      } catch (error) {
+        reject(error)
+      }
+    })
+  }
+  /** Owner-checked ordered metadata only. Reconcile original receipts with GET; never resume execution. */
+  async readNativeChatHistory(raw: {
+    requestId: string
+  }): Promise<{ clientTaskId: string; snapshots: NativeChatSnapshot[] }> {
+    const context = this.context
+    const selected = await this.readNativeChat(raw)
+    if (!context) throw new TaskError('AUTH_UNAVAILABLE')
+    this.requireCurrent(context)
+    const owner = (await this.load()).find((entry) => entry.clientTaskId === selected.clientTaskId)
+    this.requireCurrent(context)
+    if (!owner?.chatWorkflow) throw new TaskError('OWNER_UNAVAILABLE')
+    this.requireOwner(context, owner)
+    return {
+      clientTaskId: owner.clientTaskId,
+      snapshots: nativeChatWorkflows(owner).map((workflow) =>
+        this.nativeChatSnapshot(owner, workflow)
+      )
+    }
+  }
+  /** Read-only UI baseline. No native history, credential recovery or workflow advancement. */
+  async recoverNativeChat(raw: {
+    requestId: string
+  }): Promise<Extract<EnterpriseChatRecoveryResult, { ok: true }>> {
+    const context = this.context
+    const snapshot = await this.readNativeChat(raw)
+    if (!context) throw new TaskError('AUTH_UNAVAILABLE')
+    this.requireCurrent(context)
+    const entry = this.chatJournals.get(snapshot.requestId)
+    const originalText = entry?.context === context ? entry.journal.readOriginalText() : null
+    return {
+      ok: true,
+      snapshot,
+      replay:
+        originalText === null ? { state: 'UNAVAILABLE' } : { state: 'AVAILABLE', originalText }
+    }
+  }
+  /** Fresh owner validation followed by original RAM replay only. No native RPC or workflow advancement. */
+  async attachNativeChat(
+    raw: { requestId: string; streamId: string; afterSequence: number },
+    subscriber: EnterpriseChatSubscriber
+  ): Promise<() => void> {
+    const input = enterpriseChatAttachSchema.parse(raw),
+      context = this.context
+    await this.readNativeChat({ requestId: input.requestId })
+    if (!context) throw new TaskError('AUTH_UNAVAILABLE')
+    this.requireCurrent(context)
+    const entry = this.chatJournals.get(input.requestId)
+    if (!entry || entry.context !== context) throw new Error('STREAM_UNAVAILABLE')
+    return entry.journal.attach(input.afterSequence, {
+      send: (message) => {
+        this.requireCurrent(context)
+        subscriber.send(message)
+      },
+      close: () => subscriber.close()
+    })
+  }
+  /** Main-only stop intent. Its acknowledgment certifies no upstream stop or final fee. */
+  async stopNativeChat(raw: {
+    requestId: string
+    workflowRequestId: string
+  }): Promise<NativeChatSnapshot> {
+    const input = nativeChatStopRequestSchema.parse(raw),
+      context = this.context
+    if (!context) throw new TaskError('AUTH_UNAVAILABLE')
+    this.requireCurrent(context)
+    if (!(await this.verifySession())) throw new TaskError('AUTH_UNAVAILABLE')
+    this.requireCurrent(context)
+    const owner = (await this.load()).find((entry) =>
+      nativeChatWorkflows(entry).some((workflow) => workflow.requestId === input.workflowRequestId)
+    )
+    this.requireCurrent(context)
+    if (!owner?.chatWorkflow) throw new TaskError('NOT_FOUND')
+    this.requireOwner(context, owner)
+    if (owner.chatStop) {
+      if (owner.chatStop.requestId !== input.requestId) throw new TaskError('INVALID_REQUEST')
+      return this.nativeChatSnapshot(owner)
+    }
+    if (this.currentChatWorkflow(owner)!.requestId !== input.workflowRequestId)
+      throw new TaskError('INVALID_REQUEST')
+    const intent = nativeChatStopIntentSchema.parse({
+      ...input,
+      schemaVersion: 1,
+      profile: 'MAIN_NATIVE_CHAT_STOP_V1',
+      sessionRef: context.sessionRef,
+      requestedAt: new Date().toISOString(),
+      cleanupOperationId: randomUUID()
+    })
+    let stored: ReturnType<typeof nativeChatStopIntentSchema.parse>, fresh: boolean
+    try {
+      const result = await this.store.requestNativeChatStop(owner.operationId, intent)
+      stored = result.intent
+      fresh = result.fresh
+    } catch {
+      // A storage failure cannot leave the authorized original execution able to confirm more sends.
+      // No durable stop acknowledgment is returned, and no remote cleanup is signed from an unsaved intent.
+      this.trackBackground(this.withdrawNativeChatLocally(owner).local)
+      throw new TaskError('OWNER_UNAVAILABLE')
+    }
+    // A later session change cannot restore original authority or suppress local withdrawal.
+    const withdrawn = this.withdrawNativeChatLocally(owner)
+    if (fresh) {
+      // Fence known preparation immediately; remote reporting cannot delay local withdrawal.
+      this.trackBackground(this.reportGenerationLifecycle(context, owner.operationId, 'STOP'))
+      // Wait outside the control queue for original receipts/terminal writes; never race a stale cleanup snapshot.
+      const cleanup = Promise.allSettled([
+        withdrawn.local,
+        ...(withdrawn.done ? [withdrawn.done] : [])
+      ]).then(async () => {
+        this.requireCurrent(context)
+        // An in-flight original preparation may have become known only after the first fence attempt.
+        // Atomic reservation prevents a second signature, and reporting failure cannot suppress cleanup.
+        return Promise.allSettled([
+          this.reportGenerationLifecycle(context, owner.operationId, 'STOP'),
+          this.executeControl('cleanupCredential', {
+            requestId: stored.cleanupOperationId,
+            clientTaskId: owner.clientTaskId,
+            credentialRequestId: this.currentChatWorkflow(owner)!.issueOperationId
+          })
+        ])
+      })
+      this.trackBackground(cleanup)
+    } else this.trackBackground(withdrawn.local)
+    this.requireCurrent(context)
+    const latest = (await this.load()).find((entry) => entry.operationId === owner.operationId)
+    this.requireCurrent(context)
+    if (!latest) throw new TaskError('OWNER_UNAVAILABLE')
+    return this.nativeChatSnapshot(latest)
+  }
+  /** Original metadata only. Missing lifecycle acknowledgments are recovered by GET; no step, signature or turn is repeated. */
+  async readNativeChat(raw: { requestId: string }): Promise<NativeChatSnapshot> {
+    const input = z.object({ requestId: z.string().uuid() }).strict().parse(raw),
+      context = this.context
+    if (!context) throw new TaskError('AUTH_UNAVAILABLE')
+    this.requireCurrent(context)
+    if (!(await this.verifySession())) throw new TaskError('AUTH_UNAVAILABLE')
+    this.requireCurrent(context)
+    const owner = (await this.load()).find((entry) =>
+      nativeChatWorkflows(entry).some((workflow) => workflow.requestId === input.requestId)
+    )
+    this.requireCurrent(context)
+    if (!owner?.chatWorkflow) throw new TaskError('NOT_FOUND')
+    this.requireOwner(context, owner)
+    await Promise.allSettled([
+      ...(owner.generationLifecycles ?? [])
+        .filter((entry) => !entry.receipt)
+        .map(async (entry) => {
+          const receipt = await this.identity.readGenerationLifecycle(
+            entry.intent,
+            entry.sessionRef
+          )
+          this.requireCurrent(context)
+          await this.store.recordGenerationLifecycleReceipt(owner.operationId, receipt)
+        }),
+      ...(owner.generationClosures ?? [])
+        .filter((entry) => !entry.receipt)
+        .map(async (entry) => {
+          const receipt = await this.identity.readGenerationClosure(entry.intent, entry.sessionRef)
+          this.requireCurrent(context)
+          await this.store.recordGenerationClosureReceipt(owner.operationId, receipt)
+        })
+    ])
+    this.requireCurrent(context)
+    const latest = (await this.load()).find((entry) => entry.operationId === owner.operationId)
+    this.requireCurrent(context)
+    if (!latest) throw new TaskError('OWNER_UNAVAILABLE')
+    return this.nativeChatSnapshot(
+      latest,
+      nativeChatWorkflows(latest).find((entry) => entry.requestId === input.requestId)!
+    )
+  }
+  private async reportGenerationLifecycle(
+    context: OwnerContext,
+    ownerOperationId: string,
+    action: 'STOP' | 'NATIVE_TERMINAL',
+    turnOperationId?: string
+  ): Promise<void> {
+    this.requireCurrent(context)
+    if (!(await this.verifySession())) throw new TaskError('AUTH_UNAVAILABLE')
+    this.requireCurrent(context)
+    const owner = (await this.load()).find((entry) => entry.operationId === ownerOperationId)
+    this.requireCurrent(context)
+    if (!owner?.receipt || !owner.nativeThreadId) return
+    this.requireOwner(context, owner)
+    const turn = owner.nativeTurns?.find(
+      (entry) =>
+        entry.intent.operationId ===
+        (turnOperationId ?? this.currentChatWorkflow(owner)?.turnOperationId)
+    )
+    if (
+      action === 'STOP'
+        ? !owner.chatStop || owner.chatStop.sessionRef !== context.sessionRef
+        : !turn?.nativeTurnId ||
+          !['COMPLETED', 'FAILED', 'INTERRUPTED'].includes(turn.state) ||
+          turn.intent.sessionRef !== context.sessionRef
+    )
+      return
+    const preparationId =
+      action === 'STOP'
+        ? this.currentChatWorkflow(owner)?.preparationOperationId
+        : turn?.intent.preparationOperationId
+    const prepared = owner.generationOperations?.find(
+      (entry) => entry.intent.operationId === preparationId
+    )?.receipt
+    if (
+      !prepared ||
+      prepared.state !== 'PREPARED' ||
+      owner.generationLifecycles?.some(
+        (entry) =>
+          entry.intent.generation === prepared.preparation.generation &&
+          entry.intent.action === action
+      )
+    )
+      return
+    const proof = this.identity.currentProof
+    if (
+      !proof ||
+      proof.sessionRef !== context.sessionRef ||
+      proof.enterpriseId !== context.enterpriseId ||
+      (action === 'NATIVE_TERMINAL' &&
+        proof.executionInstanceId !== turn!.intent.executionInstanceId)
+    )
+      return
+    const intent = generationLifecycleIntentSchema.parse({
+      schemaVersion: 1,
+      operationId: randomUUID(),
+      taskId: owner.receipt.taskId,
+      generation: prepared.preparation.generation,
+      preparationOperationId: prepared.operationId,
+      executionInstanceId: proof.executionInstanceId,
+      nativeThreadId: owner.nativeThreadId,
+      nativeTurnId: turn?.nativeTurnId ?? null,
+      action,
+      nativeResult: action === 'STOP' ? null : turn!.state
+    })
+    const receipt = await this.identity.recordGenerationLifecycle(
+      intent,
+      context.sessionRef,
+      async (fixed) => {
+        this.requireCurrent(context)
+        const reserved = await this.store.reserveGenerationLifecycle(owner.operationId, {
+          intent: fixed,
+          sessionRef: context.sessionRef,
+          receipt: null
+        })
+        if (!reserved.fresh)
+          throw new Error('Original lifecycle already reserved; only its GET is permitted')
+        this.requireCurrent(context)
+      }
+    )
+    this.requireCurrent(context)
+    await this.store.recordGenerationLifecycleReceipt(owner.operationId, receipt)
+    if (action === 'NATIVE_TERMINAL' && receipt.state === 'ACCEPTED')
+      await this.reportGenerationClosure(context, owner.operationId, intent.operationId)
+  }
+  /** Only the original live terminal path may reserve and sign a closure. Reloads only GET its receipt. */
+  private async reportGenerationClosure(
+    context: OwnerContext,
+    ownerOperationId: string,
+    lifecycleOperationId: string
+  ): Promise<void> {
+    this.requireCurrent(context)
+    if (!(await this.verifySession())) throw new TaskError('AUTH_UNAVAILABLE')
+    this.requireCurrent(context)
+    const owner = (await this.load()).find((entry) => entry.operationId === ownerOperationId)
+    this.requireCurrent(context)
+    if (!owner?.receipt || !owner.nativeThreadId || owner.chatStop) return
+    this.requireOwner(context, owner)
+    const lifecycle = owner.generationLifecycles?.find(
+      (entry) => entry.intent.operationId === lifecycleOperationId
+    )
+    if (
+      lifecycle?.receipt?.state !== 'ACCEPTED' ||
+      lifecycle.intent.action !== 'NATIVE_TERMINAL' ||
+      lifecycle.sessionRef !== context.sessionRef ||
+      owner.generationClosures?.some(
+        (entry) => entry.intent.generation === lifecycle.intent.generation
+      )
+    )
+      return
+    const turn = owner.nativeTurns?.find(
+      (entry) =>
+        entry.intent.preparationOperationId === lifecycle.intent.preparationOperationId &&
+        entry.nativeTurnId === lifecycle.intent.nativeTurnId
+    )
+    const prepared = owner.generationOperations?.find(
+      (entry) => entry.intent.operationId === lifecycle.intent.preparationOperationId
+    )?.receipt
+    const proof = this.identity.currentProof
+    if (
+      !turn?.activityEvidence ||
+      !turn.nativeTurnId ||
+      turn.state !== lifecycle.intent.nativeResult ||
+      turn.intent.sessionRef !== context.sessionRef ||
+      !prepared ||
+      prepared.state !== 'PREPARED' ||
+      !proof ||
+      proof.enterpriseId !== context.enterpriseId ||
+      proof.sessionRef !== context.sessionRef ||
+      proof.executionInstanceId !== turn.intent.executionInstanceId
+    )
+      return
+    const task = await this.identity.readCurrentTask(owner.receipt)
+    this.requireCurrent(context)
+    if (
+      !(
+        (task.state === 'READY' && task.version === prepared.version) ||
+        (task.state === 'RUNNING' && task.version === (BigInt(prepared.version) + 1n).toString())
+      )
+    )
+      return
+    const intent = generationClosureIntentSchema.parse({
+      schemaVersion: 1,
+      operationId: randomUUID(),
+      taskId: owner.receipt.taskId,
+      generation: prepared.preparation.generation,
+      expectedVersion: task.version,
+      preparationOperationId: prepared.operationId,
+      lifecycleOperationId,
+      executionInstanceId: proof.executionInstanceId,
+      nativeThreadId: owner.nativeThreadId,
+      nativeTurnId: turn.nativeTurnId,
+      nativeResult: turn.state,
+      activityEvidence: turn.activityEvidence
+    })
+    const receipt = await this.identity.recordGenerationClosure(
+      intent,
+      context.sessionRef,
+      async (fixed) => {
+        this.requireCurrent(context)
+        const latest = (await this.load()).find((entry) => entry.operationId === owner.operationId)
+        this.requireCurrent(context)
+        if (latest?.chatStop)
+          throw new Error('Original chat was stopped before closure reservation')
+        const reserved = await this.store.reserveGenerationClosure(owner.operationId, {
+          intent: fixed,
+          sessionRef: context.sessionRef,
+          receipt: null
+        })
+        if (!reserved.fresh)
+          throw new Error('Original closure already reserved; only its GET is permitted')
+        this.requireCurrent(context)
+      }
+    )
+    this.requireCurrent(context)
+    await this.store.recordGenerationClosureReceipt(owner.operationId, receipt)
+  }
+  private trackBackground(operation: Promise<unknown>): void {
+    this.turns.add(operation)
+    void operation.finally(() => this.turns.delete(operation)).catch(() => undefined)
+  }
+  private withdrawNativeChatLocally(owner: LocalThreadOwner): {
+    local: Promise<unknown>
+    done?: Promise<NativeChatSnapshot>
+  } {
+    const workflows = nativeChatWorkflows(owner)
+    const active = workflows
+      .map((entry) => this.chatWorkflows.get(entry.requestId))
+      .filter((entry) => !!entry)
+    for (const entry of active) entry.controller.abort()
+    const local = Promise.allSettled(
+      workflows.flatMap((entry) => {
+        const bootstrap = nativeChatBootstrapForPreparation(owner, entry.preparationOperationId)
+        return [
+          this.withdrawTurnClaim(entry.claimOperationId),
+          ...(bootstrap ? [this.native.abortCreation(bootstrap)] : [])
+        ]
+      })
+    )
+    return { local, done: active.at(-1)?.done }
+  }
+  private nativeChatSnapshot(
+    owner: LocalThreadOwner,
+    workflow: NativeChatWorkflow = this.currentChatWorkflow(owner)!
+  ): NativeChatSnapshot {
+    const turn = owner.nativeTurns?.find(
+      (entry) => entry.intent.operationId === workflow.turnOperationId
+    )
+    // Only receipts for this immutable workflow and no turn can establish a pre-inference refusal.
+    // A missing/accepted receipt, a different operation or any actual turn remains a separate outcome.
+    let rejection: EnterpriseChatRejection | null = null
+    if (!turn) {
+      const preparation = owner.generationOperations?.find(
+        (entry) => entry.intent.operationId === workflow.preparationOperationId
+      )?.receipt
+      const issue = owner.credentialOperations?.find(
+        (entry) =>
+          entry.intent.operationId === workflow.issueOperationId && entry.intent.action === 'ISSUE'
+      )?.receipt
+      const claim = owner.credentialOperations?.find(
+        (entry) =>
+          entry.intent.operationId === workflow.claimOperationId && entry.intent.action === 'CLAIM'
+      )?.receipt
+      if (preparation?.state === 'REJECTED')
+        rejection = { stage: 'PREPARATION', reasonCode: preparation.errorCode }
+      else if (issue?.state === 'REJECTED')
+        rejection = { stage: 'ISSUE', reasonCode: issue.errorCode }
+      else if (claim?.state === 'REJECTED')
+        rejection = { stage: 'CLAIM', reasonCode: claim.errorCode }
+    }
+    const active = this.chatWorkflows.get(workflow.requestId)
+    let phase: NativeChatSnapshot['phase'] = 'UNKNOWN'
+    if (turn?.state === 'COMPLETED' || turn?.state === 'FAILED' || turn?.state === 'INTERRUPTED')
+      phase = turn.state
+    else if (owner.chatStop) phase = 'STOP_REQUESTED'
+    else if (rejection) phase = 'REJECTED'
+    else if (turn?.state !== 'UNKNOWN' && active && active.context === this.context)
+      phase = turn?.state === 'ACTIVE' ? 'ACTIVE' : active.phase
+    const closure = owner.generationClosures?.find(
+      (entry) =>
+        entry.intent.preparationOperationId === workflow.preparationOperationId &&
+        entry.intent.nativeTurnId === turn?.nativeTurnId
+    )
+    return {
+      requestId: workflow.requestId,
+      clientTaskId: owner.clientTaskId,
+      phase,
+      rejection: phase === 'REJECTED' ? rejection : null,
+      nativeTurnId: turn?.nativeTurnId ?? null,
+      runtimeQualified: false,
+      closure: closure
+        ? {
+            state:
+              closure.receipt?.state === 'ACCEPTED'
+                ? 'CLOSED'
+                : closure.receipt?.state === 'REJECTED'
+                  ? 'REJECTED'
+                  : 'UNCONFIRMED',
+            closedAt: closure.receipt?.closedAt ?? null,
+            upstreamStopState: 'UNKNOWN',
+            costSettlementState: 'UNKNOWN'
+          }
+        : null,
+      stop: owner.chatStop
+        ? {
+            requestId: owner.chatStop.requestId,
+            credentialCleanupState:
+              owner.credentialCleanups?.find(
+                (entry) => entry.intent.operationId === owner.chatStop!.cleanupOperationId
+              )?.observedCleanupState ?? 'UNCONFIRMED',
+            upstreamStopState: 'UNKNOWN'
+          }
+        : null
+    }
+  }
+  private async createNativeOwner(
+    context: OwnerContext,
+    owner: LocalThreadOwner
+  ): Promise<EnterpriseTaskView> {
+    this.requireWorkflowCurrent(context, owner)
+    let config: Readonly<NativeThreadBootstrapConfig>
+    try {
+      config = await this.identity.prepareNativeThreadBootstrap(
+        {
+          creationOperationId: owner.operationId,
+          clientTaskId: owner.clientTaskId
+        },
+        async (intent) => {
+          this.requireWorkflowCurrent(context, owner)
+          owner.bootstrap = { intent, receipt: null }
+          await this.save(() => this.store.update(owner))
+          this.requireWorkflowCurrent(context, owner)
+        }
+      )
+    } catch (error) {
+      this.requireWorkflowCurrent(context, owner)
+      if (error instanceof TaskError) throw error
+      throw new TaskError('NATIVE_UNAVAILABLE')
+    }
+    const proof = this.requireWorkflowBootstrap(context, owner, config)
+    if (!owner.bootstrap) throw new TaskError('NATIVE_UNAVAILABLE')
+    owner.bootstrap = localNativeThreadBootstrapSchema.parse({
+      intent: owner.bootstrap.intent,
+      receipt: config
+    })
+    await this.save(() => this.store.update(owner))
+    this.requireWorkflowBootstrap(context, owner, config)
+    try {
+      owner.nativeThreadId = z
+        .string()
+        .regex(/^[A-Za-z0-9._:-]{1,128}$/)
+        .parse(
+          await this.native.start({
+            bootstrap: owner.bootstrap,
+            authorityExpiresAt: new Date(
+              Math.min(context.expiresAt, Date.parse(proof.expiresAt))
+            ).toISOString(),
+            signal: this.workflowSignal(context, owner),
+            requireCurrent: () => {
+              this.requireWorkflowBootstrap(context, owner, config)
+            }
+          })
+        )
+    } catch (error) {
+      this.requireWorkflowCurrent(context, owner)
+      if (error instanceof TaskError) throw error
+      throw new TaskError('NATIVE_UNAVAILABLE')
+    }
+    // Preserve the original owner even if logout happened during native thread/start.
+    try {
+      await this.save(() => this.store.update(owner))
+    } catch (error) {
+      await this.native.abortCreation(owner.bootstrap).catch(() => undefined)
+      throw error
+    }
+    this.requireWorkflowCurrent(context, owner)
+    try {
+      owner.receipt = await this.identity.createTask({
+        operationId: owner.operationId,
+        clientTaskId: owner.clientTaskId,
+        nativeThreadId: owner.nativeThreadId
+      })
+    } catch {
+      this.requireWorkflowCurrent(context, owner)
+      throw new TaskError('REGISTRATION_UNCONFIRMED')
+    }
+    this.requireWorkflowCurrent(context, owner)
+    await this.save(() => this.store.update(owner))
+    this.requireWorkflowCurrent(context, owner)
+    return this.view(owner)
+  }
+  /** Private Main orchestration. Production defaults only to the original live native recipient; no Renderer CLAIM route. */
+  claimCredential(
+    input: { requestId: string; clientTaskId: string },
+    recipient?: EnterpriseCredentialRecipient
+  ): Promise<EnterpriseTaskResult> {
+    const context = this.context
+    const result = this.queue.then(async (): Promise<EnterpriseTaskResult> => {
+      try {
+        if (!context) throw new TaskError('AUTH_UNAVAILABLE')
+        this.requireCurrent(context)
+        if (!(await this.verifySession())) throw new TaskError('AUTH_UNAVAILABLE')
+        this.requireCurrent(context)
+        const owners = await this.load()
+        const parsed = enterpriseTaskPrepareSchema.parse(input)
+        this.requireCurrent(context)
+        const owner = owners.find(
+          (entry) => this.belongs(context, entry) && entry.clientTaskId === parsed.clientTaskId
+        )
+        if (!owner) throw new TaskError('NOT_FOUND')
+        if (!recipient && (!owner.nativeThreadId || !this.currentChatBootstrap(owner)?.receipt))
+          throw new TaskError('CREDENTIAL_UNCONFIRMED')
+        const target =
+          recipient ??
+          (await this.native.recipient(owner.nativeThreadId!, this.currentChatBootstrap(owner)!))
+        this.requireCurrent(context)
+        return await this.receiveCredential(context, owner, owners, parsed, target)
+      } catch (error) {
+        return {
+          ok: false,
+          code: error instanceof TaskError ? error.code : 'CREDENTIAL_UNCONFIRMED'
+        }
+      }
+    })
+    this.queue = result.catch(() => undefined)
+    return result
+  }
+  /** Private Main execution entry. No Renderer raw RPC, model route or independent provenance is accepted. */
+  startNativeTurn(
+    raw: { requestId: string; clientTaskId: string; text: string },
+    onChunk?: (chunk: UIMessageChunk) => void
+  ): Promise<LocalNativeTurn> {
+    const context = this.context
+    const input = z
+      .object({
+        requestId: z.string().uuid(),
+        clientTaskId: z.string().uuid(),
+        text: z.string().min(1).max(256_000)
+      })
+      .strict()
+      .parse(raw)
+    const execution = new EnterpriseNativeExecution(this.store, this.native, this.identity)
+    const reserved = this.queue.then(async () => {
+      if (!context) throw new Error('Original session unavailable')
+      this.requireCurrent(context)
+      if (!(await this.verifySession())) throw new Error('Current business session unavailable')
+      this.requireCurrent(context)
+      const owners = await this.load()
+      const owner = owners.find(
+        (entry) => this.belongs(context, entry) && entry.clientTaskId === input.clientTaskId
+      )
+      if (owner) this.requireWorkflowCurrent(context, owner)
+      const bootstrap = owner && this.currentChatBootstrap(owner)
+      if (
+        owner?.chatWorkflow &&
+        this.currentChatWorkflow(owner)!.turnOperationId !== input.requestId
+      )
+        throw new Error('Original workflow turn differs')
+      if (!owner?.receipt || !owner.nativeThreadId || !bootstrap?.receipt || !this.catalog)
+        throw new Error('Original prepared native owner unavailable')
+      if (
+        owners.some(
+          (entry) =>
+            this.controlOperationIds(entry).includes(input.requestId) &&
+            !(
+              entry === owner &&
+              this.currentChatWorkflow(owner)?.turnOperationId === input.requestId
+            )
+        )
+      )
+        throw new Error('Original operation already exists; inspect its metadata')
+      // V1 preparation has one real turn. An unknown attempt cannot be replaced with another turn.
+      if (
+        owner.nativeTurns?.some(
+          (entry) =>
+            entry.intent.preparationOperationId ===
+            this.currentChatWorkflow(owner)?.preparationOperationId
+        ) ||
+        (!owner.chatWorkflow && owner.nativeTurns?.length)
+      )
+        throw new Error('Original prepared turn already attempted')
+      const preparations = this.currentPreparations(owner) ?? []
+      const preparation = preparations.length === 1 ? preparations[0] : undefined
+      const prepared = preparation?.receipt
+      const claims =
+        owner.credentialOperations?.filter(
+          (entry) =>
+            entry.intent.action === 'CLAIM' &&
+            entry.intent.preparationOperationId === prepared?.operationId &&
+            entry.materialState === 'CONSUMED' &&
+            entry.delivery &&
+            entry.receipt?.state === 'ACCEPTED'
+        ) ?? []
+      if (
+        !prepared ||
+        prepared.state !== 'PREPARED' ||
+        claims.length !== 1 ||
+        owner.generationOperations?.some((entry) => !entry.receipt)
+      )
+        throw new Error('Original preparation or consumed claim unavailable')
+      const claim = claims[0],
+        active = this.recipients.get(claim.intent.operationId)
+      const proof = this.requireWorkflowBootstrap(context, owner, bootstrap.receipt)
+      if (
+        !active ||
+        active.controller.signal.aborted ||
+        prepared.sessionRef !== context.sessionRef ||
+        prepared.executionInstanceId !== proof.executionInstanceId ||
+        active.scope.taskId !== owner.receipt.taskId ||
+        active.scope.nativeThreadId !== owner.nativeThreadId ||
+        active.scope.credentialId !== prepared.preparation.credentialId ||
+        active.scope.bindingId !== prepared.preparation.bindingId ||
+        active.scope.leaseId !== prepared.preparation.lease.id
+      )
+        throw new Error('Original live credential owner unavailable')
+      const signal = AbortSignal.any([
+        this.workflowSignal(context, owner),
+        active.controller.signal
+      ])
+      let expiresAt = new Date(
+        Math.min(
+          context.expiresAt,
+          Date.parse(proof.expiresAt),
+          Date.parse(active.scope.expiresAt),
+          Date.parse(claim.delivery!.expiresAt)
+        )
+      ).toISOString()
+      const current = (): void => {
+        this.requireWorkflowBootstrap(context, owner, bootstrap.receipt!)
+        if (
+          signal.aborted ||
+          this.recipients.get(claim.intent.operationId) !== active ||
+          Date.parse(expiresAt) <= Date.now()
+        )
+          throw new Error('Original turn authority changed')
+      }
+      current()
+      const recipient = await this.native.recipient(owner.nativeThreadId, bootstrap)
+      current()
+      if (recipient !== active.recipient) throw new Error('Original native recipient differs')
+      await recipient.assertReady(active.scope, signal)
+      current()
+      const selection = await this.catalog.currentGenerationSelection()
+      current()
+      if (!selection || JSON.stringify(selection) !== JSON.stringify(preparation!.intent.selection))
+        throw new Error('Current model selection changed')
+      const task = await this.identity.readCurrentTask(owner.receipt)
+      current()
+      const freshClaim = await this.identity.readCredentialOperation(claim.intent)
+      current()
+      if (
+        task.state !== 'READY' ||
+        task.version !== prepared.version ||
+        freshClaim.state !== 'ACCEPTED' ||
+        freshClaim.credential.state !== 'ACTIVE' ||
+        freshClaim.credential.cleanupState !== 'NOT_REQUESTED' ||
+        freshClaim.credential.id !== prepared.preparation.credentialId ||
+        freshClaim.credential.deliveryId !== prepared.preparation.credentialDeliveryId ||
+        freshClaim.sessionRef !== context.sessionRef
+      )
+        throw new Error('Current business task or credential changed')
+      const deadline = await this.identity.readTaskExecutionDeadline(owner.receipt, prepared)
+      current()
+      expiresAt = new Date(
+        Math.min(Date.parse(expiresAt), Date.parse(deadline.localExpiresAt))
+      ).toISOString()
+      current()
+      const intent = nativeTurnIntentSchema.parse({
+        schemaVersion: 1,
+        profile: 'MAIN_NATIVE_TURN_V1',
+        operationId: input.requestId,
+        preparationOperationId: prepared.operationId,
+        claimOperationId: claim.intent.operationId,
+        taskId: task.taskId,
+        nativeThreadId: owner.nativeThreadId,
+        sessionRef: context.sessionRef,
+        executionInstanceId: proof.executionInstanceId,
+        authVersion: bootstrap.receipt.authVersion,
+        selection,
+        expiresAt
+      })
+      await this.store.updateNativeTurn(owner.operationId, input.requestId, (previous) => {
+        if (previous) throw new Error('Original turn already attempted')
+        return {
+          intent,
+          nativeTurnId: null,
+          state: 'STARTING',
+          confirmations: []
+        }
+      })
+      return { owner, intent, signal, current }
+    })
+    this.queue = reserved.catch(() => undefined)
+    // Never hold the control queue for the duration of inference; logout and cleanup must withdraw rights immediately.
+    const operation = reserved.then(async ({ owner, intent, signal, current }) => {
+      try {
+        const stream = onChunk ? new EnterpriseNativeMessageStream(onChunk) : undefined
+        const result = await execution.run(
+          owner,
+          intent,
+          input.text,
+          signal,
+          current,
+          stream ? (event) => stream.write(event) : undefined
+        )
+        if (result.state !== 'COMPLETED') await this.withdrawTurnClaim(intent.claimOperationId)
+        return result
+      } catch (error) {
+        await this.withdrawTurnClaim(intent.claimOperationId)
+        throw error
+      } finally {
+        // Only an actual persisted native terminal is reportable. Local abort/process loss remains UNKNOWN.
+        if (context)
+          this.trackBackground(
+            this.reportGenerationLifecycle(
+              context,
+              owner.operationId,
+              'NATIVE_TERMINAL',
+              intent.operationId
+            )
+          )
+      }
+    })
+    this.turns.add(operation)
+    void operation.finally(() => this.turns.delete(operation)).catch(() => undefined)
+    return operation
+  }
+  /** Private Main status entry; a new legal owner login may inspect original metadata but cannot resurrect its authority. */
+  readNativeTurn(raw: { requestId: string; clientTaskId: string }): Promise<LocalNativeTurn> {
+    const input = z
+      .object({ requestId: z.string().uuid(), clientTaskId: z.string().uuid() })
+      .strict()
+      .parse(raw)
+    const context = this.context
+    const operation = this.queue.then(async () => {
+      if (!context) throw new Error('Current owner unavailable')
+      this.requireCurrent(context)
+      if (!(await this.verifySession())) throw new Error('Current owner unavailable')
+      this.requireCurrent(context)
+      const owner = (await this.load()).find(
+        (entry) => this.belongs(context, entry) && entry.clientTaskId === input.clientTaskId
+      )
+      if (!owner?.nativeTurns?.some((turn) => turn.intent.operationId === input.requestId))
+        throw new Error('Original turn unavailable')
+      const result = await new EnterpriseNativeExecution(
+        this.store,
+        this.native,
+        this.identity
+      ).recover(owner.operationId, input.requestId)
+      this.requireCurrent(context)
+      return result
+    })
+    this.queue = operation.catch(() => undefined)
+    return operation
+  }
+  private async withdrawTurnClaim(operationId: string): Promise<void> {
+    const active = this.recipients.get(operationId)
+    if (!active) return
+    this.recipients.delete(operationId)
+    clearTimeout(active.timer)
+    active.controller.abort()
+    await active.recipient.invalidate(active.scope).catch(() => undefined)
+    await this.markClaimCleanup(active.scope).catch(() => undefined)
+  }
+  async shutdown(): Promise<void> {
+    this.closed = true
+    this.updateSession(null)
+    await this.queue
+    await Promise.allSettled([...this.turns])
+    await this.native.shutdown()
+  }
+  private currentChatWorkflow(owner: LocalThreadOwner): NativeChatWorkflow | undefined {
+    return nativeChatWorkflows(owner).at(-1)
+  }
+  private currentChatBootstrap(owner: LocalThreadOwner): LocalThreadOwner['bootstrap'] {
+    const workflow = this.currentChatWorkflow(owner)
+    return workflow
+      ? nativeChatBootstrapForPreparation(owner, workflow.preparationOperationId)
+      : owner.bootstrap
+  }
+  private currentPreparations(
+    owner: LocalThreadOwner
+  ): NonNullable<LocalThreadOwner['generationOperations']> {
+    const workflow = this.currentChatWorkflow(owner)
+    return (
+      owner.generationOperations?.filter(
+        (entry) =>
+          entry.receipt?.state === 'PREPARED' &&
+          (!workflow || entry.intent.operationId === workflow.preparationOperationId)
+      ) ?? []
+    )
+  }
+  private async createNativeContinuation(
+    context: OwnerContext,
+    owner: LocalThreadOwner,
+    workflow: NativeChatWorkflow
+  ): Promise<void> {
+    this.requireWorkflowCurrent(context, owner)
+    const selected = nativeChatContinuationSource(owner, workflow.requestId)
+    const continuation = owner.chatContinuations!.at(-1)!
+    if (JSON.stringify(selected.predecessor) !== JSON.stringify(continuation.predecessor))
+      throw new TaskError('NATIVE_UNAVAILABLE')
+    const config = await this.identity.prepareNativeThreadBootstrap(
+      {
+        creationOperationId: workflow.requestId,
+        clientTaskId: owner.clientTaskId
+      },
+      async (intent) => {
+        this.requireWorkflowCurrent(context, owner)
+        const result = await this.store.reserveNativeChatContinuationBootstrap(
+          owner.operationId,
+          workflow.requestId,
+          { intent, receipt: null }
+        )
+        if (!result.fresh)
+          throw new Error('Original bootstrap already attempted; metadata recovery only')
+        continuation.bootstrap = result.source
+      }
+    )
+    const proof = this.requireWorkflowBootstrap(context, owner, config)
+    await this.store.recordNativeChatContinuationBootstrap(
+      owner.operationId,
+      workflow.requestId,
+      config
+    )
+    continuation.bootstrap = localNativeThreadBootstrapSchema.parse({
+      intent: continuation.bootstrap!.intent,
+      receipt: config
+    })
+    this.requireWorkflowBootstrap(context, owner, config)
+    const actual = await this.native.resume({
+      bootstrap: continuation.bootstrap,
+      layout: owner.bootstrap!,
+      nativeThreadId: owner.nativeThreadId!,
+      prior: selected.prior,
+      authorityExpiresAt: new Date(
+        Math.min(context.expiresAt, Date.parse(proof.expiresAt))
+      ).toISOString(),
+      signal: this.workflowSignal(context, owner),
+      requireCurrent: () => {
+        this.requireWorkflowBootstrap(context, owner, config)
+      }
+    })
+    if (actual !== owner.nativeThreadId) throw new TaskError('NATIVE_UNAVAILABLE')
+    this.requireWorkflowBootstrap(context, owner, config)
+  }
+  private requireCurrent(context: OwnerContext): void {
+    if (
+      this.closed ||
+      this.context !== context ||
+      context.signal.aborted ||
+      context.expiresAt <= Date.now()
+    )
+      throw new TaskError('AUTH_CHANGED')
+  }
+  private requireWorkflowCurrent(context: OwnerContext, owner: LocalThreadOwner): void {
+    this.requireCurrent(context)
+    if (!owner.chatWorkflow) return
+    const active = this.chatWorkflows.get(this.currentChatWorkflow(owner)!.requestId)
+    if (owner.chatStop || !active || active.context !== context || active.controller.signal.aborted)
+      throw new TaskError('NATIVE_UNAVAILABLE')
+  }
+  private workflowSignal(context: OwnerContext, owner: LocalThreadOwner): AbortSignal {
+    this.requireWorkflowCurrent(context, owner)
+    const workflow = this.currentChatWorkflow(owner)
+    const active = workflow ? this.chatWorkflows.get(workflow.requestId) : undefined
+    return active ? AbortSignal.any([context.signal, active.controller.signal]) : context.signal
+  }
+  private requireWorkflowBootstrap(
+    context: OwnerContext,
+    owner: LocalThreadOwner,
+    config: Readonly<NativeThreadBootstrapConfig>
+  ): NonNullable<EnterpriseExecutionIdentity['currentProof']> {
+    this.requireWorkflowCurrent(context, owner)
+    return this.requireBootstrapCurrent(context, config)
+  }
+  private requireBootstrapCurrent(
+    context: OwnerContext,
+    config: Readonly<NativeThreadBootstrapConfig>
+  ): NonNullable<EnterpriseExecutionIdentity['currentProof']> {
+    this.requireCurrent(context)
+    const proof = this.identity.currentProof
+    if (
+      !proof ||
+      config.enterpriseId !== context.enterpriseId ||
+      config.subjectId !== context.subjectId ||
+      config.sessionRef !== context.sessionRef ||
+      proof.enterpriseId !== config.enterpriseId ||
+      proof.sessionRef !== config.sessionRef ||
+      proof.executionInstanceId !== config.executionInstanceId ||
+      proof.keyFingerprint !== config.proofKeyFingerprint ||
+      Date.parse(proof.expiresAt) <= Date.now()
+    )
+      throw new TaskError('NATIVE_UNAVAILABLE')
+    return proof
+  }
+  private belongs(context: OwnerContext, owner: LocalThreadOwner): boolean {
+    return context.enterpriseId === owner.enterpriseId && context.subjectId === owner.subjectId
+  }
+  private requireOwner(context: OwnerContext, owner: LocalThreadOwner): void {
+    this.requireCurrent(context)
+    if (!this.belongs(context, owner)) throw new TaskError('NOT_FOUND')
+  }
+  private async load(): Promise<LocalThreadOwner[]> {
+    try {
+      return await this.store.read()
+    } catch {
+      throw new TaskError('OWNER_UNAVAILABLE')
+    }
+  }
+  private async save(write: () => Promise<void>): Promise<void> {
+    try {
+      await write()
+    } catch {
+      throw new TaskError('OWNER_UNAVAILABLE')
+    }
+  }
+  private view(
+    owner: LocalThreadOwner,
+    nativeHistory: EnterpriseTaskView['nativeHistory'] = 'UNCHECKED'
+  ): EnterpriseTaskView {
+    return enterpriseTaskViewSchema.parse({
+      clientTaskId: owner.clientTaskId,
+      taskId: owner.receipt?.taskId ?? null,
+      nativeThreadId: owner.nativeThreadId,
+      registration: owner.receipt ? 'REGISTERED' : 'UNCONFIRMED',
+      nativeHistory,
+      runtimeQualified: false
+    })
+  }
+  private async reconcile(
+    context: OwnerContext,
+    owner: LocalThreadOwner,
+    nativeHistory: EnterpriseTaskView['nativeHistory'] = 'UNCHECKED'
+  ): Promise<EnterpriseTaskView> {
+    this.requireOwner(context, owner)
+    if (!owner.receipt && owner.nativeThreadId) {
+      try {
+        const receipt = await this.identity.readTaskOperation({
+          operationId: owner.operationId,
+          clientTaskId: owner.clientTaskId,
+          nativeThreadId: owner.nativeThreadId
+        })
+        this.requireCurrent(context)
+        owner.receipt = receipt
+        await this.save(() => this.store.update(owner))
+      } catch (error) {
+        this.requireCurrent(context)
+        if (error instanceof TaskError) throw error
+        // Unknown registration never triggers thread/start or a new signed create.
+      }
+    }
+    this.requireCurrent(context)
+    return this.view(owner, nativeHistory)
+  }
+  private async prepare(
+    context: OwnerContext,
+    owner: LocalThreadOwner,
+    owners: LocalThreadOwner[],
+    raw: { requestId?: string; clientTaskId?: string }
+  ): Promise<EnterpriseTaskResult> {
+    const input = enterpriseTaskPrepareSchema.parse(raw)
+    this.requireOwner(context, owner)
+    this.requireWorkflowCurrent(context, owner)
+    if (
+      owner.chatWorkflow &&
+      this.currentChatWorkflow(owner)!.preparationOperationId !== input.requestId
+    )
+      throw new TaskError('INVALID_REQUEST')
+    if (
+      owners.some(
+        (entry) => entry !== owner && this.controlOperationIds(entry).includes(input.requestId)
+      )
+    )
+      throw new TaskError('INVALID_REQUEST')
+    if (
+      owners.some((entry) =>
+        entry.credentialOperations?.some(
+          (operation) => operation.intent.operationId === input.requestId
+        )
+      )
+    )
+      throw new TaskError('INVALID_REQUEST')
+    const originalOwner = owners.find((entry) =>
+      (entry.generationOperations ?? []).some(
+        (operation) => operation.intent.operationId === input.requestId
+      )
+    )
+    if (originalOwner && originalOwner.clientTaskId !== owner.clientTaskId)
+      throw new TaskError('NOT_FOUND')
+    if (owners.some((entry) => entry.operationId === input.requestId))
+      throw new TaskError('INVALID_REQUEST')
+    const original = owner.generationOperations?.find(
+      (operation) => operation.intent.operationId === input.requestId
+    )
+    if (original) {
+      if (!original.receipt) {
+        try {
+          const receipt = await this.identity.readGenerationOperation(original.intent)
+          this.requireWorkflowCurrent(context, owner)
+          if (receipt.sessionRef !== original.sessionRef) throw new Error('Original source differs')
+          original.receipt = receipt
+          await this.save(() => this.store.update(owner))
+          this.requireWorkflowCurrent(context, owner)
+        } catch {
+          this.requireWorkflowCurrent(context, owner)
+          throw new TaskError('PREPARATION_UNCONFIRMED')
+        }
+      }
+      return this.generationResult(owner, original.receipt)
+    }
+    if (!owner.receipt || !owner.nativeThreadId) throw new TaskError('REGISTRATION_UNCONFIRMED')
+    if (owner.generationOperations?.some((operation) => !operation.receipt))
+      throw new TaskError('PREPARATION_UNCONFIRMED')
+    if ((owner.generationOperations?.length ?? 0) >= 128) throw new TaskError('OWNER_UNAVAILABLE')
+    try {
+      await this.native.read(owner.nativeThreadId, owner.bootstrap)
+    } catch {
+      this.requireWorkflowCurrent(context, owner)
+      throw new TaskError('NATIVE_UNAVAILABLE')
+    }
+    this.requireWorkflowCurrent(context, owner)
+    let selection
+    try {
+      if (!this.catalog) throw new Error('Catalog owner unavailable')
+      selection = await this.catalog.currentGenerationSelection()
+    } catch {
+      this.requireWorkflowCurrent(context, owner)
+      throw new TaskError('CATALOG_UNAVAILABLE')
+    }
+    this.requireWorkflowCurrent(context, owner)
+    try {
+      const task = await this.identity.readCurrentTask(owner.receipt)
+      this.requireWorkflowCurrent(context, owner)
+      const predecessor = owner.chatContinuations?.at(-1)?.predecessor
+      if (predecessor && (task.state !== 'CLOSED' || task.version !== predecessor.taskVersion))
+        throw new TaskError('PREPARATION_UNCONFIRMED')
+      const receipt = await this.identity.prepareGeneration(
+        {
+          operationId: input.requestId,
+          taskId: task.taskId,
+          expectedVersion: task.version,
+          nativeThreadId: owner.nativeThreadId,
+          contextMode: 'REUSE',
+          resumeFromGeneration: owner.chatContinuations?.at(-1)?.predecessor.generation ?? null,
+          selection
+        },
+        async (intent) => {
+          this.requireWorkflowCurrent(context, owner)
+          owner.generationOperations ??= []
+          owner.generationOperations.push({
+            intent,
+            sessionRef: context.sessionRef,
+            receipt: null
+          })
+          await this.save(() => this.store.update(owner))
+          this.requireWorkflowCurrent(context, owner)
+        }
+      )
+      // Retain the original known preparation even after a local stop, so it can be fenced.
+      // The check after persistence still forbids any later ISSUE/CLAIM/turn step.
+      this.requireCurrent(context)
+      const operation = owner.generationOperations?.find(
+        (entry) => entry.intent.operationId === input.requestId
+      )
+      if (!operation || receipt.sessionRef !== operation.sessionRef)
+        throw new Error('Original intent unavailable')
+      operation.receipt = receipt
+      await this.save(() => this.store.update(owner))
+      this.requireWorkflowCurrent(context, owner)
+      return this.generationResult(owner, receipt)
+    } catch {
+      this.requireWorkflowCurrent(context, owner)
+      throw new TaskError('PREPARATION_UNCONFIRMED')
+    }
+  }
+  private controlOperationIds(owner: LocalThreadOwner): string[] {
+    return [
+      owner.operationId,
+      ...nativeChatWorkflows(owner).flatMap((entry) => [
+        entry.requestId,
+        ...nativeChatStepIds(entry)
+      ]),
+      ...(owner.chatStop ? nativeChatStopIds(owner.chatStop) : []),
+      ...(owner.generationOperations ?? []).map((entry) => entry.intent.operationId),
+      ...(owner.credentialOperations ?? []).map((entry) => entry.intent.operationId),
+      ...(owner.credentialCleanups ?? []).map((entry) => entry.intent.operationId),
+      ...(owner.nativeTurns ?? []).map((entry) => entry.intent.operationId),
+      ...(owner.generationLifecycles ?? []).map((entry) => entry.intent.operationId),
+      ...(owner.generationClosures ?? []).map((entry) => entry.intent.operationId)
+    ]
+  }
+  private async cleanupCredential(
+    context: OwnerContext,
+    owner: LocalThreadOwner,
+    owners: LocalThreadOwner[],
+    raw: {
+      requestId?: string
+      clientTaskId?: string
+      credentialRequestId?: string
+    }
+  ): Promise<EnterpriseTaskResult> {
+    const input = enterpriseTaskCleanupSchema.parse(raw)
+    this.requireOwner(context, owner)
+    const original = owner.credentialCleanups?.find(
+      (entry) => entry.intent.operationId === input.requestId
+    )
+    if (original) {
+      if (original.intent.credentialOperationId !== input.credentialRequestId)
+        throw new TaskError('INVALID_REQUEST')
+      return await this.recoverCleanup(context, owner, original)
+    }
+    if (
+      owners.some(
+        (entry) =>
+          this.controlOperationIds(entry).includes(input.requestId) &&
+          !(entry === owner && owner.chatStop?.cleanupOperationId === input.requestId)
+      )
+    )
+      throw new TaskError('INVALID_REQUEST')
+    if (
+      owner.chatStop?.cleanupOperationId === input.requestId &&
+      input.credentialRequestId !== this.currentChatWorkflow(owner)?.issueOperationId
+    )
+      throw new TaskError('INVALID_REQUEST')
+    if ((owner.credentialCleanups?.length ?? 0) >= 128) throw new TaskError('OWNER_UNAVAILABLE')
+    const source = owner.credentialOperations?.find(
+      (entry) => entry.intent.operationId === input.credentialRequestId
+    )
+    if (!source || !owner.receipt) throw new TaskError('NOT_FOUND')
+    if (!source.receipt) await this.recoverCredential(context, owner, source, true)
+    this.requireCurrent(context)
+    const proof = this.identity.currentProof
+    if (
+      !proof ||
+      proof.sessionRef !== context.sessionRef ||
+      proof.enterpriseId !== context.enterpriseId
+    )
+      throw new TaskError('CREDENTIAL_UNCONFIRMED')
+    // Destroy local adoption rights before requesting remote cleanup. Neither result confirms native material destruction.
+    const invalidations: Promise<unknown>[] = []
+    for (const claim of owner.credentialOperations ?? []) {
+      if (
+        claim.intent.action !== 'CLAIM' ||
+        claim.intent.preparationOperationId !== source.intent.preparationOperationId ||
+        claim.materialState === 'NOT_RECEIVED'
+      )
+        continue
+      const active = this.recipients.get(claim.intent.operationId)
+      if (active) {
+        this.recipients.delete(claim.intent.operationId)
+        clearTimeout(active.timer)
+        active.controller.abort()
+        invalidations.push(
+          Promise.resolve()
+            .then(() => active.recipient.invalidate(active.scope))
+            .catch(() => undefined)
+        )
+      }
+      claim.materialState = 'CLEANUP_REQUIRED'
+    }
+    await this.save(() => this.store.update(owner))
+    this.requireCurrent(context)
+    try {
+      const receipt = await this.identity.cleanupCredential(
+        {
+          operationId: input.requestId,
+          taskId: owner.receipt.taskId,
+          credentialOperationId: source.intent.operationId
+        },
+        async (intent) => {
+          this.requireCurrent(context)
+          if (intent.executionInstanceId !== proof.executionInstanceId)
+            throw new Error('Cleanup instance changed')
+          owner.credentialCleanups ??= []
+          owner.credentialCleanups.push({
+            intent,
+            sessionRef: context.sessionRef,
+            receipt: null
+          })
+          await this.save(() => this.store.update(owner))
+          this.requireCurrent(context)
+        }
+      )
+      this.requireCurrent(context)
+      const operation = owner.credentialCleanups?.find(
+        (entry) => entry.intent.operationId === input.requestId
+      )
+      if (!operation) throw new TaskError('CREDENTIAL_UNCONFIRMED')
+      return await this.saveCleanup(context, owner, operation, receipt)
+    } catch (error) {
+      this.requireCurrent(context)
+      if (error instanceof TaskError) throw error
+      throw new TaskError('CREDENTIAL_UNCONFIRMED')
+    } finally {
+      // Remote revocation may complete even when native invalidation fails. Keep the local cleanup requirement durable.
+      const settled = Promise.allSettled(invalidations)
+      this.queue = this.queue.then(() => settled)
+    }
+  }
+  private async recoverCleanup(
+    context: OwnerContext,
+    owner: LocalThreadOwner,
+    operation: LocalCredentialCleanup
+  ): Promise<EnterpriseTaskResult> {
+    this.requireOwner(context, owner)
+    try {
+      const receipt = await this.identity.readCredentialCleanup(operation.intent)
+      this.requireCurrent(context)
+      return await this.saveCleanup(context, owner, operation, receipt)
+    } catch (error) {
+      this.requireCurrent(context)
+      if (error instanceof TaskError) throw error
+      throw new TaskError('CREDENTIAL_UNCONFIRMED')
+    }
+  }
+  private async saveCleanup(
+    context: OwnerContext,
+    owner: LocalThreadOwner,
+    operation: LocalCredentialCleanup,
+    receipt: DesktopCredentialCleanupReceipt
+  ): Promise<EnterpriseTaskResult> {
+    if (receipt.sessionRef !== operation.sessionRef) throw new TaskError('CREDENTIAL_UNCONFIRMED')
+    if (operation.receipt) {
+      const { receipt: previous } = operation
+      if (
+        previous.state !== receipt.state ||
+        previous.createdAt !== receipt.createdAt ||
+        (previous.state === 'ACCEPTED' &&
+          receipt.state === 'ACCEPTED' &&
+          (previous.credential.id !== receipt.credential.id ||
+            previous.credential.deliveryId !== receipt.credential.deliveryId)) ||
+        (operation.observedCleanupState === 'CONFIRMED' &&
+          receipt.state === 'ACCEPTED' &&
+          receipt.credential.cleanupState !== 'CONFIRMED')
+      )
+        throw new TaskError('CREDENTIAL_UNCONFIRMED')
+    } else operation.receipt = receipt
+    if (receipt.state === 'ACCEPTED')
+      operation.observedCleanupState = receipt.credential.cleanupState
+    await this.save(() => this.store.update(owner))
+    this.requireCurrent(context)
+    return {
+      ok: true,
+      tasks: [this.view(owner)],
+      credentialCleanupControl:
+        receipt.state === 'REJECTED'
+          ? {
+              operationId: receipt.operationId,
+              state: receipt.state,
+              reasonCode: receipt.errorCode,
+              executionAuthorized: false
+            }
+          : {
+              operationId: receipt.operationId,
+              state: receipt.state,
+              gatewayCleanupState: receipt.credential.cleanupState,
+              executionAuthorized: false
+            }
+    }
+  }
+  private async issueCredential(
+    context: OwnerContext,
+    owner: LocalThreadOwner,
+    owners: LocalThreadOwner[],
+    raw: { requestId?: string; clientTaskId?: string }
+  ): Promise<EnterpriseTaskResult> {
+    const input = enterpriseTaskPrepareSchema.parse(raw)
+    this.requireOwner(context, owner)
+    this.requireWorkflowCurrent(context, owner)
+    if (owner.chatWorkflow && this.currentChatWorkflow(owner)!.issueOperationId !== input.requestId)
+      throw new TaskError('INVALID_REQUEST')
+    const original = owner.credentialOperations?.find(
+      (entry) => entry.intent.operationId === input.requestId
+    )
+    if (original) {
+      if (original.intent.action !== 'ISSUE') throw new TaskError('INVALID_REQUEST')
+      return await this.recoverCredential(context, owner, original)
+    }
+    if (
+      owners.some(
+        (entry) =>
+          this.controlOperationIds(entry).includes(input.requestId) &&
+          !(
+            entry === owner && this.currentChatWorkflow(owner)?.issueOperationId === input.requestId
+          )
+      )
+    )
+      throw new TaskError('INVALID_REQUEST')
+    if (
+      owner.credentialOperations?.some(
+        (entry) =>
+          !entry.receipt ||
+          (entry.receipt.state === 'ACCEPTED' &&
+            (!owner.chatWorkflow ||
+              entry.intent.preparationOperationId ===
+                this.currentChatWorkflow(owner)!.preparationOperationId))
+      )
+    )
+      throw new TaskError('CREDENTIAL_UNCONFIRMED')
+    if ((owner.credentialOperations?.length ?? 0) >= 128) throw new TaskError('OWNER_UNAVAILABLE')
+    const preparations = this.currentPreparations(owner) ?? []
+    const prepared = preparations.length === 1 ? preparations[0].receipt : undefined
+    if (
+      !owner.receipt ||
+      !owner.nativeThreadId ||
+      !prepared ||
+      prepared.state !== 'PREPARED' ||
+      owner.generationOperations?.some((entry) => !entry.receipt)
+    )
+      throw new TaskError('PREPARATION_UNCONFIRMED')
+    const proof = this.identity.currentProof
+    if (
+      !proof ||
+      prepared.sessionRef !== context.sessionRef ||
+      prepared.executionInstanceId !== proof.executionInstanceId ||
+      proof.sessionRef !== context.sessionRef ||
+      proof.enterpriseId !== context.enterpriseId
+    )
+      throw new TaskError('CREDENTIAL_UNCONFIRMED')
+    try {
+      await this.native.read(owner.nativeThreadId, owner.bootstrap)
+    } catch {
+      this.requireWorkflowCurrent(context, owner)
+      throw new TaskError('NATIVE_UNAVAILABLE')
+    }
+    this.requireWorkflowCurrent(context, owner)
+    try {
+      const task = await this.identity.readCurrentTask(owner.receipt)
+      this.requireWorkflowCurrent(context, owner)
+      if (task.version !== prepared.version || task.state !== 'READY')
+        throw new TaskError('CREDENTIAL_UNCONFIRMED')
+      const receipt = await this.identity.issueCredential(
+        {
+          operationId: input.requestId,
+          taskId: task.taskId,
+          expectedVersion: task.version,
+          preparationOperationId: prepared.operationId,
+          action: 'ISSUE'
+        },
+        async (intent) => {
+          this.requireWorkflowCurrent(context, owner)
+          if (intent.executionInstanceId !== prepared.executionInstanceId)
+            throw new Error('Original instance changed')
+          owner.credentialOperations ??= []
+          owner.credentialOperations.push({
+            intent,
+            sessionRef: context.sessionRef,
+            receipt: null
+          })
+          await this.save(() => this.store.update(owner))
+          this.requireWorkflowCurrent(context, owner)
+        }
+      )
+      this.requireWorkflowCurrent(context, owner)
+      const operation = owner.credentialOperations?.find(
+        (entry) => entry.intent.operationId === input.requestId
+      )
+      if (!operation || receipt.sessionRef !== operation.sessionRef)
+        throw new Error('Original credential intent unavailable')
+      operation.receipt = receipt
+      await this.save(() => this.store.update(owner))
+      this.requireWorkflowCurrent(context, owner)
+      return this.credentialResult(owner, receipt)
+    } catch {
+      this.requireWorkflowCurrent(context, owner)
+      throw new TaskError('CREDENTIAL_UNCONFIRMED')
+    }
+  }
+  private async markClaimCleanup(scope: EnterpriseCredentialClaimScope): Promise<void> {
+    const owners = await this.load()
+    const owner = owners.find(
+      (entry) =>
+        entry.enterpriseId === scope.enterpriseId &&
+        entry.subjectId === scope.subjectId &&
+        entry.nativeThreadId === scope.nativeThreadId &&
+        entry.receipt?.taskId === scope.taskId
+    )
+    const operation = owner?.credentialOperations?.find(
+      (entry) => entry.intent.operationId === scope.operationId
+    )
+    if (
+      !owner ||
+      !operation ||
+      operation.intent.action !== 'CLAIM' ||
+      operation.sessionRef !== scope.sessionRef ||
+      operation.intent.executionInstanceId !== scope.executionInstanceId ||
+      operation.materialState === 'NOT_RECEIVED' ||
+      operation.materialState === 'CLEANUP_REQUIRED'
+    )
+      return
+    operation.materialState = 'CLEANUP_REQUIRED'
+    await this.save(() => this.store.update(owner))
+  }
+  private async recoverCredential(
+    context: OwnerContext,
+    owner: LocalThreadOwner,
+    operation: LocalCredentialOperation,
+    refresh = false
+  ): Promise<EnterpriseTaskResult> {
+    this.requireOwner(context, owner)
+    if (
+      operation.intent.action === 'CLAIM' &&
+      operation.materialState !== 'NOT_RECEIVED' &&
+      operation.materialState !== 'CLEANUP_REQUIRED'
+    ) {
+      const active = this.recipients.get(operation.intent.operationId)
+      if (
+        operation.materialState !== 'CONSUMED' ||
+        !operation.delivery ||
+        Date.parse(operation.delivery.expiresAt) <= Date.now() ||
+        !active ||
+        active.scope.sessionRef !== context.sessionRef ||
+        Date.parse(active.scope.expiresAt) <= Date.now() ||
+        active.scope.executionInstanceId !== this.identity.currentProof?.executionInstanceId
+      ) {
+        operation.materialState = 'CLEANUP_REQUIRED'
+        if (active) {
+          this.recipients.delete(operation.intent.operationId)
+          clearTimeout(active.timer)
+          active.controller.abort()
+          await active.recipient.invalidate(active.scope).catch(() => undefined)
+        }
+        await this.save(() => this.store.update(owner))
+        this.requireCurrent(context)
+      }
+    }
+    try {
+      const receipt =
+        (!refresh && operation.intent.action === 'ISSUE' && operation.receipt) ||
+        (await this.identity.readCredentialOperation(operation.intent))
+      this.requireCurrent(context)
+      if (receipt.sessionRef !== operation.sessionRef)
+        throw new Error('Original credential session changed')
+      if (
+        operation.intent.action === 'CLAIM' &&
+        operation.materialState === 'CONSUMED' &&
+        (receipt.state !== 'ACCEPTED' ||
+          receipt.credential.state !== 'ACTIVE' ||
+          receipt.credential.cleanupState !== 'NOT_REQUESTED')
+      ) {
+        const active = this.recipients.get(operation.intent.operationId)
+        if (active) {
+          this.recipients.delete(operation.intent.operationId)
+          clearTimeout(active.timer)
+          active.controller.abort()
+          await active.recipient.invalidate(active.scope).catch(() => undefined)
+        }
+        operation.materialState = 'CLEANUP_REQUIRED'
+        await this.save(() => this.store.update(owner))
+        this.requireCurrent(context)
+      }
+      if (!operation.receipt) {
+        operation.receipt = receipt
+        if (operation.intent.action === 'CLAIM' && receipt.state === 'REJECTED')
+          operation.materialState = 'NOT_RECEIVED'
+        await this.save(() => this.store.update(owner))
+        this.requireCurrent(context)
+      }
+      return this.credentialResult(owner, receipt, operation)
+    } catch (error) {
+      this.requireCurrent(context)
+      if (error instanceof TaskError) throw error
+      throw new TaskError('CREDENTIAL_UNCONFIRMED')
+    }
+  }
+  private async receiveCredential(
+    context: OwnerContext,
+    owner: LocalThreadOwner,
+    owners: LocalThreadOwner[],
+    input: { requestId: string; clientTaskId: string },
+    recipient: EnterpriseCredentialRecipient
+  ): Promise<EnterpriseTaskResult> {
+    this.requireOwner(context, owner)
+    this.requireWorkflowCurrent(context, owner)
+    if (owner.chatWorkflow && this.currentChatWorkflow(owner)!.claimOperationId !== input.requestId)
+      throw new TaskError('INVALID_REQUEST')
+    const original = owner.credentialOperations?.find(
+      (entry) => entry.intent.operationId === input.requestId
+    )
+    if (original) {
+      if (original.intent.action !== 'CLAIM') throw new TaskError('INVALID_REQUEST')
+      return await this.recoverCredential(context, owner, original)
+    }
+    if (
+      owners.some(
+        (entry) =>
+          this.controlOperationIds(entry).includes(input.requestId) &&
+          !(
+            entry === owner && this.currentChatWorkflow(owner)?.claimOperationId === input.requestId
+          )
+      )
+    )
+      throw new TaskError('INVALID_REQUEST')
+    if ((owner.credentialOperations?.length ?? 0) >= 128) throw new TaskError('OWNER_UNAVAILABLE')
+    const preparedOperations = this.currentPreparations(owner) ?? []
+    const prepared = preparedOperations.length === 1 ? preparedOperations[0].receipt : undefined
+    if (
+      !owner.receipt ||
+      !owner.nativeThreadId ||
+      !prepared ||
+      prepared.state !== 'PREPARED' ||
+      owner.generationOperations?.some((entry) => !entry.receipt)
+    )
+      throw new TaskError('PREPARATION_UNCONFIRMED')
+    const issues =
+      owner.credentialOperations?.filter(
+        (entry) =>
+          entry.intent.action === 'ISSUE' &&
+          entry.intent.preparationOperationId === prepared.operationId &&
+          entry.receipt?.state === 'ACCEPTED'
+      ) ?? []
+    if (
+      issues.length !== 1 ||
+      owner.credentialOperations?.some(
+        (entry) =>
+          !entry.receipt ||
+          (entry.intent.action === 'CLAIM' &&
+            entry.intent.preparationOperationId === prepared.operationId &&
+            entry.receipt.state === 'ACCEPTED')
+      )
+    )
+      throw new TaskError('CREDENTIAL_UNCONFIRMED')
+    const issue = issues[0],
+      proof = this.identity.currentProof
+    if (
+      !proof ||
+      proof.sessionRef !== context.sessionRef ||
+      proof.enterpriseId !== context.enterpriseId ||
+      prepared.sessionRef !== context.sessionRef ||
+      prepared.executionInstanceId !== proof.executionInstanceId ||
+      issue.sessionRef !== context.sessionRef
+    )
+      throw new TaskError('CREDENTIAL_UNCONFIRMED')
+    const scope: EnterpriseCredentialClaimScope = Object.freeze({
+      operationId: input.requestId,
+      enterpriseId: context.enterpriseId,
+      subjectId: context.subjectId,
+      sessionRef: context.sessionRef,
+      executionInstanceId: proof.executionInstanceId,
+      taskId: owner.receipt.taskId,
+      nativeThreadId: owner.nativeThreadId,
+      generation: prepared.preparation.generation,
+      bindingId: prepared.preparation.bindingId,
+      credentialId: prepared.preparation.credentialId,
+      deliveryId: prepared.preparation.credentialDeliveryId,
+      leaseId: prepared.preparation.lease.id,
+      expiresAt: new Date(
+        Math.min(
+          Date.parse(prepared.preparation.lease.expiresAt),
+          Date.parse(proof.expiresAt),
+          context.expiresAt
+        )
+      ).toISOString()
+    })
+    const authority = new AbortController()
+    let timer: ReturnType<typeof setTimeout> | undefined
+    let deliveryExpiresAt = Number.POSITIVE_INFINITY
+    const current = (signal?: AbortSignal): void => {
+      this.requireWorkflowCurrent(context, owner)
+      if (
+        signal?.aborted ||
+        authority.signal.aborted ||
+        Math.min(Date.parse(scope.expiresAt), deliveryExpiresAt) <= Date.now() ||
+        this.identity.currentProof?.executionInstanceId !== scope.executionInstanceId
+      )
+        throw new TaskError('CREDENTIAL_UNCONFIRMED')
+    }
+    const expire = (): void => {
+      authority.abort()
+      this.recipients.delete(scope.operationId)
+      const invalidation = Promise.resolve()
+        .then(() => recipient.invalidate(scope))
+        .catch(() => undefined)
+      this.queue = this.queue.then(async () => {
+        await invalidation
+        await this.markClaimCleanup(scope).catch(() => undefined)
+      })
+    }
+    let operation: LocalCredentialOperation | undefined
+    try {
+      current()
+      try {
+        await this.native.read(owner.nativeThreadId, owner.bootstrap)
+      } catch {
+        throw new TaskError('NATIVE_UNAVAILABLE')
+      }
+      current()
+      const task = await this.identity.readCurrentTask(owner.receipt)
+      current()
+      const freshIssue = await this.identity.readCredentialOperation(issue.intent)
+      current()
+      if (
+        task.state !== 'READY' ||
+        task.version !== prepared.version ||
+        freshIssue.state !== 'ACCEPTED' ||
+        freshIssue.sessionRef !== scope.sessionRef ||
+        freshIssue.credential.state !== 'ACTIVE' ||
+        freshIssue.credential.cleanupState !== 'NOT_REQUESTED' ||
+        freshIssue.credential.id !== scope.credentialId ||
+        freshIssue.credential.deliveryId !== scope.deliveryId
+      )
+        throw new TaskError('CREDENTIAL_UNCONFIRMED')
+      await recipient.assertReady(scope, this.workflowSignal(context, owner))
+      current()
+      timer = setTimeout(expire, Date.parse(scope.expiresAt) - Date.now())
+      timer.unref()
+      this.recipients.set(scope.operationId, {
+        scope,
+        recipient,
+        controller: authority,
+        timer
+      })
+      const result = await this.identity.claimCredential(
+        {
+          operationId: input.requestId,
+          taskId: scope.taskId,
+          expectedVersion: task.version,
+          preparationOperationId: prepared.operationId,
+          action: 'CLAIM'
+        },
+        scope.expiresAt,
+        async (intent) => {
+          current()
+          if (intent.executionInstanceId !== scope.executionInstanceId)
+            throw new Error('Original claim instance changed')
+          operation = {
+            intent,
+            sessionRef: context.sessionRef,
+            receipt: null,
+            materialState: 'UNCONFIRMED'
+          }
+          owner.credentialOperations ??= []
+          owner.credentialOperations.push(operation)
+          await this.save(() => this.store.update(owner))
+          current()
+        },
+        async (metadata, material, signal, receipt) => {
+          current(signal)
+          if (
+            !operation ||
+            receipt.state !== 'ACCEPTED' ||
+            receipt.credential.state !== 'ACTIVE' ||
+            receipt.credential.cleanupState !== 'NOT_REQUESTED' ||
+            receipt.sessionRef !== scope.sessionRef ||
+            receipt.credential.id !== scope.credentialId ||
+            receipt.credential.deliveryId !== scope.deliveryId
+          )
+            throw new Error('Original claim receipt unavailable')
+          const delivery = Object.freeze(enterpriseCredentialDeliveryMetadataSchema.parse(metadata))
+          if (
+            delivery.operationId !== scope.operationId ||
+            createHash('sha256').update(material).digest('hex') !== delivery.fingerprint
+          )
+            throw new Error('Original claim delivery mismatch')
+          deliveryExpiresAt = Date.parse(delivery.expiresAt)
+          current(signal)
+          const active = this.recipients.get(scope.operationId)
+          if (!active) throw new Error('Original recipient unavailable')
+          clearTimeout(timer)
+          timer = setTimeout(
+            expire,
+            Math.min(Date.parse(scope.expiresAt), deliveryExpiresAt) - Date.now()
+          )
+          timer.unref()
+          active.timer = timer
+          operation.receipt = receipt
+          operation.delivery = delivery
+          operation.materialState = 'CONSUMING'
+          await this.save(() => this.store.update(owner))
+          current(signal)
+          await recipient.consume(
+            scope,
+            delivery,
+            material,
+            AbortSignal.any([signal, context.signal, authority.signal])
+          )
+          current(signal)
+        }
+      )
+      current()
+      if (!operation || result.receipt.sessionRef !== scope.sessionRef)
+        throw new Error('Original claim intent unavailable')
+      operation.receipt ??= result.receipt
+      if (result.receipt.state === 'REJECTED') operation.materialState = 'NOT_RECEIVED'
+      else if (result.delivery === 'CONSUMED' && operation.materialState === 'CONSUMING')
+        operation.materialState = 'CONSUMED'
+      else operation.materialState = 'CLEANUP_REQUIRED'
+      await this.save(() => this.store.update(owner))
+      current()
+      if (operation.materialState !== 'CONSUMED') {
+        clearTimeout(timer)
+        authority.abort()
+        this.recipients.delete(scope.operationId)
+        await recipient.invalidate(scope)
+        this.requireWorkflowCurrent(context, owner)
+      }
+      return this.credentialResult(owner, result.receipt, operation)
+    } catch (error) {
+      clearTimeout(timer)
+      authority.abort()
+      this.recipients.delete(scope.operationId)
+      await recipient.invalidate(scope).catch(() => undefined)
+      if (operation) await this.markClaimCleanup(scope).catch(() => undefined)
+      this.requireWorkflowCurrent(context, owner)
+      if (error instanceof TaskError) throw error
+      throw new TaskError('CREDENTIAL_UNCONFIRMED')
+    }
+  }
+  private credentialResult(
+    owner: LocalThreadOwner,
+    receipt: DesktopCredentialReceipt,
+    operation?: LocalCredentialOperation
+  ): EnterpriseTaskResult {
+    return {
+      ok: true,
+      tasks: [this.view(owner)],
+      credentialControl:
+        receipt.state === 'REJECTED'
+          ? {
+              operationId: receipt.operationId,
+              state: receipt.state,
+              reasonCode: receipt.errorCode,
+              ...(operation?.materialState ? { materialState: operation.materialState } : {}),
+              executionAuthorized: false
+            }
+          : {
+              operationId: receipt.operationId,
+              state: receipt.state,
+              ...(operation?.materialState ? { materialState: operation.materialState } : {}),
+              executionAuthorized: false
+            }
+    }
+  }
+  private generationResult(
+    owner: LocalThreadOwner,
+    receipt: DesktopGenerationReceipt
+  ): EnterpriseTaskResult {
+    return {
+      ok: true,
+      tasks: [this.view(owner)],
+      generationControl:
+        receipt.state === 'REJECTED'
+          ? {
+              operationId: receipt.operationId,
+              state: receipt.state,
+              reasonCode: receipt.errorCode,
+              executionAuthorized: false
+            }
+          : {
+              operationId: receipt.operationId,
+              state: receipt.state,
+              executionAuthorized: false
+            }
+    }
+  }
+}

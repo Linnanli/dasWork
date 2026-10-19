@@ -103,8 +103,9 @@ class EnterpriseRootMigrationIT {
     }
 
     private org.testcontainers.containers.Container.ExecResult migration() throws Exception {
-        return postgres.execInContainer("bash", "-c", "POSTGRES_HOST=/var/run/postgresql POSTGRES_DB=" + database
-            + " bash /opt/enterprise-database/migrate.sh");
+        return postgres.execInContainer("bash", "-c", "mkdir -p /tmp/root-target/migrations && cp /opt/enterprise-database/migrate.sh /tmp/root-target/ && "
+            + "cp /opt/enterprise-database/migrations/V00[1-7]__*.sql /tmp/root-target/migrations/ && "
+            + "POSTGRES_HOST=/var/run/postgresql POSTGRES_DB=" + database + " bash /tmp/root-target/migrate.sh");
     }
 
     private void migrate() throws Exception { assertEquals(0, migration().getExitCode(), "V007 migration succeeds"); }

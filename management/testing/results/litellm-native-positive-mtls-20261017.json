@@ -1,0 +1,2061 @@
+{
+  "schemaVersion": 1,
+  "date": "2026-10-17",
+  "stage": "REAL_NATIVE_JAVA_BUSINESS_MTLS_V1",
+  "status": "FIVE_NATIVE_JAVA_SCENARIOS_AND_REGRESSION_PASS_FULL_EMPLOYEE_CHAIN_OPEN",
+  "userDecisions": {
+    "admissionProfile": "TRUSTED_MAIN_V1",
+    "independentDeviceAndProcessAttestation": "DEFERRED",
+    "independentClientSystemService": "DEFERRED",
+    "runtimeQualified": false,
+    "processGeneration": null,
+    "authenticationFailure": "TERMINATE_WITHOUT_CORE_EXTENSION",
+    "gatewayFirstRequestConfirmation": true,
+    "licenseChecksUnchanged": true,
+    "businessControls": [
+      "current account/session/authVersion",
+      "task/thread owner and version",
+      "Main key possession/signature",
+      "organization/model/price permissions",
+      "credential/gateway ownership and lease",
+      "non-monetary task limits",
+      "native budget acceptance remains independently open"
+    ]
+  },
+  "implementation": [
+    "Fixes production gateway status GET: authenticate the current exact gateway identity and read the original committed hold snapshot without taking Main confirmation global/hold exclusive locks. GET grants no send authority. CONFIRM/SEND locking, fresh business checks, two-second control timeout and ten-second original hold deadline are unchanged.",
+    "Bounds join planning with SET LOCAL join_collapse_limit=1 inside the hold transaction. All written joins, scope predicates, source checks and locking remain. A real PG/Hikari regression verifies the same physical connection restores its original setting after both commit and rollback. No global setting or migration changes.",
+    "Adds a real-PG concurrency regression that suspends an uncommitted confirmation/activation and requires status GET to return the original HELD snapshot before that transaction is released. Existing tests now also assert revoked gateway denial and foreign gateway 404 for the snapshot read.",
+    "Adds an opt-in real fixed LiteLLM integration probe using actual native PostgreSQL Key generation/authentication, ASGI routes, callbacks, Router, six unchanged policy modules, physical certificate-validated mTLS Java control, actual PG business Authority, Main proof-key signature verification, hold and activation transactions, and a separate local HTTP Provider.",
+    "Tests ordinary and streaming success, lost claim acknowledgement after actual Java commit, grant withdrawal before confirmation and Provider 401. Each original either sends once after committed claim or sends zero times; a lost acknowledgement remains UNKNOWN and is not retried, and Provider 401 persists the original generation denial before terminal response and cannot send through Router retry/fallback.",
+    "Keeps network fixtures on an independent event loop, explicitly returns 404 to read-only Provider model discovery, warms the real control connector with a missing-ID GET that creates no hold, and verifies owned process/container/volume cleanup. No production deadline or authorization rule is relaxed."
+  ],
+  "verification": {
+    "command": {
+      "mode": "full",
+      "command": [
+        "./mvnw",
+        "-B",
+        "-ntp",
+        "-Pdev,gen,integration-tests",
+        "-pl",
+        "ruoyi-admin",
+        "-am",
+        "-Dtest=ExecutionAdmissionPolicyTest,ExecutionRuntimeQualificationGateTest",
+        "-Dsurefire.failIfNoSpecifiedTests=false",
+        "-Ddaswork.native.normal-calls=true",
+        "-Ddaswork.native.normal-image=daswork/litellm-native-runtime@sha256:c6e287d728a74543ca635eff63fe5cdaea89890ec43a72dd02cc6b7b1cfddb7c",
+        "-Dit.test=NativeTurnActivationIT",
+        "-Dfailsafe.failIfNoSpecifiedTests=false",
+        "-Ddaswork.native.authentication-hook=true",
+        "-Ddaswork.native.authentication-image=daswork/litellm-native-runtime@sha256:c6e287d728a74543ca635eff63fe5cdaea89890ec43a72dd02cc6b7b1cfddb7c",
+        "verify"
+      ],
+      "workingDirectory": "/Users/nallylin/Documents/Codex/2026-10-15/bash-docs-specs-litellm-integration-architecture/work/native-hold-control/verification-repo/management/backend",
+      "sourceHashes": {
+        "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/gateway/NativeTurnActivationIT.java": "ed1e45c9133d1b33d160ea21824b39345c1c3fac15f2c581846e7e3ad5551c0e",
+        "management/backend/ruoyi-admin/src/test/resources/enterprise/litellm-native-normal-call-probe.py": "03368dca6f6de53a5b0794e88ff181e0dcdeb5a12d1912cca0b54cc885f15708",
+        "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/gateway/GatewayRequestHoldStore.java": "df4e6c2ed90d2ac7c28ea6c4a412eac3cda85c3ed35d2dee7c9095207914aa7b"
+      },
+      "exitCode": 0
+    },
+    "integrationSuite": {
+      "tests": 88,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "name": "org.dromara.web.enterprise.gateway.NativeTurnActivationIT",
+      "seconds": 1160.57
+    },
+    "unitSuites": [
+      {
+        "tests": 4,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "name": "org.dromara.web.enterprise.execution.ExecutionAdmissionPolicyTest",
+        "seconds": 0.122
+      },
+      {
+        "tests": 2,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "name": "org.dromara.web.enterprise.execution.ExecutionRuntimeQualificationGateTest",
+        "seconds": 0.013
+      }
+    ],
+    "distinctTestsPassed": 94,
+    "normalCallScenarios": [
+      {
+        "mode": "success",
+        "status": 200,
+        "holdId": "76776152-aee0-4ac3-b479-7d56827f5b69",
+        "requestDigest": "3180896eb8e70b930de008775b9fda8e1f058140d7ab2f72ad8483b867cbb710",
+        "controlCalls": [
+          {
+            "method": "POST",
+            "path": "/enterprise/internal/ai/native-request-holds",
+            "durationMs": 162,
+            "receivedState": "HELD",
+            "holdId": "76776152-aee0-4ac3-b479-7d56827f5b69",
+            "requestDigest": "3180896eb8e70b930de008775b9fda8e1f058140d7ab2f72ad8483b867cbb710"
+          },
+          {
+            "method": "GET",
+            "path": "/enterprise/internal/ai/native-request-holds/76776152-aee0-4ac3-b479-7d56827f5b69",
+            "durationMs": 40,
+            "receivedState": "HELD"
+          },
+          {
+            "method": "GET",
+            "path": "/enterprise/internal/ai/native-request-holds/76776152-aee0-4ac3-b479-7d56827f5b69",
+            "durationMs": 38,
+            "receivedState": "HELD"
+          },
+          {
+            "method": "GET",
+            "path": "/enterprise/internal/ai/native-request-holds/76776152-aee0-4ac3-b479-7d56827f5b69",
+            "durationMs": 31,
+            "receivedState": "HELD"
+          },
+          {
+            "method": "GET",
+            "path": "/enterprise/internal/ai/native-request-holds/76776152-aee0-4ac3-b479-7d56827f5b69",
+            "durationMs": 23,
+            "receivedState": "CONFIRMED"
+          },
+          {
+            "method": "POST",
+            "path": "/enterprise/internal/ai/native-request-holds/76776152-aee0-4ac3-b479-7d56827f5b69:claim",
+            "durationMs": 198,
+            "receivedState": "SEND_CLAIMED"
+          },
+          {
+            "method": "POST",
+            "path": "/enterprise/internal/ai/native-request-holds/76776152-aee0-4ac3-b479-7d56827f5b69:finish",
+            "durationMs": 52,
+            "receivedState": "UPSTREAM_FINISHED"
+          }
+        ],
+        "providerCalls": [
+          {
+            "bodySha256": "47ce71c90447f69c8368dc1d48f3db0047ec0e917932f50aa26ac5cd3a733e14",
+            "afterCommittedClaim": true
+          }
+        ],
+        "providerFailures": [],
+        "paidCalls": 0,
+        "licenseChecksUnchanged": true,
+        "independentProcessAttestation": false,
+        "mainAndCodex": "NOT_EXERCISED_TEST_PROCESS_SIGNS_PREPARED_FIXTURE_TURN",
+        "resourcesClosed": true,
+        "providerReadOnlyProbes": [
+          "GET /v1/models HTTP/1.1",
+          "GET /v1/models HTTP/1.1"
+        ],
+        "nativeImage": "daswork/litellm-native-runtime@sha256:c6e287d728a74543ca635eff63fe5cdaea89890ec43a72dd02cc6b7b1cfddb7c",
+        "nativeRuntimeManifestVerified": true,
+        "policyModuleHashesMatched": 6,
+        "javaBusinessAuthority": "ACTUAL_PG_CURRENT_SCOPE_AND_COMMIT_RECHECK",
+        "javaHoldState": "UPSTREAM_FINISHED",
+        "javaTurnActivations": 1,
+        "javaAuthenticationDenials": 0
+      },
+      {
+        "mode": "success-stream",
+        "status": 200,
+        "holdId": "cb8e97d2-0196-42e8-adfc-8824c8b8fe73",
+        "requestDigest": "ffc28bb210237a647e0da2417175a2e68b715cb85b585ae0c7b5497734ac6d7b",
+        "controlCalls": [
+          {
+            "method": "POST",
+            "path": "/enterprise/internal/ai/native-request-holds",
+            "durationMs": 140,
+            "receivedState": "HELD",
+            "holdId": "cb8e97d2-0196-42e8-adfc-8824c8b8fe73",
+            "requestDigest": "ffc28bb210237a647e0da2417175a2e68b715cb85b585ae0c7b5497734ac6d7b"
+          },
+          {
+            "method": "GET",
+            "path": "/enterprise/internal/ai/native-request-holds/cb8e97d2-0196-42e8-adfc-8824c8b8fe73",
+            "durationMs": 30,
+            "receivedState": "HELD"
+          },
+          {
+            "method": "GET",
+            "path": "/enterprise/internal/ai/native-request-holds/cb8e97d2-0196-42e8-adfc-8824c8b8fe73",
+            "durationMs": 35,
+            "receivedState": "HELD"
+          },
+          {
+            "method": "GET",
+            "path": "/enterprise/internal/ai/native-request-holds/cb8e97d2-0196-42e8-adfc-8824c8b8fe73",
+            "durationMs": 32,
+            "receivedState": "HELD"
+          },
+          {
+            "method": "GET",
+            "path": "/enterprise/internal/ai/native-request-holds/cb8e97d2-0196-42e8-adfc-8824c8b8fe73",
+            "durationMs": 29,
+            "receivedState": "HELD"
+          },
+          {
+            "method": "GET",
+            "path": "/enterprise/internal/ai/native-request-holds/cb8e97d2-0196-42e8-adfc-8824c8b8fe73",
+            "durationMs": 29,
+            "receivedState": "CONFIRMED"
+          },
+          {
+            "method": "POST",
+            "path": "/enterprise/internal/ai/native-request-holds/cb8e97d2-0196-42e8-adfc-8824c8b8fe73:claim",
+            "durationMs": 247,
+            "receivedState": "SEND_CLAIMED"
+          },
+          {
+            "method": "POST",
+            "path": "/enterprise/internal/ai/native-request-holds/cb8e97d2-0196-42e8-adfc-8824c8b8fe73:finish",
+            "durationMs": 43,
+            "receivedState": "UPSTREAM_FINISHED"
+          }
+        ],
+        "providerCalls": [
+          {
+            "bodySha256": "6f9723890fce63bca8b1e99041eccf1f02dbdc78cfdb3cea2c09549aab7c2aa9",
+            "afterCommittedClaim": true
+          }
+        ],
+        "providerFailures": [],
+        "paidCalls": 0,
+        "licenseChecksUnchanged": true,
+        "independentProcessAttestation": false,
+        "mainAndCodex": "NOT_EXERCISED_TEST_PROCESS_SIGNS_PREPARED_FIXTURE_TURN",
+        "resourcesClosed": true,
+        "providerReadOnlyProbes": [
+          "GET /v1/models HTTP/1.1",
+          "GET /v1/models HTTP/1.1"
+        ],
+        "nativeImage": "daswork/litellm-native-runtime@sha256:c6e287d728a74543ca635eff63fe5cdaea89890ec43a72dd02cc6b7b1cfddb7c",
+        "nativeRuntimeManifestVerified": true,
+        "policyModuleHashesMatched": 6,
+        "javaBusinessAuthority": "ACTUAL_PG_CURRENT_SCOPE_AND_COMMIT_RECHECK",
+        "javaHoldState": "UPSTREAM_FINISHED",
+        "javaTurnActivations": 1,
+        "javaAuthenticationDenials": 0
+      },
+      {
+        "mode": "lost-claim-ack",
+        "status": 400,
+        "holdId": "6513704f-666b-4a4a-a1d8-86c1a024f1ba",
+        "requestDigest": "3180896eb8e70b930de008775b9fda8e1f058140d7ab2f72ad8483b867cbb710",
+        "controlCalls": [
+          {
+            "method": "POST",
+            "path": "/enterprise/internal/ai/native-request-holds",
+            "durationMs": 119,
+            "receivedState": "HELD",
+            "holdId": "6513704f-666b-4a4a-a1d8-86c1a024f1ba",
+            "requestDigest": "3180896eb8e70b930de008775b9fda8e1f058140d7ab2f72ad8483b867cbb710"
+          },
+          {
+            "method": "GET",
+            "path": "/enterprise/internal/ai/native-request-holds/6513704f-666b-4a4a-a1d8-86c1a024f1ba",
+            "durationMs": 33,
+            "receivedState": "HELD"
+          },
+          {
+            "method": "GET",
+            "path": "/enterprise/internal/ai/native-request-holds/6513704f-666b-4a4a-a1d8-86c1a024f1ba",
+            "durationMs": 28,
+            "receivedState": "HELD"
+          },
+          {
+            "method": "GET",
+            "path": "/enterprise/internal/ai/native-request-holds/6513704f-666b-4a4a-a1d8-86c1a024f1ba",
+            "durationMs": 26,
+            "receivedState": "HELD"
+          },
+          {
+            "method": "GET",
+            "path": "/enterprise/internal/ai/native-request-holds/6513704f-666b-4a4a-a1d8-86c1a024f1ba",
+            "durationMs": 25,
+            "receivedState": "CONFIRMED"
+          },
+          {
+            "method": "POST",
+            "path": "/enterprise/internal/ai/native-request-holds/6513704f-666b-4a4a-a1d8-86c1a024f1ba:claim",
+            "durationMs": 205,
+            "receivedState": "SEND_CLAIMED",
+            "lostAcknowledgementAfterCommit": true
+          },
+          {
+            "method": "POST",
+            "path": "/enterprise/internal/ai/native-request-holds/6513704f-666b-4a4a-a1d8-86c1a024f1ba:cancel",
+            "durationMs": 42,
+            "receivedState": "UNKNOWN"
+          }
+        ],
+        "providerCalls": [],
+        "providerFailures": [],
+        "paidCalls": 0,
+        "licenseChecksUnchanged": true,
+        "independentProcessAttestation": false,
+        "mainAndCodex": "NOT_EXERCISED_TEST_PROCESS_SIGNS_PREPARED_FIXTURE_TURN",
+        "resourcesClosed": true,
+        "providerReadOnlyProbes": [
+          "GET /v1/models HTTP/1.1",
+          "GET /v1/models HTTP/1.1"
+        ],
+        "nativeImage": "daswork/litellm-native-runtime@sha256:c6e287d728a74543ca635eff63fe5cdaea89890ec43a72dd02cc6b7b1cfddb7c",
+        "nativeRuntimeManifestVerified": true,
+        "policyModuleHashesMatched": 6,
+        "javaBusinessAuthority": "ACTUAL_PG_CURRENT_SCOPE_AND_COMMIT_RECHECK",
+        "javaHoldState": "UNKNOWN",
+        "javaTurnActivations": 1,
+        "javaAuthenticationDenials": 0
+      },
+      {
+        "mode": "grant-withdrawn",
+        "status": 400,
+        "holdId": "fe9a6ad8-a94d-48cf-83fd-af26715b1952",
+        "requestDigest": "3180896eb8e70b930de008775b9fda8e1f058140d7ab2f72ad8483b867cbb710",
+        "controlCalls": [
+          {
+            "method": "POST",
+            "path": "/enterprise/internal/ai/native-request-holds",
+            "durationMs": 159,
+            "receivedState": "HELD",
+            "holdId": "fe9a6ad8-a94d-48cf-83fd-af26715b1952",
+            "requestDigest": "3180896eb8e70b930de008775b9fda8e1f058140d7ab2f72ad8483b867cbb710"
+          },
+          {
+            "method": "GET",
+            "path": "/enterprise/internal/ai/native-request-holds/fe9a6ad8-a94d-48cf-83fd-af26715b1952",
+            "durationMs": 29,
+            "receivedState": "HELD"
+          },
+          {
+            "method": "GET",
+            "path": "/enterprise/internal/ai/native-request-holds/fe9a6ad8-a94d-48cf-83fd-af26715b1952",
+            "durationMs": 37,
+            "receivedState": "HELD"
+          },
+          {
+            "method": "GET",
+            "path": "/enterprise/internal/ai/native-request-holds/fe9a6ad8-a94d-48cf-83fd-af26715b1952",
+            "durationMs": 32,
+            "receivedState": "HELD"
+          },
+          {
+            "method": "GET",
+            "path": "/enterprise/internal/ai/native-request-holds/fe9a6ad8-a94d-48cf-83fd-af26715b1952",
+            "durationMs": 27,
+            "receivedState": "HELD"
+          },
+          {
+            "method": "GET",
+            "path": "/enterprise/internal/ai/native-request-holds/fe9a6ad8-a94d-48cf-83fd-af26715b1952",
+            "durationMs": 26,
+            "receivedState": "HELD"
+          },
+          {
+            "method": "GET",
+            "path": "/enterprise/internal/ai/native-request-holds/fe9a6ad8-a94d-48cf-83fd-af26715b1952",
+            "durationMs": 25,
+            "receivedState": "HELD"
+          },
+          {
+            "method": "GET",
+            "path": "/enterprise/internal/ai/native-request-holds/fe9a6ad8-a94d-48cf-83fd-af26715b1952",
+            "durationMs": 23,
+            "receivedState": "HELD"
+          },
+          {
+            "method": "GET",
+            "path": "/enterprise/internal/ai/native-request-holds/fe9a6ad8-a94d-48cf-83fd-af26715b1952",
+            "durationMs": 28,
+            "receivedState": "HELD"
+          },
+          {
+            "method": "GET",
+            "path": "/enterprise/internal/ai/native-request-holds/fe9a6ad8-a94d-48cf-83fd-af26715b1952",
+            "durationMs": 24,
+            "receivedState": "HELD"
+          },
+          {
+            "method": "GET",
+            "path": "/enterprise/internal/ai/native-request-holds/fe9a6ad8-a94d-48cf-83fd-af26715b1952",
+            "durationMs": 24,
+            "receivedState": "HELD"
+          },
+          {
+            "method": "GET",
+            "path": "/enterprise/internal/ai/native-request-holds/fe9a6ad8-a94d-48cf-83fd-af26715b1952",
+            "durationMs": 22,
+            "receivedState": "HELD"
+          },
+          {
+            "method": "GET",
+            "path": "/enterprise/internal/ai/native-request-holds/fe9a6ad8-a94d-48cf-83fd-af26715b1952",
+            "durationMs": 28,
+            "receivedState": "HELD"
+          },
+          {
+            "method": "GET",
+            "path": "/enterprise/internal/ai/native-request-holds/fe9a6ad8-a94d-48cf-83fd-af26715b1952",
+            "durationMs": 29,
+            "receivedState": "HELD"
+          },
+          {
+            "method": "GET",
+            "path": "/enterprise/internal/ai/native-request-holds/fe9a6ad8-a94d-48cf-83fd-af26715b1952",
+            "durationMs": 50,
+            "receivedState": "HELD"
+          },
+          {
+            "method": "GET",
+            "path": "/enterprise/internal/ai/native-request-holds/fe9a6ad8-a94d-48cf-83fd-af26715b1952",
+            "durationMs": 24,
+            "receivedState": "HELD"
+          },
+          {
+            "method": "GET",
+            "path": "/enterprise/internal/ai/native-request-holds/fe9a6ad8-a94d-48cf-83fd-af26715b1952",
+            "durationMs": 24,
+            "receivedState": "HELD"
+          },
+          {
+            "method": "GET",
+            "path": "/enterprise/internal/ai/native-request-holds/fe9a6ad8-a94d-48cf-83fd-af26715b1952",
+            "durationMs": 25,
+            "receivedState": "HELD"
+          },
+          {
+            "method": "GET",
+            "path": "/enterprise/internal/ai/native-request-holds/fe9a6ad8-a94d-48cf-83fd-af26715b1952",
+            "durationMs": 29,
+            "receivedState": "HELD"
+          },
+          {
+            "method": "GET",
+            "path": "/enterprise/internal/ai/native-request-holds/fe9a6ad8-a94d-48cf-83fd-af26715b1952",
+            "durationMs": 21,
+            "receivedState": "HELD"
+          },
+          {
+            "method": "GET",
+            "path": "/enterprise/internal/ai/native-request-holds/fe9a6ad8-a94d-48cf-83fd-af26715b1952",
+            "durationMs": 34,
+            "receivedState": "HELD"
+          },
+          {
+            "method": "GET",
+            "path": "/enterprise/internal/ai/native-request-holds/fe9a6ad8-a94d-48cf-83fd-af26715b1952",
+            "durationMs": 36,
+            "receivedState": "HELD"
+          },
+          {
+            "method": "GET",
+            "path": "/enterprise/internal/ai/native-request-holds/fe9a6ad8-a94d-48cf-83fd-af26715b1952",
+            "durationMs": 27,
+            "receivedState": "HELD"
+          },
+          {
+            "method": "GET",
+            "path": "/enterprise/internal/ai/native-request-holds/fe9a6ad8-a94d-48cf-83fd-af26715b1952",
+            "durationMs": 30,
+            "receivedState": "HELD"
+          },
+          {
+            "method": "GET",
+            "path": "/enterprise/internal/ai/native-request-holds/fe9a6ad8-a94d-48cf-83fd-af26715b1952",
+            "durationMs": 36,
+            "receivedState": "HELD"
+          },
+          {
+            "method": "GET",
+            "path": "/enterprise/internal/ai/native-request-holds/fe9a6ad8-a94d-48cf-83fd-af26715b1952",
+            "durationMs": 35,
+            "receivedState": "HELD"
+          },
+          {
+            "method": "GET",
+            "path": "/enterprise/internal/ai/native-request-holds/fe9a6ad8-a94d-48cf-83fd-af26715b1952",
+            "durationMs": 42,
+            "receivedState": "HELD"
+          },
+          {
+            "method": "GET",
+            "path": "/enterprise/internal/ai/native-request-holds/fe9a6ad8-a94d-48cf-83fd-af26715b1952",
+            "durationMs": 23,
+            "receivedState": "HELD"
+          },
+          {
+            "method": "GET",
+            "path": "/enterprise/internal/ai/native-request-holds/fe9a6ad8-a94d-48cf-83fd-af26715b1952",
+            "durationMs": 39,
+            "receivedState": "HELD"
+          },
+          {
+            "method": "GET",
+            "path": "/enterprise/internal/ai/native-request-holds/fe9a6ad8-a94d-48cf-83fd-af26715b1952",
+            "durationMs": 24,
+            "receivedState": "HELD"
+          },
+          {
+            "method": "GET",
+            "path": "/enterprise/internal/ai/native-request-holds/fe9a6ad8-a94d-48cf-83fd-af26715b1952",
+            "durationMs": 39,
+            "receivedState": "HELD"
+          },
+          {
+            "method": "GET",
+            "path": "/enterprise/internal/ai/native-request-holds/fe9a6ad8-a94d-48cf-83fd-af26715b1952",
+            "durationMs": 38,
+            "receivedState": "HELD"
+          },
+          {
+            "method": "GET",
+            "path": "/enterprise/internal/ai/native-request-holds/fe9a6ad8-a94d-48cf-83fd-af26715b1952",
+            "durationMs": 39,
+            "receivedState": "HELD"
+          },
+          {
+            "method": "GET",
+            "path": "/enterprise/internal/ai/native-request-holds/fe9a6ad8-a94d-48cf-83fd-af26715b1952",
+            "durationMs": 41,
+            "receivedState": "HELD"
+          },
+          {
+            "method": "GET",
+            "path": "/enterprise/internal/ai/native-request-holds/fe9a6ad8-a94d-48cf-83fd-af26715b1952",
+            "durationMs": 24,
+            "receivedState": "HELD"
+          },
+          {
+            "method": "GET",
+            "path": "/enterprise/internal/ai/native-request-holds/fe9a6ad8-a94d-48cf-83fd-af26715b1952",
+            "durationMs": 38,
+            "receivedState": "HELD"
+          },
+          {
+            "method": "GET",
+            "path": "/enterprise/internal/ai/native-request-holds/fe9a6ad8-a94d-48cf-83fd-af26715b1952",
+            "durationMs": 39,
+            "receivedState": "HELD"
+          },
+          {
+            "method": "GET",
+            "path": "/enterprise/internal/ai/native-request-holds/fe9a6ad8-a94d-48cf-83fd-af26715b1952",
+            "durationMs": 36,
+            "receivedState": "HELD"
+          },
+          {
+            "method": "GET",
+            "path": "/enterprise/internal/ai/native-request-holds/fe9a6ad8-a94d-48cf-83fd-af26715b1952",
+            "durationMs": 35,
+            "receivedState": "HELD"
+          },
+          {
+            "method": "GET",
+            "path": "/enterprise/internal/ai/native-request-holds/fe9a6ad8-a94d-48cf-83fd-af26715b1952",
+            "durationMs": 35,
+            "receivedState": "HELD"
+          },
+          {
+            "method": "GET",
+            "path": "/enterprise/internal/ai/native-request-holds/fe9a6ad8-a94d-48cf-83fd-af26715b1952",
+            "durationMs": 34,
+            "receivedState": "HELD"
+          },
+          {
+            "method": "GET",
+            "path": "/enterprise/internal/ai/native-request-holds/fe9a6ad8-a94d-48cf-83fd-af26715b1952",
+            "durationMs": 27,
+            "receivedState": "HELD"
+          },
+          {
+            "method": "GET",
+            "path": "/enterprise/internal/ai/native-request-holds/fe9a6ad8-a94d-48cf-83fd-af26715b1952",
+            "durationMs": 32,
+            "receivedState": "HELD"
+          },
+          {
+            "method": "GET",
+            "path": "/enterprise/internal/ai/native-request-holds/fe9a6ad8-a94d-48cf-83fd-af26715b1952",
+            "durationMs": 36,
+            "receivedState": "HELD"
+          },
+          {
+            "method": "GET",
+            "path": "/enterprise/internal/ai/native-request-holds/fe9a6ad8-a94d-48cf-83fd-af26715b1952",
+            "durationMs": 36,
+            "receivedState": "HELD"
+          },
+          {
+            "method": "GET",
+            "path": "/enterprise/internal/ai/native-request-holds/fe9a6ad8-a94d-48cf-83fd-af26715b1952",
+            "durationMs": 30,
+            "receivedState": "HELD"
+          },
+          {
+            "method": "GET",
+            "path": "/enterprise/internal/ai/native-request-holds/fe9a6ad8-a94d-48cf-83fd-af26715b1952",
+            "durationMs": 23,
+            "receivedState": "HELD"
+          },
+          {
+            "method": "GET",
+            "path": "/enterprise/internal/ai/native-request-holds/fe9a6ad8-a94d-48cf-83fd-af26715b1952",
+            "durationMs": 37,
+            "receivedState": "HELD"
+          },
+          {
+            "method": "GET",
+            "path": "/enterprise/internal/ai/native-request-holds/fe9a6ad8-a94d-48cf-83fd-af26715b1952",
+            "durationMs": 35,
+            "receivedState": "HELD"
+          },
+          {
+            "method": "GET",
+            "path": "/enterprise/internal/ai/native-request-holds/fe9a6ad8-a94d-48cf-83fd-af26715b1952",
+            "durationMs": 34,
+            "receivedState": "HELD"
+          },
+          {
+            "method": "GET",
+            "path": "/enterprise/internal/ai/native-request-holds/fe9a6ad8-a94d-48cf-83fd-af26715b1952",
+            "durationMs": 29,
+            "receivedState": "HELD"
+          },
+          {
+            "method": "GET",
+            "path": "/enterprise/internal/ai/native-request-holds/fe9a6ad8-a94d-48cf-83fd-af26715b1952",
+            "durationMs": 31,
+            "receivedState": "HELD"
+          },
+          {
+            "method": "GET",
+            "path": "/enterprise/internal/ai/native-request-holds/fe9a6ad8-a94d-48cf-83fd-af26715b1952",
+            "durationMs": 30,
+            "receivedState": "HELD"
+          },
+          {
+            "method": "GET",
+            "path": "/enterprise/internal/ai/native-request-holds/fe9a6ad8-a94d-48cf-83fd-af26715b1952",
+            "durationMs": 34,
+            "receivedState": "HELD"
+          },
+          {
+            "method": "GET",
+            "path": "/enterprise/internal/ai/native-request-holds/fe9a6ad8-a94d-48cf-83fd-af26715b1952",
+            "durationMs": 38,
+            "receivedState": "HELD"
+          },
+          {
+            "method": "GET",
+            "path": "/enterprise/internal/ai/native-request-holds/fe9a6ad8-a94d-48cf-83fd-af26715b1952",
+            "durationMs": 38,
+            "receivedState": "HELD"
+          },
+          {
+            "method": "GET",
+            "path": "/enterprise/internal/ai/native-request-holds/fe9a6ad8-a94d-48cf-83fd-af26715b1952",
+            "durationMs": 33,
+            "receivedState": "HELD"
+          },
+          {
+            "method": "GET",
+            "path": "/enterprise/internal/ai/native-request-holds/fe9a6ad8-a94d-48cf-83fd-af26715b1952",
+            "durationMs": 37,
+            "receivedState": "HELD"
+          },
+          {
+            "method": "GET",
+            "path": "/enterprise/internal/ai/native-request-holds/fe9a6ad8-a94d-48cf-83fd-af26715b1952",
+            "durationMs": 40,
+            "receivedState": "HELD"
+          },
+          {
+            "method": "GET",
+            "path": "/enterprise/internal/ai/native-request-holds/fe9a6ad8-a94d-48cf-83fd-af26715b1952",
+            "durationMs": 30,
+            "receivedState": "HELD"
+          },
+          {
+            "method": "GET",
+            "path": "/enterprise/internal/ai/native-request-holds/fe9a6ad8-a94d-48cf-83fd-af26715b1952",
+            "durationMs": 38,
+            "receivedState": "HELD"
+          },
+          {
+            "method": "GET",
+            "path": "/enterprise/internal/ai/native-request-holds/fe9a6ad8-a94d-48cf-83fd-af26715b1952",
+            "durationMs": 35,
+            "receivedState": "HELD"
+          },
+          {
+            "method": "GET",
+            "path": "/enterprise/internal/ai/native-request-holds/fe9a6ad8-a94d-48cf-83fd-af26715b1952",
+            "durationMs": 35,
+            "receivedState": "HELD"
+          },
+          {
+            "method": "GET",
+            "path": "/enterprise/internal/ai/native-request-holds/fe9a6ad8-a94d-48cf-83fd-af26715b1952",
+            "durationMs": 38,
+            "receivedState": "HELD"
+          },
+          {
+            "method": "GET",
+            "path": "/enterprise/internal/ai/native-request-holds/fe9a6ad8-a94d-48cf-83fd-af26715b1952",
+            "durationMs": 21,
+            "receivedState": "HELD"
+          },
+          {
+            "method": "GET",
+            "path": "/enterprise/internal/ai/native-request-holds/fe9a6ad8-a94d-48cf-83fd-af26715b1952",
+            "durationMs": 23,
+            "receivedState": "HELD"
+          },
+          {
+            "method": "GET",
+            "path": "/enterprise/internal/ai/native-request-holds/fe9a6ad8-a94d-48cf-83fd-af26715b1952",
+            "durationMs": 22,
+            "receivedState": "HELD"
+          },
+          {
+            "method": "GET",
+            "path": "/enterprise/internal/ai/native-request-holds/fe9a6ad8-a94d-48cf-83fd-af26715b1952",
+            "durationMs": 35,
+            "receivedState": "HELD"
+          },
+          {
+            "method": "GET",
+            "path": "/enterprise/internal/ai/native-request-holds/fe9a6ad8-a94d-48cf-83fd-af26715b1952",
+            "durationMs": 29,
+            "receivedState": "HELD"
+          },
+          {
+            "method": "GET",
+            "path": "/enterprise/internal/ai/native-request-holds/fe9a6ad8-a94d-48cf-83fd-af26715b1952",
+            "durationMs": 33,
+            "receivedState": "HELD"
+          },
+          {
+            "method": "GET",
+            "path": "/enterprise/internal/ai/native-request-holds/fe9a6ad8-a94d-48cf-83fd-af26715b1952",
+            "durationMs": 72,
+            "receivedState": "HELD"
+          },
+          {
+            "method": "GET",
+            "path": "/enterprise/internal/ai/native-request-holds/fe9a6ad8-a94d-48cf-83fd-af26715b1952",
+            "durationMs": 30,
+            "receivedState": "HELD"
+          },
+          {
+            "method": "GET",
+            "path": "/enterprise/internal/ai/native-request-holds/fe9a6ad8-a94d-48cf-83fd-af26715b1952",
+            "durationMs": 30,
+            "receivedState": "HELD"
+          },
+          {
+            "method": "GET",
+            "path": "/enterprise/internal/ai/native-request-holds/fe9a6ad8-a94d-48cf-83fd-af26715b1952",
+            "durationMs": 31,
+            "receivedState": "HELD"
+          },
+          {
+            "method": "GET",
+            "path": "/enterprise/internal/ai/native-request-holds/fe9a6ad8-a94d-48cf-83fd-af26715b1952",
+            "durationMs": 34,
+            "receivedState": "HELD"
+          },
+          {
+            "method": "POST",
+            "path": "/enterprise/internal/ai/native-request-holds/fe9a6ad8-a94d-48cf-83fd-af26715b1952:cancel",
+            "durationMs": 41,
+            "receivedState": "CANCELLED"
+          }
+        ],
+        "providerCalls": [],
+        "providerFailures": [],
+        "paidCalls": 0,
+        "licenseChecksUnchanged": true,
+        "independentProcessAttestation": false,
+        "mainAndCodex": "NOT_EXERCISED_TEST_PROCESS_SIGNS_PREPARED_FIXTURE_TURN",
+        "resourcesClosed": true,
+        "providerReadOnlyProbes": [
+          "GET /v1/models HTTP/1.1",
+          "GET /v1/models HTTP/1.1"
+        ],
+        "nativeImage": "daswork/litellm-native-runtime@sha256:c6e287d728a74543ca635eff63fe5cdaea89890ec43a72dd02cc6b7b1cfddb7c",
+        "nativeRuntimeManifestVerified": true,
+        "policyModuleHashesMatched": 6,
+        "javaBusinessAuthority": "ACTUAL_PG_CURRENT_SCOPE_AND_COMMIT_RECHECK",
+        "javaHoldState": "CANCELLED",
+        "javaTurnActivations": 0,
+        "javaAuthenticationDenials": 0
+      },
+      {
+        "mode": "provider-401",
+        "status": 400,
+        "holdId": "577b408d-eb2e-46c5-ac9f-ad2bb37fb3b6",
+        "requestDigest": "3180896eb8e70b930de008775b9fda8e1f058140d7ab2f72ad8483b867cbb710",
+        "controlCalls": [
+          {
+            "method": "POST",
+            "path": "/enterprise/internal/ai/native-request-holds",
+            "durationMs": 131,
+            "receivedState": "HELD",
+            "holdId": "577b408d-eb2e-46c5-ac9f-ad2bb37fb3b6",
+            "requestDigest": "3180896eb8e70b930de008775b9fda8e1f058140d7ab2f72ad8483b867cbb710"
+          },
+          {
+            "method": "GET",
+            "path": "/enterprise/internal/ai/native-request-holds/577b408d-eb2e-46c5-ac9f-ad2bb37fb3b6",
+            "durationMs": 26,
+            "receivedState": "HELD"
+          },
+          {
+            "method": "GET",
+            "path": "/enterprise/internal/ai/native-request-holds/577b408d-eb2e-46c5-ac9f-ad2bb37fb3b6",
+            "durationMs": 22,
+            "receivedState": "HELD"
+          },
+          {
+            "method": "GET",
+            "path": "/enterprise/internal/ai/native-request-holds/577b408d-eb2e-46c5-ac9f-ad2bb37fb3b6",
+            "durationMs": 20,
+            "receivedState": "HELD"
+          },
+          {
+            "method": "GET",
+            "path": "/enterprise/internal/ai/native-request-holds/577b408d-eb2e-46c5-ac9f-ad2bb37fb3b6",
+            "durationMs": 22,
+            "receivedState": "CONFIRMED"
+          },
+          {
+            "method": "POST",
+            "path": "/enterprise/internal/ai/native-request-holds/577b408d-eb2e-46c5-ac9f-ad2bb37fb3b6:claim",
+            "durationMs": 183,
+            "receivedState": "SEND_CLAIMED"
+          },
+          {
+            "method": "POST",
+            "path": "/enterprise/internal/ai/native-request-holds/577b408d-eb2e-46c5-ac9f-ad2bb37fb3b6:finish",
+            "durationMs": 33,
+            "receivedState": "UNKNOWN"
+          }
+        ],
+        "providerCalls": [
+          {
+            "bodySha256": "47ce71c90447f69c8368dc1d48f3db0047ec0e917932f50aa26ac5cd3a733e14",
+            "afterCommittedClaim": true
+          }
+        ],
+        "providerFailures": [],
+        "paidCalls": 0,
+        "licenseChecksUnchanged": true,
+        "independentProcessAttestation": false,
+        "mainAndCodex": "NOT_EXERCISED_TEST_PROCESS_SIGNS_PREPARED_FIXTURE_TURN",
+        "resourcesClosed": true,
+        "providerReadOnlyProbes": [
+          "GET /v1/models HTTP/1.1",
+          "GET /v1/models HTTP/1.1"
+        ],
+        "nativeImage": "daswork/litellm-native-runtime@sha256:c6e287d728a74543ca635eff63fe5cdaea89890ec43a72dd02cc6b7b1cfddb7c",
+        "nativeRuntimeManifestVerified": true,
+        "policyModuleHashesMatched": 6,
+        "javaBusinessAuthority": "ACTUAL_PG_CURRENT_SCOPE_AND_COMMIT_RECHECK",
+        "javaHoldState": "UNKNOWN",
+        "javaTurnActivations": 1,
+        "javaAuthenticationDenials": 1
+      }
+    ],
+    "existingRealNativeAuthenticationScenariosPassed": 4,
+    "targetedRerun": {
+      "tests": 9,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "name": "org.dromara.web.enterprise.gateway.NativeTurnActivationIT",
+      "seconds": 335.655
+    },
+    "transactionLocalPlannerCommitAndRollbackRegressionPassed": true,
+    "newConcurrentSnapshotRegressionPassed": true,
+    "revokedAndForeignGatewaySnapshotChecksPassed": true,
+    "testConnectionPoolsClosed": 88,
+    "testDatasource": "HIKARI_SAME_IMPLEMENTATION_AS_APPLICATION_BOUNDED_TEST_POOL",
+    "sourceAuditAfterChecks": {
+      "roots": [
+        {
+          "root": "management/backend/ruoyi-admin/src/main",
+          "files": 214
+        },
+        {
+          "root": "management/database/enterprise",
+          "files": 59
+        },
+        {
+          "root": "management/litellm-runtime/native-policy-v1/daswork_native_policy",
+          "files": 6
+        }
+      ],
+      "mismatches": [],
+      "testSourceHashes": {
+        "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/gateway/NativeTurnActivationIT.java": "ed1e45c9133d1b33d160ea21824b39345c1c3fac15f2c581846e7e3ad5551c0e",
+        "management/backend/ruoyi-admin/src/test/resources/enterprise/litellm-native-normal-call-probe.py": "03368dca6f6de53a5b0794e88ff181e0dcdeb5a12d1912cca0b54cc885f15708"
+      },
+      "candidateProductionOverrides": {
+        "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/gateway/GatewayRequestHoldStore.java": "df4e6c2ed90d2ac7c28ea6c4a412eac3cda85c3ed35d2dee7c9095207914aa7b"
+      }
+    },
+    "pythonSyntax": "PASS ast.parse",
+    "productionChangeScope": "One Java hold-store class: committed status snapshot and transaction-local join planning; no desktop, native policy, migration, generated protocol or configuration change. Full desktop suites from the preceding stage are not rerun or counted here."
+  },
+  "fidelity": {
+    "actual": [
+      "fixed installed LiteLLM core 1.106.0 / enterprise 0.1.76",
+      "native PostgreSQL and /key/generate",
+      "native authentication/ASGI route/Router/callbacks",
+      "six production policy modules with exact source hashes",
+      "physical Java mTLS connector and exact peer certificate pins",
+      "production Java GatewayServiceFilter and hold controller/store",
+      "real PG business scope and commit-time rechecks",
+      "Ed25519 confirmation verification and actual PG turn activation",
+      "real local Provider HTTP and SSE"
+    ],
+    "fixtures": [
+      "isolated account/session setup; Desktop login transport is an explicit Mockito spy",
+      "subject/budget observations and model/price preparation are explicit internal fixtures",
+      "Java credential issue/claim metadata is preseeded; native Key is created separately via actual /key/generate",
+      "native Key models=[] is an explicit test setting, not validation of real restricted business Key attributes",
+      "test process generates the proof key and signs the preseeded business-turn; no Main or Codex process participates",
+      "Provider responses, usage and 401 are local synthetic fixtures",
+      "lost acknowledgement is injected only after the real control response confirms committed SEND_CLAIMED"
+    ],
+    "nativeInbound": "ACTUAL_ASGI_ROUTE_VIA_HTTPX_ASGITRANSPORT_NO_NATIVE_INBOUND_HTTPS_SERVER",
+    "controlAndProviderNetwork": "PHYSICAL_MTLS_JAVA_AND_SEPARATE_LOCAL_HTTP_PROVIDER",
+    "enterpriseLicenseAndCnyBudgetAcceptance": "NOT_EXERCISED_NO_BYPASS",
+    "upstreamDesktopEvidence": {
+      "report": "litellm-native-chat-integration-20261017.json",
+      "scope": "Previous actual employee Electron/Main/Codex test uses fixture business/hold server; it is separate evidence and is not counted as this same call through Java/LiteLLM."
+    }
+  },
+  "developmentFailuresAndCorrections": [
+    {
+      "step": "first five-scenario attempt",
+      "result": "Five failures, no actual Provider inference sends. Initial Provider fixture did not handle read-only GET /v1/models; it now returns explicit 404 without providing a business catalog. Early relay shutdown diagnostics were contained."
+    },
+    {
+      "step": "transport and fixture isolation",
+      "result": "A real missing-ID Java mTLS readiness GET and separate fixture network loop improved startup and prevented self-starvation, but did not resolve the subsequent control timeout. These changes are not reported as the root-cause fix."
+    },
+    {
+      "step": "phase and PG diagnostics",
+      "result": "Client trace measured TLS handshake in about 20 ms and confirmed Java request arrival. GET returned after 4268 ms and cancellation after 2272 ms; read-only PG samples showed transaction/tuple lock waits while Main confirmation held global/hold locks. The unchanged two-second client deadline correctly closed admission before dispatch. Temporary tracing is absent from installed code."
+    },
+    {
+      "step": "production committed-snapshot fix",
+      "result": "A focused actual normal call plus the new suspended-confirmation concurrency regression passed. Successful control GETs measured 56-96 ms, retained HELD until commit, then observed CONFIRMED; only the original claim returned SEND_CLAIMED and the Provider received one call."
+    },
+    {
+      "step": "initial complete run with unpooled test datasource",
+      "result": "87 integration checks completed with 3 failures and 3 errors, plus 6 passing unit checks. Three native scenarios timed out on observe at about 2000 ms with no Provider sends. Two existing business cases and Provider-401 confirmation also failed during deadline/source rechecks. Only grant withdrawal passed among the five new native scenarios; this run is explicitly not a pass."
+    },
+    {
+      "step": "test datasource lifecycle correction",
+      "result": "The application configures Hikari. The older integration fixture opened a cold PG backend for each read/transaction, discarding prepared function plans. Isolated SQL tracing measured source checks up to about 1.35 seconds and EXPLAIN measured about 0.5-0.6 seconds of planning. The fixture now uses a bounded per-test Hikari pool and closes it in AfterEach; no production SQL, migration, permission or deadline was relaxed. A bounded rerun covers all five native modes and the earlier failing business/concurrency checks before the final complete suite."
+    },
+    {
+      "step": "pooled full run interrupted after a known failure",
+      "result": "The ordinary native claim still reached the unchanged 2003 ms control timeout with zero Provider sends and UNKNOWN, while stream and lost-ack modes passed. Only this verification fork JVM was stopped. This is an incomplete failed run; any stale JUnit XML is excluded from counts."
+    },
+    {
+      "step": "transaction-local join planner correction",
+      "result": "Read-only EXPLAIN comparisons on expired fixture rows measured planning reductions from about 521/467/283 ms to about 22/27/20 ms for authority/hold/preparation lookups. This identifies planning cost, not positive execution throughput or an SLA. Hold transactions now use SET LOCAL join_collapse_limit=1 without altering predicates, locks, control deadlines or global PG configuration. The final-source targeted rerun passes nine checks, including the five native modes and same-connection setting restoration after commit/rollback."
+    },
+    {
+      "step": "final complete run",
+      "result": "All 88 integration and 6 unit checks pass on the final source, including all five native modes and four prior authentication-hook modes. All 88 per-test connection pools report closure."
+    }
+  ],
+  "limitations": [
+    "The transaction-local planner change is verified with exact-ID business queries in isolated PG fixtures, not production-size data or a load benchmark. Measured local control timings do not establish a production latency SLA.",
+    "This is real native/Java business-control integration with explicit preparation and Provider fixtures, not the same employee Electron/Main/Codex call through real Java/PG and LiteLLM.",
+    "Actual restricted business Key issue/claim and its native organization/tags/model/expiry/lease attributes must be connected and verified on the same path. This probe seeds Java metadata and creates a separate native test Key.",
+    "No authorized enterprise license or actual CNY pricing/budget acceptance is claimed. Synthetic Provider token usage is not monetary evidence. No license check was modified.",
+    "UPSTREAM_FINISHED means transport completion only, not native business terminal state, budget settlement or cost success. UNKNOWN keeps the original send occupied and cannot be resubmitted.",
+    "Independent device/process proof and the client system service remain deferred; no request is labeled runtimeQualified=true and processGeneration stays null.",
+    "Actual task stop/terminal semantics, workspace/attachments/tools/approval and cross-generation continuation remain open, along with T08-T13/X01-X03 and applicable AT-PIPE/AT-BUNDLE release gates."
+  ],
+  "paidInference": {
+    "callsCumulative": 0,
+    "cnyCumulative": "0.00",
+    "originalCnyCap": "1.00",
+    "capReset": false
+  },
+  "reference": {
+    "core": "1.106.0",
+    "enterprise": "0.1.76",
+    "commit": "246c0e126b6ef09654af058a9f0cb966ad78c18d",
+    "sourceUnchanged": true,
+    "licenseChecksUnchanged": true
+  },
+  "resourceCleanup": {
+    "allLoggedContainers": [
+      "010741efc410a6f570cfa6e3881ae7e2e080d47ccc0db34f95a3129773e7a84c",
+      "0167ee5ddb0f63f3f91c3f8e57f4350fde975f268be989c00a65ec1139c64cb7",
+      "06d665f5411bb60097d24cb57b03a5a938856214af8ecf9f1c04ff0264b98e7d",
+      "08d40090808507c34fd5fca482c95211fe318a74a72c95b503d12c05afb56cad",
+      "0a8e223c3e673382bc67c1fa85fac593a9de9895046dfa133a9d3c4fb0f5f00b",
+      "0f4ab21a73bf582e8a7c3aa70ad7e522a4ec1ffe8c89801dac8b1bea14667b01",
+      "106af78459086dfa43b8138bc8b6a0ad040c5d5f7679f2c71f93efa2cd4d3b63",
+      "13a78df760289d0dba56638c2df588ccd9e01aa8a400980442b8381f9d964b79",
+      "18b357ef69aef68dd95a06c460e76eefe148225d0d23d8bc29e89e436d992e19",
+      "1985923059e90c2491c5a72fa4c7633103b2695ddb3a9e7dc05ba96672890a9b",
+      "1e4979e34484b1ef99ade4a6e7eba3000d185b6b4f6e57de712937d30aa4b78a",
+      "205851e9a4cf78014814e3fff7fedcd09abd763c7522a0a1172b1b5b83989e01",
+      "2bb0dd9ba569cc8b94ac82ee60ae01e570068531b280bf246b069553961a2b39",
+      "2f51368a71c8b1831784449ac4110177e9a05ae538bbb24d27aa5c496b26fb18",
+      "2feae646c10e6990b8483934d83d12f454ab24d5777e2c6ae6293220820a63ff",
+      "301e4c8307ba960182d10665404ab6e4a02c9c29ed0651308542089e7a758c7d",
+      "31c88419eae8d3f43c28732f26784afcf68c27467a87481141dcaff3c1e14940",
+      "38e378820d6c66f02fe7addd470d839665222d527ee6203d8faadcacea218be6",
+      "38fcd9b61420e13012ccd958dc8b536394c6aece80a9df41b66551c7b26cb3e7",
+      "3d0e59652feccca1537a0659e98b37747bb1125305ade585df63069f4fbe576b",
+      "3e91b4d49725c818e73f41ac164787f3cd62e16417b2c14e8fec1b2b261b55fd",
+      "3f6c39ab47a8a6ff6d96a341f6f5bad134234aa0766bdfae804b23646b2bccf7",
+      "43387194b6925635c985f773a6bf2647c9504d9d8f7e7ab388cb77d9592b56e6",
+      "445a74f032e9fcff6bbf043fd21d90554bd031979ca44a43b4403fe512de37d1",
+      "44d87e3ddb06b222e1711c6f7cb65e2cc51b3faf3396c9ed93bdadc21cabfbd9",
+      "47d68f7d6abd14a9645f4bd0e4e1a1e1d03bc429debceceeceafc8fc51980bb0",
+      "4880f769640723a65b09d3a02011c9b9fe0c16285b7972e83f59d605443c7c64",
+      "48c2e9930d8fb1d6900a9cc2edbdf72fd7fb8df32b7b025e5854f3087ae064c9",
+      "4aa2ffd0afa88b65237c358ef37f81f71f4dac4fd9cbc550aab1b68a2bc5899f",
+      "578e8d6627b065759c3c57bc4234b8716b74b3f8ae397316e389d35217f61b70",
+      "586bf9d184ea98abd14048e2e1ba3e4ef1a567cbe1371c52c64dbc41eebd2c88",
+      "5957a106b32f6cb5725f36cec1e43e1242254e4d7d312b2f4896ec21a9cfa145",
+      "5aff49ef314c7fb48fd6c53230e6321bdd34d4ffacbe60778690850b08b39890",
+      "5b498f38770a4e223833a5ea3412168c5a5a01cce117929e193505b16531b3c0",
+      "5ec59f796b2987f2022646cb7b02e3666abb47ccd8bc124ef5aedb50007053b5",
+      "60d0f5fa7263c90b66c634c8f2fd82fc94c9db786083a4ab98737b38ad73897d",
+      "6106d7afff4330be5bf0e3f9e4a79934d786fa80f2a12fa77a68be42c00ac51b",
+      "6244c9de9c32fbd5399f8da226651c1adaf1ba4d43d40dd32eb430145c3d1d8e",
+      "63d58e3844a69a838fa9de40da84752d676d020ecc99864eafe319b804efe01c",
+      "6501d5d206cd9b3cef5073544cd67caa13a13e7ec5b91f150cc41854b1cc803d",
+      "6a927ad745142470e57c1bdd722659fdd4c3c6ed70e1c9cd054411b3c98de44e",
+      "6f978c9b585e1e59d94f356290e4b7215ff80eff8be7c2eede49f7f473baeff1",
+      "741a4a928fea7808bf63622ab2b4fb826934bf6e512006e14442dba955873ea6",
+      "74318c895d53c8cd2b10d71206be5603fa68b76ee46a4607c84a5c2c74bf1b26",
+      "74e7a4e0430fea1d75371f40bdc482248eb6d342d92068e4ad94d74e42aab7e5",
+      "7639c4eb3e0dbb5bce3f66aa9e34ce293e68a4c399de798e27414c2d330dca48",
+      "83626e11ac69a765c3dcc56048d363d45e658c7c5fb8e314edddab6f872372c0",
+      "85fcec712aa34d2064d4a01f101c8d9ffcedfa00cc91e8d9c111888bef03fcae",
+      "86024627346d8889c5b3d9a13d26d451fa080236433e9cbdaa0f31535eb10cf4",
+      "893f495f9cd069d3f49a47fe55f5030cf86e8d188bbe6cff7a0d98da1599ef74",
+      "8cec07b548226083a4f42df2908a8d315dc9f430a5f50de068461e22acd0d54e",
+      "926669bcd922eeb608df85cb04e6cd06be5b9f84163922f57a77a3af75b1521f",
+      "92c58c13aad15aa45a5593edc71c98a91ea55b0579cf9f248857cf6528d0f8ae",
+      "93670b5c781b6b56bb613ef96f0a96f6f751ed62fef73d94a072bd14e7ac0f5b",
+      "94f8031d379297e9bed3f13530a9b9b0a2979234b323af9b9ac14d4883c8849e",
+      "9a60788f6f3c1d2c421d156c162c3dfd9e2f60ca867384f143cbc7a57ad891b8",
+      "9a9ea135962cc38b0bfdee6518eff9bfd1114b0b5487a4f4638bf119efbf1ba2",
+      "9c972a8bc2bed3ebc5406bbdc987e99de36ad5e63f3c86ebf4a761bbfedd726b",
+      "a13c2e5a5a3dc459c828c36ff25ca348e695243d180b4be145578c8641cc2c18",
+      "a29598402af10eee67fd9329dbb68b084b4b8dcf8b5a597e249a1a389facdb7c",
+      "a7f13019ee8cf57e33b20f53c1c0eb34514bb54cc7c096f2a366cd43cdbe01c0",
+      "ad16105cce1526a2ae3646d681ae8dbd1f205e832002e7bb8b9c06a8d4f80220",
+      "bceb7b09a5fd16445844f41bfb2e37016bc7f544355c7d31fddf406e7870f75f",
+      "c2d4c45d01248b2f188b574c3e8e47c583d66ff85e74becf419d516ec050340d",
+      "c2dd9bba4af8fca6276e59cec9a0550e88c210b57280b668017afb6832dbda0f",
+      "c96a49085decca15f230e7a380860ba7c3fb8fe311319b54956e328d64c3e529",
+      "cdf35f07fb18630fdb448dfde84ca6d7361d3ee8c61ae8938428e1d97707a1be",
+      "cf1ce4c68206644ce3724e8e3e322daa6603b0191c68f282c8ad89c8e798d512",
+      "d21b1079bdbb2f679c5f6a19f84b6409df9ec2f29160b88f6dd8514e1e612ba8",
+      "d2fafda8aab36c9d7b164c7c604c82e17c63189ddc17cf7ca7158657d347f1d8",
+      "d470200e87f30f5d7f7772e535b3b76d195b70d5a6cfae71e71ad95460ef745e",
+      "d8e26f8529729969bdfd9981846fd5fab52cf1125a566fee85c97dda5ffd6108",
+      "e1add15018911c3fbf5b152009f6ee63fa4d15fde1f89de99ca067cca2abcc8f",
+      "e5024b6688a61fc7a9a3b6ed8c85c5d181cd65db72967a08b268c538239ee28a",
+      "e5bf7f60ffc0be2bcba5ce6c2f9dddebc4ef073f47b9f859caf945125d495784",
+      "e6556d2266f4722cd03c5acf059298d804c2c2a69af310b6c37c937135e1257a",
+      "eba86d6c36375507fec64958826b9ada0d728b95604b78f2ed3d86f575127f70",
+      "ef69be925d9a3cf8945527f366826e9598b60e7ad0dbbae3b8088f4fb7b869b7",
+      "f0a5a12fab0f07a2caddc9529a615a70f1ac6b47657a2b10ff5b8faae9e3e887",
+      "fcd55577c09423142b14b7ca300a92a46e47c3ffa75f8518596a94cf7143ae28",
+      "fd6b89add27860e1b56344f2f5fefebacbcf8516c73db3fe733cd1bd14558c91"
+    ],
+    "observedContainers": {
+      "3d0e59652feccca1537a0659e98b37747bb1125305ade585df63069f4fbe576b": {
+        "image": "postgres:17-alpine",
+        "labels": {
+          "org.testcontainers": "true",
+          "org.testcontainers.lang": "java",
+          "org.testcontainers.sessionId": "01acc0c5-9fed-4221-821c-9e6880c95ad4",
+          "org.testcontainers.version": "2.0.5"
+        },
+        "volumes": [
+          "203a496e89c840485aa025530250e813f3247287f05eeb28eb00f7aa89ced4c1"
+        ]
+      },
+      "9c972a8bc2bed3ebc5406bbdc987e99de36ad5e63f3c86ebf4a761bbfedd726b": {
+        "image": "testcontainers/ryuk:0.14.0",
+        "labels": {
+          "org.testcontainers": "true",
+          "org.testcontainers.lang": "java",
+          "org.testcontainers.ryuk": "true",
+          "org.testcontainers.version": "2.0.5"
+        },
+        "volumes": []
+      },
+      "2f51368a71c8b1831784449ac4110177e9a05ae538bbb24d27aa5c496b26fb18": {
+        "image": "testcontainers/sshd:1.3.0",
+        "labels": {
+          "org.testcontainers": "true",
+          "org.testcontainers.lang": "java",
+          "org.testcontainers.sessionId": "01acc0c5-9fed-4221-821c-9e6880c95ad4",
+          "org.testcontainers.version": "2.0.5"
+        },
+        "volumes": []
+      },
+      "86024627346d8889c5b3d9a13d26d451fa080236433e9cbdaa0f31535eb10cf4": {
+        "image": "daswork/litellm-native-runtime@sha256:c6e287d728a74543ca635eff63fe5cdaea89890ec43a72dd02cc6b7b1cfddb7c",
+        "labels": {
+          "org.testcontainers": "true",
+          "org.testcontainers.lang": "java",
+          "org.testcontainers.sessionId": "01acc0c5-9fed-4221-821c-9e6880c95ad4",
+          "org.testcontainers.version": "2.0.5"
+        },
+        "volumes": []
+      },
+      "44d87e3ddb06b222e1711c6f7cb65e2cc51b3faf3396c9ed93bdadc21cabfbd9": {
+        "image": "daswork/litellm-native-runtime@sha256:c6e287d728a74543ca635eff63fe5cdaea89890ec43a72dd02cc6b7b1cfddb7c",
+        "labels": {
+          "org.testcontainers": "true",
+          "org.testcontainers.lang": "java",
+          "org.testcontainers.sessionId": "01acc0c5-9fed-4221-821c-9e6880c95ad4",
+          "org.testcontainers.version": "2.0.5"
+        },
+        "volumes": []
+      },
+      "2bb0dd9ba569cc8b94ac82ee60ae01e570068531b280bf246b069553961a2b39": {
+        "image": "daswork/litellm-native-runtime@sha256:c6e287d728a74543ca635eff63fe5cdaea89890ec43a72dd02cc6b7b1cfddb7c",
+        "labels": {
+          "org.testcontainers": "true",
+          "org.testcontainers.lang": "java",
+          "org.testcontainers.sessionId": "01acc0c5-9fed-4221-821c-9e6880c95ad4",
+          "org.testcontainers.version": "2.0.5"
+        },
+        "volumes": []
+      },
+      "d8e26f8529729969bdfd9981846fd5fab52cf1125a566fee85c97dda5ffd6108": {
+        "image": "daswork/litellm-native-runtime@sha256:c6e287d728a74543ca635eff63fe5cdaea89890ec43a72dd02cc6b7b1cfddb7c",
+        "labels": {
+          "org.testcontainers": "true",
+          "org.testcontainers.lang": "java",
+          "org.testcontainers.sessionId": "01acc0c5-9fed-4221-821c-9e6880c95ad4",
+          "org.testcontainers.version": "2.0.5"
+        },
+        "volumes": []
+      },
+      "38fcd9b61420e13012ccd958dc8b536394c6aece80a9df41b66551c7b26cb3e7": {
+        "image": "daswork/litellm-native-runtime@sha256:c6e287d728a74543ca635eff63fe5cdaea89890ec43a72dd02cc6b7b1cfddb7c",
+        "labels": {
+          "org.testcontainers": "true",
+          "org.testcontainers.lang": "java",
+          "org.testcontainers.sessionId": "01acc0c5-9fed-4221-821c-9e6880c95ad4",
+          "org.testcontainers.version": "2.0.5"
+        },
+        "volumes": []
+      },
+      "9a9ea135962cc38b0bfdee6518eff9bfd1114b0b5487a4f4638bf119efbf1ba2": {
+        "image": "testcontainers/ryuk:0.14.0",
+        "labels": {
+          "org.testcontainers": "true",
+          "org.testcontainers.lang": "java",
+          "org.testcontainers.ryuk": "true",
+          "org.testcontainers.version": "2.0.5"
+        },
+        "volumes": []
+      },
+      "6106d7afff4330be5bf0e3f9e4a79934d786fa80f2a12fa77a68be42c00ac51b": {
+        "image": "postgres:17-alpine",
+        "labels": {
+          "org.testcontainers": "true",
+          "org.testcontainers.lang": "java",
+          "org.testcontainers.sessionId": "93bbb139-6c8e-4627-a992-e6bdf0c0bc7b",
+          "org.testcontainers.version": "2.0.5"
+        },
+        "volumes": [
+          "ceb18fe20384aa9d951db2c15da88a5abee43e9bce3847535b9306ef1dc3c7c1"
+        ]
+      },
+      "e1add15018911c3fbf5b152009f6ee63fa4d15fde1f89de99ca067cca2abcc8f": {
+        "image": "testcontainers/sshd:1.3.0",
+        "labels": {
+          "org.testcontainers": "true",
+          "org.testcontainers.lang": "java",
+          "org.testcontainers.sessionId": "93bbb139-6c8e-4627-a992-e6bdf0c0bc7b",
+          "org.testcontainers.version": "2.0.5"
+        },
+        "volumes": []
+      },
+      "3f6c39ab47a8a6ff6d96a341f6f5bad134234aa0766bdfae804b23646b2bccf7": {
+        "image": "daswork/litellm-native-runtime@sha256:c6e287d728a74543ca635eff63fe5cdaea89890ec43a72dd02cc6b7b1cfddb7c",
+        "labels": {
+          "org.testcontainers": "true",
+          "org.testcontainers.lang": "java",
+          "org.testcontainers.sessionId": "93bbb139-6c8e-4627-a992-e6bdf0c0bc7b",
+          "org.testcontainers.version": "2.0.5"
+        },
+        "volumes": []
+      },
+      "106af78459086dfa43b8138bc8b6a0ad040c5d5f7679f2c71f93efa2cd4d3b63": {
+        "image": "testcontainers/ryuk:0.14.0",
+        "labels": {
+          "org.testcontainers": "true",
+          "org.testcontainers.lang": "java",
+          "org.testcontainers.ryuk": "true",
+          "org.testcontainers.version": "2.0.5"
+        },
+        "volumes": []
+      },
+      "3e91b4d49725c818e73f41ac164787f3cd62e16417b2c14e8fec1b2b261b55fd": {
+        "image": "postgres:17-alpine",
+        "labels": {
+          "org.testcontainers": "true",
+          "org.testcontainers.lang": "java",
+          "org.testcontainers.sessionId": "2edb3d72-3c33-443c-8a0e-3b5b696f6f9c",
+          "org.testcontainers.version": "2.0.5"
+        },
+        "volumes": [
+          "9864935463ddfad5573014cc38644662b197be706e3aaf59ebe8f4282110abfb"
+        ]
+      },
+      "578e8d6627b065759c3c57bc4234b8716b74b3f8ae397316e389d35217f61b70": {
+        "image": "testcontainers/sshd:1.3.0",
+        "labels": {
+          "org.testcontainers": "true",
+          "org.testcontainers.lang": "java",
+          "org.testcontainers.sessionId": "2edb3d72-3c33-443c-8a0e-3b5b696f6f9c",
+          "org.testcontainers.version": "2.0.5"
+        },
+        "volumes": []
+      },
+      "4aa2ffd0afa88b65237c358ef37f81f71f4dac4fd9cbc550aab1b68a2bc5899f": {
+        "image": "daswork/litellm-native-runtime@sha256:c6e287d728a74543ca635eff63fe5cdaea89890ec43a72dd02cc6b7b1cfddb7c",
+        "labels": {
+          "org.testcontainers": "true",
+          "org.testcontainers.lang": "java",
+          "org.testcontainers.sessionId": "2edb3d72-3c33-443c-8a0e-3b5b696f6f9c",
+          "org.testcontainers.version": "2.0.5"
+        },
+        "volumes": []
+      },
+      "63d58e3844a69a838fa9de40da84752d676d020ecc99864eafe319b804efe01c": {
+        "image": "testcontainers/ryuk:0.14.0",
+        "labels": {
+          "org.testcontainers": "true",
+          "org.testcontainers.lang": "java",
+          "org.testcontainers.ryuk": "true",
+          "org.testcontainers.version": "2.0.5"
+        },
+        "volumes": []
+      },
+      "47d68f7d6abd14a9645f4bd0e4e1a1e1d03bc429debceceeceafc8fc51980bb0": {
+        "image": "postgres:17-alpine",
+        "labels": {
+          "org.testcontainers": "true",
+          "org.testcontainers.lang": "java",
+          "org.testcontainers.sessionId": "aa969b3a-0c12-4430-9fb6-d2450ad315fa",
+          "org.testcontainers.version": "2.0.5"
+        },
+        "volumes": [
+          "e18350e238bdd693f188caf6908661b19df2b64f2e5be2a6678b7d8a03689306"
+        ]
+      },
+      "d2fafda8aab36c9d7b164c7c604c82e17c63189ddc17cf7ca7158657d347f1d8": {
+        "image": "testcontainers/sshd:1.3.0",
+        "labels": {
+          "org.testcontainers": "true",
+          "org.testcontainers.lang": "java",
+          "org.testcontainers.sessionId": "aa969b3a-0c12-4430-9fb6-d2450ad315fa",
+          "org.testcontainers.version": "2.0.5"
+        },
+        "volumes": []
+      },
+      "301e4c8307ba960182d10665404ab6e4a02c9c29ed0651308542089e7a758c7d": {
+        "image": "daswork/litellm-native-runtime@sha256:c6e287d728a74543ca635eff63fe5cdaea89890ec43a72dd02cc6b7b1cfddb7c",
+        "labels": {
+          "org.testcontainers": "true",
+          "org.testcontainers.lang": "java",
+          "org.testcontainers.sessionId": "aa969b3a-0c12-4430-9fb6-d2450ad315fa",
+          "org.testcontainers.version": "2.0.5"
+        },
+        "volumes": []
+      },
+      "43387194b6925635c985f773a6bf2647c9504d9d8f7e7ab388cb77d9592b56e6": {
+        "image": "testcontainers/ryuk:0.14.0",
+        "labels": {
+          "org.testcontainers": "true",
+          "org.testcontainers.lang": "java",
+          "org.testcontainers.ryuk": "true",
+          "org.testcontainers.version": "2.0.5"
+        },
+        "volumes": []
+      },
+      "586bf9d184ea98abd14048e2e1ba3e4ef1a567cbe1371c52c64dbc41eebd2c88": {
+        "image": "postgres:17-alpine",
+        "labels": {
+          "org.testcontainers": "true",
+          "org.testcontainers.lang": "java",
+          "org.testcontainers.sessionId": "37c041e6-708b-447b-959b-192ceac88cd6",
+          "org.testcontainers.version": "2.0.5"
+        },
+        "volumes": [
+          "a0e6eda9eddc590d0bb1331fc6f8c4aa435a3cf42800d7f472b38469bd1f7d65"
+        ]
+      },
+      "4880f769640723a65b09d3a02011c9b9fe0c16285b7972e83f59d605443c7c64": {
+        "image": "testcontainers/sshd:1.3.0",
+        "labels": {
+          "org.testcontainers": "true",
+          "org.testcontainers.lang": "java",
+          "org.testcontainers.sessionId": "37c041e6-708b-447b-959b-192ceac88cd6",
+          "org.testcontainers.version": "2.0.5"
+        },
+        "volumes": []
+      },
+      "c2d4c45d01248b2f188b574c3e8e47c583d66ff85e74becf419d516ec050340d": {
+        "image": "daswork/litellm-native-runtime@sha256:c6e287d728a74543ca635eff63fe5cdaea89890ec43a72dd02cc6b7b1cfddb7c",
+        "labels": {
+          "org.testcontainers": "true",
+          "org.testcontainers.lang": "java",
+          "org.testcontainers.sessionId": "37c041e6-708b-447b-959b-192ceac88cd6",
+          "org.testcontainers.version": "2.0.5"
+        },
+        "volumes": []
+      },
+      "31c88419eae8d3f43c28732f26784afcf68c27467a87481141dcaff3c1e14940": {
+        "image": "testcontainers/ryuk:0.14.0",
+        "labels": {
+          "org.testcontainers": "true",
+          "org.testcontainers.lang": "java",
+          "org.testcontainers.ryuk": "true",
+          "org.testcontainers.version": "2.0.5"
+        },
+        "volumes": []
+      },
+      "e5bf7f60ffc0be2bcba5ce6c2f9dddebc4ef073f47b9f859caf945125d495784": {
+        "image": "postgres:17-alpine",
+        "labels": {
+          "org.testcontainers": "true",
+          "org.testcontainers.lang": "java",
+          "org.testcontainers.sessionId": "c80112bb-9773-40a5-9710-ff73c0cb736a",
+          "org.testcontainers.version": "2.0.5"
+        },
+        "volumes": [
+          "fcbecea589c55c8b06365dd05aac4a72159c597735c8f3c69b8b0833120e44ea"
+        ]
+      },
+      "e6556d2266f4722cd03c5acf059298d804c2c2a69af310b6c37c937135e1257a": {
+        "image": "testcontainers/sshd:1.3.0",
+        "labels": {
+          "org.testcontainers": "true",
+          "org.testcontainers.lang": "java",
+          "org.testcontainers.sessionId": "c80112bb-9773-40a5-9710-ff73c0cb736a",
+          "org.testcontainers.version": "2.0.5"
+        },
+        "volumes": []
+      },
+      "a29598402af10eee67fd9329dbb68b084b4b8dcf8b5a597e249a1a389facdb7c": {
+        "image": "daswork/litellm-native-runtime@sha256:c6e287d728a74543ca635eff63fe5cdaea89890ec43a72dd02cc6b7b1cfddb7c",
+        "labels": {
+          "org.testcontainers": "true",
+          "org.testcontainers.lang": "java",
+          "org.testcontainers.sessionId": "c80112bb-9773-40a5-9710-ff73c0cb736a",
+          "org.testcontainers.version": "2.0.5"
+        },
+        "volumes": []
+      },
+      "0a8e223c3e673382bc67c1fa85fac593a9de9895046dfa133a9d3c4fb0f5f00b": {
+        "image": "testcontainers/ryuk:0.14.0",
+        "labels": {
+          "org.testcontainers": "true",
+          "org.testcontainers.lang": "java",
+          "org.testcontainers.ryuk": "true",
+          "org.testcontainers.version": "2.0.5"
+        },
+        "volumes": []
+      },
+      "93670b5c781b6b56bb613ef96f0a96f6f751ed62fef73d94a072bd14e7ac0f5b": {
+        "image": "postgres:17-alpine",
+        "labels": {
+          "org.testcontainers": "true",
+          "org.testcontainers.lang": "java",
+          "org.testcontainers.sessionId": "fafc2e08-afa9-4873-b29b-5c6eed60e8a6",
+          "org.testcontainers.version": "2.0.5"
+        },
+        "volumes": [
+          "186ff86b14b6a0829c496922a19169f2f94a6fcfa96ebabc9465d3d858a77a8e"
+        ]
+      },
+      "5b498f38770a4e223833a5ea3412168c5a5a01cce117929e193505b16531b3c0": {
+        "image": "testcontainers/sshd:1.3.0",
+        "labels": {
+          "org.testcontainers": "true",
+          "org.testcontainers.lang": "java",
+          "org.testcontainers.sessionId": "fafc2e08-afa9-4873-b29b-5c6eed60e8a6",
+          "org.testcontainers.version": "2.0.5"
+        },
+        "volumes": []
+      },
+      "5957a106b32f6cb5725f36cec1e43e1242254e4d7d312b2f4896ec21a9cfa145": {
+        "image": "daswork/litellm-native-runtime@sha256:c6e287d728a74543ca635eff63fe5cdaea89890ec43a72dd02cc6b7b1cfddb7c",
+        "labels": {
+          "org.testcontainers": "true",
+          "org.testcontainers.lang": "java",
+          "org.testcontainers.sessionId": "fafc2e08-afa9-4873-b29b-5c6eed60e8a6",
+          "org.testcontainers.version": "2.0.5"
+        },
+        "volumes": []
+      },
+      "74318c895d53c8cd2b10d71206be5603fa68b76ee46a4607c84a5c2c74bf1b26": {
+        "image": "daswork/litellm-native-runtime@sha256:c6e287d728a74543ca635eff63fe5cdaea89890ec43a72dd02cc6b7b1cfddb7c",
+        "labels": {
+          "org.testcontainers": "true",
+          "org.testcontainers.lang": "java",
+          "org.testcontainers.sessionId": "fafc2e08-afa9-4873-b29b-5c6eed60e8a6",
+          "org.testcontainers.version": "2.0.5"
+        },
+        "volumes": []
+      },
+      "eba86d6c36375507fec64958826b9ada0d728b95604b78f2ed3d86f575127f70": {
+        "image": "daswork/litellm-native-runtime@sha256:c6e287d728a74543ca635eff63fe5cdaea89890ec43a72dd02cc6b7b1cfddb7c",
+        "labels": {
+          "org.testcontainers": "true",
+          "org.testcontainers.lang": "java",
+          "org.testcontainers.sessionId": "fafc2e08-afa9-4873-b29b-5c6eed60e8a6",
+          "org.testcontainers.version": "2.0.5"
+        },
+        "volumes": []
+      },
+      "c2dd9bba4af8fca6276e59cec9a0550e88c210b57280b668017afb6832dbda0f": {
+        "image": "daswork/litellm-native-runtime@sha256:c6e287d728a74543ca635eff63fe5cdaea89890ec43a72dd02cc6b7b1cfddb7c",
+        "labels": {
+          "org.testcontainers": "true",
+          "org.testcontainers.lang": "java",
+          "org.testcontainers.sessionId": "fafc2e08-afa9-4873-b29b-5c6eed60e8a6",
+          "org.testcontainers.version": "2.0.5"
+        },
+        "volumes": []
+      },
+      "ef69be925d9a3cf8945527f366826e9598b60e7ad0dbbae3b8088f4fb7b869b7": {
+        "image": "daswork/litellm-native-runtime@sha256:c6e287d728a74543ca635eff63fe5cdaea89890ec43a72dd02cc6b7b1cfddb7c",
+        "labels": {
+          "org.testcontainers": "true",
+          "org.testcontainers.lang": "java",
+          "org.testcontainers.sessionId": "fafc2e08-afa9-4873-b29b-5c6eed60e8a6",
+          "org.testcontainers.version": "2.0.5"
+        },
+        "volumes": []
+      },
+      "cf1ce4c68206644ce3724e8e3e322daa6603b0191c68f282c8ad89c8e798d512": {
+        "image": "daswork/litellm-native-runtime@sha256:c6e287d728a74543ca635eff63fe5cdaea89890ec43a72dd02cc6b7b1cfddb7c",
+        "labels": {
+          "org.testcontainers": "true",
+          "org.testcontainers.lang": "java",
+          "org.testcontainers.sessionId": "fafc2e08-afa9-4873-b29b-5c6eed60e8a6",
+          "org.testcontainers.version": "2.0.5"
+        },
+        "volumes": []
+      },
+      "9a60788f6f3c1d2c421d156c162c3dfd9e2f60ca867384f143cbc7a57ad891b8": {
+        "image": "daswork/litellm-native-runtime@sha256:c6e287d728a74543ca635eff63fe5cdaea89890ec43a72dd02cc6b7b1cfddb7c",
+        "labels": {
+          "org.testcontainers": "true",
+          "org.testcontainers.lang": "java",
+          "org.testcontainers.sessionId": "fafc2e08-afa9-4873-b29b-5c6eed60e8a6",
+          "org.testcontainers.version": "2.0.5"
+        },
+        "volumes": []
+      },
+      "74e7a4e0430fea1d75371f40bdc482248eb6d342d92068e4ad94d74e42aab7e5": {
+        "image": "daswork/litellm-native-runtime@sha256:c6e287d728a74543ca635eff63fe5cdaea89890ec43a72dd02cc6b7b1cfddb7c",
+        "labels": {
+          "org.testcontainers": "true",
+          "org.testcontainers.lang": "java",
+          "org.testcontainers.sessionId": "fafc2e08-afa9-4873-b29b-5c6eed60e8a6",
+          "org.testcontainers.version": "2.0.5"
+        },
+        "volumes": []
+      },
+      "f0a5a12fab0f07a2caddc9529a615a70f1ac6b47657a2b10ff5b8faae9e3e887": {
+        "image": "daswork/litellm-native-runtime@sha256:c6e287d728a74543ca635eff63fe5cdaea89890ec43a72dd02cc6b7b1cfddb7c",
+        "labels": {
+          "org.testcontainers": "true",
+          "org.testcontainers.lang": "java",
+          "org.testcontainers.sessionId": "fafc2e08-afa9-4873-b29b-5c6eed60e8a6",
+          "org.testcontainers.version": "2.0.5"
+        },
+        "volumes": []
+      },
+      "1e4979e34484b1ef99ade4a6e7eba3000d185b6b4f6e57de712937d30aa4b78a": {
+        "image": "postgres:17-alpine",
+        "labels": {
+          "org.testcontainers": "true",
+          "org.testcontainers.lang": "java",
+          "org.testcontainers.sessionId": "3bf8464b-c9a8-4a36-bf1d-237cd39068b7",
+          "org.testcontainers.version": "2.0.5"
+        },
+        "volumes": [
+          "a28da0e03ae40875c588c207667d63628d41e83287d2a3be4980623218282bdf"
+        ]
+      },
+      "926669bcd922eeb608df85cb04e6cd06be5b9f84163922f57a77a3af75b1521f": {
+        "image": "testcontainers/ryuk:0.14.0",
+        "labels": {
+          "org.testcontainers": "true",
+          "org.testcontainers.lang": "java",
+          "org.testcontainers.ryuk": "true",
+          "org.testcontainers.version": "2.0.5"
+        },
+        "volumes": []
+      },
+      "a7f13019ee8cf57e33b20f53c1c0eb34514bb54cc7c096f2a366cd43cdbe01c0": {
+        "image": "testcontainers/sshd:1.3.0",
+        "labels": {
+          "org.testcontainers": "true",
+          "org.testcontainers.lang": "java",
+          "org.testcontainers.sessionId": "3bf8464b-c9a8-4a36-bf1d-237cd39068b7",
+          "org.testcontainers.version": "2.0.5"
+        },
+        "volumes": []
+      },
+      "6244c9de9c32fbd5399f8da226651c1adaf1ba4d43d40dd32eb430145c3d1d8e": {
+        "image": "daswork/litellm-native-runtime@sha256:c6e287d728a74543ca635eff63fe5cdaea89890ec43a72dd02cc6b7b1cfddb7c",
+        "labels": {
+          "org.testcontainers": "true",
+          "org.testcontainers.lang": "java",
+          "org.testcontainers.sessionId": "3bf8464b-c9a8-4a36-bf1d-237cd39068b7",
+          "org.testcontainers.version": "2.0.5"
+        },
+        "volumes": []
+      },
+      "010741efc410a6f570cfa6e3881ae7e2e080d47ccc0db34f95a3129773e7a84c": {
+        "image": "testcontainers/ryuk:0.14.0",
+        "labels": {
+          "org.testcontainers": "true",
+          "org.testcontainers.lang": "java",
+          "org.testcontainers.ryuk": "true",
+          "org.testcontainers.version": "2.0.5"
+        },
+        "volumes": []
+      },
+      "741a4a928fea7808bf63622ab2b4fb826934bf6e512006e14442dba955873ea6": {
+        "image": "postgres:17-alpine",
+        "labels": {
+          "org.testcontainers": "true",
+          "org.testcontainers.lang": "java",
+          "org.testcontainers.sessionId": "6aaa3c41-2e26-4cf2-8da7-a27186555898",
+          "org.testcontainers.version": "2.0.5"
+        },
+        "volumes": [
+          "ae087093e018b2a7ad102f29cc64ce5d9e01fb23804fc5c031bcf81d5c6e78a5"
+        ]
+      },
+      "60d0f5fa7263c90b66c634c8f2fd82fc94c9db786083a4ab98737b38ad73897d": {
+        "image": "testcontainers/sshd:1.3.0",
+        "labels": {
+          "org.testcontainers": "true",
+          "org.testcontainers.lang": "java",
+          "org.testcontainers.sessionId": "6aaa3c41-2e26-4cf2-8da7-a27186555898",
+          "org.testcontainers.version": "2.0.5"
+        },
+        "volumes": []
+      },
+      "18b357ef69aef68dd95a06c460e76eefe148225d0d23d8bc29e89e436d992e19": {
+        "image": "daswork/litellm-native-runtime@sha256:c6e287d728a74543ca635eff63fe5cdaea89890ec43a72dd02cc6b7b1cfddb7c",
+        "labels": {
+          "org.testcontainers": "true",
+          "org.testcontainers.lang": "java",
+          "org.testcontainers.sessionId": "6aaa3c41-2e26-4cf2-8da7-a27186555898",
+          "org.testcontainers.version": "2.0.5"
+        },
+        "volumes": []
+      },
+      "6501d5d206cd9b3cef5073544cd67caa13a13e7ec5b91f150cc41854b1cc803d": {
+        "image": "daswork/litellm-native-runtime@sha256:c6e287d728a74543ca635eff63fe5cdaea89890ec43a72dd02cc6b7b1cfddb7c",
+        "labels": {
+          "org.testcontainers": "true",
+          "org.testcontainers.lang": "java",
+          "org.testcontainers.sessionId": "6aaa3c41-2e26-4cf2-8da7-a27186555898",
+          "org.testcontainers.version": "2.0.5"
+        },
+        "volumes": []
+      },
+      "445a74f032e9fcff6bbf043fd21d90554bd031979ca44a43b4403fe512de37d1": {
+        "image": "daswork/litellm-native-runtime@sha256:c6e287d728a74543ca635eff63fe5cdaea89890ec43a72dd02cc6b7b1cfddb7c",
+        "labels": {
+          "org.testcontainers": "true",
+          "org.testcontainers.lang": "java",
+          "org.testcontainers.sessionId": "6aaa3c41-2e26-4cf2-8da7-a27186555898",
+          "org.testcontainers.version": "2.0.5"
+        },
+        "volumes": []
+      },
+      "0167ee5ddb0f63f3f91c3f8e57f4350fde975f268be989c00a65ec1139c64cb7": {
+        "image": "daswork/litellm-native-runtime@sha256:c6e287d728a74543ca635eff63fe5cdaea89890ec43a72dd02cc6b7b1cfddb7c",
+        "labels": {
+          "org.testcontainers": "true",
+          "org.testcontainers.lang": "java",
+          "org.testcontainers.sessionId": "6aaa3c41-2e26-4cf2-8da7-a27186555898",
+          "org.testcontainers.version": "2.0.5"
+        },
+        "volumes": []
+      },
+      "a13c2e5a5a3dc459c828c36ff25ca348e695243d180b4be145578c8641cc2c18": {
+        "image": "daswork/litellm-native-runtime@sha256:c6e287d728a74543ca635eff63fe5cdaea89890ec43a72dd02cc6b7b1cfddb7c",
+        "labels": {
+          "org.testcontainers": "true",
+          "org.testcontainers.lang": "java",
+          "org.testcontainers.sessionId": "6aaa3c41-2e26-4cf2-8da7-a27186555898",
+          "org.testcontainers.version": "2.0.5"
+        },
+        "volumes": []
+      },
+      "205851e9a4cf78014814e3fff7fedcd09abd763c7522a0a1172b1b5b83989e01": {
+        "image": "postgres:17-alpine",
+        "labels": {
+          "org.testcontainers": "true",
+          "org.testcontainers.lang": "java",
+          "org.testcontainers.sessionId": "604c9c10-87c6-418b-a111-9f98ebb97ea7",
+          "org.testcontainers.version": "2.0.5"
+        },
+        "volumes": [
+          "d65edf7fbc2e44e0277852b5750e1335c87a7f9ab020ac79d6447d27eb4ddf21"
+        ]
+      },
+      "94f8031d379297e9bed3f13530a9b9b0a2979234b323af9b9ac14d4883c8849e": {
+        "image": "testcontainers/ryuk:0.14.0",
+        "labels": {
+          "org.testcontainers": "true",
+          "org.testcontainers.lang": "java",
+          "org.testcontainers.ryuk": "true",
+          "org.testcontainers.version": "2.0.5"
+        },
+        "volumes": []
+      },
+      "6a927ad745142470e57c1bdd722659fdd4c3c6ed70e1c9cd054411b3c98de44e": {
+        "image": "testcontainers/sshd:1.3.0",
+        "labels": {
+          "org.testcontainers": "true",
+          "org.testcontainers.lang": "java",
+          "org.testcontainers.sessionId": "604c9c10-87c6-418b-a111-9f98ebb97ea7",
+          "org.testcontainers.version": "2.0.5"
+        },
+        "volumes": []
+      },
+      "38e378820d6c66f02fe7addd470d839665222d527ee6203d8faadcacea218be6": {
+        "image": "daswork/litellm-native-runtime@sha256:c6e287d728a74543ca635eff63fe5cdaea89890ec43a72dd02cc6b7b1cfddb7c",
+        "labels": {
+          "org.testcontainers": "true",
+          "org.testcontainers.lang": "java",
+          "org.testcontainers.sessionId": "604c9c10-87c6-418b-a111-9f98ebb97ea7",
+          "org.testcontainers.version": "2.0.5"
+        },
+        "volumes": []
+      },
+      "fd6b89add27860e1b56344f2f5fefebacbcf8516c73db3fe733cd1bd14558c91": {
+        "image": "daswork/litellm-native-runtime@sha256:c6e287d728a74543ca635eff63fe5cdaea89890ec43a72dd02cc6b7b1cfddb7c",
+        "labels": {
+          "org.testcontainers": "true",
+          "org.testcontainers.lang": "java",
+          "org.testcontainers.sessionId": "604c9c10-87c6-418b-a111-9f98ebb97ea7",
+          "org.testcontainers.version": "2.0.5"
+        },
+        "volumes": []
+      },
+      "7639c4eb3e0dbb5bce3f66aa9e34ce293e68a4c399de798e27414c2d330dca48": {
+        "image": "daswork/litellm-native-runtime@sha256:c6e287d728a74543ca635eff63fe5cdaea89890ec43a72dd02cc6b7b1cfddb7c",
+        "labels": {
+          "org.testcontainers": "true",
+          "org.testcontainers.lang": "java",
+          "org.testcontainers.sessionId": "604c9c10-87c6-418b-a111-9f98ebb97ea7",
+          "org.testcontainers.version": "2.0.5"
+        },
+        "volumes": []
+      },
+      "8cec07b548226083a4f42df2908a8d315dc9f430a5f50de068461e22acd0d54e": {
+        "image": "daswork/litellm-native-runtime@sha256:c6e287d728a74543ca635eff63fe5cdaea89890ec43a72dd02cc6b7b1cfddb7c",
+        "labels": {
+          "org.testcontainers": "true",
+          "org.testcontainers.lang": "java",
+          "org.testcontainers.sessionId": "604c9c10-87c6-418b-a111-9f98ebb97ea7",
+          "org.testcontainers.version": "2.0.5"
+        },
+        "volumes": []
+      },
+      "48c2e9930d8fb1d6900a9cc2edbdf72fd7fb8df32b7b025e5854f3087ae064c9": {
+        "image": "daswork/litellm-native-runtime@sha256:c6e287d728a74543ca635eff63fe5cdaea89890ec43a72dd02cc6b7b1cfddb7c",
+        "labels": {
+          "org.testcontainers": "true",
+          "org.testcontainers.lang": "java",
+          "org.testcontainers.sessionId": "604c9c10-87c6-418b-a111-9f98ebb97ea7",
+          "org.testcontainers.version": "2.0.5"
+        },
+        "volumes": []
+      },
+      "85fcec712aa34d2064d4a01f101c8d9ffcedfa00cc91e8d9c111888bef03fcae": {
+        "image": "daswork/litellm-native-runtime@sha256:c6e287d728a74543ca635eff63fe5cdaea89890ec43a72dd02cc6b7b1cfddb7c",
+        "labels": {
+          "org.testcontainers": "true",
+          "org.testcontainers.lang": "java",
+          "org.testcontainers.sessionId": "604c9c10-87c6-418b-a111-9f98ebb97ea7",
+          "org.testcontainers.version": "2.0.5"
+        },
+        "volumes": []
+      },
+      "ad16105cce1526a2ae3646d681ae8dbd1f205e832002e7bb8b9c06a8d4f80220": {
+        "image": "testcontainers/ryuk:0.14.0",
+        "labels": {
+          "org.testcontainers": "true",
+          "org.testcontainers.lang": "java",
+          "org.testcontainers.ryuk": "true",
+          "org.testcontainers.version": "2.0.5"
+        },
+        "volumes": []
+      },
+      "5aff49ef314c7fb48fd6c53230e6321bdd34d4ffacbe60778690850b08b39890": {
+        "image": "postgres:17-alpine",
+        "labels": {
+          "org.testcontainers": "true",
+          "org.testcontainers.lang": "java",
+          "org.testcontainers.sessionId": "bed0dadf-4f28-47dc-9ae2-d8d088bee282",
+          "org.testcontainers.version": "2.0.5"
+        },
+        "volumes": [
+          "c5b25ff03d1506054993a191aa2b7fe3a47152d7ce6a74bddcb092374a106257"
+        ]
+      },
+      "92c58c13aad15aa45a5593edc71c98a91ea55b0579cf9f248857cf6528d0f8ae": {
+        "image": "testcontainers/sshd:1.3.0",
+        "labels": {
+          "org.testcontainers": "true",
+          "org.testcontainers.lang": "java",
+          "org.testcontainers.sessionId": "bed0dadf-4f28-47dc-9ae2-d8d088bee282",
+          "org.testcontainers.version": "2.0.5"
+        },
+        "volumes": []
+      },
+      "0f4ab21a73bf582e8a7c3aa70ad7e522a4ec1ffe8c89801dac8b1bea14667b01": {
+        "image": "daswork/litellm-native-runtime@sha256:c6e287d728a74543ca635eff63fe5cdaea89890ec43a72dd02cc6b7b1cfddb7c",
+        "labels": {
+          "org.testcontainers": "true",
+          "org.testcontainers.lang": "java",
+          "org.testcontainers.sessionId": "bed0dadf-4f28-47dc-9ae2-d8d088bee282",
+          "org.testcontainers.version": "2.0.5"
+        },
+        "volumes": []
+      },
+      "1985923059e90c2491c5a72fa4c7633103b2695ddb3a9e7dc05ba96672890a9b": {
+        "image": "daswork/litellm-native-runtime@sha256:c6e287d728a74543ca635eff63fe5cdaea89890ec43a72dd02cc6b7b1cfddb7c",
+        "labels": {
+          "org.testcontainers": "true",
+          "org.testcontainers.lang": "java",
+          "org.testcontainers.sessionId": "bed0dadf-4f28-47dc-9ae2-d8d088bee282",
+          "org.testcontainers.version": "2.0.5"
+        },
+        "volumes": []
+      },
+      "c96a49085decca15f230e7a380860ba7c3fb8fe311319b54956e328d64c3e529": {
+        "image": "daswork/litellm-native-runtime@sha256:c6e287d728a74543ca635eff63fe5cdaea89890ec43a72dd02cc6b7b1cfddb7c",
+        "labels": {
+          "org.testcontainers": "true",
+          "org.testcontainers.lang": "java",
+          "org.testcontainers.sessionId": "bed0dadf-4f28-47dc-9ae2-d8d088bee282",
+          "org.testcontainers.version": "2.0.5"
+        },
+        "volumes": []
+      },
+      "06d665f5411bb60097d24cb57b03a5a938856214af8ecf9f1c04ff0264b98e7d": {
+        "image": "daswork/litellm-native-runtime@sha256:c6e287d728a74543ca635eff63fe5cdaea89890ec43a72dd02cc6b7b1cfddb7c",
+        "labels": {
+          "org.testcontainers": "true",
+          "org.testcontainers.lang": "java",
+          "org.testcontainers.sessionId": "bed0dadf-4f28-47dc-9ae2-d8d088bee282",
+          "org.testcontainers.version": "2.0.5"
+        },
+        "volumes": []
+      },
+      "893f495f9cd069d3f49a47fe55f5030cf86e8d188bbe6cff7a0d98da1599ef74": {
+        "image": "daswork/litellm-native-runtime@sha256:c6e287d728a74543ca635eff63fe5cdaea89890ec43a72dd02cc6b7b1cfddb7c",
+        "labels": {
+          "org.testcontainers": "true",
+          "org.testcontainers.lang": "java",
+          "org.testcontainers.sessionId": "bed0dadf-4f28-47dc-9ae2-d8d088bee282",
+          "org.testcontainers.version": "2.0.5"
+        },
+        "volumes": []
+      },
+      "83626e11ac69a765c3dcc56048d363d45e658c7c5fb8e314edddab6f872372c0": {
+        "image": "testcontainers/ryuk:0.14.0",
+        "labels": {
+          "org.testcontainers": "true",
+          "org.testcontainers.lang": "java",
+          "org.testcontainers.ryuk": "true",
+          "org.testcontainers.version": "2.0.5"
+        },
+        "volumes": []
+      },
+      "d21b1079bdbb2f679c5f6a19f84b6409df9ec2f29160b88f6dd8514e1e612ba8": {
+        "image": "postgres:17-alpine",
+        "labels": {
+          "org.testcontainers": "true",
+          "org.testcontainers.lang": "java",
+          "org.testcontainers.sessionId": "7061b632-a3bb-4c51-99e6-7e1d296f00db",
+          "org.testcontainers.version": "2.0.5"
+        },
+        "volumes": [
+          "a096928d6538b75f1f0107803bbf7ae503fdce29a16d730edcb2c94ab7245442"
+        ]
+      },
+      "08d40090808507c34fd5fca482c95211fe318a74a72c95b503d12c05afb56cad": {
+        "image": "testcontainers/sshd:1.3.0",
+        "labels": {
+          "org.testcontainers": "true",
+          "org.testcontainers.lang": "java",
+          "org.testcontainers.sessionId": "7061b632-a3bb-4c51-99e6-7e1d296f00db",
+          "org.testcontainers.version": "2.0.5"
+        },
+        "volumes": []
+      },
+      "fcd55577c09423142b14b7ca300a92a46e47c3ffa75f8518596a94cf7143ae28": {
+        "image": "daswork/litellm-native-runtime@sha256:c6e287d728a74543ca635eff63fe5cdaea89890ec43a72dd02cc6b7b1cfddb7c",
+        "labels": {
+          "org.testcontainers": "true",
+          "org.testcontainers.lang": "java",
+          "org.testcontainers.sessionId": "7061b632-a3bb-4c51-99e6-7e1d296f00db",
+          "org.testcontainers.version": "2.0.5"
+        },
+        "volumes": []
+      },
+      "13a78df760289d0dba56638c2df588ccd9e01aa8a400980442b8381f9d964b79": {
+        "image": "daswork/litellm-native-runtime@sha256:c6e287d728a74543ca635eff63fe5cdaea89890ec43a72dd02cc6b7b1cfddb7c",
+        "labels": {
+          "org.testcontainers": "true",
+          "org.testcontainers.lang": "java",
+          "org.testcontainers.sessionId": "7061b632-a3bb-4c51-99e6-7e1d296f00db",
+          "org.testcontainers.version": "2.0.5"
+        },
+        "volumes": []
+      },
+      "5ec59f796b2987f2022646cb7b02e3666abb47ccd8bc124ef5aedb50007053b5": {
+        "image": "daswork/litellm-native-runtime@sha256:c6e287d728a74543ca635eff63fe5cdaea89890ec43a72dd02cc6b7b1cfddb7c",
+        "labels": {
+          "org.testcontainers": "true",
+          "org.testcontainers.lang": "java",
+          "org.testcontainers.sessionId": "7061b632-a3bb-4c51-99e6-7e1d296f00db",
+          "org.testcontainers.version": "2.0.5"
+        },
+        "volumes": []
+      },
+      "bceb7b09a5fd16445844f41bfb2e37016bc7f544355c7d31fddf406e7870f75f": {
+        "image": "daswork/litellm-native-runtime@sha256:c6e287d728a74543ca635eff63fe5cdaea89890ec43a72dd02cc6b7b1cfddb7c",
+        "labels": {
+          "org.testcontainers": "true",
+          "org.testcontainers.lang": "java",
+          "org.testcontainers.sessionId": "7061b632-a3bb-4c51-99e6-7e1d296f00db",
+          "org.testcontainers.version": "2.0.5"
+        },
+        "volumes": []
+      },
+      "cdf35f07fb18630fdb448dfde84ca6d7361d3ee8c61ae8938428e1d97707a1be": {
+        "image": "daswork/litellm-native-runtime@sha256:c6e287d728a74543ca635eff63fe5cdaea89890ec43a72dd02cc6b7b1cfddb7c",
+        "labels": {
+          "org.testcontainers": "true",
+          "org.testcontainers.lang": "java",
+          "org.testcontainers.sessionId": "7061b632-a3bb-4c51-99e6-7e1d296f00db",
+          "org.testcontainers.version": "2.0.5"
+        },
+        "volumes": []
+      },
+      "2feae646c10e6990b8483934d83d12f454ab24d5777e2c6ae6293220820a63ff": {
+        "image": "daswork/litellm-native-runtime@sha256:c6e287d728a74543ca635eff63fe5cdaea89890ec43a72dd02cc6b7b1cfddb7c",
+        "labels": {
+          "org.testcontainers": "true",
+          "org.testcontainers.lang": "java",
+          "org.testcontainers.sessionId": "7061b632-a3bb-4c51-99e6-7e1d296f00db",
+          "org.testcontainers.version": "2.0.5"
+        },
+        "volumes": []
+      },
+      "e5024b6688a61fc7a9a3b6ed8c85c5d181cd65db72967a08b268c538239ee28a": {
+        "image": "daswork/litellm-native-runtime@sha256:c6e287d728a74543ca635eff63fe5cdaea89890ec43a72dd02cc6b7b1cfddb7c",
+        "labels": {
+          "org.testcontainers": "true",
+          "org.testcontainers.lang": "java",
+          "org.testcontainers.sessionId": "7061b632-a3bb-4c51-99e6-7e1d296f00db",
+          "org.testcontainers.version": "2.0.5"
+        },
+        "volumes": []
+      },
+      "d470200e87f30f5d7f7772e535b3b76d195b70d5a6cfae71e71ad95460ef745e": {
+        "image": "daswork/litellm-native-runtime@sha256:c6e287d728a74543ca635eff63fe5cdaea89890ec43a72dd02cc6b7b1cfddb7c",
+        "labels": {
+          "org.testcontainers": "true",
+          "org.testcontainers.lang": "java",
+          "org.testcontainers.sessionId": "7061b632-a3bb-4c51-99e6-7e1d296f00db",
+          "org.testcontainers.version": "2.0.5"
+        },
+        "volumes": []
+      },
+      "6f978c9b585e1e59d94f356290e4b7215ff80eff8be7c2eede49f7f473baeff1": {
+        "image": "daswork/litellm-native-runtime@sha256:c6e287d728a74543ca635eff63fe5cdaea89890ec43a72dd02cc6b7b1cfddb7c",
+        "labels": {
+          "org.testcontainers": "true",
+          "org.testcontainers.lang": "java",
+          "org.testcontainers.sessionId": "7061b632-a3bb-4c51-99e6-7e1d296f00db",
+          "org.testcontainers.version": "2.0.5"
+        },
+        "volumes": []
+      }
+    },
+    "observedVolumes": [
+      "186ff86b14b6a0829c496922a19169f2f94a6fcfa96ebabc9465d3d858a77a8e",
+      "203a496e89c840485aa025530250e813f3247287f05eeb28eb00f7aa89ced4c1",
+      "9864935463ddfad5573014cc38644662b197be706e3aaf59ebe8f4282110abfb",
+      "a096928d6538b75f1f0107803bbf7ae503fdce29a16d730edcb2c94ab7245442",
+      "a0e6eda9eddc590d0bb1331fc6f8c4aa435a3cf42800d7f472b38469bd1f7d65",
+      "a28da0e03ae40875c588c207667d63628d41e83287d2a3be4980623218282bdf",
+      "ae087093e018b2a7ad102f29cc64ce5d9e01fb23804fc5c031bcf81d5c6e78a5",
+      "c5b25ff03d1506054993a191aa2b7fe3a47152d7ce6a74bddcb092374a106257",
+      "ceb18fe20384aa9d951db2c15da88a5abee43e9bce3847535b9306ef1dc3c7c1",
+      "d65edf7fbc2e44e0277852b5750e1335c87a7f9ab020ac79d6447d27eb4ddf21",
+      "e18350e238bdd693f188caf6908661b19df2b64f2e5be2a6678b7d8a03689306",
+      "fcbecea589c55c8b06365dd05aac4a72159c597735c8f3c69b8b0833120e44ea"
+    ],
+    "volumeIdsRecoveredFromScopedEvents": [
+      "a096928d6538b75f1f0107803bbf7ae503fdce29a16d730edcb2c94ab7245442"
+    ],
+    "remainingContainers": [],
+    "remainingVolumes": [],
+    "globalPrunePerformed": false,
+    "unrelatedResourcesTouched": false,
+    "productionResourcesTouched": false,
+    "abortedRunTlsFixtureRemoved": "/Users/nallylin/Documents/Codex/2026-10-15/bash-docs-specs-litellm-integration-architecture/work/native-hold-control/verification-repo/management/backend/ruoyi-admin/target/deployment-tls-5953263630411217085",
+    "remainingOwnedTlsFixtures": [],
+    "unobservedRemovedContainerVolumesClaimedVerified": false
+  },
+  "changesExcludingThisReport": [
+    {
+      "path": "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/gateway/NativeTurnActivationIT.java",
+      "beforeSha256": "969be7e456cd89736477abca991e4cf3977000e3a815197311af4cd3ffab1ba7",
+      "afterSha256": "ed1e45c9133d1b33d160ea21824b39345c1c3fac15f2c581846e7e3ad5551c0e"
+    },
+    {
+      "path": "management/backend/ruoyi-admin/src/test/resources/enterprise/litellm-native-normal-call-probe.py",
+      "beforeSha256": null,
+      "afterSha256": "03368dca6f6de53a5b0794e88ff181e0dcdeb5a12d1912cca0b54cc885f15708"
+    },
+    {
+      "path": "management/litellm-runtime/native-policy-v1/README.md",
+      "beforeSha256": "508925bf6023bbcc937283150a4ea3c344e09b556bd9743ba91657b9141da43d",
+      "afterSha256": "1dd70a6c442a959ee216d5248b07fa4aaee9c10cc6469fcad091b5be1d3bf4ba"
+    },
+    {
+      "path": "management/testing/README.md",
+      "beforeSha256": "550109c2fb153fed4f76f596fb5ec2394e505e82000f230a5cdf68c35d193fbd",
+      "afterSha256": "74a66c0888b97779e0fde59dafdf032f07491c541fa415441a17001fad564d13"
+    },
+    {
+      "path": "docs/specs/litellm-integration-architecture.md",
+      "beforeSha256": "2409e1dbce35529aca528877819cb48ba7c907e6dfc99346deb5592f4c4573c9",
+      "afterSha256": "ccd8ab73cc8fe578bed26770b463dbbebf646d6fdd33e5bc4da3e24a12f7ceed"
+    },
+    {
+      "path": "docs/specs/litellm-a04-implementation-plan.md",
+      "beforeSha256": "d69ad1267c7d3aaa0b107cec9d67604cf226787ca56984373e46ba3fde536297",
+      "afterSha256": "74503163100b93084029545d347d7997d0a0a33fd6eb76769e5f3973bd13b4e7"
+    },
+    {
+      "path": "docs/product/v1.0/implementation-readiness.md",
+      "beforeSha256": "93ccfb59a6db27d4a9ca2694cca8d1e31c529a75c5aaafa4ae359ed6c5120d58",
+      "afterSha256": "d2786eaf99f8bece99816c04393fa67a28bfcb47d4fa62610b7a2e6cb8634551"
+    },
+    {
+      "path": "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/gateway/GatewayRequestHoldStore.java",
+      "beforeSha256": "8391dcc2967c42bc0f0d1ecedeb45d0f75042fa02fa05c4789b3a9a15cc4edf1",
+      "afterSha256": "df4e6c2ed90d2ac7c28ea6c4a412eac3cda85c3ed35d2dee7c9095207914aa7b"
+    }
+  ],
+  "protected": {
+    "index": "7a66cfce3725a6187f4f43f8655c8b2d44efca943fa01c19b34a37b9740f3526",
+    "reference": "246c0e126b6ef09654af058a9f0cb966ad78c18d",
+    "codex/codex-rs/core/src/client.rs": "e619a85307d07681c299c824a9925d650ba80b64b7c469d2a6ac8117d1d53b03",
+    "codex/codex-rs/rollout-trace/src/inference.rs": "c68e1e5caab09b441a7e6a80f0892354d9775e34795e63b9ad9d07b5831bf2b9"
+  },
+  "evidence": {
+    "final.log": "a667323cf5b108472432eb5d5eadefc86cc75444f938b208a474fff07fd80db4",
+    "final-command.json": "86c552eca9ddfcf4bcac5086afacb2f7010d3e0cde40818612300bd9c5984d19",
+    "input-consistency.json": "65c6617d61ead2010b90a50a099c92f4c4558118db96eabffc5ae50aa3328b38",
+    "cleanup.json": "2248cff9314d22eb8e30a1d675b37ea27f2fa99fbe074fc64f5180d65177786a",
+    "query-fix-command.json": "3e16a9daa0eb9c604df60f0dd4c5878bb096042473cd7fa89e20d7fc3a015bea",
+    "diagnostic4-command.json": "4e115736cbaa0fa2725a75c7029e86f278b2b507d473f5842a135fc65e181cb6",
+    "diagnostic4-pg.jsonl": "f145ffc9259999e8c201e6b2a11226f2ac432aeba96ecf48686db541ef62bf02",
+    "initial-full-command.json": "d7baab00cd11d194950e8535a6adf57c5fbfa67369cf76c09c311e4bdb7763f0",
+    "sql-diagnostic-command.json": "6e30cd1ba32aac59a10434ff91ba3fef5b0752baeae8a5579b26c854f5381cbc",
+    "sql-duration-summary.json": "a3cbcd659b32f6a18b558a061bb4a560e118cb49e34c2eccfe9ce98655bfdc8f",
+    "pooled-joint-command.json": "919dfa1c4a35b92e1aacc6f48ce5b708961922c560d6f5c519f74c7615e7b822",
+    "planner-joint-command.json": "7c258f0d9eea8c0658f912db7cd761ad2eb6f7dbdc59e80e0e76bd11df962e69",
+    "pooled-full-aborted-command.json": "b6603cd82cdfaa2358ef57a2a8aa14e84a9e949d1f1c2c60f8bb328dac91b69e",
+    "pooled-full-aborted-evidence.json": "c00056bd426555bef3473836a8c30952c2bd6dd07e2cda3148ee1d2626230527",
+    "join-planning-comparison.json": "63957a37465481be1642e6770b8fcea41e3ab8e9d0d5bc7d48bdf6685d640116",
+    "initial-full-reports/TEST-org.dromara.web.enterprise.execution.ExecutionAdmissionPolicyTest.xml": "e8a06d8fc5dfe31600b9431effdb14ccddad9f4eb83a1743304060d7601360a3",
+    "initial-full-reports/TEST-org.dromara.web.enterprise.execution.ExecutionRuntimeQualificationGateTest.xml": "182ab04ba31ff6026deeef149041505b7ec7ab80e847f8c6e9190ef8bd07eb94",
+    "initial-full-reports/TEST-org.dromara.web.enterprise.gateway.NativeTurnActivationIT.xml": "703606a8d21570a7b7cf79971a31280d937437d7f29860e0075c8351c2f1292f",
+    "pooled-joint-reports/TEST-org.dromara.web.enterprise.execution.ExecutionAdmissionPolicyTest.xml": "e8a06d8fc5dfe31600b9431effdb14ccddad9f4eb83a1743304060d7601360a3",
+    "pooled-joint-reports/TEST-org.dromara.web.enterprise.execution.ExecutionRuntimeQualificationGateTest.xml": "182ab04ba31ff6026deeef149041505b7ec7ab80e847f8c6e9190ef8bd07eb94",
+    "pooled-joint-reports/TEST-org.dromara.web.enterprise.gateway.NativeTurnActivationIT.xml": "388406ed28ebfe406267c9110d018bec85bdfa85af7b0a883d59381204d86a89",
+    "planner-joint-reports/TEST-org.dromara.web.enterprise.execution.ExecutionAdmissionPolicyTest.xml": "04ada27a6992261b8b6fa165b3a2588df5adc053dc0591ad1b485b5929a998c8",
+    "planner-joint-reports/TEST-org.dromara.web.enterprise.execution.ExecutionRuntimeQualificationGateTest.xml": "5cc91aadf3da069d4ce26031c88c1d17bf7e47d7f4ead18a22c5ac4fca77229a",
+    "planner-joint-reports/TEST-org.dromara.web.enterprise.gateway.NativeTurnActivationIT.xml": "9ad7eb567c829633b55fa088fef60ff98bc90e62614bc85a4f93c45f634ca531",
+    "pooled-full-aborted-reports/native-normal-call-grant-withdrawn-diagnostic.json": "3db43345af1e80580aafc7c0822aa3be4b9498a648f221ddf8ce1963b31153a1",
+    "pooled-full-aborted-reports/native-normal-call-grant-withdrawn.json": "56c8a5b23eb6fa76a45774cfc43011bb82054f9bb8a31fc7274e7f196faee8bb",
+    "pooled-full-aborted-reports/native-normal-call-lost-claim-ack-diagnostic.json": "f04c3f8468bdcc84d100d44ec4d73f45db803f00b9d4d7e484243f6d84940409",
+    "pooled-full-aborted-reports/native-normal-call-lost-claim-ack.json": "7c1db3d8579fdfc006deb2cf1792e84621a15d8a5984f7b805f544d2f729a09d",
+    "pooled-full-aborted-reports/native-normal-call-provider-401-diagnostic.json": "90305f9748af9b167eb07980e24793fbf848373f1f281404064125cd5acc2f36",
+    "pooled-full-aborted-reports/native-normal-call-success-diagnostic.json": "1a61819a7fe2923325f8da64c4e44cc05caad080fc24a4acefd4d05d91ea4806",
+    "pooled-full-aborted-reports/native-normal-call-success-stream-diagnostic.json": "5acd7ec675de1820a7b62da6586134ae07f8951d9f9be17572b8b6307685c57f",
+    "pooled-full-aborted-reports/native-normal-call-success-stream.json": "6dc8c84563d897a48652723f2cd565224a146a384110ce7eafcda26b11a13f72",
+    "final-reports/TEST-org.dromara.web.enterprise.execution.ExecutionAdmissionPolicyTest.xml": "1e19f0b35fad66c0752038b88c901500a22ba8a077079df1398798314434c12f",
+    "final-reports/TEST-org.dromara.web.enterprise.execution.ExecutionRuntimeQualificationGateTest.xml": "d70bb8685fe51bc5cf8a90e09bb0f8554550b11b8ebe76402a73e3c05da00157",
+    "final-reports/TEST-org.dromara.web.enterprise.gateway.NativeTurnActivationIT.xml": "e75e1329319e203040c8c0e937714b54b0b9e14ebe5f7f6846b30524740493ed",
+    "final-reports/native-normal-call-grant-withdrawn-diagnostic.json": "e3868d0d03ab32aa6ee09a450746603843b4f5b11a530654951d3ff194c633ab",
+    "final-reports/native-normal-call-grant-withdrawn.json": "0901817991f2e3dcd30db39c3b0f47222bdafa47f083e427a5620bc344fee1c6",
+    "final-reports/native-normal-call-lost-claim-ack-diagnostic.json": "e91e0bd798b72c08ef7fb13ceea3d7b807b6ab60b9f60d6940e84d46b0835af1",
+    "final-reports/native-normal-call-lost-claim-ack.json": "8c25005526ffde9ff26f1cf42f2060e949bed255a406070f226875b3a12cbd4f",
+    "final-reports/native-normal-call-provider-401-diagnostic.json": "ec4391e7b34b2ba3354315f0161954bb0feca542a2bc1bb59200975d27cd1b83",
+    "final-reports/native-normal-call-provider-401.json": "21059f7f41ef5c399c5c610945d023a733a5f9a87b16680c65ab66d14fd895c4",
+    "final-reports/native-normal-call-success-diagnostic.json": "16b5cfdd89249ed6e0073f95fc55a538902c793790b94b572bcd1a65a5a7cdce",
+    "final-reports/native-normal-call-success-stream-diagnostic.json": "b219ff1622e7fb4223a7e44c90707a171b7f7962742c9eb3ab7d0816ced9035e",
+    "final-reports/native-normal-call-success-stream.json": "6b469bf50a0b206c92b7b061f3feefa74661ee40d6150301e593ce519cf09dc6",
+    "final-reports/native-normal-call-success.json": "1d767270ccfdc086db9849eceeebae12ac6a5886f8723486adcd31d4806803d0"
+  },
+  "next": [
+    "Connect actual employee Main/Codex task/preparation/credential issue/claim and first-request confirmation to this real Java/PG and fixed LiteLLM path, including native restricted Key attributes.",
+    "Complete task terminal/stop, workspace/attachment/tool approval and cross-generation continuation without resending uncertain originals.",
+    "Run authorized fixed-version enterprise/CNY pricing and budget acceptance when an entitled target environment is available."
+  ],
+  "deployment": {
+    "performed": false,
+    "gitIndexChanged": false,
+    "gitCommitCreated": false,
+    "userProviderConfigurationRead": false,
+    "codexCoreAppServerRolloutTraceChanged": false,
+    "a11OrJavaMoneyLedgerAdded": false
+  }
+}

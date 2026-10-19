@@ -1,10 +1,11 @@
-import { execute } from './enterprise.js';
+import { Deployment, execute } from './enterprise.js';
 
 /** A second cleanup boundary for interrupted workers; selects only this invocation's labels. */
 export default async function cleanup() {
   const runId = process.env.MANAGEMENT_TEST_RUN_ID;
   if (!runId || !/^[a-f0-9]{8}$/.test(runId)) throw new Error('Missing test run identity for cleanup');
-  const env = { ...process.env, TEST_SERVICE_PASSWORD: 'cleanup', TEST_JWT_SECRET: 'cleanup', TEST_DELIVERY_KEY: 'cleanup' };
+  // Parse every required Compose variable even when cleaning resources left by an interrupted worker.
+  const env = new Deployment().env;
   const projects = new Set<string>();
   for (const resource of ['container', 'network', 'volume']) {
     const names = await execute([resource === 'container' ? 'ps' : resource, ...(resource === 'container' ? ['-a'] : ['ls']),

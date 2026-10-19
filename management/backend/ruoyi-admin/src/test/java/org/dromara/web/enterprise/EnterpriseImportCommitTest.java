@@ -147,6 +147,19 @@ class EnterpriseImportCommitTest {
         assertEquals(1, map(commit(preview).get("counts")).get("added"));
     }
 
+    @ParameterizedTest
+    @ValueSource(strings = {"COMMAND_VERIFICATION_UNAVAILABLE", "COMMAND_CONFLICT"})
+    void commandVerificationFailureStopsImportWithoutRecordingAFailedRow(String code) {
+        var preview = preview("PEOPLE", "ADD", List.of(row("PEOPLE", "first.new", "第一行"), row("PEOPLE", "second.new", "第二行")));
+        doThrow(new EnterpriseException(code, code.equals("COMMAND_CONFLICT") ? 409 : 503, "命令核对失败"))
+            .when(store).command(any(), anyString(), anyString(), anyString(), anyMap(), any());
+        var failure = assertThrows(EnterpriseException.class, () -> commit(preview));
+        assertEquals(code, failure.code());
+        assertTrue(rowResults.isEmpty());
+        assertEquals("COMMITTING", batch.get("state"));
+        verify(store, times(1)).command(any(), anyString(), anyString(), anyString(), anyMap(), any());
+    }
+
     @Test
     void interruptedBatchReportsProgressAndResumesAfterExpiry() {
         var preview = interruptAfterFirstRow();

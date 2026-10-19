@@ -1,0 +1,376 @@
+# A04 页面与接口详细设计
+
+2026-10-16 首期准入决定：用户已确认允许按现有业务控制调用，独立设备/进程证明及客户端系统服务延期，不再作为首期正常调用前置。仍校验可信 Main 签名、当前会话/身份、受限 Key、完整组织与模型授权、任务限额、首请求真实 turn 确认及原生预算；认证异常中断，不改 Codex core。`runtimeQualified` 不因此变为 `true`；独立证明字段保持未取得。正式企业授权和 CNY 验收继续执行，历史报告不改写。具体合同见[首期准入边界](litellm-integration-architecture.md#522-首期业务控制与独立证明延期)。
+
+状态：2026-10-15 企业及祖先部门预算改为 LiteLLM 企业版原生能力；代码迁移和本方案验收待完成。依据：[ADR](../adr/2026-10-14-litellm-oss-native-capabilities.md)、[接入架构](litellm-integration-architecture.md)、[功能映射](litellm-a04-feature-api-mapping.md)。已有 M1 和文末历史记录保留，不代表本次原生接口已验收。
+
+目标：管理员通过现有 A04 管理业务模型、凭据、原生成本配置和授权；日常模型/秘密变更调用 LiteLLM 原生 API，预算与费用使用原生能力。Java 不再实现 Provider 用量解析、计费、预算预留或按模型变更构建部署包。原产品差异按架构第 12.3 节处理；用户已确认的五项调整为当前实施规则，替代旧 D02 对应要求，D01 和其余未决项保持；企业及祖先额度按[企业预算设计](litellm-enterprise-budget-design.md)采用 Organization/Tag 原生联合约束。
+
+2026-10-15 本期范围：A11 可靠正文链与模型调用跨系统可信事件采集保留设计，延后开发；正文可靠保存/容量接纳/归档/TTL/下载及完整重试、业务百分位、采集水位证明不计本期门禁。本期使用已核验原生查询和现有受信业务记录，缺项明确未接入；不新建采集链填满页面。预算/Key 受信绑定、业务授权/撤权、一次 dispatch、UNKNOWN 原结果查回及原有 AGT 安全治理职责保留。历史预算快照和人工费用核对工单继续删除；历史实施记录不改写。分期与后续完整合同见[管理前端设计](litellm-management-frontend-design.md)。
+
+## 1 范围、所有权和发布方式
+
+| 范围 | 目标职责 |
+| --- | --- |
+| 页面 | `/admin/models` 保留模型目录、Provider、授权三页签与现有模态/命令恢复；仅正常 Web 企业管理员读写 |
+| Java | 稳定业务 ID/版本、D01/default、操作/影响预览/审计、检查报告、原生资源关联和脱敏 DTO |
+| LiteLLM | DB 模型 CRUD/block/unblock、Provider 凭据加密存储、Virtual Key、原生预算/限流、用量/费用/spend |
+| 发布 | 通过原生 API 创建独立候选 deployment，实际核对后 CAS 业务活动指针；不为每个 revision 创建容器、构建全量模型包或使用 D01–D10 部署执行器 |
+| 运行 | Main → AI-free client → Codex app-server → LiteLLM；真实绑定、资格、五分钟 Key 采用及一次业务 dispatch 继续验收 |
+| 正文（延后） | 保留 A11 可靠交付/保存设计，本期不开发/验收；不从正文重新计 token 或费用 |
+
+目标固定 LiteLLM core 1.106.0 + enterprise 0.1.76、PostgreSQL、`STORE_MODEL_IN_DB=True`；本次不升级部署，旧 1.104.2 证据须按目标版本回归；受管模型不在 config.yaml 定义。新价/新秘密产生新的原生配置版本，旧版本不原地修改。原生 UI 仅运维诊断，普通业务不获得管理 token。
+
+## 2 页面、表单和反馈
+
+### 2.1 布局与状态
+
+复用现有表格、筛选、分页 20/50/100、只读详情及单层模态；搜索最多 128 字，名称 1–80 字，原因 1–500 字，说明最多 500 字。URL 不放秘密、endpoint 配置或正文。配置业务状态、原生同步、健康与当前主体授权分别展示；候选失败不覆盖活动版本。
+
+详情增加 `backend=LITELLM_ENTERPRISE`、固定版本与企业预算能力就绪状态、原生资源同步状态及 `requirementGaps`。未满足预算/运行资格显示具体阻塞，不能以接口存活替代就绪。费用显示原值、币种、来源、水位与未知；不能把旧 Java 金额标成原生 spend。
+
+当前工作树已有配置管理页面与业务 PG 数据，但检查/激活/设默认仍受阻，原生同步返回 NOT_DEPLOYED、健康 UNKNOWN；不能把已有入口记为可运行。固定 LiteLLM 前端/API 的覆盖清单和逐字段六列合同见[管理前端设计第 2/4 节](litellm-management-frontend-design.md#4-a04-字段映射)，MF01–MF03/MF12/MF13 为本页新增验收。
+
+### 2.2 Provider 与凭据
+
+| 表单 | 保留输入/规则 | 原生适配 |
+| --- | --- | --- |
+| 新建/编辑 Provider | name、受支持 protocolProfileId、合法 endpoint 必填；无秘密可存草稿；版本/原因/影响预览沿用 | Java 只存非秘密业务草稿，后续映射为原生 deployment 参数 |
+| 替换凭据 | 默认空输入；KEEP/REPLACE 白名单；秘密不 trim，空值保持，掩码不可回写 | 服务端创建新的确定性 `credential_name`，通过 POST `/credentials` 加密持久化；旧模型仍引用旧名称 |
+| 删除字段 | 与普通替换分开、原版本/预览/原因；引用中拒绝销毁 | 旧 1.104.2 证据不覆盖目标版本字段删除；1.106.0 新 schema 先验再用，需保留字段时在 LiteLLM 侧复用/验证可用原生能力，或要求完整重输新凭据，不能由 Java 保存一份可解密副本补齐 KEEP |
+| 删除整版凭据 | 核对全部模型/候选/诊断/在途/未知依赖，删除占用后执行 | DELETE `/credentials/{name}`；原结果未知先查原名称，不删除被后续版本重新引用的资源 |
+| 启停/归档 | Provider 停用先撤业务许可；启用重验当前依赖和凭据版本；归档保留历史 | 原生 block/Key 删除只是防护和清理，不决定业务撤权时刻 |
+
+endpoint 最大 2048 字，拒绝 userinfo、秘密 query/fragment、控制字符和未准出站目标；使用时再次验 DNS/实际目的地/重定向。字段必须来自已验证 profile，不能提供任意 JSON 代理。
+
+Provider 保存后只返回 configured、版本、字段名和不可反推值的描述；不回传 Key 片段、敏感 headers、credential name/原始响应或盐。秘密值只存在受控提交和原生写入所需内存，不能放普通命令 JSON、outbox、审计或日志。新意图的内容 HMAC、同值重输入口与发送占用按 [3.2.1](#321-原生凭据意图与同值重输)实现；不存新 Provider 密文库。只有持久证据证明从未取得发送机会的原意图才允许重输；已可能发送的意图先核对，不能以重输覆盖 UNKNOWN。
+
+已有 T06 加密卷及命令恢复按旧来源保留；迁移前不删除。新原生模式的 KEEP/部分替换是否可完全实现必须实际验证，不能因为旧卷可读就继续双写。
+
+### 2.3 模型、成本配置与默认
+
+alias 1–64 位小写字母/数字/连字符、以字母开头，永久唯一；upstream model 最大 256 字且无控制字符。上下文/输出为已验证 profile 支持的正整数且输出不超过上下文。未知可存业务草稿，不能在线检查。
+
+价格页改为“原生成本配置”：来源、人民币单位、固定 CNY、适用费项、有效时间和成本配置版本。首期仅人民币结算的国内模型；全部适用原生成本字段需配置并核对人民币价格，不能只把 USD 标签改成元。产品费用估算使用 LiteLLM 原生逻辑，不提供独立汇率或保守费用上界编辑器；受限付费诊断仍保留单独的费用控制依据。采用 LiteLLM 原生模型成本元数据（如 input/output/cache 的已支持字段）；字段不支持则说明缺口，不能让用户配置 Java 公式、PRICE_V1 计费或账本舍入引擎。
+
+业务 `(modelId, revision, priceRevision)` 对应唯一原生 deployment/路由和配置摘要，例如 `dw-model-42-r3-p2`。即使仅改价格也创建新原生配置版本，不能覆盖旧部署定价后假称历史被冻结。还须固定完整有效成本快照：所有适用的 input/output/cache、分层及 off-peak 等原生费项、单位/币种、成本目录来源/版本/摘要和原生覆盖字段，形成 `effectiveCostDigest`。deployment ID 或 DB 参数摘要单独不能证明冻结；固定 Router 会从全局成本目录补齐缺项，并在目录重载后重新登记 deployment 成本。
+
+采用固定镜像携带的本地成本目录，设置 `LITELLM_LOCAL_MODEL_COST_MAP=True`，禁止未受控的目录刷新/替换；该开关使初始加载及 refetch 使用本地目录，并非禁止所有重载。镜像/目录字节须固定，每个服务进程重载和重启后再次核对有效快照。所有适用覆盖字段均须由固定版本支持并实际采用，未知字段不能省略后当成零；零值只有可证明免费时才允许。并存两个价格版本、目录刷新及重启不得改变旧路由的有效成本，迟到费用事件也须关联原成本身份。原生机制无法维持这些条件则保留 D02-GAP-03，阻断依赖冻结价格的激活/在线检查，不增加 Java 计价公式。源码依据见[目标 C 成本源码](litellm-a04-feature-api-mapping.md#82-目标-c-的实际成本观察)。
+
+Java 保留人民币价格来源/版本及非秘密成本身份，不根据 usage 再结算，不做汇率换算或冻结汇率。金额计算精度随原生能力，输入十进制字符串不代表原生存储具金融十进制精度。历史成本版本/目录冻结仍须按原范围验收；迟到费用预算归属采用原生周期语义，不由 Java 回写旧周期。
+
+企业默认只允许合格且启用模型或明确 null；默认不授权，失权不选第一项。业务停用立即拒绝新 dispatch；旧请求状态、费用与清理独立展示。
+
+### 2.4 授权与预算关联
+
+D01 沿用 ENTERPRISE/DEPARTMENT/USER、INHERIT/EXPLICIT、显式空集、拒绝优先、祖先交集、越界新增拒绝及 policyEpoch。企业版预算 Tags 不授予模型权限，LiteLLM Key 的模型允许集不代替业务规则，不使用付费 Team 模型管理。
+
+预算映射为企业 Organization、部门独立 Tag/Budget、员工 User；Team 表示直接部门并归属企业，不重复设置相同部门金额上限。每个执行 Key 绑定 User、Team/Organization 及当前主部门和全部祖先 Tags；Java 计算完整路径、版本和稳定 ID，不接受客户端指定可信 native ID/Tag 或初始 spend。详细映射、示例、调岗/部门移动及历史归属见[企业预算设计](litellm-enterprise-budget-design.md)。
+
+### 2.4.1 预算特殊值与原生映射
+
+下表是预算管理严格 DTO 的目标，不表示已有预算写接口。金额统一人民币；额度、原生消费、周期/来源及缓存同步分列展示，祖先与子部门消费不相加为企业总消费。
+
+| 业务输入/动作 | 原生映射与边界 |
+| --- | --- |
+| 新建员工/部门暂未设额度 | 员工 User 配置 null+1mo；部门通过 `/budget/new` 配置 null+1mo 和未来 `budget_reset_at`，再 `/tag/new` 绑定 budget_id；核对周期后启用访问，目标版本不限额持续记账待验 |
+| 企业 `LIMIT` + 正金额 | Organization 独立预算与月度周期，企业全部 Team/Key 受其约束；不能用实例全局预算替代 |
+| 部门/用户 `LIMIT` + 正金额 | `/tag/update` 或 `/user/update` 仅更新受信 ID 和 max_budget；保留 spend/周期/重置时间，Java 不回填历史 |
+| 企业缺项、null、REMOVE | 拒绝；企业额度必填，不借原生零值/空值语义关闭企业约束 |
+| 可选部门/用户 `REMOVE` | 仅将自身 max_budget 恢复 null，保留 Tag/Budget/User、spend、周期与历史，其他适用层继续执行；目标版本实际 null 持久及缓存行为按 EB04 验收 |
+| 原始写入 null/省略动作 | 拒绝歧义，必须选择 LIMIT 或允许的 REMOVE；有来源的查询 null 表示自身不限额，不表示消费为零 |
+| 数值 0 | 产品含义尚未决定，返回 REQUIREMENT_GAP；停止执行使用业务停用/撤销命令 |
+| 短期 Key 无自身金额上限 | 必须核实 User、Team/Organization 及完整祖先 Tags；不按每个 Key 复制共享预算，也不签缺少适用主体的 Key |
+
+各层正值/null/REMOVE/刚好耗尽及并发、缓存、周期由目标版本实测；Java 不计算权威余额或替代预算执行。D02-GAP-01 已选择企业版方案，剩余工作是接入及产品验收；旧同事务金额预留不再作为实现目标，原生估算不承诺实际费用零超额。
+
+读取合同不等于预算执行合同已提供全部观测数据：POST `/tag/info` 仅投影 Tag 的嵌套 Budget，未返回 Tag.spend；POST `/budget/info` 的 Budget 无 spend。部门消费来源缺口与全部在途预占不可查均显式返回 null/原因，不用日趋势或简单减法制造准确可用余额。企业/员工消费、各层周期/重置、限制来源及同步的具体来源见[管理前端设计第 5 节](litellm-management-frontend-design.md#5-a05-多层预算字段映射)。
+
+### 2.4.2 创建周期与更新额度合同
+
+所有金额主体首次消费前建立 Asia/Shanghai 自然月周期。Organization/Tag 先调用 `/budget/new` 初始化 `budget_duration="1mo"`、下一上海月初 00:00 对应的 UTC `budget_reset_at` 和额度，再绑定实体；User 创建时配置 null+1mo。不能仅以 `/tag/new` 成功证明首次周期已就绪，查询到未来重置时间后才签执行 Key。
+
+以后只通过实体端点修改 max_budget，不重新发送周期、不清 spend、不改重置时间、不重建主体。已用 60 后首次设 100 保留已用 60 是目标规则，不由 Java 汇总回填。旧 User/Team 1.104.2 周期结果与新正额度 Tag 显式周期结果分别保留；不限额 Tag/Organization 首次设限、REMOVE 和次月重置仍待目标版本验收，已有无周期对象另迁移。
+
+跨周期迟到费用、估算偏差、失败/取消/TTL 释放继续采用原生语义，不增加永久 UNKNOWN 金额占用。业务执行/来源 UNKNOWN 保留并核对，不据此重发或删除。配置、证据及边界见[架构 5.3.1](litellm-integration-architecture.md#531-月度主体与以后只改额度)和[企业预算设计第 4 节](litellm-enterprise-budget-design.md#4-主体创建周期与额度更新)。
+
+### 2.4.3 部门额度缓存适配
+
+目标版本 Tag 管理端点已有原生 `evict_and_broadcast`，部门额度通过 `/tag/update` 修改，避免裸 Budget 更新后实体缓存未同步。Organization/User/Tag 的实际广播及双实例多 worker 故障路径逐层验收；有缺口时 Java 才按验证过的原生内部协议补通知，不写 counters/spend，不用响应缓存接口代替。
+
+旧 1.104.2 Team 通道及 `team_id:<ID>` 只保留为版本限定证据，不能直接套用新 Tag/Organization。额度写入与异步同步状态分开，写入未知先核对，通知失败只恢复通知；没有全 worker ACK，不承诺保存即全部生效，未确认实例由入口隔离。详见[架构 5.3.2](litellm-integration-architecture.md#532-java-补发部门额度缓存失效通知)及[企业预算设计 4.3](litellm-enterprise-budget-design.md#43-缓存与生效状态)。
+
+### 2.5 操作反馈
+
+复用现有 commandId 查回、200/202 区分、expectedVersion、PREVIEW_STALE、同号异内容冲突和秘密清除。原生写成功/重载失败显示“已写入、采用待核对”；未知先查原操作。页面展示旧生效版本和候选状态；不自动重复新建或重新执行诊断。
+
+会话失权停止敏感查询、清输入；网络故障保留已受理非秘密表单/原编号。检查/operation 按 retryAfterSeconds 退避，轮询不续会话。关闭只停止查看，取消必须提交显式命令。
+
+凭据意图处于 `WAITING_FOR_SECRET` 且当前 `allowedActions` 包含 `RESUBMIT_SECRET` 时，页面可打开同值重输表单；字段动作和目标版本沿用原意图，不允许改成一次新的替换。秘密不预填，受理、关闭、导航、失权均清除输入和提交闭包。普通恢复按钮不携带秘密；`SEND_CLAIMED`/UNKNOWN 只提供核对与适用清理，不能显示重输可重发。
+
+## 3 Java API 公共合同
+
+### 3.1 保留合同与迁移版本
+
+路径仍相对 `/enterprise/ai`，浏览器经 `/api/enterprise/ai`。现有 A04 路径沿用正常 Web 企业管理员权限、用途/版本/理由/预览、UUID 操作编号、ID 字符串、UTC 时间、脱敏错误信封；部门管理员、员工和 Desktop token 拒绝。新增 A01/A03/A05 的获准范围统计读取单独逐路径授权，见[管理前端公共合同](litellm-management-frontend-design.md#3-公共-api权限与状态)，不放宽 A04 通配权限。
+
+现有 M1 DTO/旧操作不能被静默重解释。T01 为原生模式增加明确后端/合同版本与 native refs；旧 operation 标 `LEGACY_PACKAGE`，新操作标 `LITELLM_DB_API`，费用来源为 LEGACY_JAVA 或 LITELLM_NATIVE。迁移窗口的字段兼容/拒绝规则由严格 schema 固定，新客户端不能直接向未迁移旧 Controller 提交新字段。
+
+### 3.2 命令、秘密与外部动作
+
+业务 PG 事务只包含授权/版本/预览、原命令回执、operation/outbox/审计，外部管理请求在事务外。企业库和 LiteLLM 库不承诺同一事务。管理写使用确定的资源 ID/名称及原操作关联；结果未知先查同一资源，不能因查询一次 404 就盲目重做。
+
+既有命令 HMAC keyId/算法/canonicalVersion 与历史核对继续复用；缺旧密钥返回 COMMAND_VERIFICATION_UNAVAILABLE。历史内层秘密指纹/卷恢复只用于旧来源兼容；新原生意图另按下节固定内容合同，不能认为旧外层命令 HMAC 已覆盖实际秘密值。
+
+### 3.2.1 原生凭据意图与同值重输
+
+这是独立的新版本合同，不改变旧凭据 DTO/摘要含义。2026-10-15 已接入 P08/O08 后端持久意图与一次发送、独立输入/同值重输页面，以及 P05 只读元数据和凭据列表页；采用证明和原生 P09 仍待后续完成。原 P08 意图持久化原 actor/企业/Provider、originCommandId、目标 credential 版本、baseVersion、preview/字段动作与规范化版本；秘密仅在专用入口和原生写入内存中使用。使用与命令签名用途隔离的 HMAC key ring，保存 `secretContentHmac/keyId/canonicalVersion`。输入绑定上述不可变意图和完整秘密字段名/动作/值，按固定字段顺序及有长度边界的规范化编码；REPLACE 值保留原 UTF-8 字节、不 trim，缺字段/null/空值的 KEEP 语义由严格 schema 固定后纳入动作摘要。HMAC 不可作为读取/解密材料，也不向客户端公开；Java 不保存可恢复的秘密或低熵值的裸哈希。
+
+| 持久状态/阶段 | 允许动作与恢复 |
+| --- | --- |
+| `NOT_STARTED` | 尚未取得原生发送机会。秘密内存仍有效时可尝试发送占用；进程/内存丢失后转 `WAITING_FOR_SECRET`，operation 仍为 RUNNING，仅增加新 phase |
+| `WAITING_FOR_SECRET` + `NOT_STARTED` | 当前管理员经 O08 同值重输，重验当前权限/原版本/引用/取消和操作版本；原 HMAC 匹配才继续原 operation |
+| `SEND_CLAIMED` | 网络调用前先以唯一 CAS 持久取得发送机会，再执行最多一次 POST。占用后崩溃即使可能尚未真正发出，也视为不确定；普通 outbox 不持秘密、不能接管重发 |
+| `SEND_CLAIMED` + 回执未知 | 查询原名称及已验证的稳定原关联；资源存在/掩码/一次 404 均不证明原秘密内容或从未发送。不能重输重建；证据不足保持 UNKNOWN，仅核对/适用清理 |
+| 原写入确认 | 仅在原写回执可靠记录，或原生提供并实际验证足以证明原内容关联的证据后推进 VERIFYING_NATIVE；再核对配置及采用，不能由对象存在直接 COMMIT |
+
+新增 O08 `POST /operations/{id}/credentials:resubmit`，仅适用于新原生凭据合同和等待阶段。专用 DTO 含新恢复 `commandId`、原 `originCommandId`、operation `expectedVersion`、`reason` 与原意图允许的秘密字段；仍验正常 Web 企业管理员。原 actor/编号/目标/动作不改绑，新恢复 actor 独立审计；使用原 keyId/canonicalVersion 重算原内容 HMAC，相同内容推进同一 operation，异内容返回 409，缺原验证密钥返回 503。恢复命令也保留不可逆内容摘要用于同号异内容核对；同号同内容只返回其原回执，不能再次取得发送占用。
+
+O06 的 RECONCILE/RETRY/CLEANUP 不接收秘密；若恢复发现 NOT_STARTED 且内存丢失，只进入等待并返回允许动作。只有 CAS 成功持有者可在内存中发送，使用后销毁内存引用；元数据 outbox 仅负责查询/清理。取消等待意图须证明 NOT_STARTED；SEND_CLAIMED 不可假称“取消成功、从未发送”，先撤业务许可并核对/清理。上述恢复授权、摘要密钥轮换、发送占用和异常路径均须实测，不依赖原生 create 天然幂等。
+
+当前 P08/O08 入口使用 `X-Daswork-AI-Contract: LITELLM_NATIVE_V1`，且请求体同时包含 `contractVersion=LITELLM_NATIVE_V1`、`executionBackend=LITELLM_DB_API`。P08 保留 commandId/reason/expectedVersion/baseCredentialVersion/previewId，原生字段为 `fields:[{name:"apiKey",action:"REPLACE",value:"本次输入"}]`；O08 使用新 commandId、originCommandId、operation expectedVersion/reason 和相同字段。仅完整非空 apiKey REPLACE 已支持；KEEP/部分替换返回 REQUIREMENT_GAP，空值不沿用旧 DTO 的 KEEP 语义。无版本头仍走旧合同；显式原生请求不能落入旧 P05/P09 查询或卷删除。
+
+V042 的 `enterprise_ai_native_provider_credential` 仅保存原关联、用途隔离内容 HMAC、一次发送占用、直接回执及掩码存在性观察。普通 outbox 无秘密、无 create 权限；NOT_STARTED 丢内存进入 RUNNING/WAITING_FOR_SECRET 后不自动再入队。O08 当前管理员独立授权/审计，原 actor 保留，恢复命令自己的外层摘要绑定已验证的内容证明。原生 GET 的存在性永不补造直接写回执。当前已有直接回执且本地对象匹配时停在 RECOVERY_REQUIRED/VERIFYING_NATIVE、NATIVE_ADOPTION_UNVERIFIED，尚不切换生效凭据指针。OperationView 已返回 executionBackend，Accepted 暂沿原回执字段。
+
+P05 使用相同原生版本头访问 GET `/providers/{id}/credential-versions?page=1&pageSize=20`，只读取业务 PG 的持久化元数据，当前管理员/会话仍由正常权限链核对。查询不依赖 HMAC 验证密钥或在线原生管理通道，不触发 create、删除、重发或 outbox。返回明确的 contractVersion/executionBackend、字段名、原 operationId/状态/阶段、发送状态、原始 ACK 是否已落盘及时间、本地查询存在性/时间/作用范围、未核验采用和引用摘要；不读出/返回 HMAC/keyId、credential_name、会话引用、掩码值、秘密引用或原生完整响应。分页和 asOf 在企业短事务中固定。
+
+P05 的状态为 NOT_SENT、CANCELLED_NOT_SENT、WRITE_UNCONFIRMED、VERIFICATION_PENDING、ADOPTION_UNVERIFIED、CLEANUP_REQUIRED。PRESENT 不能补造原 ACK，也不能变为 AVAILABLE；原 ACK 与 ABSENT 可以同时存在。引用摘要统计已接入的原生业务 operation，以及 V043 显式登记的原生模型关联；nativeModelMappings 只表示业务 PG 的登记数量，不表示原生全量模型。运行引用仍返回 null，complete=false 和 NATIVE_REFERENCE_CENSUS_UNAVAILABLE 保留，登记数量为零也不能批准销毁。列表页把回执、查询和采用分列，保留查询失败前数据及原 asOf，提供手动刷新/原操作跳转，不开放删除。
+
+V043 的 `enterprise_ai_native_model_credential` 把每个固定 native model/price deployment 显式关联到原生 Provider 凭据的 providerId/version/原 operation；不得用同号旧卷凭据推断来源，不建立可恢复秘密或虚构旧卷记录。原生 deployment 与关联必须同事务提交，原 Provider/config 必须匹配，业务 model revision 的旧 credential_version 留空，原生凭据必须已有直接写 ACK；掩码 PRESENT、NOT_STARTED 和未知写回执不能取得模型引用。该关联是销毁保护的所有权登记，登记/回放本身不授予新网络发送、采用、活动指针或删除权限，原生模型公共入口已由 V045 接入，实际采用校验仍待完成；见 3.2.3。
+
+原原生凭据操作取消时，同事务保留不可逆 `enterprise_ai_native_credential_reference_fence`，与新关联登记共用企业根锁；后续新引用和未开始的发送占用被拒绝。既有引用继续保留，晚到的原 ACK 仍可记录，不能据此重新开放引用或视为清理完成。已占用发送的进程仍可能迟到执行 POST，因此该封锁不是“发送者已静止”证明，也不会触发物理 DELETE。已登记的原生 deployment 作为 unknown=true/NATIVE_MODEL_RETIREMENT_UNVERIFIED 纳入业务退役依赖，在真实原生退役/全服务集合证据未接入前，旧退役流程和直接 SQL 都不能将其标为已退役。V043 保留既存但未显式关联的原生 deployment，作为 unknown=true/NATIVE_MODEL_SOURCE_UNRECONCILED 退役依赖；新增的原生 deployment 则须在提交前具备显式关联。既存来源未核对不变成零引用或已删除，不猜测凭据、不改写历史 checksum。P09/deleteReady 仍关闭。
+
+固定源码的 GET `/credentials/by_name/{name}` 从进程内 `litellm.credential_list` 返回掩码对象；`source=db` 不表示本次向数据库做了权威读取。DELETE `/credentials/{name}` 删除 DB 行并清接收进程的列表/连接缓存，没有自动模型引用核查或全副本清除证明。因此原生 P09 仍须业务引用/退役占用、不可重发删除意图和当前服务集合的事实核验；不能用本地 404 证明全局无引用或未知创建从未发送。固定源码位置为 `credential_endpoints/endpoints.py` 的 `get_credential_by_name`、`delete_credential`。
+
+P08 的原生输入入口位于 Provider 的“LiteLLM 凭据”页，能力响应新增 nativeCredentials：contractVersion/executionBackend、writeConfigured/resubmitConfigured、支持协议/字段和配置缺项。它只描述本地管理通道及 HMAC key ring 配置，不验证企业授权、网关在线、记录所需历史 key、模型采用或删除资格；adoptionReady/deleteReady 当前恒为 false。旧 readiness.credentialReady 继续描述旧合同，不能用它开启原生输入。原生子页/弹窗在能力缺失、合同不符或读取失败时不提交。
+
+O08 按 OperationView 的 executionBackend、kind、state、phase、originCommandId 和 allowedActions=RESUBMIT_SECRET 展示独立入口；提交前重新读取原操作，目标、原命令或版本变化时清除输入并重新确认。请求使用新 commandId，保留原 operationId/originCommandId，不通过 O06 RETRY 传秘密。后端仍重新核验当前主体、原始内容证明和发送占用。
+
+原生输入仅支持完整 apiKey REPLACE，空值拒绝，空格原样保留。P08 先取得不包含秘密的影响预览。POST 在输入边界序列化一次，发起后立即清空表单及临时字段引用；命令控制器只持有非秘密编号和查询状态，不持有 payload 或重发闭包。超时/5xx 后仅 GET 原命令，404 仍只允许继续查回；没有原输入重发按钮。409 要重新读版本并重新输入。关闭须确认放弃，卸载、失权和会话代次变化清空输入，迟到响应不能回填别的页面/会话。旧合同的重试行为保持历史范围；原生请求不回落旧卷。
+
+### 3.2.3 原生模型 API 边界（部分接入）
+
+`NativeModelApiAdapter` 复用固定证书的管理 transport。服务端固定 business model/revision/price、deployment UUID、路由、Provider config 与原生 credential 的原命令/operation，POST `/model/new` 只引用命名凭据，不重新携带原始 API Key；价格变更建立另一 deployment，不 PATCH 已使用对象。当前仅核对 OPENAI_CHAT_COMPLETIONS_V1 的 input/output/cache-read token 成本字段，币种固定 CNY，未知成本字段返回 REQUIREMENT_GAP。成本目录 ID/版本/摘要随请求绑定；字段摘要规范为 `LITELLM_NATIVE_COST_FIELDS_V1`、CNY、按字段名排序的 `key=十进制定点值`，各段以 LF 结束再计算 SHA-256。拒绝超出当前精度或转成原生浮点后改变十进制值的输入，不做 Java 汇率、估算或费用结算。
+
+POST 的直接 ACK 只在原调用验证 model_id、路由和全部自有元数据后生成；固定源码的 canonical object / Prisma JSON-string 两种 model_info 形式使用相同核对规则，不保留加密 params。GET `/model/info?litellm_model_id=...` 只核对单个原部署的身份、原凭据关联及可见配置/成本，输出 PROCESS_LOCAL 观察，不补造直接 ACK；缺失、重复、配置漂移或原结果不明均不能触发自动重发。该 GET 读取本进程 Router，不能证明所有 worker 采用、权威 DB 全量、完整原生成本目录、费用冻结或安全删除。
+
+V044 已接入内部 `NativeModelRegistrationService`、`MODEL_REGISTER` 原 operation 和 worker。入口只接受已冻结候选的业务 model/revision/price、commandId/reason/expectedVersion；原生 deployment/路由、配置和凭据来源由服务端不可变元数据解析。受理在同一短事务保存 operation、意图、命令原回执、审计和 outbox，缺少对应意图的原生 operation 不能提交。候选唯一关联到原 operation，同号同内容回放原回执，另一命令不能重用同一部署。规范化规格摘要用于核对固定来源，不代替完整成本或 CNY 价格依据。
+
+意图保存不可重置的 NOT_STARTED→SEND_CLAIMED 占用、原事件/worker/fence/operationVersion 和实际授权的 command/actor/authVersion/session。占用前核验当前企业根状态、model 版本、显式凭据关联与原 ACK、凭据取消封锁、当前管理员/有效会话及活租约；RECONCILE 未发送意图也必须取得当前恢复授权。占用提交后仅原持有者在 PG 事务外 POST 一次；占用后崩溃，即使尚未 POST 或本地 GET 缺失，也不恢复发送机会。普通 worker 与 RECONCILE 只查询原部署，MODEL_REGISTER 不提供 RETRY。
+
+原发送者的直接 ACK 可在取消、租约丢失或撤权后保留，并唤醒原 operation 核对；回执和独立本地观察各自保存，GET 不能生成 ACK。未发送取消不可逆且不产生 POST；已占用取消，或创建期间原凭据被取消封锁，保留原关联及晚到事实，返回 UNKNOWN/cleanup UNKNOWN，不能据此物理删除。ACK 与本地匹配都具备时仍为 RECOVERY_REQUIRED/VERIFYING_NATIVE/NATIVE_MODEL_ADOPTION_UNVERIFIED，不写业务活动指针、采用证明或可用状态。
+
+V045 增加不可变 `enterprise_ai_native_model_mapping`，M07 在 Web 管理会话与 PG 提交时核验原始原生凭据 ACK/取消封锁/Provider 状态，保存原命令关联；不写旧卷 credential_version，也不生成无价格部署。未定价草稿即计入 P05 原生引用，后续生成部署不重复计算同一关联；运行引用仍未知。已取消/封锁、失败或已归档的来源显示 CLOSED，历史缺少显式关联的候选显示 UNRECONCILED，不自动补齐。
+
+M05/M06/M07/M09/M10/M11 使用显式 `X-Daswork-AI-Contract: LITELLM_NATIVE_V1`；写入 body 也必须匹配 contractVersion/executionBackend。原生 DTO 不接受 native name、原始凭据或旧 PRICE_V1 费项。M11 在原命令短事务保存 CNY 每 token 成本、每字段 sourceRefs 依据、deployment/价格版本、原凭据关联、MODEL_REGISTER 意图/收据/outbox/审计；任一环节失败全部回滚。数据库延迟约束禁止显式原生映射的价格缺少原注册意图，部署不能替换 M07 原始来源。网络仍交给已有唯一发送 worker，改价创建另一部署，同号同内容只返回原收据。
+
+当前公共候选要求明确输入、输出、缓存读取三项 CNY_PER_TOKEN，未知字段返回 REQUIREMENT_GAP，遗漏缓存成本不按零处理；零值要求记录依据说明，但声明不证明免费。costCatalog 的 ID/版本/摘要仍是调用者声明，返回 DECLARED_UNVERIFIED；来源文字及 URL 为 PROVIDED_UNVERIFIED，missingFields 明确保留 NATIVE_EFFECTIVE_COST_FREEZE_UNVERIFIED 与 NATIVE_CNY_SOURCE_UNVERIFIED。这些字段的规范化摘要只固定提交内容，不证明完整费项目录、实际定价或采用。旧无版本头的目录不读取/解释原生版本，直接读取原生 ID 返回 NATIVE_CONTRACT_REQUIRED。
+
+完整原生目录/实际有效人民币成本冻结、实际服务集合采用/诊断/激活及产品页仍未完成。固定源码测试以两个独立数据库经过 M07/M11 服务、原 worker 与真实 HTTPS API，仅使用合成价格和假凭据；真实 Spring HTTP 用例另检查版本、权限、严格字段和来源不可用。双数据库服务用例不冒充公开 HTTP 的正向写入验收，也不调用 Provider、不证明实际人民币扣费或正式有效授权。
+
+### 3.3 DTO
+
+| DTO | 目标字段/语义 |
+| --- | --- |
+| ProviderView | 保留业务展示/配置版本/state/version、configured/字段名/时间；增加原生同步状态，无原始 credential 值 |
+| ModelView/RevisionView | 保留稳定业务模型及活动/候选 revision、能力、配置/健康/授权；服务端关联 native deployment 和 sanitized config digest |
+| PriceView | 保留来源、版本、适用项/人民币单位/有效期；新来源币种固定 CNY，保留完整有效成本快照、目录来源/版本/摘要和 effectiveCostDigest；旧 roundingProfile/汇率字段仅历史来源，产品估算不新增 Java 上界或结算 |
+| GrantView/ImpactPreview | 沿用 D01、版本、范围、发生时快照和影响计数；counts 有水位，秘密预览仅动作与字段名 |
+| Accepted/OperationView | 沿用原 command/operation、phase/state/version/desired/previous/cleanup/allowedActions；增加执行后端、WAITING_FOR_SECRET/RESUBMIT_SECRET 和脱敏发送核对状态，不返回内容 HMAC |
+| CheckView | check/revision/native config/effectiveCostDigest/目录版本、suite/runtime、诊断授权、调用/期限、逐项结果、原生费用来源/水位与独立清理/qualification |
+| NativeUsageView | 原生事件/请求及原有效成本身份、原金额/币种、usage、source、evidenceStatus、asOf/watermark；unknown=null，不是余额或扣账授权 |
+| IntegrationStatus | 目标/实际 edition 与版本、企业预算能力和授权就绪布尔值、DB/coordination Redis/管理能力/hook readiness、G01–G07、D02/EB 验收状态；不返回 license 内容或管理秘密 |
+
+以上 DTO 的字段来源、空值、截至时间和验收扩展见[管理前端设计第 3–8 节](litellm-management-frontend-design.md#3-公共-api权限与状态)。当前 aiTypes/Java DTO 未实现这些完整字段；新合同显式版本为 LITELLM_NATIVE_V1，不把目录存在、默认零值或静态能力当作已采用/已采集。
+
+## 4 接口清单与适配
+
+### 4.1 能力、Provider 与秘密
+
+保留 `/capabilities`、GET/POST `/providers`、GET/PUT `/providers/{id}`、GET `/config-revisions`、GET `/credential-versions`、POST `/credentials:replace`、POST `/credentials:delete`、POST `/enable`/`/disable`、DELETE `/providers/{id}`、`/impacts:preview` 与 `/impact-previews/{id}/items` 的业务入口。
+
+P05/P08/P09 在新模式查询/编排 LiteLLM 原生凭据资源；整版创建/删除是原生操作，Java 只保存非秘密版本关联和审计。不能返回原生掩码串作为可提交值，不能把上游出错对象透传。Provider enable 保持旧依赖 guard；不会恢复已撤销 task/Key 或 disabled 模型。
+
+### 4.2 模型、成本、检查与激活
+
+保留 GET/POST `/models`、GET/PUT `/models/{id}`、GET/POST `/revisions`、GET `/revisions/{revision}`、POST `/revisions/{revision}/retire`、GET/POST `/prices`、GET `/prices/{priceRevision}`、GET/POST `/checks`、GET `/model-checks/{checkId}`、POST `/model-checks/{checkId}/cancel`、POST `/activate` 和 `/disable`。
+
+草稿只写业务元数据；需要原生资源时由适配器 POST `/model/new` 并定向 GET `/model/info` 核对。已使用 deployment 不 PATCH，成本或秘密变化新建候选。block/unblock 仅用于 DB 模型防护，不等于业务授权或上游取消；退役核清引用后 POST `/model/delete`。每个 operation 都区分“DB 已写”“服务进程已采用”“业务已激活”。
+
+### 4.3 操作、默认、授权与状态
+
+保留命令 GET `/enterprise/commands/{commandId}`、GET `/operations/{id}`、GET `/models/{id}/operations`、GET `/providers/{id}/operations`、POST `/operations/{id}/recover`/`cancel`、GET/PUT `/default-model`、GET/PUT `/grants/{subjectType}/{subjectId}`、POST `/grants:preview` 及 GET `/integration-status`。
+
+恢复 RECONCILE/RETRY/CLEANUP 必须与原 operation 后端、阶段及证据匹配。原生写未知只核对；仅有证据未执行的阶段允许重试；已可能发出的诊断不重发。凭据秘密重输单独使用新增 O08 `/operations/{id}/credentials:resubmit`，严格按 3.2.1，仅推进原意图。旧包操作仍归旧后端，不以新 DB 查询把旧容器动作标为成功。
+
+### 4.4 管理观测接口
+
+A01/A03/A05 本期原生统计和多层预算、A09 现有来源及 Key 只读诊断，以及后续 A11/完整可信追踪的接口见[管理前端设计第 3 节](litellm-management-frontend-design.md#3-公共-api权限与状态)。这批接口不计入既有 A04 已完成接口数，先由 T01 固定本期 schema、权限与来源，再由 X01/T08/T12 实现；A11 内容接口与新可信事件采集明确延后，不计本期交付。只读核对不修改 spend，不触发推理；原生 UI 不成为业务组织/Tag 的任意编辑入口。
+
+## 5 受控检查与资格报告
+
+1. 固定业务 revision/price、native deployment/config/effectiveCostDigest/目录版本、suite/runtime、独立诊断主体、次数/期限与费用上界；静态验证先完成。Provider DISABLED 时仅显式允许本次诊断，不改变业务启停。
+2. 通过原生 API 建/核候选，诊断 Key 仅允许固定路由，普通 Key 及其他 check 拒绝。诊断采用原生预算/spend 链，未覆盖必要 D02 条件不得在线执行。
+3. 原生健康检查可作为 CONNECTION 的子证据；中文、工具、多轮、流式和输入限制必须走真实 Main/client/app-server。服务端协议探测与完整 native 验收分别标记。
+4. 成本记录来自已核验的 LiteLLM 原生来源/查询，诊断结果在真实交付中核验但不要求 A11 持久化；报告不得调用 Java 用量解析/计价。一次发送与上游调用计数用定向测试证据验证，不以新建生产事件采集为前提。
+5. 终结撤授权、原生 Key delete、候选引用核对/清理；UNKNOWN 保留证据与阻塞，取消不证明没收费。必测通过、配置/成本摘要一致、诊断已撤、清理确认、未决费用已核清才 QUALIFIED。
+
+检查状态沿 DRAFT/CHECK_DEPLOYING/CHECK_READY/CHECKING/PASSED/FAILED/UNKNOWN/CANCELLED/EXPIRED；部署 phase 现在表示原生资源准备，不是旧包执行器。不能把 PASSED 自动转启用。
+
+## 6 原生 API 发布与失败恢复
+
+### 6.1 操作阶段
+
+| phase | 实际动作与成功依据 |
+| --- | --- |
+| VALIDATING | 固定原业务版本、权限、check/config/完整有效成本及目录身份、预览、native backend 与目标资源标识 |
+| WAITING_FOR_SECRET | 仅新凭据意图的 NOT_STARTED 丢失内存时进入；RUNNING 状态不改，O08 同值重输/当前权限核对后才能取得发送占用；也可显式取消 |
+| APPLYING_NATIVE | 在 PG 事务外调用固定原生 API；凭据 POST 之前先持久 SEND_CLAIMED CAS，只占用持有者可发送，未知不重发；不创建容器或全量包 |
+| VERIFYING_NATIVE | 查询目标资源及实际服务进程采用；核对字段白名单摘要/credential 关联/完整有效成本及目录身份，查询存在不证明未知秘密值正确 |
+| COMMITTING | 短事务重验当前操作者/Provider/model/check/取消及同步事实，CAS 活动 `(revision,priceRevision)`、enabled/epoch、operation、审计/outbox |
+| DRAINING | 停止旧版本的新业务请求，核对在途/UNKNOWN 和最新业务/原生引用；block 不作为上游结束证明 |
+| DELETING_NATIVE | 删除占用及固定资源身份有效时调用原生 model/credential delete，不删除共享 Gateway |
+| VERIFYING_CLEANUP | 查询原资源缺失与依赖事实，确认清理；未知保持原操作，业务结果与清理分列 |
+
+同模型操作占用与原生资源删除占用继续保护并发，外部等待不持 PG 锁。实例部署由普通运维脚本管理；新模型操作不依赖旧 environment/fence/manifest/incarnation 协议。
+
+### 6.2 生效与多副本
+
+候选路由不可授普通 Key；所有实际接收该路由的服务进程必须经原生加载/查询与请求路径核对，才能提交业务活动指针。先验单服务进程，再补多副本重载/入口摘除/恢复；DB 持久成功或单次 health=200 不表示全部同步。不能用恢复旧 Docker 协调器或 Java 重写路由重载满足本条。
+
+### 6.3 故障恢复
+
+| 故障 | 处理 |
+| --- | --- |
+| PG 受理后回执丢失 | 同 commandId 找原 operation，202 不等于生效 |
+| 凭据意图受理后、发送占用前丢失秘密内存 | NOT_STARTED 转 WAITING_FOR_SECRET，仅 O08 同值重输恢复原意图；普通工作者不能重发 |
+| 凭据发送占用后崩溃，或 POST 回执丢失 | 保留 SEND_CLAIMED/UNKNOWN，即使怀疑未发出也不清占用；原生掩码/一次 404 不能授重发 |
+| 原生创建成功但回执丢失/重载异常 | 按原 ID/名称查询与核对，UNKNOWN 不重建；候选未确认不切指针 |
+| 原生资源核对通过，COMMITTING 前崩溃 | 先查业务 applied 事实；未提交重验版本/撤销再 CAS，已提交只收敛查询 |
+| 管理员停用/降权/配置变更 | 未提交的启用被阻断；撤权立即影响新 dispatch，不凭旧预览恢复 |
+| 多副本部分采用 | 候选保持不启用，旧确认版本按资格服务；隔离失败副本并核对原生重载 |
+| delete 成功回执丢失 | 查原资源和引用，不能删除同名新版本；历史业务记录不删除 |
+| 费用来源/预算状态不可核对 | 展示未知与 D02 差异，不创建 Java 金额分录、不再次推理补证 |
+
+### 6.4 退役与再次引用
+
+模型启用时的活动版本不可退役。退役核对活动/候选/排队 operation、检查、generation/binding/lease、在途/UNKNOWN 与费用来源依赖；新引用与删除占用互斥，核对失败拒绝。已停用且无依赖可清最后指针，保留历史。
+
+旧 cleanup 恢复读取最新引用；后续回退重新引用则记 SKIPPED_REFERENCED/接管，不能按旧计划删除。删除对象是稳定原生 deployment ID/credential name 和所属版本，不按路由名误删新资源，也不删除共享 Gateway 进程。普通 block/delete 不证明在途 Provider 结束。
+
+## 7 数据、模块与迁移
+
+Java 复用 model/grant/control、operation/preview/outbox/audit、execution、task/binding/lease；新增必要 native refs/非秘密配置摘要、查询来源及迁移标识。正文模块和新可靠事件采集的扩展延后，历史数据保留。LiteLLM DB 自管模型、凭据、Key、预算与费用。
+
+停止扩展 GatewayPricing/GatewayProviderUsage/GatewayPricedAccountingService 和 GatewayAccountingService 的钱/预留分支；业务关联按本期必要边界复用，正文模块的拆分扩展留后续。停止新增 Provider 加密卷和按模型的包/容器发布能力；已有代码、迁移、旧操作和原证据保留，验收后再做受控退役。
+
+不修改历史 SQL/checksum，不清库，不把 LEGACY_JAVA 金额覆盖或补写成 LITELLM_NATIVE spend。新写路径单一；原生秘密迁移确认前旧卷只读保留，确认后清理需独立引用与备份恢复证据。本次文档不执行任何迁移或部署。
+
+## 8 错误与验收
+
+### 8.1 错误合同
+
+保留会话/用途/版本/命令/预览/引用/配置/资格/未知依赖的原错误语义。增加 `422 REQUIREMENT_GAP`、原生同步不可核对和费用来源冲突；原生预算拒绝按实际 HTTP/error envelope 映射业务提示，不能把所有原生拒绝硬写成相同状态码。
+
+### 8.2 A04 验收编号（目标已调整，均需当前证据）
+
+| 编号 | 目标证据 |
+| --- | --- |
+| A04-01/02 | 保留三页签/模态/权限/草稿/状态，增加原生后端和差异提示 |
+| A04-03 | 真原生 credentials 创建/查询/删除、脱敏、引用阻断，NOT_STARTED 同值重输/发送占用故障，无 Java 秘密双写 |
+| A04-04 | native deployment 与业务版本唯一关联；两价并存、目录刷新/重启不改变旧有效成本，迟到事件关联原身份 |
+| A04-05 | 人民币原生成本实际采用、价格版本、原生估算偏差/失败与周期语义、创建月度周期后改额度/消费保留及缓存广播；Organization/User/全祖先 Tags 联合约束、可信 Key 绑定、组织变更及 EB01–EB06 逐项验收，付费诊断费用门禁独立保留 |
+| A04-06/07 | D01/default/组织变动与真实新 dispatch 拒绝，不靠企业版 Team 模型权限 |
+| A04-08/09 | 受限首模型诊断与真实 native 中文/工具/多轮/流式、原生预算/费用来源关联；A11 保存与新事件采集延后 |
+| A04-10/15 | 真业务命令恢复/并发/严格权限，原生管理 token 不下发 |
+| A04-11/12/14 | 原生 API 写后重载/回执丢失/多副本采用、提交/停用竞态、明确回退 |
+| A04-13/19 | 原生模型/凭据退役、在途/UNKNOWN 依赖、回退复用与旧清理计划失效 |
+| A04-16 | LiteLLM DB+salt 重启/备份恢复、创建/删除未知核对，不再新增 Java 卷故障引擎 |
+| A04-17 | Provider 泄露处置/停用/新原生凭据/单次诊断/逐模型恢复，旧业务路由不能借用 |
+| A04-18 | 复用业务命令历史 HMAC，原生秘密写无重复副作用；旧卷两层轮换只作兼容证据 |
+
+测试使用固定企业版目标、真实 PG/Redis/API、实际故障和当前源码；正式企业能力验收使用有效授权与原版授权检查，开发 mock 结果单列；桌面正向验收必须是真实 Electron/native thread。历史用例编号保留但本方案条件改变，不能转记已通过。
+
+## 9 实施与交付核对
+
+依次推进 [实施计划](litellm-a04-implementation-plan.md)的原生能力验证/薄适配、真实 native 正向链、诊断/激活/退役/页面与全链。工程交接见 [T01](litellm-a04-t01-contract-checklist.md)。本次只更新设计，未改源码/SQL/部署、未运行模型或应用测试；累计 CNY 1.00 上限及零付费历史保留，Goal 未完成。
+
+## 历史实施接续（保留原文，不作为新方案通过依据）
+
+以下记录对应变更前的实现和当时验收范围。涉及 Java 计价/金额账本、秘密卷、配置包及容器协调的内容仅供兼容与迁移追溯；后续目标以本文上方原生方案为准。原签名、业务身份、正文和已授权历史操作仍按各自原合同核对。
+
+## 2026-10-14：原凭据签名清理控制（V039，当前范围已验证）
+
+新增独立 `DESKTOP_CREDENTIAL_CLEANUP_V1` 合约。清理签名只绑定本人 task 与原 ISSUE/CLAIM operation，后台从不可变原接受回执解析目标；PG 撤销、交付失效、签名消费、清理回执及元数据审计同事务提交。旧资格/租约或原会话失效后，当前合法拥有者仍可撤销，清理不授领取、采用、运行或 dispatch 权限。尚未发送的原意图可确认无需外部 Key 清理；已发送/结果未知的 Key 保持 PENDING，只有原 Key 摘要核对及实际删除才能确认。
+
+Main 持久保存原清理意图，响应丢失与原请求重试仅查询原结果，新合法会话可读取历史元数据。首个回执不可变，后续网关清理观察只能向确认推进；preload 仅接受本地原 credential request ID，拒绝裸 credential/delivery ID、Key、执行实例或权限注入。网关 CONFIRMED 不证明本地原生材料销毁，也不关闭 binding/账务时钟，本地 CLAIM 继续保留 CLEANUP_REQUIRED。修复接受路径普通审计误含通用 credential 对象的问题，使用固定元数据投影，保留原审计禁止凭据对象的约束。
+
+本批当前源码验证通过：Java 21 项单元及 114 项真实集成；Main 107 项定向单元；Desktop 全量 2,916 项通过、3 项原有跳过；类型、lint（0 错误、584 项既有警告）、生产构建及协议检查通过；发布/参考/原生边界脚本分别 44/10/23 项通过；当前真实 Electron/native 与 Node 中生产 Main 类对真实后台的两项端到端测试通过。原全量并发运行的历史 App 用例 5 秒超时日志保留，App 文件单独 125 项及全量双 worker 复跑均通过，未改断言或超时。14 个 Java 测试容器及两个 E2E 项目的容器/网络/卷均已逐项确认删除。结果及失败修复记录见 [Main 原凭据清理阶段报告](../../management/testing/results/x03-main-credential-cleanup-control-20261014.json)。真实 HTTP 的正向清理使用明确标注的内部 PG 准备来源夹具；固定 LiteLLM 的实际原 Key 清理采用隔离离线配置，这些不能替代可信资格或 Electron/native 推理采用验收。可信资格来源仍暂无，生产默认拒绝；原 native 创建前的可信 bootstrap/原生采用、一次性 dispatch、关闭/恢复、资源引用、诊断/激活/退役/页面及全链仍待完成。累计付费调用 0、CNY 0.00，原累计上限 CNY 1.00 不重置，完整在线费用上界尚未合格；未升级部署、未自动暂存/提交，T08–T13、X01–X03 和 Goal 未完成。
+
+## 2026-10-14：T08 实际宿主执行端崩溃恢复（当前范围已验证）
+
+新增仅测试用的子 JVM，运行生产 DockerPackageLoader、真实 PG 权威及 Docker。实际 create/start 已成功但 CLI 回执被扣留时终止宿主 JVM；较高 fence 从原容器收敛，原 start 时间保持，实际动作各只有一次。另一场景在 CLI 尚未转发 create 时终止宿主，等待真实 PG 时钟使租约过期；原未决意图拒绝缺失证明和另一副本新增动作，保留资源及引用，迟到的原 CLI 实际创建后按原 ID 收敛。该场景不证明 daemon 内部已受理但未决的写入。
+
+当前冻结代码定向验证 4 项单元、3 项真实集成通过；随后完整相关回归 10 项单元、17 项真实集成全部通过，无失败、错误或跳过，保留原九项物理加载断言。14 个当批测试容器及两类测试网络均已确认无遗留。仅两份 Java 测试源码新增/修改，生产源码、当前构建 JAR 和旧部署 JAR 哈希未变，测试子 JVM 类不进入生产 JAR。报告见 [T08 宿主执行端崩溃恢复](../../management/testing/results/a04-t08-host-executor-crash-20261014.json)。
+
+完整 T08 仍未验收：观察器崩溃、daemon 内部未决写入、工作者续租/长期过期、旧代理业务退役、实际在途排空及最终引用释放仍待补齐。内部测试证书不代替独立可信运行资格；该来源仍暂无，原 native 创建前的可信 bootstrap、采用与一次性 dispatch 及 T09–T13/X01–X03 全链仍未完成。累计付费调用 0、费用 CNY 0.00、原上限 CNY 1.00 不重置；完整在线费用上界尚未合格，本轮未读取 Provider 配置。未升级部署、未暂存或提交，Goal 保持 active。
+
+## 2026-10-14：T08 历史旧代理条件删除（当前范围已验证）
+
+D10 现支持有不可变历史登记及执行器归属的非当前、无模型秘密绑定代理。授权和副作用前重验当前租约、原资源与非当前身份；全部 LIVE/UNKNOWN 引用须由所属权威另行结清，删除入口不自动释放候选引用。当前代理继续受 V022 PG 约束保护。主机沿用同环境互斥与 create/start 未决核对，核对精确原 containerId、固定脚本/image/env/mount/network 后仅删除已停止的容器，不 stop/kill/force。原删除意图和缺失事实持久化后才清理该代理控制材料并确认资源；回执未知时保留材料和原步骤，较高 fence 只核对原 ID。节点删除行为保留。
+
+首轮 4 项单元、2 项真实集成中 1 项失败，修复新增用例对 Spring 延迟提交异常的错误预期；第二轮 4 项单元、1 项集成失败，修复新增用例对现有执行器冲突错误码的错误预期，补充原容器仍已停止的断言。第三轮完整相关回归的 HTTP 套件发现跨用例 PG reset 与宿主目录不一致：前一用例已将宿主 fence 提高，后一用例重置 PG 却复用该目录，生产按较低 fence 正确拒绝。修复只同步重置测试所属目录，并先确认无所属容器残留，用例内 fence 及生产规则不改。三轮失败日志/XML/冻结源码保留；随后第四轮全部 7 项 HTTP 用例通过。最终当前代码相关验证为 10 项单元、55 项真实集成无失败、错误或跳过：单元、物理加载、资源权威及接收集合取本轮第三轮的通过结果，HTTP 取第四轮完整复跑；对应未修改代码哈希重新核对，不以第三轮失败构建冒充通过。实际旧代理 rm、回执丢失/原步骤高 fence 恢复、当前代理保护、UNKNOWN 引用阻断、错误执行器、未登记历史和脚本篡改拒绝、运行中替代代理保留均已核对。证据见 [T08 历史旧代理条件删除报告](../../management/testing/results/a04-t08-retired-proxy-delete-20261014.json)。
+
+候选引用由明确标注的内部夹具结清，停止旧代理也是本轮物理删除前置条件；这不证明 T11 真实请求/代次/UNKNOWN 业务排空或旧代理完整退役。测试资源逐项确认已回收，旧部署 JAR 未改，未升级部署、未暂存或提交；Desktop/client 无代码改动，本轮未重复其检查。独立可信资格仍暂无，原 native bootstrap/采用、一次性 dispatch、诊断/激活/恢复/页面及 T08–T13/X01–X03 全链仍未完成。新增付费调用 0，累计 0、CNY 0.00，原累计上限 CNY 1.00 不重置，完整在线费用上界尚未合格，Goal 保持 active。
+
+### 2026-10-16：原生实际成本观察合同（开发证据，资格仍未完成）
+
+V046 独立保留原 MODEL_REGISTER 意图的不可变成本样本。worker 在直接写 ACK 与原身份查回后，以 `GET /model/cost_map/source` → `GET /utils/model_info?model=<原 deployment UUID>` → 再读 source 取样，校验本地强制目录、固定 Git blob/原 dw 元数据和前后加载时刻一致。固定源码 register_model 会把数字字符串元数据转为数值；仅六个业务 ID/版本字段允许与原字符串所代表的整数精确相等，其余原身份保持严格匹配。三个 GET 可能落到不同进程；该证据仅为 `MANAGEMENT_CHANNEL_SAMPLE`，不具备进程身份、完整服务集合采用或冻结资格。错误、未识别费项/结构、来源漂移均拒绝，失败的新采样不能复用旧样本放行；取消和凭据封锁即使与失败采样并发仍保留 UNKNOWN 清理语义。
+
+成本字段清单从目标 C 的类型及完整本地目录可重现导出，共 146 项（类型 130 项、目录补充 16 项），保留实际分层、off-peak、service tier、缓存、音视频、工具及区域费率结构；数值规范化和摘要仅用于身份比较，不计算费用。目录身份 `litellm-local-cost-map` / Git blob `bf7f1db7a318fcb4199629d56af05e35f913af3d` / SHA256 `9142d8a7a80cfd3f32aa797286157ca9ac81addabbca40ff043051052a2d4482`。缺项不补零。M11 仍只接收三类平坦 CNY token 声明，观察支持更多字段不代表这些字段已可编辑或验证了人民币依据。
+
+M10 `nativeCostObservation` 返回最近保留样本，数字叶子以字符串返回，含来源加载时间、实际价格摘要、声明费率/目录匹配和未声明字段；不暴露 secret/native credential name/发送占用。相同目录加载时刻与价格摘要重复观察不更新原时间。`currencyEvidence` 与 `freezeState` 始终为 `UNVERIFIED`，原 price 的 `DECLARED_UNVERIFIED`/`PROVIDED_UNVERIFIED` 和缺口继续保留。费率不符、目录声明不符、继承费项未解决分别明确拒绝；即使全部匹配仍停在 `NATIVE_MODEL_CNY_SOURCE_UNVERIFIED`，不启用模型、不产生采用/全量冻结证明。完整 CNY 来源、全部服务进程重启/刷新/切换和迟到费用关联仍待验收。
+
+
+开发运行时的刷新探测暴露了额外缺口：重载成本目录后，原 deployment 的实际成本入口可能不可读。测试按真实响应记录 `MATCHED_MANAGEMENT_SAMPLE` 或 `UNAVAILABLE_QUALIFICATION_REFUSED`；可读时必须与原完整价格摘要一致，不可读时必须拒绝资格。隔离进程重启后再次进行相同探测。此类探测通过只表示实际结果被如实保留且缺失时拒绝，不能计为成本冻结验收通过；当前依赖层非精确目标发行环境，也不能据此认定目标正式运行时已通过或已修复。原币种、全服务采用和冻结门禁继续保留。
+
+
+### 2026-10-16：空 Router 的成本回放诊断与独立补丁（仍部分完成）
+
+固定 C 的 ProxyConfig 在空列表时省略 Router 的 model_list 参数；Router 只在参数非 null 时登记活跃集合。离线三种构造对照和真实 HTTP 证明：默认空启动后 DB 增加的模型仍在服务列表，但目录重载会丢失其成本项。新增 [cost-replay-v1 集成补丁](../../management/litellm-runtime/cost-replay-v1/README.md)，只把原 WeakSet 登记移到列表分支之后；源/补丁/结果 SHA256 锁定，拒绝修改 Git 工作树、源漂移和补丁漂移。固定 reference 与原镜像保持；显式构建另一标签，不升级既有部署、不改变授权校验或价格算法。
+
+补丁版真实 HTTPS/PostgreSQL 验证中，两个独立价格在重载、重启、再次重载后均与原完整价格摘要相同，原生删除后重载不恢复旧成本；无授权 Organization 403 继续成立。24 项成本/模型单元检查、补丁版 5 项及未修改原版对照 5 项源码 HTTP 合同均通过（29 个不同 Java 用例、34 次模式执行）；原版对照仍如实记录重载后拒绝资格，不代表冻结通过。离线另覆盖三种初始化的删除/discard 回放边界，以及五项补丁应用保护。
+
+这是带显式本地变更的开发依赖环境证据。完整目标依赖/Rust、有效授权 EB01–EB06、人民币完整费用来源、各服务实例身份/集合/采用/切换及迟到费用仍未核验；currencyEvidence/freezeState 保持 UNVERIFIED，模型未激活，不能宣称 T08/X01 或成本冻结验收通过。其后继续 Org/全部祖先 Tag/Budget/User/直接部门 Team/Key、可信 Main/client/真实 app-server 链、诊断/激活/安全退役/页面及 T13。证据见 [成本回放阶段报告](../../management/testing/results/litellm-native-v1-cost-replay-20261016.json)。
+
+
+### 2026-10-16：预算调整后端的持久一次发送
+
+V048 与专用版本化预算入口接入原 command/preview/operation/outbox。企业/部门/员工只接受业务 ID、expectedVersion、明确 LIMIT/REMOVE 与精确金额字符串；企业不可 REMOVE，零值保持 REQUIREMENT_GAP。预览仅查本地受信映射/版本，受理同事务保存不可变意图、控制版本、审计和 202 回执，浏览器不能传原生 ID/Tags/消费/周期。原命令回放只返回原回执。
+
+原 EXECUTE 在短事务内重验当前主体/完整路径/组织版本、原会话、租约及原生未来自然月基线后，永久占用一次发送；事务外仅调用实体更新的 ID+max_budget。丢 ACK、404、超时或占用后崩溃仅查原结果，不重发。尚未开始的过期执行也不由 RECONCILE 代发，可明确取消后新命令。原写 ACK、本地匹配观察、全服务缓存采用分列；只有前两者已核对仍停在 RECOVERY_REQUIRED/VERIFYING_NATIVE，CACHE_ACK_UNAVAILABLE，不能显示全实例已生效。没有新增金额账本、历史预算快照或人工核费工单。
+
+当前预算调整仅有后端开发证据，管理页仍只读；真实固定运行时的原生企业额度修改、有效授权 EB01–EB06、完整 CNY 费用与全服务采用未通过，不能据此签 Key 或授执行。本轮共 195 项不同用例通过：45 项单元、143 项 PG 集成及 7 项真实 HTTP，含 53 项新增；重复单元运行不重复计数。首轮 SQL 失败、测试预期修正和 HTTP 旧迁移断言均保留原记录。测试、首轮迁移失败修复及资源回收见 [本轮报告](../../management/testing/results/litellm-native-v1-budget-adjustment-20261016.json)。未修改企业授权校验、Desktop 或 app-server；付费推理仍 0 / CNY0.00，原 CNY1.00 上限不变。
+
+公开合同见 [T01 2.7](litellm-a04-t01-contract-checklist.md#27-当前原生预算调整后端)；当前桌面启动采用 [架构 5.2](litellm-integration-architecture.md#52-桌面登录与任务) 已接受的网关首请求确认顺序，缺原生 turn 前确认不再作为待决架构问题，真实实现和采用验收仍开放。
+
+
+### 2026-10-16：当前预算调额页面与原命令查回（开发验证）
+
+`/admin/budgets` 已接企业管理员专用 control → 预览 → 明确确认 → 调额受理 → 原操作进度。部门管理员维持范围过滤的只读视图；无 VERIFIED 映射显示未就绪，不出现提交入口。金额保持十进制字符串，拒绝零、指数、符号及格式超限；企业不能移除上限，部门/员工明确 REMOVE/null。仅提交业务对象与版本化原意图，不传原生 ID、消费、重置时间或币种，不建立金额账本。
+
+预览失效、输入变化或版本变化必须重新预览确认；双击同步锁只允许一次提交。提交超时、5xx、错误回执及查询 404 只保留原命令编号查回，不保存重发回调。受理回执校验原命令、BUDGET_ADJUST、完整业务对象及 operationId；顶部查询操作可返回对应预算对象/原进度。RECONCILE/CANCEL 仅依据重新读取的原操作当前允许动作，预算恢复页面没有 RETRY。来源瞬时故障保留原编号与待查弹窗，暂停新调额；失权或对象/身份/会话切换清除旧视图并隔离迟到结果。
+
+写入回执、本地原结果观察与全部执行缓存采用分别展示，VERIFIED 不显示全部生效；币种、在途和精确余额缺口保持。当前币种未核验的原生数值不贴人民币标签。本轮 77 项单元与 20 项浏览器测试均通过，含 20 项新增用例；lint、应用/测试类型和生产构建通过。前端合同及验证边界详见 [调额页面阶段报告](../../management/testing/results/litellm-native-v1-budget-adjustment-ui-20261016.json)。浏览器正向调额使用明确页面响应夹具；真实隔离后端验证权限、未就绪与查询回归，不能替代有效授权的企业额度修改验收。上一阶段 195 项后端证据单独保留，不计为本轮重跑。
+
+用户已接受网关首请求确认顺序；接下来实现受信 Main/真实 turn/网关有界等待的签名绑定，并补齐实际运行端来源、完整 CNY 成本/服务集合采用、诊断/激活/退役及全链验收。企业授权检查、固定参考和 app-server 保留；付费调用仍 0、费用 CNY0.00、原累计上限 CNY1.00 不变，不暂存、提交或部署，整体 Goal 继续开放。

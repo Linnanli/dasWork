@@ -1,0 +1,877 @@
+{
+  "schemaVersion": 1,
+  "date": "2026-10-15",
+  "status": "NATIVE_PROVIDER_INTENT_DEVELOPMENT_PARTIAL",
+  "goalStatus": "IN_PROGRESS",
+  "scope": "Native P08/O08 durable intent, single send and recovery; explicit contract and metadata worker. Adoption/current pointer, P05/P09, UI and full target release acceptance remain open.",
+  "runtime": {
+    "referenceCommit": "246c0e126b6ef09654af058a9f0cb966ad78c18d",
+    "sourceCore": "1.106.0",
+    "sourceEnterprise": "0.1.76",
+    "sourceExtras": "0.4.108",
+    "sourceClean": true,
+    "fixtureImage": "daswork/litellm-native-source-contract:246c0e12",
+    "fixtureImageId": "sha256:516d2342b735e60b327da1aca79a535305e17f3a21e325134e5e950a57c646e9",
+    "limitation": "Old Python dependency/base layer and installed package metadata; target source overlay and regenerated Prisma; no target Rust release/dependency validation.",
+    "formalEnterpriseLicenseAvailable": false,
+    "sourceContractMockLicense": false,
+    "enterpriseDevelopmentMockLicense": true,
+    "mockLicenseProduction": false
+  },
+  "coverage": {
+    "latestPassingCases": 92,
+    "unitCases": 27,
+    "integrationCases": 65,
+    "note": "Latest passing class reports combined from the broad validation and targeted rerun. The broad aggregate failed only a test assertion expecting HTTP404 instead of the established HTTP200/code404 unmapped-path envelope; that five-case HTTP suite and changed native DTO/intent suites were rerun after correction. Not a claim of a single all-suite command passing.",
+    "suites": [
+      {
+        "scope": "unit",
+        "class": "org.dromara.web.enterprise.credential.NativeProviderCredentialContractsTest",
+        "tests": 4,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "xmlSha256": "07e4e3c862f4eba65e89c6e83c05c0c4008f5f8f0702b634af56d64f6c7c1d8d",
+        "cases": [
+          {
+            "name": "keepAndEmptyReplacementAreExplicitlyRejectedAndInputCanBeCleared",
+            "seconds": "0.135"
+          },
+          {
+            "name": "strictNativeSecretStringDecodesToClearableBuffer",
+            "seconds": "0.013"
+          },
+          {
+            "name": "legacyDtoCannotSilentlyAcceptNativeFieldsAndUnknownSecretFieldsFailClosed",
+            "seconds": "0.018"
+          },
+          {
+            "name": "secretArraysAndScalarCoercionsCannotBypassTheStringSchema",
+            "seconds": "0.009"
+          }
+        ]
+      },
+      {
+        "scope": "unit",
+        "class": "org.dromara.web.enterprise.credential.NativeSecretContentHmacTest",
+        "tests": 6,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "xmlSha256": "b04c69058a701b0445b0dc38dc5274ce069778653d31b6dbc3d651260ae18d36",
+        "cases": [
+          {
+            "name": "disposableCopiesAreClearedOnExceptionAndClosedInputCannotBeReused",
+            "seconds": "0.006"
+          },
+          {
+            "name": "historicalKeyRemainsVerifiableAfterRotationWithoutChangingTheOriginalStamp",
+            "seconds": "0.091"
+          },
+          {
+            "name": "independentBinaryGoldenVectorPreservesExactUtf8AndWhitespace",
+            "seconds": "0.005"
+          },
+          {
+            "name": "everyOriginalIntentIdentityAndActionIsBound",
+            "seconds": "0.009"
+          },
+          {
+            "name": "malformedUtf8AndEmptyReplacementAreRejectedBeforeAProofExists",
+            "seconds": "0.003"
+          },
+          {
+            "name": "fieldOrderIsCanonicalButLengthBoundariesAndMissingValuesCannotCollide",
+            "seconds": "0.005"
+          }
+        ]
+      },
+      {
+        "scope": "unit",
+        "class": "org.dromara.web.enterprise.gateway.NativeCredentialApiAdapterTest",
+        "tests": 5,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "xmlSha256": "3cd3f702b5b522bf46ceb05b3c81d7863c98671c229ef3f8b9997a9c144f1dd8",
+        "cases": [
+          {
+            "name": "malformedAcknowledgementIsUnknownAndNeverRetried",
+            "seconds": "0.608"
+          },
+          {
+            "name": "metadataLookupCannotBecomeAnOriginalWriteAcknowledgementOrExposeMaskedValues",
+            "seconds": "0.105"
+          },
+          {
+            "name": "differentOriginalAssociationOrUnexpectedFieldRejectsReadback",
+            "seconds": "0.077"
+          },
+          {
+            "name": "acceptedCreateWithLostReplyAndSubsequent404NeverResends",
+            "seconds": "0.131"
+          },
+          {
+            "name": "ownTransactionAndMalformedSecretRejectBeforeAnyNetworkRequest",
+            "seconds": "0.047"
+          }
+        ]
+      },
+      {
+        "scope": "unit",
+        "class": "org.dromara.web.enterprise.gateway.NativeV1ContractsTest",
+        "tests": 4,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "xmlSha256": "a2c7bb6c8435e5cc08adc8a8f2f8fd42f24ff7f4c95c327ebb2090720b8eb04a",
+        "cases": [
+          {
+            "name": "adjustmentNeverResetsCycleOrSpendAndRemovalSendsExplicitNull",
+            "seconds": "0.09"
+          },
+          {
+            "name": "keyHasNonemptyPriceVersionRouteAllAncestorsAndNativePrincipals",
+            "seconds": "0.006"
+          },
+          {
+            "name": "explicitCalendarMonthCrossesShanghaiMidnightAndYear",
+            "seconds": "0.002"
+          },
+          {
+            "name": "zeroNullAndRemoveRemainDistinctAndEnterpriseCannotRemove",
+            "seconds": "0.003"
+          }
+        ]
+      },
+      {
+        "scope": "unit",
+        "class": "org.dromara.web.enterprise.gateway.NativeV1AdminAdapterTest",
+        "tests": 8,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "xmlSha256": "fa7e6784a9de74a6ace3396d34aebb7c434771cec2fea28233e10d772d19f6de",
+        "cases": [
+          {
+            "name": "acceptedWriteWithLostResponseRemainsUnknownAndIsSentOnce",
+            "seconds": "0.055"
+          },
+          {
+            "name": "keyCreateChecksNativePrincipalsAllTagsAndOnlyDeliversTemporaryMaterial",
+            "seconds": "0.079"
+          },
+          {
+            "name": "tagReadDoesNotInventSpendFromItsBudgetAndRemovalSendsExplicitNullOnly",
+            "seconds": "0.088"
+          },
+          {
+            "name": "missingAncestorOrChangedPrincipalPreventsPlaintextDeliveryWithoutRetry",
+            "seconds": "0.06"
+          },
+          {
+            "name": "userInitializationCannotCreateAnImplicitKey",
+            "seconds": "0.043"
+          },
+          {
+            "name": "limitChangeRetainsSixtySpentAndRejectsReadbackThatClearsIt",
+            "seconds": "0.137"
+          },
+          {
+            "name": "nativeCallsCannotRunInsideAnOwnerTransaction",
+            "seconds": "0.016"
+          },
+          {
+            "name": "tagManagementPreflightRequiresRouterInfoAndPerformsNoWrites",
+            "seconds": "0.052"
+          }
+        ]
+      },
+      {
+        "scope": "integration",
+        "class": "org.dromara.web.enterprise.credential.ProviderCredentialIT",
+        "tests": 20,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "xmlSha256": "bedaf17f9b994a9b12e0b4e1c4cff488db613beaa5ac6589b1754ce8b4d7d2fc",
+        "cases": [
+          {
+            "name": "stagedRollbackRetainsNanosecondMaterialAndRoundedPgClaimAcrossRestartAndRotation(String)[1]",
+            "seconds": "4.966"
+          },
+          {
+            "name": "stagedRollbackRetainsNanosecondMaterialAndRoundedPgClaimAcrossRestartAndRotation(String)[2]",
+            "seconds": "2.231"
+          },
+          {
+            "name": "stagedRollbackRetainsNanosecondMaterialAndRoundedPgClaimAcrossRestartAndRotation(String)[3]",
+            "seconds": "2.15"
+          },
+          {
+            "name": "irreversibleAllDeletionReconcilesLostResponseAfterOriginalSessionRevocation",
+            "seconds": "3.076"
+          },
+          {
+            "name": "fieldDeletionCreatesAnEmptySnapshotAndCleansTheSourceWithoutChangingAppliedHistory",
+            "seconds": "2.523"
+          },
+          {
+            "name": "referencesRejectDeletionAndFinalReceiptRollbackCanResumeTheOriginalStage",
+            "seconds": "1.864"
+          },
+          {
+            "name": "changedSecretOrOrdinaryContentConflictsWithoutAdditionalStaging",
+            "seconds": "1.191"
+          },
+          {
+            "name": "aNewAdministratorCanReauthorizeTheOriginalOperationAcrossRestartWithoutChangingItsAcceptor",
+            "seconds": "2.11"
+          },
+          {
+            "name": "concurrentRetransmissionReturnsOneVersionClaimAndOperation",
+            "seconds": "1.93"
+          },
+          {
+            "name": "cancellationDestroysOnlyTheUnappliedStagedVersionAndCannotResurrectIt",
+            "seconds": "2.011"
+          },
+          {
+            "name": "emptyApiKeyIsKeepAndDoesNotCreateAVersion",
+            "seconds": "0.717"
+          },
+          {
+            "name": "recoveryAuditFailureRollsBackAuthorizationReceiptAndNewWorkTogether",
+            "seconds": "1.527"
+          },
+          {
+            "name": "aDistinctCommandWhileOneIsPendingFailsBeforeCreatingAnotherSnapshot",
+            "seconds": "1.225"
+          },
+          {
+            "name": "missingEitherHistoricalKeyPreventsNewStagingAndReceiptReadsRemainAuthorized",
+            "seconds": "1.098"
+          },
+          {
+            "name": "recoveryAuthorityRevokedAfterExternalConfirmationCannotCommitTheProviderPointer",
+            "seconds": "1.5"
+          },
+          {
+            "name": "replacementCommitsOnlyAfterConfirmationAndAcceptedReplayDoesNotNeedTheVolume",
+            "seconds": "1.636"
+          },
+          {
+            "name": "onlyClaimAndAcceptedHistoryRetainBothOriginalStampsAcrossIndependentAndSimultaneousRotation(String)[1]",
+            "seconds": "1.695"
+          },
+          {
+            "name": "onlyClaimAndAcceptedHistoryRetainBothOriginalStampsAcrossIndependentAndSimultaneousRotation(String)[2]",
+            "seconds": "1.569"
+          },
+          {
+            "name": "onlyClaimAndAcceptedHistoryRetainBothOriginalStampsAcrossIndependentAndSimultaneousRotation(String)[3]",
+            "seconds": "1.506"
+          },
+          {
+            "name": "externalOnlyOrphanIsAdoptedAtItsOriginalVersionAfterRotation",
+            "seconds": "1.456"
+          }
+        ]
+      },
+      {
+        "scope": "integration",
+        "class": "org.dromara.web.enterprise.credential.NativeProviderCredentialIT",
+        "tests": 14,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "xmlSha256": "7983153c9b795662b86d3f3650aa64f15f0f3a73409cdb4c812228d1c4f6b858",
+        "cases": [
+          {
+            "name": "revocationAfterAcceptanceClearsMemoryAndReturnsTheCommittedReceiptWithoutSending",
+            "seconds": "3.766"
+          },
+          {
+            "name": "directAckIsSeparateFromPresenceAndCannotActivateWithoutAdoption",
+            "seconds": "1.469"
+          },
+          {
+            "name": "lossBeforeClaimWaitsWithoutSpinAndSameValueRecoveryUsesNewAdmin",
+            "seconds": "2.05"
+          },
+          {
+            "name": "immutableBackendIntentAndClaimAreProtectedByDatabase",
+            "seconds": "0.909"
+          },
+          {
+            "name": "concurrentRecoveryClaimsOneSendAndKeepsOriginalIdentity",
+            "seconds": "1.763"
+          },
+          {
+            "name": "failedPgAckPersistenceCannotBeRecreatedByLookup",
+            "seconds": "2.012"
+          },
+          {
+            "name": "legacyVolumeFreezeDoesNotPreventNativeIntentAndAuditFailureRollsEverythingBack",
+            "seconds": "1.106"
+          },
+          {
+            "name": "cancellationBeforeClaimPreventsPostAndAfterClaimCannotPretendUnsent",
+            "seconds": "3.692"
+          },
+          {
+            "name": "revokedRecoverySessionOrChangedProviderCannotTakeSendClaim",
+            "seconds": "1.31"
+          },
+          {
+            "name": "lostOriginalAckCannotBeSynthesizedFromMaskedObject",
+            "seconds": "1.437"
+          },
+          {
+            "name": "mismatchedContentAndMissingHistoricalKeyCannotConsumeRecovery",
+            "seconds": "1.378"
+          },
+          {
+            "name": "originalReplayReturnsSameReceiptOfflineButChangedSecretConflicts",
+            "seconds": "1.105"
+          },
+          {
+            "name": "afterClaimCrashAnd404NeverOfferResubmissionOrPostAgain",
+            "seconds": "1.793"
+          },
+          {
+            "name": "sameRecoveryCommandInParallelReturnsOneReceiptAndOnePost",
+            "seconds": "1.295"
+          }
+        ]
+      },
+      {
+        "scope": "integration",
+        "class": "org.dromara.web.enterprise.integration.AiOperationIT",
+        "tests": 8,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "xmlSha256": "104fd7f801b53ef77bd90294a5d1fbe2b514d28acbfea38c176cfb09a457cd54",
+        "cases": [
+          {
+            "name": "auditFailureRollsBackOperationOutboxAndReceiptTogether",
+            "seconds": "2.39"
+          },
+          {
+            "name": "expiredWorkerIsReconciledAndLateLeaseCannotCommit",
+            "seconds": "0.849"
+          },
+          {
+            "name": "cleanupFailurePreservesSucceededBusinessAndDisallowsCancel",
+            "seconds": "1.144"
+          },
+          {
+            "name": "externalWorkerRunsAfterClaimTransactionAndUncertainResultsAreNotRetried",
+            "seconds": "0.914"
+          },
+          {
+            "name": "concurrentAcceptanceReturnsOneReceiptOperationAndOutbox",
+            "seconds": "0.922"
+          },
+          {
+            "name": "previewBindsActorActionVersionsExpiryAndPaginatesRealItems",
+            "seconds": "0.763"
+          },
+          {
+            "name": "originRevocationAndDemotionRejectBeforeLocalCommit",
+            "seconds": "0.612"
+          },
+          {
+            "name": "recoveryAndCancelUseOriginalOperationAndInvalidateEarlierWork",
+            "seconds": "0.916"
+          }
+        ]
+      },
+      {
+        "scope": "integration",
+        "class": "org.dromara.web.enterprise.EnterpriseContractIT",
+        "tests": 5,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "xmlSha256": "77da63d005404ef31d1d9381396719fa15766b1631658b8e8bb77eee43526207",
+        "cases": [
+          {
+            "name": "aiNativeCredentialHttpRequiresExplicitVersionAndSeparateManagementReadiness",
+            "seconds": "4.77"
+          },
+          {
+            "name": "aiOperationHttpContractsReadCurrentFactsAndRejectUnlistedInput",
+            "seconds": "1.449"
+          },
+          {
+            "name": "aiCredentialsHttpUsesRealDurableStorageAndKeepsMaterialOutOfResponsesPgAndLogs",
+            "seconds": "6.916"
+          },
+          {
+            "name": "aiCredentialsHttpRejectsUndeclaredFieldsMasksAndUnprivilegedSessions",
+            "seconds": "3.279"
+          },
+          {
+            "name": "aiCredentialRecoveryUsesTheNewRealWebSessionAndPreservesTheOriginalAcceptance",
+            "seconds": "5.112"
+          }
+        ]
+      },
+      {
+        "scope": "integration",
+        "class": "org.dromara.web.enterprise.gateway.NativeV1MigrationIT",
+        "tests": 10,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "xmlSha256": "5fe3e39a4ed9982b4270edb072999f1e8fc65387d9a4069e24e61ca5c1da0752",
+        "cases": [
+          {
+            "name": "concurrentClaimsAllowExactlyOneSendAndUnknownCanOnlyBecomeObserved",
+            "seconds": "4.834"
+          },
+          {
+            "name": "failedLateMigrationRollsBackSchemaAndHistoricalChecksums",
+            "seconds": "3.754"
+          },
+          {
+            "name": "stableSubjectCannotChangeBudgetIdentityResetCycleOrBecomeReadyWithoutEvidence",
+            "seconds": "3.82"
+          },
+          {
+            "name": "coordinatorCommitsBeforeIoAndOnlyOneConcurrentCallerOwnsTheSend",
+            "seconds": "3.78"
+          },
+          {
+            "name": "upgradeIsRepeatableRetainsChecksumsAndDoesNotInventNativeReadinessOrMoney",
+            "seconds": "4.092"
+          },
+          {
+            "name": "missingRouterDoesNotConsumeTheOriginalDepartmentEntitySendClaim",
+            "seconds": "6.186"
+          },
+          {
+            "name": "unknownNativeCreateCanOnlyQueryItsOriginalBudgetAfterServiceRestart",
+            "seconds": "3.817"
+          },
+          {
+            "name": "bindingUsesRootAndAllParentsAndRejectsMovementOrMissingAncestor",
+            "seconds": "6.505"
+          },
+          {
+            "name": "originalCommandReplayKeepsStableBudgetAndAllStepsMustBeObserved",
+            "seconds": "4.698"
+          },
+          {
+            "name": "nextUpgradePreservesLegacyOperationBackendPhaseAndHistoricalChecksums",
+            "seconds": "4.438"
+          }
+        ]
+      },
+      {
+        "scope": "integration",
+        "class": "org.dromara.web.enterprise.gateway.NativeV1SourceContractIT",
+        "tests": 5,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "xmlSha256": "d866cd60c2c67209ec53489d85984214311a56bf8f60e01a38543dd58b6981ea",
+        "cases": [
+          {
+            "name": "nativeProviderIntentCrossesIndependentBusinessAndLiteLlmDatabasesWithoutJavaSecretStorage",
+            "seconds": "7.226"
+          },
+          {
+            "name": "realCredentialCreateMasksLookupAndEncryptsTheDatabaseValue",
+            "seconds": "0.299"
+          },
+          {
+            "name": "independentDatabaseModelPricesCoexistAndTagBudgetKeepsItsOriginalCycle",
+            "seconds": "1.198"
+          },
+          {
+            "name": "importsAreFixedSourceAndOrganizationLicenseCheckRemainsIntact",
+            "seconds": "3.668"
+          },
+          {
+            "name": "explicitBudgetInitializationAndUserPeriodUseTheRealNativeEndpoints",
+            "seconds": "0.455"
+          }
+        ]
+      },
+      {
+        "scope": "integration",
+        "class": "org.dromara.web.enterprise.gateway.NativeV1EnterpriseDevelopmentIT",
+        "tests": 3,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "xmlSha256": "93d88c03be22b43af3476d2fb68f8d76bb8d1ac5433fb57a780e76a08e104d58",
+        "cases": [
+          {
+            "name": "enterpriseFullAncestryAndDirectDepartmentAreReadBackBeforeKeyDelivery",
+            "seconds": "2.63"
+          },
+          {
+            "name": "enterpriseAmountAdjustmentPreservesOriginalCycleAndSyntheticSpend",
+            "seconds": "0.725"
+          },
+          {
+            "name": "simulatedLicenseLauncherRefusesANonFixtureDatabase",
+            "seconds": "0.164"
+          }
+        ]
+      }
+    ]
+  },
+  "evidence": [
+    "P08 and O08 require explicit native header plus contractVersion/executionBackend; legacy DTO meaning retained; native requests cannot route to legacy volume query/delete.",
+    "Exact UTF-8 full apiKey replacement, purpose-isolated HMAC, immutable original identities; KEEP/partial unsupported, empty input invalid, non-string JSON rejected.",
+    "P08 original command replay returns receipt without POST; mismatched content conflicts even offline; historical proof key remains required.",
+    "NOT_STARTED memory loss becomes RUNNING/WAITING_FOR_SECRET without requeue spin; current other admin recovers same intent with separately audited RESUBMIT_SECRET authority.",
+    "Concurrent same or different recovery commands yield one send; current actor/session/provider and expected operation version rechecked.",
+    "Crash after SEND_CLAIMED, lost API response, missing/masked object, and actual PG direct-ACK persistence failure do not recreate send opportunity or original write ACK.",
+    "Cancel before claim cancels without POST; cancel after claim retains UNKNOWN cleanup obligation; revocation after acceptance returns committed receipt without send; owned char buffers cleared.",
+    "Native worker routes by backend and can only lookup/observe; no raw input in command/outbox/audit/Java volume; existing legacy credential and worker HTTP/PG regressions passed.",
+    "Independent business PG and native PG with fixed-source HTTPS credentials API: Java intent -> one create -> masked lookup -> encrypted native row; source license check stays intact.",
+    "Direct ACK and local observation stop at RECOVERY_REQUIRED/VERIFYING_NATIVE NATIVE_ADOPTION_UNVERIFIED; no automatic current credential pointer update.",
+    "V041 to V042 repeatable upgrade retains historical checksums and legacy backend/phase; database protects immutable identities and no claim reset; legacy volume freeze does not block native intent."
+  ],
+  "validationLogs": [
+    {
+      "path": "/private/tmp/daswork-native-provider-intent-first.log",
+      "sha256": "ff01bc0ffb18441b56e1cfbb38927f70746f2733b7f9f65c0f54aef360e84b1e",
+      "buildSuccess": true
+    },
+    {
+      "path": "/private/tmp/daswork-native-provider-intent-http.log",
+      "sha256": "5d0704f4d2918374140176486b00b18cef364fafdc8b1a01903daa74a66e275e",
+      "buildSuccess": false
+    },
+    {
+      "path": "/private/tmp/daswork-native-provider-intent-final.log",
+      "sha256": "b3127c4acc49fad54001e40d4072cd30d89367396d04d6ff017fcbdcfa96b186",
+      "buildSuccess": false
+    },
+    {
+      "path": "/private/tmp/daswork-native-provider-intent-verified.log",
+      "sha256": "f63f920953a1e1d7625906790ce96842ad41a890950b81a7eb618a6cb7e59efc",
+      "buildSuccess": false
+    },
+    {
+      "path": "/private/tmp/daswork-native-provider-intent-recovery-http-passed.log",
+      "sha256": "67d10b83a25c1cd4607421a5e05e7f478ccff5f1dd606f3a4eb24e5bc489c174",
+      "buildSuccess": true
+    }
+  ],
+  "cleanup": {
+    "exactContainerIds": [
+      "017b575db49b3dda8d1932b730847ce15e28a8aba0f63ef8cf47cd0279534f59",
+      "0277a0ada445b866d7092c2c97bf412bf737b76b86ad034460f08767b3a39856",
+      "03a9504ca0423ab995fc566e2ca42eae58b274b6068c81e796c7067a7e607372",
+      "065a88a87447009133961d5bf52ffcafb88ebfeca8ba3f92fdbcdebe1bb9cc6a",
+      "0f20ad19bc65887bd9a3c9870a330990445481176748cd152f19d56614f4f903",
+      "108d41e0d5012d857d3c7a181091ee6a511e4c81fd06eff3b7bd8bcd82051917",
+      "13f1d55511630570a7a0197706bd042f60e81129053b8f352e4e1d46bdce4c71",
+      "22e0056eae9ea3c1aee2c20f1a170d956564306d0d1a1cf8d086b089b13bd330",
+      "277f1c08762b74e155cd51174e7507cd5f6c578b156e77e9d214ae1f2529535e",
+      "2b4fe2feb400cd471b2181ffb96ae94abba4e220e3384f4bfa3907748381ecb9",
+      "44a877accee5ccbd9fdfd7500cb00fe5762f9e02685bb1390ac433314f09f7a2",
+      "540176a7b716163760f1c333f2d1b49d25ca85d7b18b766841c44cc08d5c81a1",
+      "54e0edd10de1535d2f501539bcbe749b8431f0f6e4b4d2197dbd90fac6603325",
+      "57ddf92230957f1730a06d75d05b2bfed822c00f4b4ed0e0ad7c202bf9e6b6d0",
+      "5a96f5f28ba9e5065524f7c9b5df116287edf0371abf0aa81dfb6482ed551073",
+      "5b8da806e02c4a3f9dd215eff3b3c53a1e29d06ecd4fb5f990e84a7384817069",
+      "5d69ba499c6268e5ff65770aefcebcf2a1c4ea23de45c3d08197b0726faca58a",
+      "5d7412f52ed77570b5b25a0bf00f27cfcba0678d2bc51db5ab840f58824a6c74",
+      "6847f37e023f6896f9f811156f9dbb702b5841cb39de2f8036ce2ae6e2e61e54",
+      "6926b2ea46b680bb47b592eba2d3fc66eae90b4b94512d29ef51e326ac4ed5db",
+      "72b78bd6e8d720c0b3bd95213f44e511d8d8325cd13413cab79df6fa43b3c00f",
+      "793a959d513f7f72e150d651362f4ec1253b5a361aa41946f07f8dcaf62801db",
+      "79f6921c003c25f23933f07bde676b4b0b040b3896c81bf57595b4058420fdfc",
+      "7bc31b9e4db46385f2b56a6d01c47801309a062f4bf8625b5314304bc11c6338",
+      "943ffe365209e88a854e0474809dd1bb1f029357ed66d67bf5aac7a04c8ed0ee",
+      "9cfaa8c739f2aed3b5d7b1d9ecd28128b8d62ba6495c3d801e553ff0c5db4162",
+      "ac705665e7436aca19f94bd62de4d3db396578b45c5eb86421d0c22207c850d7",
+      "ae37b251ad72969eac6e67a60fc21cd321dfa44cab9479d15e1ea2dafabdaaea",
+      "b1cdf68a8e88b8339a232cbb729986d27f5b93790427fb9ef0fc1ead50c54f27",
+      "b811629f6ffbbaa429c4f5ee373abbd454436c1ec891c1629fc5c20e5f55d8cd",
+      "c3b8347c8bb36109222594c5513f24091909e6abd3ca6ccb4911d7056b73d9ba",
+      "c7c5050e5e3cb75db70f0e3c89d67b1fc2d7f41fbe471cd76a7ca3cc4054720a",
+      "da77247eb64a4861a30da16958c42f5fa0d17e234a16193e7738b30cceb7be24",
+      "ddc7ed2c43f5a51fa4b21f7a07f64d2363d2ce31261b2b1df754ddb226380b9a",
+      "e9d18944cc8e3348e173b6878e5549cf00f4bccec4dfbba177335f16bbc60cc2",
+      "ebfb6cbb520b68f6626fbdbcdfa3a595a067653666fdd295c735b3c3dfcef540",
+      "ec4d69b775d325b8e82c91dc360c761c31aed4a7da573d76dd61c7eee0d5b909",
+      "ed0a6e679eeaa4296bf113ddc4e2e00e6a4e7f787b3bd9cdc9d5168a9d407541",
+      "ee5516ae4fc1db40ecd152b2e4a2b4655a38a14d0765d5b5d35222462550c652",
+      "eea3c7108b9ad92d584ef0e99bc733a74d6a2a8d8393a51bfc044c8ddaaeffb6",
+      "ef3cbde90d83f80b88ad52f4c94a8bc54696fe973ad91699da26aa6c14e10179",
+      "feca06ea66a03e857e6376dfb2f595cbbf700f51ec44e54eaa70011981140259"
+    ],
+    "containerIdsChecked": 42,
+    "remainingContainers": [],
+    "networks": "Test fixture Network.close invoked; not independently audited by exact network ID"
+  },
+  "preservation": {
+    "v001ThroughV040IdenticalToIndex": true,
+    "historicalMigrationHashes": [
+      {
+        "version": "V001",
+        "sha256": "270c2c74d0d4baee2907a7a0c58a07fba1f49bc39f6be69b7819d188b8d83459"
+      },
+      {
+        "version": "V002",
+        "sha256": "b9bfafb56f7785b2161a16ed630a465d5a1218ba6423f51580ca35fecb318396"
+      },
+      {
+        "version": "V003",
+        "sha256": "c1d3ca70168d9ae9c9ac8626d27e775fd9c25801fa6901317e8713a9c69f822e"
+      },
+      {
+        "version": "V004",
+        "sha256": "acff505ff0de824ad69e3aa7e10625c5e291e15b8d1edd9792225eb248ab4f51"
+      },
+      {
+        "version": "V005",
+        "sha256": "a2a69951bb52abc5b3f68cb2faf7d22ba01b4dc2647a846cd67ede142ce5c8ae"
+      },
+      {
+        "version": "V006",
+        "sha256": "3ae0adceef11eeb2001561fdb2be16d3729d70e2e422b0da11cab2c7e2334559"
+      },
+      {
+        "version": "V007",
+        "sha256": "2f152036b58a3aa06c10dfcb13ec65723d6f0efa8f60ea9ea5efdfb55f2d78ba"
+      },
+      {
+        "version": "V008",
+        "sha256": "5f049fcb61fcd92b366a1d9aff8a76365f1a269966fb8d23661984eb87cc6437"
+      },
+      {
+        "version": "V009",
+        "sha256": "ffc7c1ae7935aa0f126be0990f1e94f19f1a3c2e43e9a35293ba8d0b8e3091ff"
+      },
+      {
+        "version": "V010",
+        "sha256": "fa88c69f2168ee05f5d8feeaf259146fa4d4804e4bada03312c90addf53fcb17"
+      },
+      {
+        "version": "V011",
+        "sha256": "72d2a34f617e51cdf616bcbb5100232c91d5219ddf7d8dd225bb97b42813c390"
+      },
+      {
+        "version": "V012",
+        "sha256": "7b694ebbcee9d44be39fba94c3f61ff53af8dcda15677256c21e367d93dbba4e"
+      },
+      {
+        "version": "V013",
+        "sha256": "67912f1bb51ef834fdc625da6d22aa57fc0f6c44fec3941ebabddec3c175c0a4"
+      },
+      {
+        "version": "V014",
+        "sha256": "791dc6b5254e6b11017cada5b2786ed412ab30b4f2ba4c4383e44af837b2b667"
+      },
+      {
+        "version": "V015",
+        "sha256": "9c7c7ad191c6e6147800b2fa6ad4ec9e7b0f928facbb8a4c409d84c85accf75f"
+      },
+      {
+        "version": "V016",
+        "sha256": "2622aad28be1d106b9e933adeb3dabf5338ceda2e7cdf4fc5a27defa20fe79e9"
+      },
+      {
+        "version": "V017",
+        "sha256": "4e2a8b06b4dd2fe4b6443d1a776807f380bd0089654542a61e790f6700fd9827"
+      },
+      {
+        "version": "V018",
+        "sha256": "5e7f05b9371ef8f13fddbcf83fbe587c0fd88d945f5b7e22031a6a71c5106a4e"
+      },
+      {
+        "version": "V019",
+        "sha256": "188d282b69d2b18453dc9995f37ddab09459a0c34cded9c0c58ed6104a200aff"
+      },
+      {
+        "version": "V020",
+        "sha256": "4a6188ee28c1a6a06e6432a2efb203b6598f2bfd09c075070eed8e70572b4248"
+      },
+      {
+        "version": "V021",
+        "sha256": "a1205dda9866fa4414d801566d4496c4b63b7c00a715b7793a3cf7baf5b890f7"
+      },
+      {
+        "version": "V022",
+        "sha256": "a3a39bf0f36f10b901b7ce4fc2abdfd7b64acafbd104ca08f60def55c9a10174"
+      },
+      {
+        "version": "V023",
+        "sha256": "c24a0ffb7bec41366e49c8bc3475e5233d4257d1cdffa6781b11f45327eb710c"
+      },
+      {
+        "version": "V024",
+        "sha256": "a708ee0c9787ec74778bdece62266f2cf9a2b49d1b0a2538c0a25358f8ca4f15"
+      },
+      {
+        "version": "V025",
+        "sha256": "d126a9c034d92db2bd80afa254632e8d2079b65e9cd59729e93a4f2d476fed07"
+      },
+      {
+        "version": "V026",
+        "sha256": "bf498f9fb68b34595603bc71226b9b72afa5068bb8d80672834c80352ec45d98"
+      },
+      {
+        "version": "V027",
+        "sha256": "785b669cf279863162ed493b8741722c60fd671b9b441c100db900fd206fa70c"
+      },
+      {
+        "version": "V028",
+        "sha256": "9308217ed9da036c3d5998f1b61c5f8fbb4f83029a9f9093986ea7e56e258a13"
+      },
+      {
+        "version": "V029",
+        "sha256": "e7114896e17d5eee5ea8c475bf52cf32566d2fe1d56cf307a047f801be67c78d"
+      },
+      {
+        "version": "V030",
+        "sha256": "6b428bb99c2885b322d64f8101c8f46761d829de7262391aee6fb60a1541bbda"
+      },
+      {
+        "version": "V031",
+        "sha256": "8917ca7ea6c8e8196c56e9ece8991b3f099504da76c00cea14217fd3d1f7f992"
+      },
+      {
+        "version": "V032",
+        "sha256": "202497708fdd77c79c12662ac30dc87717761229744b3d9e6ee814c050717622"
+      },
+      {
+        "version": "V033",
+        "sha256": "8d6ccc5452dc1c4fd96df58a38408c4abfee84e9c370b9b3a77477a1aede2cda"
+      },
+      {
+        "version": "V034",
+        "sha256": "de59169b3406dbe018baf85bc41ef54ae848cc5e2ad295e5263c242e98b2c248"
+      },
+      {
+        "version": "V035",
+        "sha256": "295d8d7eb6f19d95dc164c05719555c6bbaf55f858a6c901947884d673f02b62"
+      },
+      {
+        "version": "V036",
+        "sha256": "e388a42337806619487cbe518850b93c1aae714d381a9f136df5f806e3272d49"
+      },
+      {
+        "version": "V037",
+        "sha256": "9878e79bf5584d0e80e3248a6ddec871f32539fa2e5231b054d07ef9da8c4a5b"
+      },
+      {
+        "version": "V038",
+        "sha256": "076aa8479f5e15093c948fd6bd13cec6687506c14bde9d177feeebaf54a75bf8"
+      },
+      {
+        "version": "V039",
+        "sha256": "f939e53eceaa03323d4b0375c445c5f69dd2187268fd044c3217a24c058fc998"
+      },
+      {
+        "version": "V040",
+        "sha256": "7ea4c474f59e9b7b35b47ea7d0ea2ba29affa34abb92f9e59b621237d8115952"
+      }
+    ],
+    "stagedCountsUnchanged": {
+      "M": 53,
+      "A": 364
+    },
+    "noStageOrCommitOrDeployment": true,
+    "applicationJarExcludesLicenseMock": true
+  },
+  "paidUsage": {
+    "cumulativeProviderInferenceCalls": 0,
+    "currency": "CNY",
+    "cumulativeCost": "0.00",
+    "originalCap": "1.00",
+    "capReset": false
+  },
+  "remaining": [
+    "Actual process adoption and business current-pointer CAS with native version references",
+    "Native P05/P09 version lifecycle and safe retirement/cleanup authority",
+    "Native model/cost freeze/check/activation and real Main/app-server dispatch",
+    "Frontend native source/version/wait/resubmission handling and secret clearing",
+    "Target release dependencies, licensed enterprise budget execution and required end-to-end acceptance"
+  ],
+  "files": [
+    {
+      "path": "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/credential/NativeCredentialIntentRepository.java",
+      "sha256": "f40136ece50803559240ccc433f6fc49b51fbb36ea75eca4680264ec20430bf1"
+    },
+    {
+      "path": "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/credential/NativeProviderCredentialHandler.java",
+      "sha256": "5fead6aa94e0080e2336c1facaf1635b575b928cb7f05ad4159c90f581c23964"
+    },
+    {
+      "path": "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/credential/NativeProviderCredentialController.java",
+      "sha256": "b3ad12ddd9faa0f50b0d5ae06ce7ef987c4348019c721a1b4efb64beeb760158"
+    },
+    {
+      "path": "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/credential/NativeProviderCredentialContracts.java",
+      "sha256": "3955b0b6c9cc333d149ae47487adb3a34259a0acf8d36b2faed31b84c0f89696"
+    },
+    {
+      "path": "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/credential/NativeProviderCredentialService.java",
+      "sha256": "f9ba1f108fcbf9ed2d55db49fa38f03dbc36a23f2f7646364ad7822882b7a7ae"
+    },
+    {
+      "path": "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/credential/NativeSecretContentHmac.java",
+      "sha256": "4c7c06e84914eee000fca07850eb343942d6cf44ed44a1706bd3eee7e2247d25"
+    },
+    {
+      "path": "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/gateway/NativeManagementConfiguration.java",
+      "sha256": "93f0884220ef886b366347b5be888fe9c3b59a42f4e75e4bedf5fcf8e2b97bd6"
+    },
+    {
+      "path": "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/integration/AiContracts.java",
+      "sha256": "59a1ca49429082bea4871424576e6f7e7a02804b84b48139b3da4443970db6db"
+    },
+    {
+      "path": "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/integration/AiOperationHandler.java",
+      "sha256": "18dfdbbe8bc750054489616abc1761bae5e2ddcee403525bac0834fb078ee940"
+    },
+    {
+      "path": "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/integration/AiOperationService.java",
+      "sha256": "c5a06f63bac75257b91f1afecd7107dab302848fc9886ada51118d157ebc7587"
+    },
+    {
+      "path": "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/integration/AiOperationWorker.java",
+      "sha256": "2c23516377b3741068b55d585087bd0de363417b670f2e5a84c8925521f76e5f"
+    },
+    {
+      "path": "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/credential/ProviderCredentialController.java",
+      "sha256": "acaf685432583237cab5e253ac494f811aab0838622f0fcb88be68c24cd06191"
+    },
+    {
+      "path": "management/database/enterprise/migrations/V042__ai_native_provider_credential_intents.sql",
+      "sha256": "a9eac90d657bf83ccf5665f9b93de6cf5947f099f9771d934fa210445a91189a"
+    },
+    {
+      "path": "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/credential/NativeProviderCredentialIT.java",
+      "sha256": "c788abd66861e6e2e60de49708c364e759ed35c92ebd359c181abf834d5bd848"
+    },
+    {
+      "path": "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/credential/NativeProviderCredentialContractsTest.java",
+      "sha256": "856c85e0a505b4e51ae7a6f440107ea7f9459720669c68085b227723d04670b4"
+    },
+    {
+      "path": "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/EnterpriseContractIT.java",
+      "sha256": "b30545621b1ea4ff975e4cc0c121e4fdcce086384398f0beaf8b23041c5d6979"
+    },
+    {
+      "path": "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/gateway/NativeV1SourceContractIT.java",
+      "sha256": "37789d08fd62b7364e7ea613d83e4fc1030c76d086828b6bd11ec952d60cf2cb"
+    },
+    {
+      "path": "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/gateway/NativeV1MigrationIT.java",
+      "sha256": "73dcfcf55a1ffc74f375c8ce6fc12c280c7d8d287421b401eefec348c68ee159"
+    }
+  ]
+}

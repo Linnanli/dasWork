@@ -1,4 +1,9 @@
+import { createEnterpriseChatBridge } from './enterpriseChatBridge'
+import { enterpriseChatChannels } from '../shared/enterpriseChatApi'
 import { contextBridge, ipcRenderer } from 'electron'
+import { createEnterpriseAuthBridge } from './enterpriseAuthBridge'
+import { createEnterpriseTaskBridge } from './enterpriseTaskBridge'
+import { createEnterpriseCatalogBridge } from './enterpriseCatalogBridge'
 import { config as configureZod, type ZodType } from 'zod'
 import { codexChatTerminalFallbackSchema } from '../shared/codexIpcApi'
 import {
@@ -797,6 +802,22 @@ function subscribeWorkspaceEvent<T>(
 }
 
 const desktopApp = {
+  enterpriseChat: createEnterpriseChatBridge({
+    invoke: (channel, payload) => ipcRenderer.invoke(channel, payload),
+    createStreamId: () => crypto.randomUUID(),
+    createMessageChannel: () => new MessageChannel(),
+    postAttach: (payload, port) =>
+      ipcRenderer.postMessage(enterpriseChatChannels.attach, payload, [port])
+  }),
+  enterpriseCatalog: createEnterpriseCatalogBridge((channel, payload) =>
+    ipcRenderer.invoke(channel, payload)
+  ),
+  enterpriseTasks: createEnterpriseTaskBridge((channel, payload) =>
+    ipcRenderer.invoke(channel, payload)
+  ),
+  enterprise: createEnterpriseAuthBridge((channel, payload) =>
+    ipcRenderer.invoke(channel, payload)
+  ),
   environment: desktopEnvironment,
   codex: desktopCodex,
   chat: desktopCodexChat,

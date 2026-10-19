@@ -1,5 +1,9 @@
 # 企业管理 W02 实施契约
 
+A04 的 M1（T02–T07）旧目标已完成严格的 `/enterprise/ai/*` 配置草稿、授权/默认配置、停用、操作/预览、版本化凭据及真实页面联调。行为合同见 [A04 页面与接口详细设计](../docs/specs/litellm-a04-detailed-design.md)，实际证据见 [实施记录](../docs/specs/litellm-a04-implementation-plan.md)和 [M1 交付记录](releases/enterprise-ai-m1-20261012.json)。线上检查、业务启用及真实 dispatch 依赖后续任务；本页的 W02 合同继续适用，`NOT_INTEGRATED` 保留其实际未接入含义。
+
+2026-10-14 新目标采用 LiteLLM OSS 原生模型/凭据/Virtual Key、费用与预算，Java 只保留项目业务边界；见 [ADR](../docs/adr/2026-10-14-litellm-oss-native-capabilities.md)和 [T01 合同](../docs/specs/litellm-a04-t01-contract-checklist.md)。不新增 Java 通用计价/金额账本或按模型配置包发布。旧回执/字段/签名仍按原版本核对，新原生字段需要显式迁移，本文不表示相关代码已上线，也不修改 W02 身份与命令语义。
+
 业务模式由服务端 `enterprise.enabled` 决定，旧开发部署保持关闭；新验收部署启用。所有下列 HTTP 路由相对后端 `/enterprise`，前端仍经 `/api` 代理。ID 返回十进制字符串，时间返回 ISO-8601 UTC；角色为 `ENTERPRISE_ADMIN / DEPARTMENT_ADMIN / EMPLOYEE`，账号状态为 `PENDING / ACTIVE / DISABLED`。
 
 响应沿用 `{code:200,msg,data}`；失败使用实际 HTTP 状态及 `{code,msg,errorCode,correlationId,retryAfterSeconds?}`。写请求带 `commandId`、`reason`，修改已有对象另带 `expectedVersion`。命令结果和普通响应不包含密码、哈希或重置码。以下字段之外可增加脱敏元数据，不能扩大权限。
@@ -50,6 +54,31 @@
 - POST `/deliveries/{id}/claim` `{}` -> 上述一次领取 DTO；普通详情/命令结果只含交付状态。
 - GET `/deliveries/{id}` -> `{deliveryId,state,expiresAt,kind}`。
 - GET `/commands/{commandId}` -> `{commandId,result}` 或不存在；业务命令仅当前企业管理员可查。本人可查询自己的改密命令元数据；原操作者降级后不会保留业务结果访问权。所有结果均不含敏感值。
+
+### Desktop 会话（后端绝对路径）
+
+以下路径不加 `/enterprise` 前缀。客户端只能提交账号凭据，由服务端固定 `audience=DESKTOP`；普通 Desktop 会话为 8 小时绝对期限，无空闲续期。服务端保存独立会话引用、认证版本、原期限和 token 指纹，明文仅存 Sa-Token/私有 Redis。`enterpriseId` 是数据库持久企业标识，`sessionRef` 是本次会话引用；两者均不授予执行实例或模型调用资格。
+
+- POST `/desktop/auth/login` `{login,password}` -> `{token,purpose,user,expiresAt,sessionRef,enterpriseId}`。INITIAL/RECOVERY 可进入受限改密，普通入口不接受 RESET。
+- POST `/desktop/auth/reset-login` `{login,code}` -> 相同结构，固定 `purpose=PASSWORD_CHANGE`，期限不超过原重置码期限。
+- GET `/desktop/auth/me` -> 公开用户字段和 `{purpose,expiresAt,sessionRef,enterpriseId}`，不返回 token。
+- POST `/desktop/auth/change-password` `{password,confirmPassword,commandId}` -> 新 DESKTOP/NORMAL 会话；消费临时凭据、递增认证版本及撤销旧 Web/Desktop 授权同事务提交。
+- POST `/desktop/auth/own-password` `{oldPassword,password,commandId,expectedVersion}` -> 新 DESKTOP/NORMAL 会话；`expectedVersion` 使用正整数十进制字符串，仅 NORMAL 可调用。
+- POST `/desktop/auth/logout` `{}` -> `{}`，先提交不可撤销的 PG 历史，再移除 Redis 映射和实际会话。
+
+请求拒绝查询参数、未知字段、重复 JSON 字段及类型转换，UTF-8 请求正文最多 8192 字节，`commandId` 必须为 UUID。Desktop 与 Web token 不能交叉使用受保护入口；Desktop 管理员也不能调用 Web 配置及模板接口。受限 Desktop 会话仅允许 me、改密和退出，未接入的 Desktop 路由拒绝。上述包含 token 的回应只由 Main 接收，不能直接传给 Renderer。
+
+改密命令回执只保留原提交的 `authVersion` 等无凭据元数据，换发会话必须匹配该版本。提交后若又发生认证变更，或者用新会话重放旧命令，不换发 token；历史回执缺该字段也拒绝换发。响应丢失时使用新密码重新登录，不从历史命令恢复 token。后台任务还需先检查真实 Redis 会话，再在短 PG 事务内重新核对原主体、版本、期限与撤销；当前会话原语尚未接入任务/租约/Key 生命周期。
+
+V030 增加 NORMAL Desktop 固定入口 POST `/desktop/ai/instances/challenges`、POST `/desktop/ai/instances/registrations` 和 GET `/desktop/ai/instances/{id}`。服务端选择原挑战、实例、nonce 和 PG 60 秒期限；Ed25519 签名覆盖方法、路径、固定正文摘要、原来源和实例。消费与登记同事务，重复签名不重放，丢失回执只查询原实例。Main 私钥仅在本进程内存，重启重新登记；私钥和实例引用不进入 Renderer。详情见 [持有证明 V1](../docs/specs/litellm-execution-proof-v1.md)。结果固定 `runtimeQualified=false`，不代表 OS/binary 合格，也不新增任务或模型调用入口。
+
+Main 启动时通过 `DASWORK_ENTERPRISE_API_BASE_URL` 选择企业模式：正式应用只接受 HTTPS，开发运行允许本机回环 HTTP。非空配置无效或依赖不可核对时保持企业入口关闭；配置缺省为既有个人模式。企业模式不迁移个人历史、不构造个人模型/聊天运行时或注册其业务 IPC；Renderer 在取得明确个人模式回应后才加载个人 App。企业受管运行时仍待实例、任务与网关资格完成，当前企业账户界面不开放模型调用。
+
+`desktopApp.enterprise` 仅提供 getState、login、resetLogin、changePassword、ownPassword、logout 和 cancel。Main 校验主窗口来源及严格输入/输出；UUID requestId 仅用于同一窗口取消关联，不是会话或执行实例证明。改密 commandId 由 Main 生成，自主改密版本来自即时 me。Renderer 只取得模式、账户状态、公开用户、原期限和固定错误，不取得 token、sessionRef、enterpriseId、服务地址或原始运行配置。秘密输入在提交、取消、放弃、失权及卸载时清除，不写入 localStorage。
+
+Main 使用 Electron safeStorage 保存 `userData/enterprise/session.json`，文件只含版本及密文；macOS/Linux 目录 0700、文件 0600，临时文件同步后原子替换并同步目录。拒绝符号链接、宽松权限、损坏密文、不可用系统加密和 Linux basic_text/未知后端。企业配置目录由一个 Main 持有；竞争进程拿锁失败后立即退出，不等待 ready。该锁仅保护本机并发写入，不授予执行实例资格。
+
+Main 在使用或恢复 bearer 前先持久写入 OPEN；正常关闭排空请求后成功写入 CLEAN 才允许下次自动恢复。存储故障不能写成 CLEAN。旧格式或未正常关闭的活动会话先转为原地址待撤销记录，不能查 me 或复用该会话；远端退出未确认时阻止新登录。正常恢复仍须核对真实 me 的原主体、来源、用途与期限，不向变更后的服务地址移植 bearer。退出先持久保存非活动撤销意图，再发送原地址退出。取消已知迟到/已采用会话会撤销它，窗口关闭取消在途请求。本机实际磁盘拒写、远端退出故障和 SIGKILL 后恢复已通过隔离验收，见 [崩溃恢复报告](testing/results/x03-main-session-crash-20261013.json)；完整实例、任务与模型执行资格仍未关闭。
 
 ### 组织与人员
 

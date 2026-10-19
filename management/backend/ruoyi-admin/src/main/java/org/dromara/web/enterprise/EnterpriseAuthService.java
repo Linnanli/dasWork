@@ -89,7 +89,8 @@ public class EnterpriseAuthService {
                 """, id, rootId, account, displayName, hash, id, id);
             Long roleId = store.jdbc().queryForObject("select role_id from sys_role where role_key=? and status='0' and del_flag='0'", Long.class, EnterpriseActor.ADMIN);
             store.jdbc().update("insert into sys_user_role(user_id,role_id) values (?,?)", id, roleId);
-            store.jdbc().update("update enterprise_instance set state='READY',first_admin_id=?,root_dept_id=?,initialized_at=now(),organization_version=organization_version+1,version=version+1 where id=1", id, rootId);
+            store.jdbc().update("update enterprise_instance set state='READY',first_admin_id=?,root_dept_id=?,initialized_at=now() where id=1", id, rootId);
+            store.bumpOrgVersion();
             EnterpriseActor actor = new EnterpriseActor(id, account, EnterpriseActor.ADMIN, EnterpriseActor.NORMAL, 1);
             store.audit(actor, "INITIALIZE_INSTANCE", "INSTANCE", "1", Map.of("state", "NOT_INITIALIZED"), Map.of("state", "READY", "firstAdminId", String.valueOf(id), "rootDepartmentId", String.valueOf(rootId), "enterpriseName", company), "首次部署 Web 初始化");
             return Map.of("state", "READY");
@@ -97,14 +98,23 @@ public class EnterpriseAuthService {
     }
 
     public Map<String, Object> login(String login, String password, String source) {
-        return authenticate(login, password, source, false);
+        return authenticate(login, password, source, false, false);
     }
 
     public Map<String, Object> resetLogin(String login, String code, String source) {
-        return authenticate(login, code, source, true);
+        return authenticate(login, code, source, true, false);
     }
 
-    private Map<String, Object> authenticate(String rawLogin, String secret, String source, boolean reset) {
+    /** Desktop issuer is chosen by the server endpoint, never by a client audience field. */
+    public Map<String, Object> desktopLogin(String login, String password, String source) {
+        return authenticate(login, password, source, false, true);
+    }
+
+    public Map<String, Object> desktopResetLogin(String login, String code, String source) {
+        return authenticate(login, code, source, true, true);
+    }
+
+    private Map<String, Object> authenticate(String rawLogin, String secret, String source, boolean reset, boolean desktop) {
         requireReady();
         String login = rawLogin == null ? "" : rawLogin.strip().toLowerCase(Locale.ROOT);
         if (login.length() > 64 || secret == null || secret.length() > 1024) throw invalidCredentials();
@@ -155,8 +165,10 @@ public class EnterpriseAuthService {
                 if (EnterpriseStore.number(current.get("auth_version")) != EnterpriseStore.number(authenticated.get("auth_version"))
                     || "DISABLED".equals(current.get("account_status")) || (EnterpriseActor.CHANGE_PASSWORD.equals(sessionPurpose) && !unexpired(current))) throw invalidCredentials();
                 store.jdbc().update("update sys_user set login_date=now(),login_ip=? where user_id=?", source, current.get("user_id"));
-                return sessions.issue(current, sessionPurpose);
+                // Desktop Redis issuance happens after this transaction; its PG origin commit rechecks the account.
+                return desktop ? current : sessions.issue(current, sessionPurpose);
             });
+            if (desktop) result = sessions.issueDesktop(result, sessionPurpose);
             if (templateLogin != null) templateLogin.recordLoginInfo(login, org.dromara.common.core.constant.Constants.LOGIN_SUCCESS,
                 EnterpriseActor.NORMAL.equals(sessionPurpose) ? "企业登录成功" : "企业临时改密会话登录成功");
             return result;
@@ -179,7 +191,7 @@ public class EnterpriseAuthService {
         Map<String, Object> read = store.user(actor.userId());
         passwords.validatePersonal(password, actor.login(), read.get("nick_name").toString());
         String newHash = passwords.hash(password);
-        store.command(actor, commandId, "CHANGE_PASSWORD", String.valueOf(actor.userId()),
+        Map<String, Object> receipt = store.command(actor, commandId, "CHANGE_PASSWORD", String.valueOf(actor.userId()),
             Map.of("password", password, "generation", read.get("credential_generation")), () -> {
                 Map<String, Object> user = store.user(actor.userId());
                 Map<String, Object> before = store.personSnapshot(actor.userId());
@@ -195,11 +207,13 @@ public class EnterpriseAuthService {
                       credential_expires_at=null,auth_version=auth_version+1,version=version+1,update_by=?,update_time=now() where user_id=?
                     """, newHash, actor.userId(), actor.userId());
                 store.bumpOrgVersion();
+                sessions.revokeAuthorities(actor.userId());
                 store.audit(actor, "CHANGE_PASSWORD", "PERSON", actor.userId(), before, store.personSnapshot(actor.userId()), "完成个人密码设置");
-                return Map.of("id", String.valueOf(actor.userId()), "state", "ACTIVE", "version", EnterpriseStore.number(user.get("version")) + 1);
+                return Map.of("id", String.valueOf(actor.userId()), "state", "ACTIVE", "version", EnterpriseStore.number(user.get("version")) + 1,
+                    "authVersion", EnterpriseStore.number(user.get("auth_version")) + 1);
             });
         sessions.logout();
-        return sessions.issue(store.user(actor.userId()), EnterpriseActor.NORMAL);
+        return issueAfterPasswordChange(actor, receipt);
     }
 
     public Map<String, Object> changeOwnPassword(String oldPassword, String password, String commandId, long expectedVersion) {
@@ -209,7 +223,7 @@ public class EnterpriseAuthService {
         passwords.validatePersonal(password, actor.login(), read.get("nick_name").toString());
         if (oldPassword == null || oldPassword.length() > 1024) throw new EnterpriseException("OLD_PASSWORD_INVALID", "当前密码不正确");
         String hash = passwords.hash(password);
-        store.command(actor, commandId, "SELF_PASSWORD", String.valueOf(actor.userId()),
+        Map<String, Object> receipt = store.command(actor, commandId, "SELF_PASSWORD", String.valueOf(actor.userId()),
             Map.of("oldPassword", oldPassword, "password", password, "expectedVersion", expectedVersion), () -> {
                 Map<String, Object> user = store.user(actor.userId());
                 if (EnterpriseStore.number(user.get("version")) != expectedVersion) throw new EnterpriseException("VERSION_CONFLICT", 409, "个人资料已变化，请重新读取");
@@ -219,11 +233,29 @@ public class EnterpriseAuthService {
                 deliveries.invalidate(actor.userId());
                 store.jdbc().update("update sys_user set password=?,auth_version=auth_version+1,version=version+1,update_by=?,update_time=now() where user_id=?", hash, actor.userId(), actor.userId());
                 store.bumpOrgVersion();
+                sessions.revokeAuthorities(actor.userId());
                 store.audit(actor, "SELF_PASSWORD", "PERSON", actor.userId(), before, store.personSnapshot(actor.userId()), "自主修改个人密码");
-                return Map.of("id", String.valueOf(actor.userId()), "changed", true);
+                return Map.of("id", String.valueOf(actor.userId()), "changed", true,
+                    "authVersion", EnterpriseStore.number(user.get("auth_version")) + 1);
             });
         sessions.logout();
-        return sessions.issue(store.user(actor.userId()), EnterpriseActor.NORMAL);
+        return issueAfterPasswordChange(actor, receipt);
+    }
+
+    private Map<String, Object> issueAfterPasswordChange(EnterpriseActor actor, Map<String, Object> receipt) {
+        // A historical command receipt authorizes only its original committed auth version, never a later password/role change.
+        if (receipt.get("authVersion") == null) throw invalidCredentials();
+        long authorizedVersion = EnterpriseStore.number(receipt.get("authVersion"));
+        boolean desktop = EnterpriseActor.DESKTOP.equals(actor.audience());
+        Map<String, Object> result = store.tx(() -> {
+            store.lockInstance();
+            Map<String, Object> current = store.user(actor.userId());
+            if (EnterpriseStore.number(current.get("auth_version")) != authorizedVersion
+                || current.get("credential_kind") != null || !"ACTIVE".equals(current.get("account_status"))) throw invalidCredentials();
+            return desktop ? current : sessions.issue(current, EnterpriseActor.NORMAL);
+        });
+        // Desktop issuance must not hold the PG lock; its origin commit rechecks this same frozen version.
+        return desktop ? sessions.issueDesktop(result, EnterpriseActor.NORMAL) : result;
     }
 
     public Map<String, Object> unlock(long userId, Map<String, Object> input) {

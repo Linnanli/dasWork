@@ -1,0 +1,245 @@
+{
+  "schemaVersion": 1,
+  "generatedAt": "2026-10-14T03:41:53.106513+00:00",
+  "status": "DESIGN_CHANGES_REQUIRED",
+  "scope": "3 个子 agent 独立只读审查 + 根 agent 合并并复核；仅静态设计/源码/一手来源，不是新方案运行验收",
+  "reviewAgents": [
+    "review_oss_capabilities",
+    "review_design_contracts",
+    "review_desktop_acceptance"
+  ],
+  "fixedLiteLlmVersion": "1.104.2",
+  "fixedSourceRevision": "fc3920bf403124ad075bc04990f999f7e0612e12",
+  "ossOwnershipConclusion": "四块基础能力的开源归属基本正确；未发现把明确付费功能当作基础前提的错误，仍须无 license 实测",
+  "reviewedDocuments": [
+    {
+      "path": "docs/specs/litellm-a04-detailed-design.md",
+      "sha256": "212e612f9a9e27e802c15434750ed3dfb52f6432d2c17ddb6acd10751c7475de"
+    },
+    {
+      "path": "docs/specs/litellm-a04-feature-api-mapping.md",
+      "sha256": "a7cad772133365a7a06bb7ad84f5fd2e6497af21edc40c915f79cf54951c56e7"
+    },
+    {
+      "path": "docs/specs/litellm-a04-implementation-plan.md",
+      "sha256": "ed9bd9ccd5a72d7a7c6bc23fc0d9857a835d93dbedf6be7b6526ed60114a13ac"
+    },
+    {
+      "path": "docs/specs/litellm-a04-t01-contract-checklist.md",
+      "sha256": "81c3f193b13023129d4d6a2e0b22e4e32302204d9c4b3b9e138a149dd2d69bf2"
+    },
+    {
+      "path": "docs/specs/litellm-a04-t02-implementation-plan.md",
+      "sha256": "c18f14457dcf5a9f636bce339ed493ba7748bc5e68256410404a6adba1a81ede"
+    },
+    {
+      "path": "docs/specs/litellm-a04-t08-implementation-record.md",
+      "sha256": "7520cddf93f74f14ccc2f8b56b2ce143ed760c1fd999f9b384727a077fa99df0"
+    },
+    {
+      "path": "docs/specs/litellm-execution-proof-v1.md",
+      "sha256": "68d415e76603e7eed178e6b6db5729b5070edd193d6ebaba215aaf417644e26f"
+    },
+    {
+      "path": "docs/specs/litellm-integration-architecture.md",
+      "sha256": "0d719906e94ebca077a898f3cf9ef5df4c2c7bf4f5a402df2eac05fd12636e34"
+    },
+    {
+      "path": "docs/specs/litellm-x01-implementation-record.md",
+      "sha256": "a50411161d8e7e716d9053916102b87836799f9393c543a467898d0cc6ef6cf4"
+    },
+    {
+      "path": "management/README.md",
+      "sha256": "09fc8addb0410139ec1539d744b6c85733e9adff0b96fe88816aa63083bf11da"
+    },
+    {
+      "path": "management/enterprise-contract.md",
+      "sha256": "c6966ac0bdeb02f0e9e8ac88c9328076d9c88561f7b00f0d827ee817fc0e2ade"
+    },
+    {
+      "path": "management/testing/README.md",
+      "sha256": "657c158ddf8e3e7d76334b8bdc24090edda53e9ab3188eb268d827a6b1be0908"
+    },
+    {
+      "path": "management/AGENTS.md",
+      "sha256": "c853ee672553283e25a0a6b248d012858216ca4c185b4f74285085b5f1e0d06b"
+    },
+    {
+      "path": "docs/adr/2026-10-14-litellm-oss-native-capabilities.md",
+      "sha256": "441200ec012b31212abe685d1f53a656dcb609eb5dad2db1a2caf876e0fa066b"
+    }
+  ],
+  "findings": [
+    {
+      "id": "OSS-DESIGN-01",
+      "priority": "P1",
+      "type": "FLOW_CONFLICT",
+      "title": "thread/start 前的可信配置 bootstrap 未明确",
+      "locations": [
+        {
+          "path": "docs/specs/litellm-integration-architecture.md",
+          "line": 151
+        },
+        {
+          "path": "docs/specs/litellm-a04-implementation-plan.md",
+          "line": 54
+        }
+      ],
+      "evidence": [
+        {
+          "path": "docs/specs/litellm-a04-t01-contract-checklist.md",
+          "line": 265
+        },
+        {
+          "path": "desktop-app/src/main/enterprise/EnterpriseNativeThreadHost.ts",
+          "line": 10
+        },
+        {
+          "path": "desktop-app/vendors/codex-app-server-client/src/protocol/app-server-protocol/v2/ThreadSettingsUpdateParams.ts",
+          "line": 13
+        },
+        {
+          "path": "codex/codex-rs/model-provider-info/src/lib.rs",
+          "line": 103
+        }
+      ],
+      "impact": "先建占位 thread 再更换 Provider 的流程与锁定原生协议及零 turn 实测冲突；现有准备/凭据合同需与创建前 bootstrap 接续。",
+      "minimumCorrection": "明确受信非秘密 gateway/provider 与受认证 auth.command 通道先于 thread/start，随后固定 owner/task、取得 Key、确认采用与真实 turn。Key 明文不要求必先于 thread；command-auth 的固定上下文与并发凭据隔离须真实验收。"
+    },
+    {
+      "id": "OSS-DESIGN-02",
+      "priority": "P2",
+      "type": "RECOVERY_CONTRACT_GAP",
+      "title": "新 Provider 秘密的已受理但未发送恢复合同未闭合",
+      "locations": [
+        {
+          "path": "docs/specs/litellm-a04-detailed-design.md",
+          "line": 78
+        },
+        {
+          "path": "docs/specs/litellm-a04-detailed-design.md",
+          "line": 40
+        },
+        {
+          "path": "docs/specs/litellm-a04-t01-contract-checklist.md",
+          "line": 120
+        }
+      ],
+      "evidence": [
+        {
+          "path": "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/credential/ProviderCredentialService.java",
+          "line": 187
+        }
+      ],
+      "impact": "秘密不进持久 outbox、旧内层指纹只用于旧来源；未定义原内容重输的状态/入口、新模式同值 HMAC 与原 operation 推进。旧 outer 摘要只签字段动作和内层指纹，不能直接替代。",
+      "minimumCorrection": "定义新模式密值 HMAC/keyId/canonicalVersion、等待原内容重输状态及受控入口；同值仅推进原 operation，异值冲突；已发未知仍先核对，掩码不足保持 UNKNOWN，不新建 Provider 秘密库。"
+    },
+    {
+      "id": "OSS-DESIGN-03",
+      "priority": "P2",
+      "type": "COST_PROVENANCE_GAP",
+      "title": "固定 deployment/config 摘要不足以冻结有效原生成本",
+      "locations": [
+        {
+          "path": "docs/specs/litellm-a04-detailed-design.md",
+          "line": 50
+        },
+        {
+          "path": "docs/specs/litellm-integration-architecture.md",
+          "line": 81
+        },
+        {
+          "path": "docs/specs/litellm-a04-feature-api-mapping.md",
+          "line": 48
+        }
+      ],
+      "evidence": [
+        {
+          "url": "https://github.com/BerriAI/litellm/blob/fc3920bf403124ad075bc04990f999f7e0612e12/litellm/router.py",
+          "lines": "8656-8756,9970-9995"
+        }
+      ],
+      "impact": "未显式填写的缓存/分层/off-peak 成本可继承全局目录；目录刷新后同 deployment 重新注册有效成本，未 PATCH 不足以证明价格不变。D02-GAP-03 已列开放，但尚未列该机制。",
+      "minimumCorrection": "固定有效原生成本字段及目录 provenance/revision，明确动态刷新策略，增加并存价格版本、目录刷新与重启回归；计价仍由 LiteLLM 原生完成。"
+    },
+    {
+      "id": "OSS-DESIGN-04",
+      "priority": "P2",
+      "type": "UNRESOLVED_SEMANTICS",
+      "title": "预算 0/null/移除/不限额 缺显式映射",
+      "locations": [
+        {
+          "path": "docs/specs/litellm-integration-architecture.md",
+          "line": 176
+        },
+        {
+          "path": "docs/specs/litellm-a04-detailed-design.md",
+          "line": 58
+        },
+        {
+          "path": "docs/specs/litellm-a04-implementation-plan.md",
+          "line": 71
+        }
+      ],
+      "evidence": [
+        {
+          "url": "https://github.com/BerriAI/litellm/blob/fc3920bf403124ad075bc04990f999f7e0612e12/litellm/proxy/spend_tracking/budget_reservation.py",
+          "lines": "506,529,556"
+        },
+        {
+          "url": "https://github.com/BerriAI/litellm/blob/fc3920bf403124ad075bc04990f999f7e0612e12/litellm/proxy/auth/auth_checks.py",
+          "lines": "778-787,5847"
+        }
+      ],
+      "impact": "原生只为正预算建立相应预占 counter，全局 0 不启用额度，Team 与 Key/User 读取边界也不同。尚未找到产品明确允许0的规则，不能断言已违反零额度合同。",
+      "minimumCorrection": "定义各业务值对应原生含义，逐层验证0/null/正值/移除/已耗尽；若零额度必须禁调用但原生不保证，记 REQUIREMENT_GAP 或明确业务禁用，不新建 Java 金额账本。"
+    },
+    {
+      "id": "OSS-DESIGN-05",
+      "priority": "P2",
+      "type": "DOCUMENTATION_ERROR",
+      "title": "TASK_LIMITS_V1 被误写成含金额字段",
+      "locations": [
+        {
+          "path": "docs/specs/litellm-a04-t01-contract-checklist.md",
+          "line": 163
+        }
+      ],
+      "evidence": [
+        {
+          "path": "docs/specs/litellm-execution-proof-v1.md",
+          "line": 109
+        },
+        {
+          "path": "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/execution/TaskExecutionLimitService.java",
+          "line": 119
+        }
+      ],
+      "impact": "实际协议只有调用次数、活动时长、连续失败限额；错误描述会误导迁移时修改已冻结任务签名。",
+      "minimumCorrection": "明确保留非金额任务限制的原语义；Java 金额字段按 Gateway 旧合同迁移。"
+    }
+  ],
+  "knownGapsNotCountedAgain": [
+    "D02-GAP-01..06 已声明产品差异",
+    "G01..G07 已声明运行门禁",
+    "独立可信资格来源暂无",
+    "代码迁移与真实验收未完成"
+  ],
+  "pendingRuntimeChecks": [
+    "command-auth 固定 args/cwd 与并发任务/代次凭据隔离",
+    "command-auth 缓存/刷新与原签发期限",
+    "app-server 401认证恢复与一次 dispatch 上游计数",
+    "请求级/deployment级 hooks 时序及原生预占释放/迟到费用来源"
+  ],
+  "designDocumentsChangedByReview": false,
+  "productionCodeChangedByReview": false,
+  "deploymentsChangedByReview": false,
+  "applicationTestsRun": false,
+  "runtimeEquivalenceAcceptanceComplete": false,
+  "providerConfigurationReadByReview": false,
+  "paidProviderCallsAdded": 0,
+  "paidProviderCallsCumulative": 0,
+  "paidProviderCostCnyCumulative": "0.00",
+  "originalCumulativeCapCny": "1.00",
+  "goalComplete": false
+}

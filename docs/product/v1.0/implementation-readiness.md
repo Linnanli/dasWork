@@ -4,20 +4,26 @@
 
 配套 [PRD](prd.md)、[页面交互](interaction-spec.md)、[数据与验收](prototype-acceptance.md)。本附件不改写冻结 v0.9 来源，也不重新设计已基本完成的通用 Agent 日常能力。
 
+2026-10-15 范围修订：以[企业预算设计](../../specs/litellm-enterprise-budget-design.md)及[管理前端合同](../../specs/litellm-management-frontend-design.md)为当前费用/预算实现输入。删除历史预算快照与人工费用核对工单的设计及开发任务，不保留延期任务；只读查询原请求/操作及刷新原生来源继续保留。A11 可靠正文链和模型调用跨系统可信事件采集保留设计、延后开发，本期不做，不计本期验收/发布门禁。本期 A01/A03/A05/A09 只使用已核验原生统计/日志和现有受信业务来源；完整 Provider 尝试/重试、业务端到端百分位、逻辑结果全量分布及采集水位无来源时显示未接入/未知，不新建采集链填齐。可核验原生网关耗时/TTFT 仍可展示，原生调用成功率不能改名为业务完成成功率。预算/Key 受信绑定、授权/撤权、一次发送、UNKNOWN 原结果查回以及原有 AGT 安全治理职责继续执行。AGT 工作包其余范围保留。下述旧 fixture、历史验证和原型证据维持原版本；涉及 Java 人工结算/释放、永久未知金额占用的断言须在后续开发时另行迁移，旧资产通过不证明新方案通过。
+
 2026 年 10 月 6 日进展：隔离原型已实现 F03 开通、F04 预算及撤权、F05 策略治理联动，以及 A00–A14、E00–E07 的合成页面。真实 XLSX/ZIP 字节读取与 Blob 下载可用于交互检查；身份、网关、扫描、执行、账本和设备仍为模拟。启动与流程见[原型 README](../../../prototypes/prd-v1/README.md)，本轮状态测试、SSR、浏览器及视觉 QA 证据见[原型检查记录](../../../prototypes/prd-v1/design-qa.md)。新增覆盖记 P，不改变生产 S/N/I、工作包或下列技术阻塞状态。
+
+2026-10-16 已确认认证异常时中断当前调用，暂不修改 Codex core，撤下本期跨 401 稳定调用编号扩展。首请求暂扣和 Main 签名确认继续执行。接下来须落实并验证网关终止错误、原 turn/generation 的后续发送阻断及 Main 失败显示；修复认证后由用户重新发起，UNKNOWN 仍只查原结果。普通 retry=0 不能证明认证恢复已关闭。当前已完成内部持久阻断、真实 native 终止错误、Main 失败显示/禁止连接恢复，以及新原生凭据冻结网关归属、首次已知 Key 失败无 hold 时持久拒绝的开发验证；真实原生/Java 的正常 hold 与实际员工 Main/Java 的签名签发拒绝已分别联验，但受限业务 Key 的同次成功全链仍待有效企业授权环境；独立运行端来源转后续，完整运行策略尚未验收，详见[架构 5.2.1](../../specs/litellm-integration-architecture.md#521-认证异常终止调用)。
+
+2026-10-16 首期准入决定：用户已确认允许按现有业务控制调用，独立设备/进程证明及客户端系统服务延期，不再作为首期正常调用前置。仍校验可信 Main 签名、当前会话/身份、受限 Key、完整组织与模型授权、任务限额、首请求真实 turn 确认及原生预算；认证异常中断，不改 Codex core。`runtimeQualified` 不因此变为 `true`；独立证明字段保持未取得。正式企业授权和 CNY 验收继续执行，历史报告不改写。具体合同见[首期准入边界](../../specs/litellm-integration-architecture.md#522-首期业务控制与独立证明延期)。
 
 ## 正式业务基线
 
 原有 D01/D02/D03/D07/D08 基线的确认人：产品负责人（用户本次明确确认）；日期：2026-10-05；版本：v1.0-2026-10-05；机器可读规则见 `validation/fixtures/baseline.json`。D10 为 2026-10-08 新确认的首次部署规则，验收见 M00 和部署初始化检查，旧固定测试 fixture 尚未覆盖。
 
 - D01：企业启用集合为上界；祖先部门、主部门、用户的显式允许集合取交集；拒绝优先。未配置继承、显式空集合拒绝全部。保存超上层集合时逐项拒绝。默认模型失权后员工重选，不能静默换模型。
-- D02：企业预算必配，部门及用户可选；所有适用层原子地约束同一预留。实例单币种、自然月；默认 CNY 与 Asia/Shanghai。调低不得小于已结算加有效预留，未知预留已经包含在其中，不重复相加。仅企业管理员凭证据按 attempt 核对；迟到 usage 与重复提交去重。
+- D02（2026-10-15 更新）：企业 Organization + Budget、全部适用部门 Tag + 独立 Budget、员工 User 使用原生联合约束，Team 只表示直接部门；首期 CNY 实际定价、Asia/Shanghai 自然月。创建时初始化周期，以后只改额度并保留 spend/周期/重置；估算/预占、迟到费用和失败/取消/TTL 释放由原生处理，不承诺实际费用零超额。业务 UNKNOWN 仍查询原结果，不能因金额释放重发；当前预算与历史用量分区，不做历史预算快照或人工费用调整。
 - D03：历史记录保留发生时主部门及祖先快照；查询以该快照和查询者当前管理授权判断。员工调岗和组织移动不重归属历史，原管理员失去当前管理授权后也不能继续查询。
 - D07：正文按每次请求的网关接收时刻起算，默认 30 天、可设 1–365 天；到期立即不可查，在线副本 24 小时内清理，备份最多额外保留 30 天。统计 90 天，治理事实 180 天；账本默认 365 天，未结清预留及核对依赖不因到龄删除。恢复备份后先执行到期清理再开放查询。客户特殊期限部署前另定，不作普遍合规承诺。
 - D08：v1.0 不实现人类 MFA，不增加 MFA 注册/恢复页面、接口或测试工作包；要求 MFA 的客户不在当前准入承诺内。
 - D10（2026-10-08）：全新实例在管理端显示 `/admin/setup`，由客户 IT 在网页创建首位企业管理员并直接设置个人密码。无初始化口令或其他附加访问控制；服务端在一次事务中只允许一次创建并持久化完成标记。完成后入口关闭，重启、升级和管理员失联不重开；生产数据不预置演示管理员。首次访问抢先创建风险由部署方接受，须及时完成初始化。此决定替代冻结 v0.9 的首管理员本机创建提案，不改变所有管理员失联后的既定本机恢复流程。
 
-币种、时区在实例产生第一笔业务账本前设置；有账本后不提供普通设置页原地切换，须独立迁移方案。每笔 attempt 固化币种、计价版本、发生周期及组织快照。金额使用精确十进制或最小计价单位整数，禁止二进制浮点累计；预留上界向上取整，实际结算精度/舍入按已验证 Provider 合同固定，未知价格不可按零启用。
+新来源固定 CNY 与业务时区 Asia/Shanghai，实际人民币定价必须在原生部署中核对；旧来源按原币种和合同只读保留。每笔 request/attempt 关联原生部署、有效价格身份及发生时组织快照；Java 金额仅作十进制来源投影，不新增预留上界、结算公式、费用工单或历史预算执行快照。未知价格不能按零启用。
 
 ## 原生执行的唯一交接规则
 
@@ -82,7 +88,7 @@
 | AGT 扫描 R10 | McpSecurityScanner 扫工具名称、说明及参数；A08 复现插入词注入漏检 | **B02 阻塞**：不是完整 Skill 包扫描器，也不证明覆盖所有注入。须补制品扫描、覆盖报告及分项门禁，不允许只凭 safe=true 上架 | W05-1，I09 |
 | 生命周期/停止 R05/R08 | LifecycleManager 记录内存状态；KillSwitch 调回调；N05 验证 turn 中断终态 | 需适配。**B03 原生停止路径已有有界实测，解除独立监督器方案的开工阻塞**：turn/interrupt 后接 thread/backgroundTerminals/clean 或 terminate，两组普通父子进程均退出。Main 负责停止编排与结果核对；跨平台、逃逸进程、远端任务及租约失效仍为验收项，不能仅相信 turn 终态或清理 RPC 返回 | W04-4，I06/I11 |
 | 观测、熔断及审计 R08/R12/R14 | SDK CircuitBreaker 内存计数，实例重建即重置；TraceCapture 可含输入/输出 | 需持久化累计、限制半开探测、最小字段白名单和可靠队列；禁止直接上传原始 SDK trace。插件并发审计写入可丢事件 | W04-5/W06-1，I07/I11 |
-| 网关正文保存及预算 R04/R11 | app-server 元数据传输已测；原子账本不是 AGT 职责 | 需新增网关服务端账本、可靠正文接纳、去重和到期控制；**B04** 是真实 Provider/容量/故障集成门槛 | W03-2/3/4，I04/I07/I08 |
+| 原生预算 R04；正文 R11/模型调用可信采集延后 | app-server 元数据传输已测；新目标尚未完成验收 | 本期接入 LiteLLM 原生预算与可得费用来源，不新增 Java 金额账本；B04 本期核对 Provider/预算/Key 故障，正文接纳/新采集/归档容量后续验证 | 本期 W03-2/3、I04/I07/I08 与 EB/MF 适用子项；W03-4/M11/MF09 延后 |
 | 发布、恢复和容量 R09/R15–R18 | 页面合同已覆盖；既有 Runtime 测试及门禁可复用但本轮未全面重跑 | 需集成备份/撤销/账本恢复、固定容量负载和每平台核心能力报告；不把原型或 300/450 规划值当生产证据 | W06-2/3/4，I12 |
 
 官方固定来源：[PolicyEngine](https://github.com/microsoft/agent-governance-toolkit/blob/5233029078c6d90ed2d9e4bc6875e87e504291dd/agent-governance-typescript/src/policy.ts)、[生命周期](https://github.com/microsoft/agent-governance-toolkit/blob/5233029078c6d90ed2d9e4bc6875e87e504291dd/agent-governance-typescript/src/lifecycle.ts)、[终止回调](https://github.com/microsoft/agent-governance-toolkit/blob/5233029078c6d90ed2d9e4bc6875e87e504291dd/agent-governance-typescript/src/kill-switch.ts)、[MCP 扫描](https://github.com/microsoft/agent-governance-toolkit/blob/5233029078c6d90ed2d9e4bc6875e87e504291dd/agent-governance-typescript/src/mcp.ts)、[指标及熔断](https://github.com/microsoft/agent-governance-toolkit/blob/5233029078c6d90ed2d9e4bc6875e87e504291dd/agent-governance-typescript/src/metrics.ts)。
@@ -168,9 +174,9 @@ MCP 初次未执行不能视为隔离通过：先排除工具延迟发布和旧�
 | W02-3 服务端/管理界面，R02 | W02-2、A02 两份 XLSX 模板及真实 XLSX 正反例 | 仅 XLSX 产品上传、固定字段校验、预览/逐行校验保存及部分成功、批次及行幂等、前导零保留、错误定位及安全凭据交付；旧 CSV 仅内部映射，M02、I02 |
 | W02-4 客户端，R01/R02/R03 | W02-1、W03-1 | E00 企业连接、首次改密、脱敏会话和目录获取；只经 preload/shared/Main，M00、I01/I06 |
 | W03-1 网关/管理界面，R03 | D01、W02、Provider 合同 | A04 映射/价格/授权版本、有效模型目录、短期请求绑定和旧个人配置退役；M04、I03 |
-| W03-2 网关/账本，R04 | D02、W03-1 | 原子分层预留、attempt 结算/释放、唯一幂等键、并发拒绝、未知保留及跨期核对；I04/I08，两个并发请求不得同时超额 |
-| W03-3 管理界面/服务端，R04/R13 | W03-2、D03 | A05 调额/核对、E05 限制状态、费用钻取和 CSV；M05、I04/I07/I08 |
-| W03-4 网关/服务端，R11 | D07、可靠接纳容量 | 请求/响应片段持久化、完整性、容量不足拒绝、到期查询/在线/备份删除；A11，M11、I07/I08 |
+| W03-2 网关/原生适配，R04 | 当前 D02、W03-1、固定目标企业版 | Org/全祖先 Tags/User 周期初始化、执行 Key 绑定、原生预算拒绝/费用/释放及缓存同步取证；I04/I08、EB01–EB06。Java 仅保存受信来源，不开发历史预算快照、人工费用工单或永久 UNKNOWN 金额占用 |
+| W03-3 管理界面/服务端，R04/R13 | W03-2、D03、管理前端字段合同 | A05 当前周期调额、原请求/操作来源查询/刷新、E05 限制状态、历史费用钻取和 CSV；当前 M05、I04/I07/I08、MF04/MF11/MF13 |
+| W03-4 网关/服务端，R11（延后） | 后续 D07、可靠接纳容量及模型调用可信事件采集 | 保留请求/响应持久化、完整性、归档、容量、到期与下载设计；A11/M11/MF09 及 I07 正文子项后续验收，不计本期 |
 | W04-1 治理/管理界面，R07 | W01-2、正式合并语义 | A08 规则/合成样例、不可变发布、SDK 锁定打包、白名单裁决适配、加载状态；M08、I05 |
 | W04-2 客户端，R06/R07 | W04-1、Registry、shared/preload | 调用前后授权与治理、operation 参数绑定的一次确认、未执行结果；E02/E03，I05/I10 |
 | W04-3 客户端/治理，R06/R07/R16 | W01-3、全部入口清单 | Shell/文件/MCP/Pipe/网络的消费前强制边界、必要检查缺失/故障/超时默认拒绝和 OS 隔离；AT-PIPE 门禁、I10，禁止仅日志拦截 |
@@ -196,7 +202,7 @@ MCP 初次未执行不能视为隔离通过：先排除工具延迟发布和旧�
 | 账本预留 | request/attempt、币种、周期、价格版本、上界、组织快照、幂等键 | 所有适用层同事务预留或全部拒绝；原始预留与结算/释放不可变记录，UNKNOWN 保留占用 |
 | 确认消费 | operationId、参数摘要、授权/策略版本、expiresAt、decisionId | 一次成功或 EXPIRED/ALREADY_CONSUMED/AUTH_REVOKED/PARAMETERS_CHANGED；确认不等于成功 |
 | 治理事件 | eventId、source、sequence、task/turn/generation/operation、版本、决定与结果、时间 | 持久化确认及缺口；重复同内容去重、同 ID 异内容报冲突；默认不含正文/文件内容/密钥 |
-| 正文记录 | request/attempt、receivedAt、retentionVersion；请求/响应各自的片段偏移、integrity、archiveStatus、hasReadableContent、capturedThrough、expiresAt、原因 | integrity=COMPLETE/PARTIAL/SAVE_FAILED/NOT_SAVED/EXPIRED；archiveStatus=PENDING/ARCHIVED/null，与完整性分别返回，合法组合及按钮条件见 A11；到期拒绝详情与下载，包括已打开页 |
+| 正文记录（后续合同，本期不新增） | request/attempt、receivedAt、retentionVersion；请求/响应各自的片段偏移、integrity、archiveStatus、hasReadableContent、capturedThrough、expiresAt、原因 | integrity=COMPLETE/PARTIAL/SAVE_FAILED/NOT_SAVED/EXPIRED；archiveStatus=PENDING/ARCHIVED/null，与完整性分别返回，合法组合及按钮条件见 A11；到期拒绝详情与下载，包括已打开页 |
 | 处置/恢复 | 对象、证据引用、原因、expectedVersion、未决范围 | 只推进证据支持的状态；缺停止或账本证据返回 EVIDENCE_REQUIRED，不允许强制全绿 |
 
 统一错误至少含稳定 code、脱敏 message、可重试条件、correlationId；HTTP 状态与错误码映射由接口实现固定。FORBIDDEN、MODEL_REVOKED、BUDGET_EXCEEDED、CONFIG_REQUIRED、VERSION_CONFLICT、LEASE_EXPIRED、DEPENDENCY_UNAVAILABLE、RESULT_UNKNOWN、EVIDENCE_REQUIRED 均有独立 UI 和负向测试。不能仅以 HTTP 200 表示业务成功。
@@ -240,8 +246,519 @@ I10 的适配器必须枚举实际入口与八阶段适用项，保留执行前�
 
 ## 部署参数与尚未关闭的发布门槛
 
-部署清单必须包含企业预算、实例币种/时区、Provider 映射与费用上界、实际获准网络目的地、数据类别映射、格式与执行器、全部有限限额、正文可靠容量/下载上限、备份周期及恢复负责人、告警值守和支持责任。没有这些值可以开发配置模块，但不能启用依赖能力。D10 要求首次部署通过管理端初始化页创建首位管理员，不在服务器本机创建账号；这不是常态公开注册，初始化完成后入口永久关闭。交付时须核对生产初始化不含演示管理员、只有一次创建成功，以及开放访问至完成初始化期间的抢先创建风险。
+部署清单必须包含本期企业预算、CNY 实际定价/上海时区、Provider 映射、实际获准网络目的地、数据类别映射、格式与执行器、全部有限执行限额、备份周期及恢复负责人、告警值守和支持责任。正文可靠容量/下载上限及新可信事件采集容量在后续能力开发前另行冻结，不作本期前置项；独立受限付费测试仍按已授权费用控制执行。没有本期必要配置可以开发配置模块，但不能启用依赖能力。D10 要求首次部署通过管理端初始化页创建首位管理员，不在服务器本机创建账号；这不是常态公开注册，初始化完成后入口永久关闭。交付时须核对生产初始化不含演示管理员、只有一次创建成功，以及开放访问至完成初始化期间的抢先创建风险。
 
 D06 生产阈值仍需在八类能力及目标负载上测量；本轮 10/2/600/3 只验证输入与状态，不冒充生产默认。D09 窗口/目标合法范围、存储容量及具体平台名单也仍需测量冻结。这些是明确技术/部署门槛，不再是授权、预算、历史、保留或 MFA 的业务选择歧义。
 
 当前交接状态：关键业务决定已确认；暂停恢复规格及协议路径已补齐；真实能力审查已执行，B03 的普通父子进程停止路径已验证且不再阻塞原型和明确工作包。2026 年 10 月 6 日管理系统隔离原型已推进到 F03–F05 及 A00–A14/E00–E07 的合成交互实现。B01/B02/B04 及 B03 的跨平台/逃逸/远端等剩余验收保留，**核心全入口可行性未全部通过**；研发任务和可执行测试资产已落地，真实企业适配器及产品验收随工作包实施。可基于原型评审行为并继续明确模块开发；P、状态测试或 SSR 不把本附件变成全部核心治理和生产交付已经验证的承诺。
+
+
+### 2026-10-16：当前预算调额页面与原命令查回（开发验证）
+
+`/admin/budgets` 已接企业管理员专用 control → 预览 → 明确确认 → 调额受理 → 原操作进度。部门管理员维持范围过滤的只读视图；无 VERIFIED 映射显示未就绪，不出现提交入口。金额保持十进制字符串，拒绝零、指数、符号及格式超限；企业不能移除上限，部门/员工明确 REMOVE/null。仅提交业务对象与版本化原意图，不传原生 ID、消费、重置时间或币种，不建立金额账本。
+
+预览失效、输入变化或版本变化必须重新预览确认；双击同步锁只允许一次提交。提交超时、5xx、错误回执及查询 404 只保留原命令编号查回，不保存重发回调。受理回执校验原命令、BUDGET_ADJUST、完整业务对象及 operationId；顶部查询操作可返回对应预算对象/原进度。RECONCILE/CANCEL 仅依据重新读取的原操作当前允许动作，预算恢复页面没有 RETRY。来源瞬时故障保留原编号与待查弹窗，暂停新调额；失权或对象/身份/会话切换清除旧视图并隔离迟到结果。
+
+写入回执、本地原结果观察与全部执行缓存采用分别展示，VERIFIED 不显示全部生效；币种、在途和精确余额缺口保持。当前币种未核验的原生数值不贴人民币标签。本轮 77 项单元与 20 项浏览器测试均通过，含 20 项新增用例；lint、应用/测试类型和生产构建通过。前端合同及验证边界详见 [调额页面阶段报告](../../../management/testing/results/litellm-native-v1-budget-adjustment-ui-20261016.json)。浏览器正向调额使用明确页面响应夹具；真实隔离后端验证权限、未就绪与查询回归，不能替代有效授权的企业额度修改验收。上一阶段 195 项后端证据单独保留，不计为本轮重跑。
+
+用户已接受网关首请求确认顺序；接下来实现受信 Main/真实 turn/网关有界等待的签名绑定，并补齐实际运行端来源、完整 CNY 成本/服务集合采用、诊断/激活/退役及全链验收。企业授权检查、固定参考和 app-server 保留；付费调用仍 0、费用 CNY0.00、原累计上限 CNY1.00 不变，不暂存、提交或部署，整体 Goal 继续开放。
+
+
+### 2026-10-16：首请求签名确认的本机协议验证（非生产接通）
+
+新增真实 native + 明确签名网关夹具验证：9 个真实 turn、11 次网关 POST、8 次本机上游调用；确认前、超时及撤权均零上游。原生收到上游 401 后刷新到不同 Key，第二次 POST 仍属原 attempt，上游只发送一次；工具续接另建 attempt、重新确认。发送结果未知保留原占用。完整 JSON 内容摘要可在对象键顺序变化时关联本机认证重试，但只算候选；不能单独充当授权/可信原生来源，生产还须核对数字、重复键、合法相同内容与多 worker。
+
+33 项验证器单元（含 10 新增）、11 项原生流程检查和 10 项 auth/cache 回归通过，共 54 项不同检查；只有本机合成签名/权限/Key/网关/上游，初始合成 Key 可由夹具命令取得，未接生产 bootstrap、OS 身份、Electron Main、LiteLLM hook、公开签名 API 或 PG 持久占用。G01–G03、X03/E11/F09 和正式企业预算/CNY 验收保持开放。阶段报告见 [首请求协议本机验证](../../../management/testing/results/litellm-native-request-hold-20261016.json)；付费推理仍 0 / CNY0.00，原 CNY1.00 上限不变，未暂存/提交/部署，Goal active。
+
+
+### 2026-10-16：原请求暂扣的持久存储原语（开发验证）
+
+原请求暂扣、签名范围、单次发送占用与 UNKNOWN 原结果已实现为 V049/PG 内部组件，真实数据库验证覆盖并发、重启、丢回应、固定期限与晚期回滚。逻辑请求 ID 和内容摘要分离：同一 ID 不能换内容，不同合法调用允许相同内容。可信 ID 的生产关联仍待核验。
+
+组件没有生产 bean、HTTP 路由或 Authority，Main/真实 turn 激活/LiteLLM hook 尚未接通；缺少 Authority 保持拒绝。正向业务资格、逻辑请求分配及激活均为内部测试回调，不能替代 OS/进程来源或实际原生资格。现有 PREPARED 激活保护与企业授权检查保留；不新增金额账本或 A11 正文。完整生产链、企业授权/CNY/预算验收及整体 Goal 继续开放。证据见 [PG 暂扣报告](../../../management/testing/results/litellm-native-request-hold-store-20261016.json)，付费推理仍 0 / CNY0.00，原累计上限 CNY1.00 不变，未暂存/提交/部署。
+
+
+### 2026-10-16：原生暂扣纳入任务累计限额（开发验证）
+
+V050 将原生暂扣与旧调用合并计入同一份任务冻结策略，Java 快照和 PG 写入使用统一计数来源。HELD/CONFIRMED 在原截止时间内占名额；未发送超时、取消或拒绝释放名额，原 ID 仍不可重开。SEND_CLAIMED/UNKNOWN/UPSTREAM_FINISHED 始终计入累计调用及未决失败空间；传输完成和后来旧调用成功均不能抹去原生未决结果。没有权威原生结果来源时保持保守计数，不将其标为业务成功。
+
+原生发送要求原 generation 已 RUNNING，且原任务、指针、时钟、冻结限额和期限仍有效；提交前再次检查，晚期任务关闭、时间超限或暂扣到期会整笔回滚。PREPARED 只能暂扣，V036 真实 turn 激活保护保留。新原生暂扣缺少原冻结限额即拒绝，历史记录不补造零计数；本轮不新增金额账本、正文链或资格发行源。
+
+当前源码通过 8 项单元、61 项真实 PG 集成，共 69 项不同测试，其中 15 项新增；覆盖最后名额并发、单 SQL 多行、原生/旧调用交叉、UNKNOWN、期限及晚期回滚、V049→V050 升级重复与 DDL 回滚。生产 Authority、真实 turn 激活、Main 签名 API、可信逻辑请求/OS 来源和 LiteLLM hook 尚未接通，正式企业授权/CNY/预算验收及完整 Goal 继续开放。付费推理仍 0 / CNY0.00，原累计上限 CNY1.00 不重置；未新增暂存/提交/部署。证据见 [原生累计限额报告](../../../management/testing/results/litellm-native-request-hold-limits-20261016.json)。
+
+
+### 2026-10-16：签名确认与真实 turn 激活事务（开发验证）
+
+V051 新增不可变激活回执，保留原 PREPARED 回执、Key 领取、租约和任务计时原事实。暂扣服务验签后，在同一短事务中写入 CONFIRMED、绑定原生 turn，并将原 generation / binding / task 转为 RUNNING / ACTIVE / RUNNING，任务版本仅递增一次；提交前来源失效则全部回滚。后续工具续接只复用同一 turn 的激活关系，每个逻辑请求仍独立签名、受累计限额约束并只能领取一次发送许可；不同 turn、终止后重开和改写激活记录均拒绝。
+
+NativeTurnActivationService 是内部激活 owner，未注册请求 Authority 或 HTTP 入口。它每次确认/发送及提交前核对当前会话、证明公钥、独立运行端资格、原生 Key、完整组织归属、模型授权和原价格版本；ModelGrantPolicy 增加原生价格快照及原生凭据原始关联的读取，旧资格门禁保留。独立资格发行源、受信 process generation / logical request ID、Main 签名 API / 真实 turn 入口与 LiteLLM hook 仍未接通，生产默认拒绝；不将正文 metadata、线程 ID 或签名持有本身视为完整授权。
+
+本轮 135 项不同测试通过，含 16 项新增真实 PG 测试；覆盖首次激活、并发、错签、撤权、提交前撤回、续接、不可变性和 V050→V051 重复迁移及晚期 DDL 回滚。激活正向运行端资格、价格和 Native API 是明确内部夹具；另有原生 Key / Redis 兼容回归使用仓库既有镜像（实测 core 1.104.2 / enterprise 0.1.71），未执行推理，两者均不代表目标 1.106.0 / 0.1.76 的正式企业授权、CNY 或预算验收。企业授权校验保持原样，付费推理 0 / CNY0.00，原累计上限 CNY1.00 未重置。完整 Goal 继续开放，未暂存、提交或部署。证据见 [真实 turn 激活报告](../../../management/testing/results/litellm-native-turn-activation-20261016.json)。
+
+
+### 2026-10-16 Main 原暂扣请求签名控制落地
+
+已接入原 hold 的 Desktop GET/签名 confirm：Main 私钥核对冻结完整归属和真实 turn；回包丢失后只查原结果，当前合法登录可查本人历史元数据，不能继承旧会话确认权。提交复核当前 Desktop 会话/实例及永久任务归属；确认不携带发送权，实际网关仍须通过 mTLS 与一次发送 CAS。未向 Renderer/preload 暴露控制接口，原 10 秒期限及 UNKNOWN 语义保留。
+
+最终后端 69 项、桌面全量 2,925 项通过，3 项既有跳过；新增 19 个测试方法，typecheck/lint 和发布/原生合约检查通过。早期隔离环境缺失、socket 限制、并发渲染超时及提交来源失效均另行保留，不计通过证据。
+
+生产 Authority、独立运行端/逻辑请求来源、可信真实 turn 调用方、bootstrap/采用链和 LiteLLM 认证 hook 仍待接通；默认缺源拒绝放行。本轮不代表固定企业版本/CNY 正式验收或 T08–T13 全部完成；授权校验、app-server 和暂存区保留，付费推理 0 次，A11 继续延后。详见 [本轮验证记录](../../../management/testing/results/litellm-native-request-hold-control-20261016.json)。
+
+
+### 2026-10-16：网关暂扣控制与认证异常终止组件（开发验证）
+
+新增仅经实际 mTLS 网关访问的暂扣 observe/GET/claim/cancel/finish/authentication-failed 控制接口。observe 以认证后的 Key 摘要定位原生凭据，仍须独立 Authority；原摘要、turn 和内容不可替换。GET 不返回发送许可，重复 claim 或丢回应不能恢复已领取许可，Main 签名确认继续走独立 Desktop 入口。
+
+V052 保留原 task/generation 的不可变认证失败记录，在同一短事务中将待发送暂扣拒绝、已领取暂扣转为 UNKNOWN，并阻断原 generation 的新暂扣、确认及发送许可。Key 轮换、换逻辑编号、重连和迟到传输完成均不能重开；失败记录写入回滚则全部状态一起回滚。失败前已经领取的许可保留为已占用/在途，不能据此声称已撤回真实上游请求，也不伪造 generation 关闭或业务成功。
+
+最终候选通过 65 项后端测试（20 单元、44 PG、1 真实 HTTP/mTLS 激活用例）、35 项验证器单元、12 项真实原生协议检查及 4 项迁移检查。真实固定 app-server 在本机夹具中接收 HTTP 400 / NATIVE_AUTHENTICATION_TERMINATED 后结束失败；网关认证异常零上游，上游认证异常保留一次已发送，均未刷新续发；两种场景启用 request/stream retry=2。V051→V052 升级、重复执行及末尾 DDL 失败回滚通过。初轮两条新断言失败及修复另存证据，不计通过结果；此前 24 项激活和 21 项网关 HTTP 回归在触发器修正前通过，不重复计入最终候选 65 项。
+
+生产 LiteLLM post-auth/逐 deployment 发送/认证异常 hook、首次无效 Key 的可靠归属、Electron Main 调用与失败显示、bootstrap 和独立运行端/请求来源仍未接通。正向运行资格、Key、价格、上游和本机网关均为明确夹具；当前不构成固定企业版授权/CNY/预算或员工全链验收。Codex core、app-server、参考源码和授权校验未改，暂存区保持；付费推理仍 0 / CNY0.00，原累计上限 CNY1.00 不重置，未暂存、提交或部署，完整 Goal 继续 active。证据见 [认证终止组件报告](../../../management/testing/results/litellm-native-authentication-termination-20261016.json)。
+
+
+### 2026-10-16：Main 认证失败显示与恢复分支（开发验证）
+
+Main 在流错误和原生 failed turn 中识别明确认证终止标记，显示“认证失败，本次调用已中断。请修复认证后重新发起。”，不向界面转发上游敏感详情。认证终止覆盖此前连接错误提示，不能进入现有 transport recovery；`attach` 只回放原失败，不再次调用 driver。新增 7 项场景覆盖真实原生错误形状、结构化 code、错误顺序、失败终态、重连和相似标记；全量检查及真实固定原生验证结果见[本轮报告](../../../management/testing/results/litellm-native-authentication-main-20261016.json)。
+
+固定 LiteLLM 源码核对确认：逐 deployment 的发送前 hook 可阻断发送，逐 deployment 失败 hook 的回调异常会被吞掉，不能只依靠该失败 hook 抛错阻止 Router 后续尝试。首次无效 Key 可能尚无 hold；现有凭据记录也没有独立网关归属，不能把失败回调自报摘要当成认证成功或跨网关终止依据。下一步先落实不可变的凭据网关归属及独立运行资格来源，再接真实 post-auth、每次发送前核验和认证失败映射。
+
+本轮只修改桌面 Main 与验证器，没有修改 Codex core、app-server、LiteLLM 参考源码、授权校验或数据库迁移；没有接通生产链、部署或付费推理。持续 Goal/辅助入口、首次无效 Key、完整企业预算/CNY 及真实员工全链仍须独立验收。原暂存区保持，付费累计仍为 0 / CNY0.00，原上限 CNY1.00 不重置。
+
+
+### 2026-10-16：原生凭据冻结网关归属（开发验证）
+
+V053 为新原生凭据保存不可变的服务/网关、管理地址及证书指纹；来源是受控主机配置和已登记的独立 mTLS 网关身份，不接收 Main 或请求正文指定。归属必须在凭据意图创建的同一 PG 事务中冻结，早于首次 Key 创建发送；已有凭据不回填、不迁移归属。缺少配置、已撤销身份、原归属缺失或配置变化时拒绝签发、领取与新暂扣/确认/发送。数据库同时限制首次签发和跨网关暂扣，服务端检查不是唯一保护。
+
+证书撤销会关闭新调用；原控制端仍可依据同一冻结管理地址、证书和原始 Key 快照核对并清理旧 Key，不能借清理授权重新签发或交付。回滚、不可变性、历史无归属意图、跨网关冒用及现有原生 Key/Redis 路径的验证结果见[本轮报告](../../../management/testing/results/litellm-native-credential-gateway-owner-20261016.json)。迁移另验证 V052→V053、重复执行及晚期 DDL 失败完整回滚。
+
+该归属只证明管理端预先指定的网关，不证明模型请求来自合格原生进程。独立运行端资格发行源、请求关联、首次无效 Key 尚无 hold 时的终止入口、生产 LiteLLM hooks 和 Main 全链接线仍未完成，缺源默认拒绝；固定企业版本授权、CNY/预算和持续 Goal/辅助入口仍待验收。本轮没有修改 Codex core、app-server、LiteLLM 参考或授权检查，没有部署、暂存或提交；付费推理累计仍为 0 / CNY0.00，原 CNY1.00 上限不重置。
+
+
+### 2026-10-16：首次已知 Key 认证失败的凭据级拒绝（开发验证）
+
+新增独立 mTLS 控制路由，在首次请求尚无 hold 时，按实际呈交 Key 的 SHA-256 找回保留的原凭据。只有该凭据预先冻结且当前 LIVE 的原网关可记录拒绝；task/generation 取自原记录，不接受调用者自报，不补造 hold/turn、认证成功或运行资格。未知指纹或无法核验归属时保持拒绝，不能据此获得发送权限。
+
+V054 追加不可变拒绝事实，与既有 V052 hold 拒绝共同阻断该 generation 的新签发、领取和发送。原待发送 hold 原子转 REJECTED，已占用发送转 UNKNOWN；重复调用保留原回执，晚期失败完整回滚。原撤权、元数据查回和冻结快照清理仍可继续。真实 PG、Redis、物理 mTLS、并发及迁移证据见[阶段报告](../../../management/testing/results/litellm-native-credential-authentication-failure-20261016.json)。
+
+该阶段仅完成拒绝控制组件，生产 LiteLLM 认证错误 hook/Main 全链接线、独立运行端来源及正式企业授权/CNY/预算验收仍开放。没有修改 Codex core、app-server、固定 LiteLLM 参考或授权校验，没有部署、暂存或提交；付费推理累计仍为 0 / CNY0.00，原累计上限 CNY1.00 不重置。A11 及金额账本范围不扩展。
+
+
+### 2026-10-16：固定 LiteLLM 原生认证异常 hook（开发组件）
+
+新增项目自有 ASGI 包与可选派生镜像入口：保留原生启动/认证/预算/企业授权检查，在原生配置加载后注册首位回调。只从实际单个 Bearer Authorization 值计算摘要；正文、metadata 或原生归一化 `api_key` 不能替代实际 Key。实际请求内的认证异常先关闭后续发送，再通过物理 mTLS、CA/主机名及原服务证书固定提交凭据级拒绝；只发送 schemaVersion 和摘要，原 task/generation 由 Java 保留映射决定。同一请求并发失败回调共用原控制请求；HTTP 400 `NATIVE_AUTHENTICATION_TERMINATED` 终止原生 401 刷新重放，SSE 终止事件后不转发后续数据。
+
+固定目标 core 1.106.0 / enterprise 0.1.76 中的原生启动、HTTP 认证、回调及 Router 本地合成 401 已验证；配置重试和 fallback 后仅发送一次本地 Provider 请求。mTLS 回执和正向 admission 仍为明确测试夹具，不能视为真实 Java/PG 或生产运行资格。控制端不可用时中断本次调用，但不伪造持久拒绝；跨 worker/generation 的不确定结果仍须与生产 admission 联验。
+
+本组件的生产 admission 默认拒绝。独立运行端来源、正常首请求确认/发送、已知 Key 的实际签发/过期/撤销、全部流式时序、其他模型入口限制及 Main/native 完整链尚未接通；正式企业授权、CNY 定价/预算验收仍开放。没有部署、暂存或提交，没有改 Codex core/app-server、固定参考源码或授权检查；付费推理仍为 0 / CNY0.00，原累计上限 CNY1.00 不重置。使用及边界见[组件说明](../../../management/litellm-runtime/native-policy-v1/README.md)，命令、失败记录与最终结果见[阶段报告](../../../management/testing/results/litellm-native-authentication-hook-20261016.json)。
+
+
+### 2026-10-16 原生认证终止至 Java/PG 联合验证
+
+固定 core 1.106.0 / enterprise 0.1.76 镜像中的实际原生 Key，已覆盖删除、过期、封禁后的 Responses 认证失败，并通过项目 Python 回调、物理 mTLS、Java 入口和实际 PostgreSQL 取得原任务/generation 的不可变拒绝回执。数据库拒绝写入回滚时，调用仍中断且没有持久回执；移除注入故障后的显式新请求才写入成功。调用者直接提交已知 Key 摘要无法选中原任务。实际镜像清单及五个策略模块摘要逐例核验。
+
+业务、运行端、价格准备和 Java 侧 Key 映射仍为明确内部夹具；原生 Key 由实际原生管理 API 创建。该结果不代表 Java 真实 Key 签发/交付、独立运行端资格、正常首请求确认/发送、Main/native 完整链或正式企业 CNY 预算验收。生产正常推理继续默认拒绝。Codex core/app-server、参考源码与企业授权检查未改；付费推理累计仍为 0 / CNY0.00，原上限 CNY1.00 不重置。命令、回归结果、失败记录与清理结果见[联合验证报告](../../../management/testing/results/litellm-native-authentication-mtls-20261016.json)。
+
+## 2026-10-16 首期正常请求的网关控制桥
+
+按已接受的业务准入边界，LiteLLM ASGI 入口新增实际 HTTP 请求的网关 UUID 和分块正文摘要，接通 post-auth observe、有界 GET 等待原 Main 确认及逐 deployment 一次 claim。原生 thread/turn 兼容头只作待核对提示，不充当独立证明；认证异常终止，不修改 Codex core，不承诺跨 401 稳定编号。领取回执不确定时禁止重试，取消/中断保留原占用。请求结束只报告 transport 状态，不结算费用或伪造 native turn 完成。
+
+52 项不同 Python 检查在固定打包镜像中通过；物理 mTLS 和真实 Router 使用明确业务/Main/上游夹具。Java 生产请求 Authority、Main 自动确认、实际 Key 采用/完整 Electron/native 及全入口约束继续开放，故当前正常调用仍默认拒绝，不能据此关闭 X03 或企业授权/CNY/预算门禁。验证与失败修复见[本轮报告](../../../management/testing/results/litellm-native-normal-admission-20261016.json)。付费推理累计 0 / CNY0.00，原 CNY1.00 上限不重置；独立客户端系统服务及设备/进程证明后补。
+
+本轮另有 6 项 Java 策略单元及 4 项真实 Virtual Key → Java 物理 mTLS/PostgreSQL 联验通过；原生有效 Key 实际发出业务观察，缺少生产 Authority 时拒绝，删除/过期/封禁及事务回滚的认证终止保持。Java 主体/Key 映射与价格准备仍为内部夹具，不代表 Main 正常正向链或正式企业预算验收。
+
+## 2026-10-16 首期生产业务归属 Authority
+
+已按 `TRUSTED_MAIN_V1` 装配 `NativeBusinessRequestAuthority`，从当前 PG 来源核对原准备/凭据/租约、会话/身份、Main 持有证明、完整组织与模型/价格授权、任务累计限额；确认和发送继续经过真实 turn 激活及最终约束。独立进程来源未接入，`processGeneration` 三端合同保留显式 `null` 并纳入原签名；没有伪造独立资格。激活递增任务版本后，首个暂扣仍保留原签名版本和期限，后续新 HTTP 请求使用当前版本，查回原请求不重复占用。
+
+9 项真实 PG 准入集成、6 项策略单元、54 项打包 Python 检查及 Desktop 基线通过：2,934 项单元/集成通过、3 项既有真实 Runtime 检查跳过，另 89 项组合约通过。本次修改文件定向 lint 零警告；全量 lint 零错误，保留仓库既有警告。重复的提交前核验导致期限失败，以及把过期未发送 hold 当作永久占位的测试错误预期，均已修正并保留记录。结果见[业务归属验证报告](../../../management/testing/results/litellm-native-business-authority-20261016.json)。
+
+Main 自动发现/确认、真实 Key 采用和 Electron/native 全链、其他模型入口限制、企业授权与 CNY/预算验收继续开放，不能据此关闭 X03。独立客户端系统服务及设备/进程证明后补。没有部署、暂存或提交；Codex core/app-server、LiteLLM 参考和授权检查未改。付费推理累计 0 / CNY0.00，原累计上限 CNY1.00 不重置。
+
+
+## 2026-10-16 Main 精确范围暂扣请求发现
+
+已补 Main 私有发现合同、Java Desktop 查询入口及 PG 原任务/会话/实例/准备/凭据归属核对。八项固定查询范围只返回一条未过期 HELD；零条等待原请求，多条拒绝选择，拒绝额外/重复参数。Main 同时核对当前签名身份及原 thread/turn；发现不会签名、激活或授发送权限，也不延长原 10 秒期限，没有新增 Renderer/preload 入口。
+
+Main 自动确认编排、原生 Key 真实采用及 Electron/native 全链仍待接通。首期采用现有业务控制，独立客户端系统服务/设备与进程证明后补；不能把 Main 公钥持有证明写成独立运行端证明。认证异常继续中断，不修改 Codex core；正式企业授权、完整 CNY/预算及 T08–T13/X01–X03 继续开放。验证、失败修复与资源清理见[本轮记录](../../../management/testing/results/litellm-native-hold-discovery-20261016.json)。
+
+
+## 2026-10-16 Main 原领取摘要持久保留
+
+原一次性 CLAIM 的 Key 摘要与到期时间，现于材料交付前随 `CONSUMING` 写入 Main 既有加密 owner 日志，并核对实际字节、原 operationId 和接受回执。原记录不可替换/移除，Key 更早到期会及时中止 recipient；旧记录缺摘要时只允许读取/清理，不能补写成新证据。没有保存或向 Renderer 返回 Key 或该私有摘要；材料消费不代表原生采用或发送许可。
+
+首期业务控制、独立证明后补的决定保持。生产 bootstrap、真实取密通道、原生 turn 来源及完整确认意图的持久保留/一次签名编排仍待接通，不能关闭完整员工调用链或 X03。认证异常即中断，不改 Codex core/app-server；正式企业授权与 CNY/预算尚未验收。验证和范围限制见[本轮记录](../../../management/testing/results/litellm-native-claim-evidence-20261016.json)。
+
+## 2026-10-16 原生创建前配置来源与 Main 原意图
+
+首期按 `TRUSTED_MAIN_V1` 业务控制、独立设备/进程证明后补。新增 Main 私有的 `GET /desktop/ai/native-bootstrap-config`，只接收固定 `schemaVersion=1`、`creationOperationId`、`clientTaskId`、`executionInstanceId`；额外/重复字段与其他方法拒绝。Java 从当前 NORMAL 桌面会话、账号认证版本、已登记 Main 公钥持有证明及当前 LIVE 网关归属生成非秘密配置，不接受调用方指定地址、模型、命令、Key 或身份。
+
+运维须独立配置 `enterprise.ai.native-credential.inference-base-url` 为规范 HTTPS `/v1` 地址；空值或异常值拒绝，不从管理地址推导。返回固定 `daswork_enterprise` / Responses、禁用 OpenAI 自有认证和 WebSocket、请求/流重试均为 0；真实 turn 启动时必须显式传入当前受权原生模型路由。本次配置查询不选模型、不登记 thread、不领取 Key、不激活 binding 或授予发送权，`runtimeQualified=false`、`executionAuthorized=false`。观察回执最长 60 秒，并受原会话/实例证明有效期限制；不延长任何原期限。
+
+Main 在读取前必须先完成原创建意图的持久保存；响应逐项匹配原企业/员工/会话/实例/公钥/创建操作范围，并复核当前登录和期限。原意图和配置回执可进入 Main 加密 owner journal，写入后不能替换、删去或延长；配置回执须单独持久保存后才可关联新 thread，不向已有 thread 补造 bootstrap。读取失败只保留原意图，不自动重复请求。
+
+本阶段仅完成可信配置来源和私有持久化合同；当前 `EnterpriseNativeThreadHost` 仍为 metadata-only，尚未调用此来源，也未应用这些 Provider 参数。真实受认证 `auth.command` 通道、创建前配置应用、实际 Key 采用、真实 turn 来源和原 hold 确认意图的一次签名编排继续开发；不能据此宣称完整 bootstrap、员工推理或 X03 验收通过。后续须以实际 Electron/native/网关路径验证，独立证明延期不等于把随机端点或 Main 自报当作独立进程证据。认证异常即中断，不修改 Codex core/app-server，企业授权校验和 CNY/预算正式验收保持；付费推理累计 0 / CNY0.00，原 CNY1.00 上限不重置。验证与限制见[本轮记录](../../../management/testing/results/litellm-native-bootstrap-source-20261016.json)。
+
+
+## 2026-10-16 Main 私有原生取密通道（组件验证）
+
+新增按原创建操作隔离的 Main recipient 与固定 `auth.command` helper。通道使用独立 Main 启动秘密、每连接随机挑战、请求 HMAC 与 AES-GCM 回复；随机端口/通道编号不构成认证。真实 thread ID 只能关联一次，领取范围固定到原企业、员工、会话、实例、任务、generation、binding、credential、delivery、lease 和原操作。交付时核对实际 Key 字节的 SHA-256、原 operationId 与原有效期；只接收一次材料，后续原生取密只能读取同一 RAM 副本。交付 HTTP 的超时信号只控制本次接收，不能延长或替代业务会话、撤销和原 Key 到期控制。失效时先关闭通道并清除私有字节，再调用 owner 停止原生缓存。
+
+helper 内容摘要固定校验，资源通过 `extraResources/enterprise-native/credential-helper.mjs` 打包；签名安装包来源仍须独立验证。通道启动秘密仅进入 Main 所启动的原生进程环境，不进入 Provider 配置、owner 日志或 Renderer。原生 shell 环境策略排除 `DASWORK_NATIVE_CREDENTIAL_*` 且不加载用户 profile。真实固定 app-server/AI-free client、生产通道/helper 与本地合成上游已验证两个独立进程分别采用各自原 Key/模型、shell 工具及续调不继承通道秘密、撤销后原生缓存停止，以及临时原生日志/配置不含秘密。该 shell 检查不覆盖 MCP、插件、辅助/子代理、实时或任意宿主进程检查。
+
+首期保持 `TRUSTED_MAIN_V1` 业务控制；helper 握手仅证明持有 Main 启动材料，不能作为独立进程证明、真实采用回执或发送许可，`runtimeQualified` 不据此提升。此阶段生产 `EnterpriseNativeThreadHost`/TaskService 尚未调用该组件，验证中的业务权威、领取范围、Key 和上游是明确夹具，不能关闭完整员工调用链、bootstrap 或 X03。下一步在原创建意图/配置回执持久保存后，接入每次创建独立的原生 host、固定 helper/provider 配置及原 CLAIM recipient，再接实际 turn 与原 hold 确认意图的一次签名编排。认证异常即中断，Codex core/app-server 和企业授权检查不改；正式企业授权与 CNY/预算验收仍开放，付费推理累计 0 / CNY0.00，原 CNY1.00 上限不重置。验证与限制见[本轮记录](../../../management/testing/results/litellm-native-credential-channel-20261016.json)。
+
+
+## 2026-10-17 Main 原生创建与私有领取接线
+
+生产 TaskService 现已接入原生创建前配置来源：先保存原创建 owner，再保存 bootstrap 原意图，完成一次只读配置查询后单独保存回执，复核当前会话/实例证明，随后启动原生进程。实际 `thread/start` 返回的真实 thread ID 先持久保存，再发起原任务登记；注销与已知响应竞态仍保留原 thread ID，磁盘保存失败则关闭新缓存。配置读取或原生结果不确定时，重复原操作只读取/核对原记录，不重复启动或补签新登记；登记 POST 回执丢失仍只 GET 原操作。
+
+每次创建使用独立 app-server、`CODEX_HOME`、HOME、workspace 和私有 RAM 取密通道。Main 在启动前应用原回执的固定 HTTPS Provider、Responses、零请求/流重试和固定摘要 helper，并禁止模型回退、WebSocket、插件/应用/子代理等旁路，排除外部 Provider 凭据、代理及个人配置。初始模型仍为 `enterprise-unqualified`，本阶段没有 turn 入口；真实 turn 必须另行明确传入当前受权原生模型路由。初次应用须在 60 秒配置观察期内，后续缓存期限由原会话/证明、原领取范围及 Key 到期控制，不能用重新读取配置延长。
+
+原创建连接保留至撤销/到期/关闭；意外断线即关闭原缓存，不重连带入旧材料。Main 私有 `claimCredential` 默认仅选择该原创建、真实 thread ID 对应的活跃 recipient，不增加 Renderer CLAIM 入口。历史 owner、冷启动或已停止缓存只支持原元数据读取/清理，不补造配置或新的 recipient，不重新领取原 Key。既有“生产 host/TaskService 尚未接入”说明属于此前组件阶段记录，本节更新该接线状态。
+
+本地验证直接运行生产 TaskService、ExecutionIdentity、owner store、原生 host/helper 和固定 app-server，验证两个真实独立进程、真实 Main 签名、原意图/配置/thread 的保存顺序、丢失登记回执的原 GET 恢复、丢失配置读取不重复启动，以及注销后两个子进程均退出。管理权威、会话核验、存储加密适配器、领取 scope/Key 为明确夹具；真实 ISSUE/CLAIM 服务协议、Electron/安装包/OS safeStorage、实际 turn/首请求 hold 的完整一次签名确认和正式企业 CNY 预算验收仍未完成，不能关闭完整员工推理或 X03。
+
+首期继续按 `TRUSTED_MAIN_V1` 业务控制调用，独立设备/进程证明后补，`runtimeQualified=false`、`executionAuthorized=false` 不因创建或材料消费变更。认证异常即中断，Codex core/app-server/rollout-trace、固定 LiteLLM 参考及企业授权校验保持。付费推理累计 0 / CNY0.00，原 CNY1.00 上限不重置。测试、失败记录和具体限制见[本轮验证记录](../../../management/testing/results/litellm-native-bootstrap-wiring-20261017.json)。
+
+
+## 2026-10-17 Main 实际 turn 与原 hold 一次确认编排
+
+首期继续采用 `TRUSTED_MAIN_V1`：允许依当前会话、任务、组织/模型权限、凭据和租约控制调用，独立设备/进程证明延期。本节更新前节“尚无 turn 入口”的实现状态；不提升 `runtimeQualified`，不修改 Codex core/app-server/rollout-trace，不绕过企业授权。
+
+Main 私有 `startNativeTurn` 已接上原活跃领取记录：复核当前会话、原配置/实例证明、唯一 PREPARED 准备与 CONSUMED 领取、原 recipient、当前模型选择及原任务/凭据状态。启动前持久保存 `MAIN_NATIVE_TURN_V1` 原意图；原创建连接仅调用一次类型化 `turn/start`，明确传入固定合同路由 `dw-model-{modelId}-r{revision}-p{priceRevision}`。实际 turn ID 只取同一原连接的原生通知/响应，先保存再开始发现对应 hold；并发 turn、隐式 steer、冷恢复创建或未知结果下的替代 turn 均拒绝。当前 V1 仍只支持该首份准备绑定一个实际 turn，不在此阶段扩展跨代续聊。
+
+Main 只查询原任务/代次/凭据/binding/lease/实例/thread/真实 turn 的待确认请求，再核对配置所属 service/gateway、当前认证/策略版本、原 Key 指纹、租约序列、到期上限及显式 `processGeneration=null`。签名前再次读取原任务与领取状态；首个 hold 使用准备时任务版本，激活后同一 turn 的后续 hold 使用递增一次的当前 RUNNING 版本。完整原 HELD 记录先落盘，签名哈希再单独落盘，之后才允许一次确认 POST；不保存 Key、原始签名或请求/响应正文。保存失败、上下文变化、认证恢复事件、撤销或结果不确定即关闭原连接、撤回本地领取使用权并保留原记录；不签第二次，不创建替代 turn，不领取新的上游发送许可。
+
+owner 日志增加可选的原 turn/hold 记录，保留旧日志兼容；独立原子更新读取最新 owner，原意图/真实 ID/原 hold 不可改写，确认/发送结果只能单向观察。陈旧控制快照不能覆盖 turn 日志。Main 私有 `readNativeTurn` 仅查询原 hold 并更新元数据；即使后来查到 CONFIRMED，UNKNOWN turn 仍不恢复执行。首期每个 turn 最多保留 128 个原 hold，并继续受既有 4 MiB owner 索引上限约束；容量不足时拒绝继续，不删除原操作以重试。
+
+定向验证覆盖启动前保存、真实 ID 先保存、激活后版本变化、一次签名两次保存顺序、存储失败、注销、授权/凭据/模型变化、原意图篡改、并发、未知结果与原 GET 恢复。真实固定版本 app-server 探针获得一个实际 turn ID 后主动取消，验证原连接不再接受 turn 且两个自建子进程退出；不可达 HTTPS 夹具没有成功模型响应，也没有真实网关放行。此前等待该不可达地址自然返回终态的探针超时已保留记录，不能计作通过。
+
+本阶段未新增 Renderer/IPC turn 入口或消息流适配，未完成真实 Java/PG ISSUE/CLAIM→原生请求→hold→Main 确认→单向发送的正向全链路；Electron/安装包/OS safeStorage、企业授权环境及正式 CNY 预算验收、T08–T13/X01–X03 仍开放。独立预算运行端证明延期不取消另行适用的 AT-PIPE/AT-BUNDLE 发布门禁。付费推理累计仍为 0 / CNY0.00，原 CNY1.00 上限不重置。验证、初次失败及具体范围见[本轮验证记录](../../../management/testing/results/litellm-native-turn-orchestration-20261017.json)。
+
+
+## 2026-10-17 原生消息流的 Main 接线
+
+首期继续按 `TRUSTED_MAIN_V1` 业务控制调用，独立设备/进程证明延期，`runtimeQualified=false`；认证异常中断、不改 Codex core。模型选择面板已去掉把独立运行资格当作当前阻塞的提示，改为说明调用时核验当前账户、模型权限和预算。
+
+Main 私有 `startNativeTurn` 增加可选的既有 `UIMessageChunk` 接收端。原创建连接复用 AI-free client 的 `CodexRunEventNormalizer`，在真实 turn ID 持久保存之后，按原 thread/turn 转交中性事件；其他 thread/turn 或无 turn 归属的消息不转交。尚无实际 ID 的消息、排队容量超限、接收失败、注销或认证恢复关闭原调用，不重连、不重试、不创建替代 turn。终态立即关闭 hold 新确认准入，同时允许在原当前业务归属内交付该实际终态的消息。
+
+Main 复用既有 `CodexUiMessageAdapter` 输出文本、思考和实际工具结果；只附带 threadId/turnId/messagePhase 展示元数据，Provider 原错误改用固定提示，不向接收端回传原生配置或敏感 headers。单次待处理原生消息上限 512 条/4 MiB，UI 流上限 65,536 块/16 MiB UTF-8 字节；超限关闭而不丢弃后继续执行。接收端抛错时先同步撤回 Main 新确认权，再等待原生退出；不能在等待退出期间继续确认新请求。消息流为当前进程内的即时交付，不增加可靠正文存档、历史正文恢复、金额账本或 A11 采集。原 turn/hold 日志仍不保存消息正文。
+
+本次仅补 Main 内部消息接线，未新增 Renderer/IPC turn 启动入口或完成员工聊天界面接入；现有业务控制/领取白名单保持。真实 Java/PG→ISSUE/CLAIM→原生模型请求→hold/确认→单向发送，以及正式企业授权/CNY 预算验收仍待完成。定向及回归结果、局限见[消息流验证记录](../../../management/testing/results/litellm-native-message-stream-20261017.json)。
+
+### 首期员工调用的一次性 Main 业务编排（2026-10-17）
+
+继续按 `TRUSTED_MAIN_V1` 业务控制调用，独立设备/进程证明后补，`runtimeQualified=false`；认证异常中断，Codex core/app-server/rollout-trace 与企业授权校验保持。
+
+Main 私有 `startNativeChat` 已串联原任务创建、准备、ISSUE、私有 CLAIM 及 `startNativeTurn`，沿用当前账户、模型选择、任务/凭据/租约和原 hold 确认控制。首次请求先在加密 owner 索引中原子保存不可变工作流：原请求、原会话、正文摘要和四个不同步骤编号，随后才允许 bootstrap/native 或远端效果；不保存提示词、回复、Key 或签名正文。原编号跨 owner 保留，不能借其他创建/准备操作占用，也不能在原任务产生效果后附加或改写工作流。
+
+同一原请求及相同正文再次提交，只返回原元数据；任一步响应丢失、Main 重启或同一业务用户重新登录，都不继续未完步骤、不重新 CLAIM、不补建 turn。同编号更换正文拒绝。Main 私有 `readNativeChat` 只读取本地原记录；远端原操作查回仍沿用已有控制接口，不能因查回成功自动执行下一步。无当前进程内原工作流且无真实原生终态时显示 UNKNOWN；已保存的原生 COMPLETED/FAILED/INTERRUPTED 仅是原生结果，不表示 Java 任务已闭合、上游停止已确认或费用已最终结算。普通 Renderer 准备/发放接口不能推进此工作流。
+
+此阶段尚未新增 Renderer/IPC 启动、停止或消息重连入口，未完成员工聊天界面、Java 任务终态同步或真实企业正向全链。单次即时消息仍复用现有 Main adapter；没有增加可靠正文归档或 A11。正式企业授权与 CNY/预算验收继续开放，付费推理累计 0 / CNY0.00，原 CNY1.00 上限不重置。测试及限制见[本次验证记录](../../../management/testing/results/litellm-native-chat-workflow-20261017.json)。
+
+### 首期员工调用的 Main 停止请求（2026-10-17）
+
+继续采用 `TRUSTED_MAIN_V1` 业务控制，独立设备/进程证明延期，`runtimeQualified=false`；认证异常中断，Codex core/app-server/rollout-trace 和企业授权校验保持。
+
+Main 私有 `stopNativeChat` 只接收业务停止编号与原工作流编号。复核当前会话和永久企业/员工归属后，在原加密 owner 上原子保存不可变停止意图：原停止编号、原工作流、请求会话/时间和 Main 生成的清理编号。相同停止仅返回原元数据，并发重复只允许一条后台清理；不同停止编号不能覆盖原请求。原编号跨 owner 保留，普通快照不能改写停止意图，在途控制回执保存时也不能将其删除。停止请求与本地状态读取不排在耗时的启动控制队列之后。
+
+保存后立即中止原工作流信号并撤回原领取的新确认权，关闭原创建的本地通道/缓存；停止回执不等待原生退出。保存失败也撤回原本地权限，但返回保存失败，不确认停止已持久保存、不从未保存意图签发清理。原在途步骤结束后不再推进下一步；待原步骤/本地关闭写入结束，沿用既有接口，按原 ISSUE 来源和预留的唯一清理编号尝试撤销凭据。清理响应丢失只允许显式查询原操作，不补签、不重发；重复停止、Main 重启或后续合法登录均不自动恢复调用或清理步骤。尚无 ISSUE 时无法建立凭据清理，继续保留未确认状态。
+
+状态仅投影 `STOP_REQUESTED`、原凭据清理的 UNCONFIRMED/PENDING/CONFIRMED 和上游停止 UNKNOWN；已保存的真实原生终态仍保留原结果。关闭子进程、凭据撤销或清理完成均不代表上游请求已停止、Java 任务已终结或费用已最终结算。此阶段未新增 Renderer/preload/shared 停止入口、员工界面、消息订阅/重连或 Java 任务停止回执，未完成真实企业正向全链与授权/CNY 预算验收。独立预算证明延期不取消 AT-PIPE/AT-BUNDLE 发布门禁；付费推理累计仍为 0 / CNY0.00，原 CNY1.00 上限不重置。验证及限制见[停止流程验证记录](../../../management/testing/results/litellm-native-chat-stop-20261017.json)。
+
+### 首期员工调用的业务接口与原消息回放（2026-10-17）
+
+继续采用 `TRUSTED_MAIN_V1`：首期依当前会话、任务归属、组织/模型授权、凭据/租约及预算控制调用；独立设备/进程证明和客户端系统服务后补，`runtimeQualified=false`。认证异常中断，不改 Codex core/app-server/rollout-trace，不绕过企业授权校验。
+
+新增 `window.desktopApp.enterpriseChat` 的 `list/start/read/stop/attach` 五个受限业务接口，共享严格 schema、preload 白名单和 Main handler 均已接线。只接受业务请求编号、正文、原工作流编号或回放游标，不接受 Key、Provider 配置、原生 RPC 或调用方自报的资格。Main 校验桌面主窗口、当前主 frame 和来源；读取、列表和订阅另核对当前会话和永久企业/员工归属。`start` 只确认原工作流已持久预留，不表示推理成功。原编号重复仅观察，丢失启动回执时可用 `list` 找回原元数据，不重新签名、领取或启动。
+
+原生消息继续复用既有 Main adapter 和 `CodexChatStreamEnvelope`，经实际 Electron MessagePort 发送。Main 仅保留当前进程内有界正文回放：每个原工作流最多 65,536 条/16 MiB、4 个订阅；最多 16 个 journal，正文合计不超过 64 MiB。新调用需要空间时只淘汰已结束的 journal；当前调用正文超限即关闭原调用的新确认准入并报告流不可用，不静默丢弃后继续执行。窗口重载按原请求和已接收序号补发，退订或关闭窗口只断开订阅；`attach` 不创建任务、申请凭据、恢复执行或补建 turn。Main 重启、会话切换或正文被淘汰后只保留原业务元数据，明确报告正文不可回放，不伪造历史消息。正文和 Key 不写入 owner 日志，也没有新增可靠归档或 A11。
+
+停止仍需显式业务 `stop`，沿用原不可变停止意图和至多一次后台凭据清理；`STOP_REQUESTED`、凭据清理与上游停止 UNKNOWN 分开。消息 finish/aborted/error 及本地进程退出不能替代 Java 任务终态、上游停止回执或最终费用。原准备/凭据拒绝的细分业务原因目前尚未投影到新快照，界面接入时仍需补齐；不能把 UNKNOWN 显示为成功或已确认取消。
+
+本节更新此前“尚无 Renderer/preload 业务入口或消息重连”的阶段状态；员工会话界面尚未接入这些接口。已验证严格输入、当前 owner、原消息顺序及回放、会话切换/重启拒绝恢复和实际 Electron 跨进程接线；Electron 接线检查的 TaskService/会话是明确夹具，原生生命周期回归也不代表企业正向推理。真实 Java/PG→ISSUE/CLAIM→原生请求→TLS 网关 hold/确认/发送/停止、Java 任务生命周期、正式授权及 CNY/预算验收继续开放。AT-PIPE/AT-BUNDLE 发布门禁保持；付费推理累计 0 / CNY0.00，原 CNY1.00 上限不重置。测试和具体范围见[业务接口与回放验证记录](../../../management/testing/results/litellm-native-chat-stream-20261017.json).
+
+### 员工界面的原提问读取与明确拒绝投影（2026-10-17）
+
+在既有企业聊天业务白名单上新增只读 `enterpriseChat.recover({requestId})`，与 `list/read` 一样核验当前会话和永久企业/员工归属，Main handler 再核验原桌面主窗口、当前主 frame 和来源。只返回原快照及 `replay=AVAILABLE + originalText` 或 `UNAVAILABLE`；不接受调用方正文、地址、Key、原生参数或额外字段，preload/Main 均拒绝其他请求编号或额外秘密字段的回执。查询不启动任务、不查回凭据、不读原生历史、不签名，也不恢复执行。窗口可先取原提问再从原序号订阅回复，不能将读取到的正文自动重新提交。
+
+原提问仅加入 Main 当前进程的既有 journal，与回复信封共同计入每个 16 MiB 和合计 64 MiB 的序列化 UTF-8 字节预算，原消息条数、订阅和 journal 数量上限保持。正常终态在 journal 保留期间仍可读取原提问；会话切换、淘汰或容量失效清空对应 journal 的提问及回复。Main 重启后不从 owner 摘要补造正文，返回原业务元数据和明确的 UNAVAILABLE；本次不新增正文持久化或可靠归档，既有原生运行时历史不因本接口被读取或改写。
+
+原工作流没有原生 turn 记录时，仅从其不可变步骤编号对应、已验证并保存的准备/ISSUE/CLAIM 拒绝回执投影 `phase=REJECTED` 和固定枚举 `rejection.stage/reasonCode`。缺失回执、其他操作的拒绝、响应丢失或已有未知 turn 均不能据此标记“未执行”；继续保留 UNKNOWN 或实际原生结果。停止请求优先保留停止状态，不能由拒绝或本地退出推导 Java 任务结束、上游停止或最终费用。拒绝仅表示原模型调用未获准，不代表 bootstrap/thread 从未创建，也不提供自动重试。
+
+本节完成员工界面接线前缺少的原提问基线和明确业务原因；界面本身、跨代次续聊与完整企业正向调用仍未交付。首期继续依 `TRUSTED_MAIN_V1` 业务控制，独立设备/进程证明及系统服务后补，`runtimeQualified=false`；认证异常中断，不改 Codex core/app-server/rollout-trace，不绕过企业授权。真实 Java/PG、原生请求、TLS 网关 hold/确认/发送/停止和正式授权/CNY 预算验收保持开放，AT-PIPE/AT-BUNDLE 发布门禁保持；付费推理累计 0 / CNY0.00，原 CNY1.00 上限不重置。验证与具体限制见[原提问与拒绝投影验证记录](../../../management/testing/results/litellm-native-chat-recovery-20261017.json).
+
+
+### 员工聊天的原调用界面适配层（2026-10-17）
+
+新增 Renderer 业务适配 `EnterpriseChatConversation`，以既有 `ConversationTranscriptController` 解析原消息，不另建模型 client 或第二套流解析器。每个实例固定一个原业务 requestId：`new` 模式至多提交一次 `enterpriseChat.start`，开始回执只表示原意图已登记；`existing` 模式没有再次开始入口。回执丢失或仍在等待时可以只读核对原编号，不能自动重发。显式重连先读取原提问，再用新呈现实例从原序号 0 重建一份消息，不把恢复出的正文重新提交，不复用旧呈现实例重复追加。Main/preload 的 start/read/stop 回执也必须匹配原工作流编号，停止操作的 UUID 与原工作流 UUID 分开核验。
+
+原生回复继续保留文本、推理和工具输入/输出；AI SDK `finish` chunk 不代表业务成功，只有 Main 原 journal 的终态信封才结束对应呈现。适配层随后只读核对原业务快照，保留明确拒绝、UNKNOWN、实际原生终态、停止意图及上游停止 UNKNOWN 的区别，不由凭据清理推出任务结束或费用结算。停止只在员工显式操作时提交一个不可变意图；回执不确定后只核对，不重复发送。窗口断开/卸载仅关闭订阅；当前会话/归属失效立即清空本适配实例的提问、回复和业务元数据，忽略旧连接迟到事件。
+
+本阶段交付的是可复用的 Renderer 业务适配层，**尚未挂载员工 React 聊天界面**，也未完成个人消息呈现的能力隔离、工作区接线、跨代次续聊及真实 Java 任务生命周期。Electron 探针在真实隔离 Renderer 中运行此适配层、既有消息解析和生产 preload/Main/journal，但 TaskService/会话/原生结果均为明确夹具；不能作为真实企业正向调用或正式授权预算验收。首期继续 `TRUSTED_MAIN_V1`，独立设备/进程证明及系统服务后补，`runtimeQualified=false`；认证异常中断，不改 Codex core/app-server/rollout-trace 或企业授权校验。付费推理累计 0 / CNY0.00，原 CNY1.00 上限不重置。具体检查和未完成项见[原调用界面适配验证记录](../../../management/testing/results/litellm-native-chat-conversation-20261017.json).
+
+
+### 员工原调用聊天界面（2026-10-17）
+
+企业账户入口现已挂载员工普通聊天界面：明确选择企业模型后，经既有受限业务接口登记原调用；复用现有 Lexical 输入、原消息解析、Markdown、推理及工具记录呈现。准备失败或开始回执不确定时保留输入，只允许核对原编号；窗口刷新发现并回放原消息，不重新提交。停止前须已观察到原调用登记，显式停止至多发送一次，回执不确定后只读核对。开始登记、原生本轮结果、Java 任务结束、上游停止及最终费用保持分别显示，UNKNOWN 不投影为成功或零费用。
+
+账户只读复核期间保留当前聊天；当前会话/归属失效立即清除消息，旧账户查询迟到回执不能重新打开已撤回的界面。共享消息组件使用受限呈现上下文：保留资源、差异和工具记录，禁止借用个人模式的文件探测、图片解析、补丁、审批或子会话导航。未接入的授权工作区、附件、图片预览、操作确认、续聊和新任务入口明确标示；本次仅完成普通单次原调用界面，不代表 E01/E02 或跨代次任务生命周期全部完成。
+
+继续执行用户确认的 `TRUSTED_MAIN_V1`：会话、任务归属、组织/模型权限、凭据/租约及预算控制仍生效；独立设备/进程证明和客户端系统服务延期，`runtimeQualified=false`，不得将业务核验描述为独立进程证明。认证异常中断，不改 Codex core/app-server/rollout-trace，不绕过企业授权。真实生产 TaskService→原生→TLS 网关及 Java/PG 正向联调、跨代次续聊和正式授权/CNY 预算验收仍未完成；Electron 窗口检查采用生产 UI/preload/Main/journal，账户、TaskService 和原生结果为明确夹具。A11 延期、AT-PIPE/AT-BUNDLE 门禁保持；付费调用累计 0 / CNY0.00，原 CNY1.00 上限不重置。详见[员工聊天界面验证记录](../../../management/testing/results/litellm-native-chat-ui-20261017.json)。
+
+
+### 员工界面至真实原生进程的 TLS 夹具联调（2026-10-17）
+
+新增可复现验证器，真实运行生产员工 React/Lexical、preload/Main IPC、CatalogService、TaskService、ExecutionIdentity、加密 owner 与内存 journal、NativeThreadHost、固定取密 helper 和锁定 Codex app server。账户核验及服务端模型/价格、准备、凭据/租约和 hold 权威明确使用夹具；没有替换或 spy 这些 Main 组件。真实原生请求采用领取的 Key，经校验证书的 HTTPS 夹具暂扣；Main 保留真实 turn 和原 hold、持久保存签名摘要后确认，网关取得一次发送占用后才向独立本地模拟 Provider 发送原请求。正常及确认回执丢失均只发送一次，窗口重载仅回放；turn 不匹配或终止型认证错误均不确认、不发送、不自动重试。原生附带的只读 `/v1/models` 探测明确返回 404，不成为员工目录或默认模型来源。
+
+本节将“生产 TaskService/真实原生完整桌面接线未验证”推进为本地 TLS 夹具联调通过；真实 Java/PG 权威、LiteLLM 生产网关、正式企业授权/CNY 预算、任务终态及跨代次续聊仍待联合验收。首期继续 `TRUSTED_MAIN_V1`，独立设备/进程证明及系统服务延期，`runtimeQualified=false`、`processGeneration=null`；认证异常中断，不改 Codex core/app-server/rollout-trace 或企业授权检查。付费调用累计 0 / CNY0.00，原 CNY1.00 上限不重置。复现、失败修复和资源回收见[桌面真实原生联调记录](../../../management/testing/results/litellm-native-chat-integration-20261017.json)。
+
+
+### 真实 LiteLLM 正常准入与 Java/mTLS/PG 联验（2026-10-17）
+
+固定 core 1.106.0 / enterprise 0.1.76 镜像中的真实原生 Key、认证、策略入口和 Router，现与实际 Java 业务 Authority、物理 mTLS、PG hold/激活事务和独立本地模拟 Provider 联验。普通及流式成功在原 hold 取得 Main 证明私钥签名后仅发送一次；确认前撤销授权不产生成功激活或上游发送；发送占用已提交但回执丢失时保持 UNKNOWN、零上游，不补领发送许可；Provider 401 仅发送一次，写入原 generation 的持久拒绝并阻断 Router 重试/fallback。UPSTREAM_FINISHED 只表示传输结束，不表示业务完成或费用结算。
+
+状态 GET 改为核验当前网关身份并读取已提交的原 hold 快照，不再等待 Main 确认事务的全局/行排他锁。确认尚未提交时只返回原 HELD；GET 始终不授发送权限，CONFIRM/SEND 的原锁、当前业务重验、两秒控制期限和十秒 hold 期限保持。暂扣事务内使用事务级 `join_collapse_limit=1`，使按唯一编号核对的多表查询按 SQL 连接顺序规划；不改变任何权限条件，提交或回滚后恢复连接原设置，不修改全局数据库配置。并发确认、跨网关读取及撤销网关回归共同验证此边界。 集成夹具改用与应用一致的 Hikari 连接池，逐例关闭；避免每次数据库读取都创建冷 PG 后端而反复规划权限函数。
+
+本轮请求通过实际原生 ASGI 路由发起，控制与 Provider 使用真实网络；准备身份、主体/价格及已领取凭据元数据仍为显式内部夹具，Key 由真实原生管理 API 创建，但它是独立测试 Key；实际受限 Key 的业务签发/领取与原生属性绑定仍待同次联验。签名由测试进程按预置 turn 给出，没有连接真实 Main/Codex，不代表实际 Key 签发/交付或员工桌面至 Java/LiteLLM 的同次完整链。独立设备/进程证明与系统服务继续延期，首期 TRUSTED_MAIN_V1、runtimeQualified=false、processGeneration=null；Codex core/app-server/rollout-trace、固定参考源码及企业授权校验未改。正式企业授权/CNY 预算、任务终态与跨代次续聊仍待验收；付费调用累计 0 / CNY0.00，原 CNY1.00 上限保持。结果、早期夹具失败与清理证据见[真实网关与 Java 联验记录](../../../management/testing/results/litellm-native-positive-mtls-20261017.json)。
+
+
+### 实际员工桌面、Java 签名服务与原生 Key 拒绝联验（2026-10-17）
+
+真实员工 React/Lexical、preload/Main、ExecutionIdentity、TaskService、加密 owner、NativeThreadHost 和锁定 Codex 进程现与生产 Java HTTP 控制器及实际 PostgreSQL 串联。Main 用真实私钥登记实例、创建任务、绑定真实原生 thread、签名准备并发起一次 ISSUE；Java 使用生产签发协调器，经证书校验的 TLS 请求固定 core 1.106.0 / enterprise 0.1.76 的真实 `/key/generate`。账户登录传输、主体/组织和模型/CNY 价格观测仍是明确夹具；没有用夹具替代 Main 控制组件、Java 签名/事务/凭据服务或原生管理 API。
+
+受限执行 Key 的真实请求保留员工、直属 Team、Organization、完整祖先 Tags、模型、路由和原绑定 metadata。当前无企业授权，原生在 Tags 授权检查处拒绝。Java 保留原 `ISSUE_UNKNOWN / cleanup=PENDING` 和原签发占用，Main 不进行 CLAIM 或创建 turn，网关不产生 hold/激活，模型推理请求数为零。员工显式核对原调用及窗口刷新后仍保留同一任务、thread、准备和凭据操作；Java 签发 POST 与原生 Key 生成请求均只有一次。未知结果不自动重发、不释放旧执行占用，也不把拒绝显示为成功或零费用。
+
+这是无授权时的真实签发拒绝链，**尚未完成受限业务 Key 的成功签发/交付、实际 Main 至 Java/LiteLLM 的正常推理全链或企业预算验收**。原生 User/Team 只经真实 API 建立基础测试记录，没有伪造 Organization、Tag、预算或企业资格，也没有为该调用另发无限制测试 Key。前一阶段的独立 Key/预置身份正向联验仍按其原夹具范围解读，不能与本次拒绝链拼接为同一次正向验收。
+
+首期继续采用用户确认的 `TRUSTED_MAIN_V1`，按现有会话、任务归属、组织/模型权限、凭据/租约、限额及原生预算控制调用；独立设备/进程证明及客户端系统服务后补，`runtimeQualified=false`、`processGeneration=null`。签名核验只证明当前 Main 业务实例持有登记私钥，不证明独立进程来源。认证异常中断，不修改 Codex core/app-server/rollout-trace、参考源码或企业授权检查。任务终态/停止、工作区/审批、跨代次续聊及正式授权/CNY 预算仍开放；A11 延期，AT-PIPE/AT-BUNDLE 发布门禁保持，付费推理累计 0 / CNY0.00，原 CNY1.00 上限不重置。结果与具体夹具边界见[本次联验记录](../../../management/testing/results/litellm-native-desktop-java-20261017.json)。
+
+
+### 签名代次封禁与 Main 原生结果回执（2026-10-17，后端阶段）
+
+首期仍按用户确认的 `TRUSTED_MAIN_V1` 执行业务控制，独立设备/进程证明与客户端系统服务延期；`runtimeQualified=false`、`processGeneration=null`，Main 签名只证明当前登记业务实例持有私钥。会话、永久任务归属、组织/模型权限、凭据/租约、非金额限额及原生预算检查继续保留。
+
+新增 Java 签名生命周期合同 `DESKTOP_GENERATION_LIFECYCLE_V1`：`STOP` 记录原任务/代次的单向封禁，`NATIVE_TERMINAL` 保存 Main 报告的原 native thread/turn 与 COMPLETED/FAILED/INTERRUPTED。操作绑定原准备编号、完整原意图、当前会话及登记实例，挑战限时 60 秒且每会话最多 8 个待签名请求；签名只消费一次，重复或丢失响应后 GET 原操作，不更换意图或另建执行。停止允许当前永久所有者在模型授权撤回后收紧旧权限；原生结果必须来自原准备会话/实例。尚未激活的失败 turn 可记录为 MAIN_REPORT，不能补造网关激活或独立证明。
+
+V056 将封禁回执与原签名消费、未发送 hold 的 CANCELLED、已领取发送权的 UNKNOWN 及审计写在同一事务中。网关新观察/确认/发送领取和原生凭据 ISSUE/交付写入均拒绝该代次；凭据撤销与原元数据查询继续可用。停止与领取并发时，以原领取事务的先后为准：先领取的请求保留一次发送占用及 UNKNOWN，不能从停止回执推导上游未发送。UPSTREAM_FINISHED 仍不能清除累计/未决占用。
+
+回执 `fenceRecorded` 仅表示该原操作的封禁已记录；原生结果来源明确为 MAIN_REPORT，任务闭合 UNCONFIRMED、上游停止 UNKNOWN、费用结算 UNKNOWN。此阶段保留 task/generation 原状态与累计时间/次数，不自动 CLOSED、不释放未决调用、不开放新代次。**当前 Main/员工停止流程尚未自动调用本合同，后续须接线与同次联合验证；不能据此宣称桌面停止全链或任务终态已完成。** 没有新增 A11、正文归档或金额账本，没有修改 Codex core/app-server/rollout-trace、固定参考或企业授权校验；有效企业授权、受限业务 Key 正向全链、正式 CNY/预算与发布门禁继续开放。
+
+验证命令、夹具边界、早期失败及回收记录见[后端生命周期报告](../../../management/testing/results/litellm-native-generation-lifecycle-20261017.json)。付费推理累计 0 / CNY0.00，原累计上限 CNY1.00 不重置；没有部署、暂存或提交。
+
+
+### Main 停止与真实原生终态签名上报（2026-10-17）
+
+本节更新前节“Main 尚未自动调用生命周期合同”的实现状态。生产 TaskService 现在将员工停止与实际原生终态接入 `DESKTOP_GENERATION_LIFECYCLE_V1`；Main 私有 owner 文件先原子保存完整意图、原准备/任务/代次/thread/turn、会话及实例，再获取挑战与签名。同一代次同一动作只能保留一个原操作，所有控制编号共享本地唯一命名空间。原回执不可替换；较早的准备/清理快照不能擦除并发保存的生命周期记录。
+
+员工停止在原停止意图保存后立即撤销本地确认和凭据使用能力，不等待远程上报或原生进程退出。已知准备且当前登记业务实例可用时立即尝试 STOP；签名、网络或来源不可用时保留未确认，不能宣称服务器封禁成功。停止时仍在返回的原准备回执也会保留，原工作流结束后对它封禁，不能继续 ISSUE/CLAIM 或启动新 turn。上报失败不阻止原清理操作；重复停止、窗口刷新或登录恢复均不重新签名，也不换号补执行。
+
+只有生产原生执行路径已经保存实际 `COMPLETED/FAILED/INTERRUPTED` 及实际 turn ID，原会话/实例仍有效时才创建 `NATIVE_TERMINAL`；本地中断、进程丢失或缺少结果仍为 UNKNOWN，不补造终态。当前合法永久所有者可以 GET 已保存的原操作，核对未收到的回执；丢失签名 POST 响应后也只 GET 原操作，没有自动重签或正文重发。所有生命周期 API 与持久元数据均属于 Main，不新增 Renderer 原始控制/签名入口或私钥出口。
+
+首期继续按用户确认的 `TRUSTED_MAIN_V1` 和现有账号、会话、永久任务归属、组织/模型权限、凭据/租约、限额及原生预算控制调用。独立设备/进程证明与客户端系统服务延期，`runtimeQualified=false`、`processGeneration=null`；Main 签名不能视为独立进程证明。回执的代次封禁和 MAIN_REPORT 结果不能证明任务闭合、Provider 停止或费用结算；相关状态仍为 UNCONFIRMED/UNKNOWN，不释放未决占用或开放新代次。
+
+本轮桌面原生验证使用明确的本地业务权威和 TLS 网关/Provider 夹具，不能等同于生产 Java/PG、LiteLLM 企业授权或受限业务 Key 同次正向全链验收。Java 后端逻辑与 V056 未在本轮改动，先前真实 PG 结果保留各自范围；任务权威闭合、跨代次续聊、工作区/审批、正式企业 CNY/预算及 AT-PIPE/AT-BUNDLE 发布验收仍开放。A11 继续延期；认证异常中断，不修改 Codex core/app-server/rollout-trace、固定 LiteLLM 参考或企业授权校验。付费推理累计 0 / CNY0.00，原 CNY1.00 上限不重置，无部署、暂存或提交。
+
+命令、具体验证结果、失败修复与证据边界见[Main 生命周期接线报告](../../../management/testing/results/litellm-native-main-lifecycle-20261017.json)。
+
+
+### 真实 Main/Java 停止及丢失回执联验（2026-10-17）
+
+生产员工界面在真实受限 Key 签发被固定 LiteLLM 企业 Tags 授权检查拒绝后，请求停止同一原调用。Main 使用真实登记私钥与加密 owner 中的原准备/任务/代次/thread，经过生产 Java 生命周期控制器、签名核验与实际 PostgreSQL 事务保存 STOP 封禁。测试在获取停止挑战前撤回模型授权，确认当前合法永久所有者仍可收紧旧执行权限，并继续原凭据撤销。
+
+本轮测试传输层故意隐藏一次已提交的成功回执；Main 只 GET 同一生命周期操作。员工核对及窗口重载后，原任务、thread、准备、停止、生命周期和清理编号/意图不替换；签名 POST、Key 签发和凭据撤销各一次，没有 CLAIM、新 turn、hold 激活或模型推理。原 ISSUE_UNKNOWN 证据保留，凭据业务撤销为 REVOKED，原生清理仍为 PENDING；原 generation 保持 PREPARED，封禁不能视作任务 CLOSED、Provider 已停或费用结算完成。
+
+首期继续采用 TRUSTED_MAIN_V1，独立设备/进程证明及客户端系统服务延期，runtimeQualified=false、processGeneration=null。账户登录传输、主体/模型价格观测及故障注入为明确夹具；Main、Java 控制器/签名/事务、PG/Redis 和固定 LiteLLM 管理 API/企业授权拒绝为真实组件。本轮不证明成功受限 Key 的交付/采用、真实 Main 成功 turn 终态至 Java 的同次链路、正常推理与企业 CNY 预算验收。任务权威闭合、跨代次续聊、工作区/审批及 AT-PIPE/AT-BUNDLE 发布门禁继续开放；A11 延期，不改 Codex core/app-server/rollout-trace、参考源码或授权检查。付费调用累计 0 / CNY0.00，原 CNY1.00 上限不重置。
+
+具体命令、结果、源码及清理证据见[真实停止联验报告](../../../management/testing/results/litellm-native-desktop-java-stop-20261017.json)。
+
+
+### 2026-10-17：真实 Main 原生终态至 Java/PG 联验
+
+本节更新“Main 实际 turn 终态尚未接到 Java/PG”的验证状态。新增显式启用的集成用例：真实员工 UI/preload/Main、OS safeStorage 与固定 Codex 原生进程，使用当前 PG 桌面会话，经真实 Java HTTP 控制器完成公钥注册、任务创建、模型授权查询和代次准备；原生实际终态由 Main 持久保存意图后签名，Java 核验并事务写入挑战消费、原回执、代次封禁与审计。
+
+完成和确认响应丢失场景各产生一次本地 Provider 响应，认证终止场景产生真实 FAILED、无上游发送；错误 turn 场景保持 UNKNOWN，不生成生命周期签名或回执。代理故意丢弃 Java 已提交的生命周期成功响应，Main 仅 GET 原 operation 查回；员工核对与窗口重载不重复挑战、签名或原生请求。
+
+**这仍是限定范围的终态上报联验。** 登录身份/传输、主体与价格观测、bootstrap、凭据签发/交付、TLS 网关 hold/确认/发送及本地 Provider 是明确夹具。真实 Java 原准备凭据保持 ISSUING，无原生指纹、交付记录或物理签发时间；PG 无 hold/activation/attempt，未补造 native turn 激活绑定。已接受结果只记 MAIN_REPORT：代次封禁已记录，task 仍 READY、generation 仍 PREPARED，任务闭合 UNCONFIRMED、Provider 停止与费用结算 UNKNOWN。不能用此结果替代成功受限业务 Key、Main/Java/LiteLLM 同次正常调用或正式企业 CNY 预算验收。
+
+首期继续 TRUSTED_MAIN_V1：依当前账号、会话、永久任务归属、组织/模型权限、凭据/租约、限额及原生预算控制调用；独立设备/进程证明和客户端系统服务延期，runtimeQualified=false、processGeneration=null。认证异常中断，不改 Codex core/app-server/rollout-trace、固定 LiteLLM 参考或企业授权校验；A11 延期、AT-PIPE/AT-BUNDLE 门禁保持。任务权威闭合、后续代次、工作区/审批及具备有效企业授权的受限 Key/CNY 预算验收继续开放。付费调用累计 0 / CNY0.00，原 CNY1.00 上限不重置。
+
+本轮不修改生产实现或迁移；具体测试、命令、资源回收和来源限制见[真实终态联验报告](../../../management/testing/results/litellm-native-main-java-terminal-20261017.json)。
+
+
+### 2026-10-17：Main 原连接的纯文本活动核对
+
+首期继续采用 TRUSTED_MAIN_V1，独立设备/进程证明与客户端系统服务延期；Main 签名仅证明已注册业务私钥持有，runtimeQualified=false、processGeneration=null。认证异常中断，Codex core/app-server/rollout-trace 与 LiteLLM 企业授权校验保持。
+
+Main 在原生已知终态返回前，使用原活动连接只读核对原 thread 元数据、完整 turn 分页、后台终端及再次元数据。原生 turn/start 的设置通知仅在模型、Provider、隔离目录、审批 never 与只读/无网络沙箱逐项匹配 Main 本次指定值时接纳，其他设置变化保持未知。当前只接纳原隔离 thread 的唯一 turn、完整纯文本 item、idle 且无选中环境/父线程/分叉的记录；订阅中观察到的 item 必须全部出现在同一完整记录里。工具/命令/MCP/协作者、压缩/回退、额外 turn、缺页、重复/缺失 item、后台终端、失去当前业务资格或核对期间活动变化，均保留活动证据缺失，不生成“空列表即闭合”的结论。
+
+通过核对后，Main 将 `MAIN_NATIVE_TEXT_ACTIVITY_V1` 的原 thread/turn、已知终态、item 计数及仅含 ID/类型的 SHA-256 摘要，与原终态一起原子写入加密 owner journal；不保存原生正文、工具参数/输出或 API Key，也不增加 Renderer 原始 RPC 或模型请求采集链。已存证据不可改写或移除，错误 turn/UNKNOWN 不可晋升；读取失败不重开 turn、不重试推理，原终态仍按实际结果记录。
+
+**此记录仅是后续业务闭合的前置材料。** 目前未提交新的服务端闭合签名/回执，未关闭 PG 代次/计时，未释放未知发送、失败或金额占用，也未开放后续代次。还需将原生命周期回执、实际激活/凭据交付、未决调用与工具冲突一起在服务端核对，再实现明确用户输入触发的下一代次和跨代次累计限额。后台列表为空本身不能证明远端/脱离进程的副作用已停止，Provider 停止及费用结算继续 UNKNOWN。成功受限业务 Key、Main/Java/LiteLLM 同次正常调用、有效企业授权下 CNY 预算，以及工作区/附件/审批和发布门禁仍未验收；A11 延期、AT-PIPE/AT-BUNDLE 门禁保持。
+
+本轮测试、真实原生验证的夹具范围、清理及累计 0 次付费调用 / CNY0.00（原 CNY1.00 上限未重置）见[Main 活动核对报告](../../../management/testing/results/litellm-native-main-activity-20261017.json)。
+
+
+### 2026-10-17：代次闭合服务端验证边界
+
+服务端纯文本业务闭合已实现：原准备、生命周期终态、Key 交付领取、实际激活/发送与 Main 活动摘要共同核验；不可变回执、计时冻结、代次/task 关闭及版本、审计原子提交。签名重放、并发、迟到发送、UNKNOWN、错误原 turn/版本、审计故障和提交前撤权纳入真实 PostgreSQL 验证，累计调用、失败、未决及费用占用保持。
+
+这一步的 Main 活动输入是明确夹具。Main 尚未从真实 journal 签署/提交闭合，原生进程、Java 和 LiteLLM 同次成功链路也未由本轮证明；工具活动和未知计时不能据此宣称结束。后续代次、跨代次累计限制、工作区/附件/工具审批及发布门禁仍待完成。正式企业 CNY 预算验收需固定 core 1.106.0 / enterprise 0.1.76 和有效授权；不修改授权校验。首期 TRUSTED_MAIN_V1、独立证明延期和认证异常中断不变。
+
+本轮依据见 [闭合验证记录](../../../management/testing/results/litellm-native-generation-closure-20261017.json)。
+
+
+### 2026-10-17：Main 任务结束核对
+
+Main 已接入原纯文本终态的业务闭合、加密唯一意图和回执持久保存、原操作只读恢复；界面显示任务结束已确认、尚未确认或核对未通过。只有服务端接受回执可显示本代计时已停止，原生本轮完成不会自动变成任务闭合或费用已结算。原请求重复提交、刷新或恢复均不重新执行。
+
+真实 Electron/固定原生进程的闭合权威是显式夹具；真实 Main/Java/PG 核对的夹具凭据没有实际发送和激活来源，仍须拒绝并保持原计时。此交付不代表真实受限 Key 同次 Main/Java/原生/LiteLLM 成功或正式预算验收通过。后续代次、累计限额、工作区/附件/工具审批、发布门禁及有效授权下固定版本 CNY 验收继续保留。独立客户端服务和设备/进程证明不计入首期，A11 继续延期。依据见 [本轮接入报告](../../../management/testing/results/litellm-native-main-closure-20261017.json)。
+
+### 2026-10-17：显式后续输入的服务端前置
+
+已提供同一 taskId 连续代次的原子准备合同：当前所有者重新提交签名意图及当前模型选择，前代原生终态、活动、业务闭合与冲突发送来源均已核清后，才能准备下一代。下一代采用新凭据/租约和新 turn，保留原冻结限额；原调用、未核清结果和各代累计时间不清零。并发只推进一次，原操作 GET 只读，旧会话及历史回执不能作为新授权。
+
+目前完成 Java/PG 合同、V058 和 Main 回执校验；**E02/E04 的员工追问入口、Main 多代 owner 与凭据采用、同一 thread 的真实后续 turn 尚待接通和联合验证**。只支持服务端 REUSE 未污染纯文本条件；安全中断后的 CLEAN 恢复、工作区/附件/工具审批与副作用核对仍开放。夹具验证不证明真实受限业务 Key、正式企业授权或 CNY 预算。首期 TRUSTED_MAIN_V1、独立证明/系统服务延期、认证异常即中断且不改 Codex core 的决策不变。具体证据及限制见 [后续代次准备报告](../../../management/testing/results/litellm-native-generation-continuation-20261017.json)。
+
+### 2026-10-17 Main 多轮记录前置
+
+Main 已支持在同一永久 owner 下原子追加独立追问意图，要求前代原 ACCEPTED 闭合和精确版本，保留初始任务/thread、所有原操作及配置。并发重复、跳代、未决闭合、旧快照覆盖、跨轮操作编号混用均拒绝；后续配置单独保存并用于该轮 turn 归属校验，停止关联实际工作流。第二、第三轮结构和会话切换在单元夹具中验证，不将其记为实际多轮执行。
+
+**员工追问、Main 续聊编排、新原生进程/Key 缓存与原 thread resume 尚未接通**，当前界面仍按原单轮流程运行。完整企业正向调用、正式企业 CNY 预算、工作区/附件/工具审批和发布门禁仍待验收。首期 TRUSTED_MAIN_V1、独立证明和 A11 延期、不改 Codex core/授权检查保持。见 [本次记录](../../../management/testing/results/litellm-native-chat-continuation-owner-20261017.json)。
+
+### 2026-10-17 多轮续聊的历史核对基础
+
+Main 现在随实际原生终态保存仅含条目编号/类型和观察列表的私有快照，完整复算原活动摘要，并与原终态回执一起保存在加密日志中；不能事后改写或补造旧观察。完整历史校验会逐轮核对原 turn/result/条目顺序，拒绝多余/缺失活动、工具和不完整分页；不保存或证明正文完整性。真实单轮 Electron/Main/原生回归增加快照持久化与摘要复算断言。
+
+**员工多轮追问仍未开放**：新进程/凭据缓存、原 thread resume 和逐轮业务/界面接线仍在开发。单元测试的后续历史不算真实第二轮执行。完整企业 Key 正向链路、正式 CNY 预算、工作区/附件/审批及发布验收仍待完成。首期 TRUSTED_MAIN_V1、独立证明与 A11 延期、不改 Codex core 和企业授权检查保持。见 [验证记录](../../../management/testing/results/litellm-native-text-history-20261017.json)。
+
+### 2026-10-17 原生执行层的三轮续聊验证
+
+已验证原生执行层在原会话上连续三轮：每轮更换原生进程和凭据缓存，保留原目录与前文，恢复不产生推理；重启后的只读查看也不产生新调用。历史、目录、环境和实际 thread 回执须精确匹配，未知恢复不自动重试，旧资源必须退出。
+
+**员工多轮追问仍未开放**：TaskService 的逐轮业务操作、完整已接受闭合链选择以及 IPC/UI 仍待接入。当前真实原生三轮使用本地授权/闭合选择/Provider 夹具，不代表真实业务 Key、Java/LiteLLM 成功闭环或企业预算验收。后续仍有工作区/附件/审批、管理联调和发布门禁。首期 TRUSTED_MAIN_V1、独立证明与 A11 延期、不改 Codex core 和授权检查保持。见 [验证记录](../../../management/testing/results/litellm-native-thread-resume-20261017.json)。
+
+### 2026-10-17 Main 多轮编排接线
+
+Main 已能让显式后续输入沿同一永久任务及原生会话运行：每轮使用自己的配置/凭据/操作，完整核对所有已闭合原历史，旧请求只读，当前会话失效或状态不明则停止。停止当前轮会关闭该任务全部轮次的本地资源。
+
+生产 Main 与固定原生进程已在本地权威/Provider 夹具下完成三轮完整编排；不等于真实企业业务 Key 或正式预算验收。**员工追问界面、IPC 入口及多轮消息呈现尚未接入，首期仍未完整验收。** 工作区/附件/审批、管理联验、发布门禁和有效授权下 CNY 预算继续开放；独立证明与 A11 延期不计首期剩余。见 [验证记录](../../../management/testing/results/litellm-native-chat-taskservice-20261017.json)。
+
+### 2026-10-17 员工多轮聊天入口
+
+上一阶段未开放的员工追问入口已接通 shared/preload/Main IPC 与多轮消息界面。用户在上一轮结束确认后可明确输入下一轮；丢失回执只能核对原编号。重新打开按原任务逐轮发现并只读回放，Main RAM 正文缺失会明确提示，不能把缺正文当作空输入或启动新调用。
+
+真实 Electron/OS safeStorage/生产 Main/固定原生进程联验采用明确业务权威及 Provider 网络夹具，覆盖三轮同任务/会话、不同 Key、丢 admission 回执、刷新和恢复零新增推理。它不等于真实企业 Key/正式预算或完整客户端交付。真实 Java/LiteLLM 正向闭合、工作区/附件/审批、管理联验、发布门禁及有效授权 CNY 仍开放；独立证明与 A11 延期不计首期剩余。见 [阶段记录](../../../management/testing/results/litellm-native-chat-followup-20261017.json)。
+
+### 2026-10-17 原生模型精确删除接口合同
+
+`NativeModelApiAdapter` 补齐原 deployment 的删除边界：发送前核对原服务端不可变映射、命令/操作、凭据、端点与成本参数，单次 `POST /model/delete` 仅带原 deployment UUID；只有包含该原 ID 的固定源码成功回执才记删除 ACK。回执丢失后只允许定向只读核验，传输层不自动重发。
+
+删除 ACK 与 `PROCESS_LOCAL` 可见性分别记录。固定版本定向 GET 的规范 400 同时可能表示原部署不存在或被原生回调隐藏，因此只记 `NOT_VISIBLE`，不证明数据库删除、全部服务静止、Provider 完成或退役成功。401/403、任意 400/404、空列表、错误 ID/配置漂移均保留 UNKNOWN。
+
+本轮 86 项检查通过，含模型适配器 19 项（新增 7 项真实 TLS 故障/身份用例）、固定目标运行时实际 HTTP/PG 同路由双部署精确删除及另一部署实际有效成本保留，以及凭据/成本/模型注册/退役迁移回归。运行时为 core 1.106.0 / enterprise 0.1.76、固定提交 `246c0e126b6ef09654af058a9f0cb966ad78c18d`，带已披露 `daswork-router-cost-replay-v1`；安装清单/Rust 探针与无企业授权 Organization 403 继续通过。合成凭据/价格，不调用 Provider；本轮测试容器、卷和网络均核对回收。
+
+本轮只完成底层适配器与真实接口合同，尚未接入生产删除工作流。持久一次删除占用、全部现行/候选/在途引用排空、发送者静止、原生退役 worker/页面及 T11 继续开放，不放宽现有退役阻断。随后仍有真实受限业务 Key 同次成功与权威闭合、诊断/激活/管理页面、工作区/附件/工具审批、AT-PIPE/AT-BUNDLE、有效授权 EB01–EB06/T13。独立证明与 A11 延期；认证异常中断，受保护 Codex 和原授权检查保持；累计付费仍为 0 次/CNY0.00，原 CNY1.00 上限不重置。见 [验证报告](../../../management/testing/results/litellm-native-model-delete-20261017.json)。
+
+### 2026-10-17 原生模型退役引用与准入并发保护
+
+V059 保留原有全部退役依赖及 `NATIVE_MODEL_*UNVERIFIED/UNRECONCILED` 阻断，补入原模型创建意图、原生请求 hold、发送后结果未知占用、未清理的一次 Key 交付和未闭合的原生代次计时。创建已占用发送后，租约过期、操作取消或本进程查询均不证明发送者静止；原始 ACK 可以保留，但不证明删除或业务采用。HTTP 结束及业务代次闭合仍保留 `NATIVE_CALL_RESULT_UNRECONCILED` 与累计调用占用。准备/激活历史不改写。
+
+新增 Key 意图/首次签发、Key 领取与交付、hold 创建/确认/发送及准备/激活，和退役操作在现有企业/控制根锁串行；提交时再核对仍存续的权限，阻止同一事务先取得新权限再登记退役。原调用转 UNKNOWN/完成、交付失效及迟到原始 ACK 仍可记录。新准入显式要求 READ COMMITTED，与既有任务调用限额源合同一致，拒绝无法刷新竞争退役快照的隔离级别。影响预览按任务/凭据类型呈现新增引用。
+
+本轮当前源码 70 项真实 PostgreSQL 检查通过，含直接 SQL 退役与等待请求互斥、同事务回滚、迟到 ACK、真实发送期限到期后未知保留、关闭 turn 后费用/结果仍未知、历史旧模型正常排空退役、V058→V059 重复升级及 DDL 失败完整回滚。首轮两处断言范围/异常包装问题已修正并复验，详见 [验证报告](../../../management/testing/results/litellm-native-retirement-references-20261017.json)。本轮无 LiteLLM/Provider 调用，无生产部署或迁移。
+
+本阶段没有放行原生物理删除：活动退役操作仅为临时准入阻断，取消/终态不能替代未来 DELETE 开始后的持久一次发送占用。下一步继续不可变删除意图、创建发送者静止及全部原生服务集合的引用排空，再接退役 worker/页面与 T11。真实受限 Key 同次成功/权威闭合、诊断/激活/管理页面、工作区/附件/审批、AT-PIPE/AT-BUNDLE、有效企业授权下 CNY 预算验收均保持开放。首期 TRUSTED_MAIN_V1，独立证明与 A11 延期；认证异常中断，不改 Codex core/app-server/rollout-trace、参考源码或授权检查。累计付费 0 次/CNY0.00，原 CNY1.00 上限保持。
+
+### 2026-10-17 原生退役原始目标与持久删除占用
+
+V060 增加原生退役原操作的不可变删除占用及逐部署目标，保留原 CREATE operation/command、deployment UUID、完整服务端规格摘要与成本摘要。必须覆盖同映射的全部原生价格部署；缺原创建来源、未取消的未发送意图或已占用但无原始 ACK 的创建均拒绝，取消/工作者租约过期不补造发送者静止。原始 ACK 和 CANCELLED_NOT_SENT 分开记录；现有业务执行/费用引用均须已排空。
+
+占用及全部目标与原命令回执同事务提交，遗漏目标或任一失败整体回滚。占用一旦提交，新引用永久关闭；取消和操作终态不能恢复旧映射或创建替代删除占用。后续恢复只能沿用原操作和原目标。当前内部 repository 没有公开调用方；通用 operation 服务仍不接受没有已实现 handler 的原生退役。本轮不新增 DELETE 发送阶段、发送占用、worker、页面或退役成功事实。
+
+当前 93 项真实 PostgreSQL 检查通过，覆盖多部署原身份、创建未知/迟到 ACK、未发送取消、遗漏目标、事务回滚、真实根锁等待、旧快照 SQLSTATE 40001、控制版本回滚、不可变来源、取消后永久封锁、READ COMMITTED 及 V059→V060 重复升级/末尾 DDL 故障完整回滚，详见 [验证报告](../../../management/testing/results/litellm-native-retirement-intent-20261017.json)。原生 API/ACK 为明确 mock，退役 operation 为显式 SQL 夹具；不算真实业务 Key、实际 LiteLLM 删除或企业预算验收。本轮无 LiteLLM/Provider 调用，测试资源均核对回收。
+
+下一步继续逐目标一次 DELETE 发送占用、原回执/只读恢复与可信现行原生服务集合、创建发送者及全部在途排空证据，再接生产退役 worker/页面及 T11。当前删除占用不是物理删除许可；原有 NATIVE_MODEL_*UNVERIFIED/UNRECONCILED 阻断保持。真实受限 Key 同次成功/权威闭合、诊断/激活/管理页面、工作区/附件/工具审批、AT-PIPE/AT-BUNDLE 和有效企业授权下 CNY 验收继续开放。TRUSTED_MAIN_V1、独立证明/A11 延期、认证异常中断及受保护 Codex/参考源码/授权检查保持，累计付费仍 0 次/CNY0.00，原 CNY1.00 上限不变。
+
+### 2026-10-17 原生逐目标一次删除记录与只读恢复
+
+V061 与内部 NativeModelDeletionRepository 为每个原退役目标保留唯一、不可重置的发送记录，绑定原 CREATE 规格与部署身份。发送记录禁止嵌入未提交业务事务，独立提交成功后才返回 token，提交失败整体回滚。首次记录核对当前业务会话、模型版本、原创建 ACK、原操作/工作者/租约/fence/version 及原始或显式恢复授权；取消、进程重启、租约回收和查询缺失均不能再次取得机会。取消前尚未发送创建的目标不产生 DELETE 记录或伪造缺失事实。
+
+原删除发送者的匹配 ACK 在取消、撤权及租约失效后仍可幂等保留。NativeModelDeletionRecovery 在业务事务外仅调用原目标 GET，取消/撤权后仍可保留查询事实；通道缺失、身份漂移及读取失败记 UNKNOWN。PROCESS_LOCAL 的 PRESENT/NOT_VISIBLE/UNKNOWN 观察独立追加，不能生成 ACK、覆盖历史、恢复发送机会或授退役成功。没有公开调用方、原生发送阶段或退役 worker；业务门禁与 NATIVE_MODEL_*UNVERIFIED 阻断不变。生产发送者仍必须先取得可信现行服务集合、创建发送者静止和全部执行/费用排空证据，再取得一次记录并调用 DELETE。记录自身不是物理删除许可。
+
+本轮 99 项真实 PostgreSQL 回归通过，覆盖原始目标、多部署隔离、真实并发唯一占用、崩溃前占用/租约回收、伪造恢复授权拒绝、事务回滚、迟到 ACK、不可变历史、本机不可见不能算删除，以及 V060→V061 重复升级/末尾 DDL 故障整体回滚；详见 [验证报告](../../../management/testing/results/litellm-native-delete-claim-20261017.json)。原生创建 API、删除 ACK/观察为明确合成夹具，退役 operation 为显式 SQL 夹具，未运行实际 DELETE 或 Provider。测试容器核对回收，无生产部署/迁移。
+
+下一步接可信当前原生服务集合与排空来源，再接原生退役公开命令/worker/管理页面与 T11。真实受限业务 Key 同次成功/权威闭合、诊断/激活/页面、工作区/附件/审批、AT-PIPE/AT-BUNDLE、有效企业授权下 CNY 验收继续开放。首期 TRUSTED_MAIN_V1，独立证明和 A11 延期；认证异常中断，不改 Codex core/app-server/rollout-trace、固定参考或企业授权检查。累计付费仍 0 次/CNY0.00、原 CNY1.00 上限保持。
+
+### 2026-10-17 原生进程停流与本进程处理器来源
+
+可选 ASGI 入口新增 ProcessIngress/ProcessControl。推理只保留已接业务控制的 POST `/responses`、`/v1/responses`；其余推理/后台查询/文件/批处理/WS 入口在原生路由前关闭，管理接口只放行固定适配合同与已有撤权/到期合同，仍由原生执行认证、预算与企业授权。Responses `background` 在业务观察前及 deployment 发送前拒绝，避免 HTTP 返回被当成后台模型任务完成。
+
+原生配置和回调启动完成后，进程以实际 master Key 的私有摘要控制自有 observe/quiesce 接口，不增加普通 Main/Renderer 调用入口。观察绑定新 requestId，停流绑定原 processId/quiesceId；每个实际进程的身份独立，fork 继承拒绝，重启后旧回执失效。停流单向关闭新推理和创建，读取/撤销/删除维护仍可使用原生接口；原生处理器从进入直至 ASGI 返回计数，流结束后的被等待清理也计入。取消、异常及未完整返回保留不确定项，后续成功或查询不能抹除。控制信封限 1024 字节、32 分块和 2 秒正文期限。
+
+NativeProcessApiAdapter 复用现有固定证书 HTTPS 管理通道，严格校验 challenge、原进程、原停流意图、scope 和计数；不重发丢回执写入，没有恢复接流操作。调用方仍须先持久保存原停流意图；本轮没有退役 worker 使用它。本机 handlerDrained 不证明完整服务集合、Provider 已结束、后台缓存/计费任务完成、账务结清或模型已删除；旧 NATIVE_MODEL_*UNVERIFIED 阻断不变。
+
+最终镜像 sha256:aa95a5b2b5836e4f2dad6b90ee55bd9d0198803f0b7e978d7c410a647f11e1b0 内 68 项 Python 检查、60 项 Java 适配器回归和 10 项真实 native 联验通过；联验包括新 HTTPS 停流/重启，以及原有 Key 删除/到期/封禁/事务回滚、首请求确认/流式/丢回执/撤权/Provider 401。实际固定 runtime 清单和全部七个策略模块摘要均核验。新进程 HTTPS 用例无 DB/Provider；原有联验的业务主体、价格、Key 交付与 Main 准备仍含明确夹具，本地上游为合成响应，不算真实受限业务 Key 同次成功或企业预算验收。失败修复、资源回收与来源边界见 [验证报告](../../../management/testing/results/litellm-native-process-quiescence-20261017.json)。
+
+下一步接可信运维实例清单、逐实例原停流意图及替换实例处理，再合并原创建发送者、执行和费用来源；随后接生产退役命令/worker/页面。四组剩余目标不缩减，独立客户端证明服务与 A11 仍延期；未部署、未执行生产迁移或模型 DELETE、未暂存/提交；累计付费仍为 0 次/CNY0.00，原 CNY1.00 上限保持。
+
+### 2026-10-17 原进程停流的持久记录与重启恢复
+
+V062 与 NativeProcessQuiescenceRepository 在独立事务提交后才返回一次发送机会，永久绑定原进程、原 HTTPS/pin 通道和原停流意图；同进程不能通过换地址/证书另建意图。ACK、后续观察和 UNKNOWN 分别追加且不可改写，直接 SQL 同样核验原进程/原意图、非负计数及本进程排空算式。业务外层事务、提交失败都不能取得发送机会。
+
+内部 NativeProcessQuiescenceService 先核对预期原进程，再保存意图，只发送一次。回执丢失、后端重启或“已提交但尚未发送”恢复后均只读原进程；即使仍为 ACCEPTING 也不重发。原证书通道改变仅保留 UNKNOWN，同地址重启的新进程也不能被旧意图重新定位或停流。现有可选管理配置只装配内部 bean，构造时不查库或发网络请求；没有公开停流命令、定时调用或退役 worker。
+
+本轮 65 项 Java 单元/TLS/装配检查、16 项真实 PostgreSQL 日志与并发/提交/恢复检查、3 项 V061→V062 重复升级及末尾 DDL 失败回滚、1 项真实固定 LiteLLM HTTPS/PG 停流重启联验通过，共 85 项。实际运行时在同一证书地址启停两次，并核验固定版本、运行清单和七个策略模块；只增加控制端 PG，原生仍为空模型配置、无原生 DB/Provider/业务 Key。丢回执等数据库场景使用明确原生响应 mock；不能据此关闭真实受限 Key 同次正向调用或企业预算验收。初次新测试变量重名的编译失败已保留并修正，最终结果和资源回收见 [验证报告](../../../management/testing/results/litellm-native-process-journal-20261017.json)。
+
+该服务在服务端管理网关使用，与已延期的客户端独立证明服务不同。来源仍只覆盖 PROCESS_LOCAL_HANDLERS，不证明完整实例清单、替换实例处置、原创建发送者静止、Provider 结束或费用结清；既有 NATIVE_MODEL_*UNVERIFIED/UNRECONCILED 退役门禁不变。下一步接可信运维实例来源和原创建/执行/费用排空，再接生产退役命令、worker 和管理页面；四组剩余目标继续开放。首期 TRUSTED_MAIN_V1、独立证明/A11 延期及认证异常中断保持，不改 Codex core/app-server/rollout-trace 或企业授权校验；无部署、生产迁移、模型 DELETE、暂存或提交，累计付费 0 次/CNY0.00，原 CNY1.00 上限保持。
+
+
+### 2026-10-17：固定服务器实例元数据采集
+
+已实现严格 fleet 清单校验、只读 Docker 容器观察及重启/替换比较，实际文件位于 management/scripts/litellm_fleet.py；操作入口与约束见 [采集合同](../../specs/litellm-compose-fleet-inventory-contract.md)，本机 Docker 联验与 14 项单元检查见 [报告](../../../management/testing/results/litellm-native-compose-fleet-20261017.json)。没有默认正式清单或后台自动任务，不新增 Web Docker 权限。
+
+正式服务器来源仍未接入。产物明确为容器元数据，不能证明清单之外的实例不存在、容器内 worker 已排空、连续事件完整或 Provider/费用已结束；后端资格和退役消费者尚未连接。该进展也不替代 A08 Desktop 完整安装盘点。四组剩余目标及既有延期/认证/版本/付费边界不变；本轮无生产部署、迁移、模型调用或 Git 暂存/提交。
+
+
+## 2026-10-17：原生在途请求受任务累计时长限制
+
+原生业务 Authority 从原任务冻结限额、当前 OPEN 计时和全部已闭合代次的 PG 原时长计算稳定截止，写入既有 hold owner；与原权限期限取较早值。网关在实际 ASGI 生命周期绑定该截止，领取发送许可后不能延长；到期取消 Router/Provider HTTP 并终止后续输出。原暂扣确认期限和最终发送业务重验保持，未知发送不重试、不释放调用占用、不自动闭合代次。实现与验证范围见 [本轮记录](../../../management/testing/results/litellm-native-active-deadline-20261017.json)。
+
+该增量约束已有 text-only 原生请求；不等于完整 A08 运行控制、真实工具/附件执行、无 HTTP 期间主动任务终止、Provider 计算停止或费用结清。四组剩余目标和生产资格 0/8 保持，仍缺正式实例/worker 来源和有效授权下受限 Key/CNY 预算验收。TRUSTED_MAIN_V1、独立客户端证明与 A11 延期、认证异常中断及不改 Codex core 的边界不变；无生产部署、迁移、Git 暂存/提交或付费调用，累计 0 次/CNY0.00，原 CNY1.00 上限保持。
+
+
+## 2026-10-18：Compose 节点绑定与只读采集
+
+已接固定位置的 `host.json` 严格加载，节点身份与企业/环境/清单修订及字节摘要绑定；`validate-host` 不访问 Docker，`observe-host` 仅采集选定节点并核对实际 Engine ID。单节点快照保留完整清单和独立 kind/scope，与完整清单快照或其他主机混比时拒绝；重启/替换保留原身份，不继承原 ACK。另修复 Python 3.9 的 Docker 纳秒时间戳解析，原证据字符串保留。字段、运行命令见 [合同](../../specs/litellm-compose-fleet-inventory-contract.md#节点配置与单节点采集)，实际检查及夹具边界见 [本轮记录](../../../management/testing/results/litellm-native-compose-host-20261018.json)。
+
+完整四组目标和生产资格 0/8 继续保留。正式主机清单、可信采集/后端来源、全部原生 worker、连续事件及原进程/原通道停流，原模型创建、执行、Provider 与费用未决项仍未闭环；五类 A08 完整模板、真实工具/附件/单操作确认/累计限制/撤权活动及 AT-PIPE/AT-BUNDLE、有效授权下受限 Key/CNY 验收继续推进。首期 TRUSTED_MAIN_V1、独立客户端证明和 A11 延期、认证异常中断且不改 Codex core 的边界不变。本轮无正式部署、生产迁移、Git 暂存/提交或付费调用，累计 0 次/CNY0.00，原 CNY1.00 上限不变。
+
+
+## 2026-10-18：Main 在无 HTTP 请求时执行任务截止
+
+Main 在每次实际 `turn/start` 前，通过只读 `GET /desktop/ai/tasks/{id}/execution-deadline` 核对当前原代次截止。Java 使用原 PG 冻结限额、当前 OPEN 计时及全部 CLOSED 代次时长，继续与原会话、持有证明及原准备业务期限取较早值；新会话不能接管旧代次，UNKNOWN、已结束、缺失或已耗尽的来源不返回新期限。查询不改变任务/代次/Key，不取得发送资格。
+
+观察采用 `DESKTOP_TASK_EXECUTION_DEADLINE_V1`：`schemaVersion`、`taskId`、`taskVersion`、`generation`、`preparationOperationId`、`nativeThreadId`、`enterpriseId`、`sessionRef`、`executionInstanceId`、`observedAt`、`expiresAt`、`executionAuthorized=false`、`runtimeQualified=false`。UUID、十进制 int64 字符串、时间及未知字段均按严格 schema 检查。Main 保留服务端原时间，在本机以“请求开始时间 + 服务端剩余时长”和服务端绝对截止取较早值，计入整段请求往返；再与原本地权限期限取最早值，持久化原 turn intent。观察只会缩短既有权限。
+
+Main 为原 turn 持有独立计时器，同时约束单调计时及墙钟；即使尚无原生 turn ID、尚无 HTTP 请求或正在等待暂扣查询，到期也先同步撤销本次调用资格，再经既有原生关闭路径停止原连接。计时器在退出时清理，超过 Node 定时器单次范围时分段等待。异步查询返回后仍须当前身份/期限重验，不能迟到补签或重新发送。
+
+本轮不是权威停止/费用结清来源。无法取得原生终态时保留 `UNKNOWN`，不猜造 `INTERRUPTED`，不退还已消费调用、不自动闭合任务时钟、不恢复原 turn 或另起调用。独立客户端服务/设备证明仍延期，不修改 Codex core/app-server；现有企业文本链的 `dynamicTools=[]`、只读工作区和原发布门禁继续保留。实现、验证及未通过的全量检查见 [阶段记录](../../../management/testing/results/litellm-native-main-deadline-20261018.json)。
+
+
+## 2026-10-18：原 turn 截止同时取消控制请求及真实进程验证
+
+Main 将原 turn 的取消信号继续传递到 hold discovery、当前任务读取、凭据元数据复核与原 hold 确认 GET/POST。请求同时受当前登录身份和本轮信号约束；本轮到期不替换或注销整个登录。原已签名 POST 若在回包前取消，仍保留原尝试及确认摘要，不自动重发或使用新操作；后续只能明确读取原 metadata 核对未知结果。
+
+`NativeTurnActivationIT#businessActualMainReportsNativeTerminalToJava` 的同次 Main/Java/PG/固定原生进程联验增加三项隔离故障：TCP 接受后不完成 TLS（HTTP 尚未产生）、已认证 HTTP 不返回也不建立 hold、hold discovery 挂起。测试用独立应用配置在创建新任务时冻结 6 秒限额，读取原 PG clock/服务端 deadline 后按真实时间等待，不改写计时表或注入 Main 时钟。必须在 fixture shutdown 前证实原 PID 与原连接已退出；挂起 discovery 也须在原期限后 4 秒内关闭。该容差只用于观察本机进程关闭，不延长业务权限。
+
+到期仅记录 `UNKNOWN`；不伪造原生终态/活动、生命周期或闭合回执，不补签暂扣、不调用 Provider、不恢复原 turn 或自动继续。真实 Java 必须保持原 `READY/PREPARED` 与 `OPEN` 计时，原冻结期限已消耗，新 deadline 查询拒绝；计时停止、Provider 停算和费用结清仍需要各自权威来源。TLS/HTTP 故障和凭据/网关/Provider 是明确本地夹具，不作为正式 LiteLLM、受限 Key 或企业 CNY 预算验收。验证记录见 [本轮报告](../../../management/testing/results/litellm-native-deadline-cancel-20261018.json)。
+
+## 2026-10-18：实例观察来源接入进展
+
+固定 Compose 运维采集现可生成 Ed25519 detached signature；Java 核对部署端固定公钥、完整原清单和唯一主机分配后，以 V065 追加保留原快照和首次回执。当前只读覆盖按原 finishedAt 最多 300 秒及完整预期主机集合判断，重放不续期，旧配置观察不改绑。默认无正式清单/公钥时显示 NOT_CONFIGURED。
+
+该元数据输入不证明正式来源已配置、全部 worker/连续事件/原创建发送者已核清、Provider 停止或费用结清，也不解除诊断/激活/退役或 A08、AT 发布门禁。完整业务 Key 正向及权威闭合、原生管理工作流、五族 A08 与八来源/全部入口工具执行、有效企业授权下 CNY 验收仍未完成。独立客户端证明和 A11 继续延期，TRUSTED_MAIN_V1、认证异常中断和原生 core 不改的决定保持。
+
+## 2026-10-18：原生 worker 通道观察增量
+
+固定清单和签名宿主 PID 对照现在可以与部署端固定的每容器 TLS 管理通道作只读逐项匹配。当前实现仅允许单进程容器拓扑；每个通道双次挑战，缺项、重复或来源改变失败关闭。测试中的两 HTTPS 端点是明确夹具，不能当正式服务器直连或完整 worker 证明。结论仍为 `UNVERIFIED`，模型诊断/激活/退役、Provider/费用排空、完整 A08/工具治理及有效企业授权的 CNY 预算验收仍未完成；不解除任何发布门禁。

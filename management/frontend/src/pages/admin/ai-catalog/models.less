@@ -1,0 +1,27 @@
+.ai-models-page {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+  .ant-card {
+    min-width: 0;
+  }
+  .ant-descriptions-item-content {
+    overflow-wrap: anywhere;
+  }
+  .ant-pagination {
+    flex-wrap: wrap;
+  }
+  @media (max-width: 700px) {
+    .ant-form-inline {
+      flex-direction: column;
+      gap: 8px;
+    }
+    .ant-form-inline .ant-form-item {
+      margin-inline-end: 0;
+    }
+    .ant-card-body {
+      padding: 16px;
+    }
+  }
+}

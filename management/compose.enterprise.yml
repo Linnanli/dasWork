@@ -67,6 +67,15 @@ services:
       REDIS_PORT: 6379
       REDIS_PASSWORD: ${ENTERPRISE_REDIS_PASSWORD:?Run scripts/init-enterprise-env.sh first}
       MANAGEMENT_JWT_SECRET: ${ENTERPRISE_JWT_SECRET:?Run scripts/init-enterprise-env.sh first}
+      ENTERPRISE_COMMAND_KEY_ID: ${ENTERPRISE_COMMAND_KEY_ID:-}
+      ENTERPRISE_COMMAND_KEYS: ${ENTERPRISE_COMMAND_KEYS:-}
+      ENTERPRISE_AI_ALLOWED_PROVIDER_HOSTS: ${ENTERPRISE_AI_ALLOWED_PROVIDER_HOSTS:-}
+      ENTERPRISE_AI_SETTLEMENT_CURRENCY: ${ENTERPRISE_AI_SETTLEMENT_CURRENCY:-}
+      ENTERPRISE_AI_SECRET_ROOT: /var/lib/daswork/provider-secrets/store
+      ENTERPRISE_AI_SECRET_ENCRYPTION_KEY_ID: ${ENTERPRISE_AI_SECRET_ENCRYPTION_KEY_ID:-}
+      ENTERPRISE_AI_SECRET_ENCRYPTION_KEYS: ${ENTERPRISE_AI_SECRET_ENCRYPTION_KEYS:-}
+      ENTERPRISE_AI_SECRET_FINGERPRINT_KEY_ID: ${ENTERPRISE_AI_SECRET_FINGERPRINT_KEY_ID:-}
+      ENTERPRISE_AI_SECRET_FINGERPRINT_KEYS: ${ENTERPRISE_AI_SECRET_FINGERPRINT_KEYS:-}
       ENTERPRISE_DELIVERY_REDIS_HOST: delivery-redis
       ENTERPRISE_DELIVERY_REDIS_PORT: 6379
       ENTERPRISE_DELIVERY_REDIS_PASSWORD: ${ENTERPRISE_DELIVERY_REDIS_PASSWORD:?Run scripts/init-enterprise-env.sh first}
@@ -75,6 +84,8 @@ services:
       ENTERPRISE_IMPORT_MAX_ROWS: ${ENTERPRISE_IMPORT_MAX_ROWS:-5000}
       ENTERPRISE_IMPORT_VALIDATED: ${ENTERPRISE_IMPORT_VALIDATED:-false}
       TZ: Asia/Shanghai
+    volumes:
+      - enterprise-provider-secrets:/var/lib/daswork/provider-secrets
     ports:
       - "127.0.0.1:${ENTERPRISE_BACKEND_PORT:-18081}:8080"
     depends_on:
@@ -98,3 +109,5 @@ volumes:
     name: ${ENTERPRISE_POSTGRES_VOLUME:-daswork-enterprise_enterprise-postgres-data}
   enterprise-redis-data:
     name: ${ENTERPRISE_REDIS_VOLUME:-daswork-enterprise_enterprise-redis-data}
+  enterprise-provider-secrets:
+    name: ${ENTERPRISE_AI_SECRET_VOLUME:-daswork-enterprise_provider-secrets}

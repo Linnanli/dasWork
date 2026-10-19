@@ -1,8 +1,8 @@
 import { history } from '@umijs/max';
-import { Button, Result, Spin } from 'antd';
+import { Alert, Button, Result, Spin } from 'antd';
 import { useEffect, useMemo, useState } from 'react';
 import { enterpriseLogout, enterpriseMe, reportActivity } from '@/api/enterprise';
-import { errorText } from '@/api/enterprise/request';
+import { errorText, isUnknownResult } from '@/api/enterprise/request';
 import type { AdaptedTagViewItem } from '@/components/layout/TagsView';
 import BasicLayout, { type BasicLayoutAdapter } from '@/layouts/BasicLayout';
 import { useEnterpriseStore } from '@/stores/enterpriseStore';
@@ -48,10 +48,11 @@ export default function EnterpriseLayout() {
   const enterpriseRoutes = usePermissionStore(state => state.backendRoutes);
   const [loading, setLoading] = useState(true);
   const [verifiedGeneration, setVerifiedGeneration] = useState<number>();
-  const [error, setError] = useState<string>();
+  const [error, setError] = useState<{ message: string; blocking: boolean }>();
   useEffect(() => {
     if (!token) { history.replace('/admin/login'); return; }
     let alive = true;
+    let verified = false;
     const load = async () => {
       try {
         const user = await enterpriseMe();
@@ -59,9 +60,16 @@ export default function EnterpriseLayout() {
         useEnterpriseStore.getState().setIdentity(user);
         if (user.purpose === 'NORMAL' && user.role !== 'EMPLOYEE') await usePermissionStore.getState().reloadMenus();
         if (!alive || useEnterpriseStore.getState().generation !== generation) return;
+        verified = true;
         setError(undefined);
         if (user.purpose === 'PASSWORD_CHANGE') history.replace('/admin/change-password');
-      } catch (failure) { if (alive) setError(errorText(failure)); }
+      } catch (failure) {
+        if (alive && useEnterpriseStore.getState().generation === generation) {
+          // A transient observation failure must retain pending commands; authorization failures still close the view.
+          if (!isUnknownResult(failure)) verified = false;
+          setError({ message: errorText(failure), blocking: !verified || !isUnknownResult(failure) });
+        }
+      }
       finally { if (alive && useEnterpriseStore.getState().generation === generation) { setVerifiedGeneration(generation); setLoading(false); } }
     };
     void load();
@@ -97,6 +105,7 @@ export default function EnterpriseLayout() {
       sessionKey: `${identity.id}:${generation}:${identity.role}:${identity.version ?? 0}:${identity.purpose}:${identity.state}`,
       identity: { title: `${identity.name} · ${roleLabels[identity.role]}` },
       routes: enterpriseRoutes, home: enterpriseHome,
+      statusBanner: error && !error.blocking ? <Alert type="warning" showIcon title="暂时无法核对账号信息" description={error.message} /> : undefined,
       profile: { path: '/user/profile', title: '个人中心' },
       onLogout: async () => { try { await enterpriseLogout(); } finally { useEnterpriseStore.getState().clearSession(); usePermissionStore.getState().clearMenus(); useUserStore.getState().clearUserInfo(); history.replace('/admin/login'); } },
       extraActions: identity.role === 'ENTERPRISE_ADMIN' ? [<MessageBox key="message" userId={identity.id} />, <CommandLookup key="commandLookup" />] : [],
@@ -112,9 +121,9 @@ export default function EnterpriseLayout() {
         return saved ?? current;
       }
     };
-  }, [identity, generation, enterpriseRoutes]);
+  }, [identity, generation, enterpriseRoutes, error]);
   if (!token || loading || verifiedGeneration !== generation || identity?.purpose === 'PASSWORD_CHANGE') return <div className="enterprise-loading"><Spin /></div>;
-  if (error) return <Result status="error" title="读取账号信息失败" subTitle={error} extra={<Button onClick={() => window.location.reload()}>重新读取</Button>} />;
+  if (error?.blocking) return <Result status="error" title="读取账号信息失败" subTitle={error.message} extra={<Button onClick={() => window.location.reload()}>重新读取</Button>} />;
   if (identity?.role === 'EMPLOYEE') return <Result status="403" title="请使用客户端" subTitle="普通员工不能进入管理数据。" extra={<Button onClick={() => void adapter?.onLogout()}>退出</Button>} />;
   if (!identity || !adapter) return null;
   if (identity.state !== 'ACTIVE') return <Result status="403" title="当前账号不能访问管理系统" extra={<Button onClick={() => void adapter.onLogout()}>退出</Button>} />;

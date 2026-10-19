@@ -1,0 +1,568 @@
+{
+  "schemaVersion": 1,
+  "date": "2026-10-17",
+  "stage": "MAIN_MULTI_GENERATION_OWNER_JOURNAL_V1",
+  "goalStatus": "ACTIVE",
+  "status": "MAIN_OWNER_APPEND_AND_PER_GENERATION_AUTH_SCOPE_VERIFIED_RUNTIME_AND_EMPLOYEE_CONTINUATION_OPEN",
+  "userDecisions": {
+    "admissionProfile": "TRUSTED_MAIN_V1",
+    "independentDeviceAndProcessAttestation": "DEFERRED",
+    "independentClientSystemService": "DEFERRED",
+    "runtimeQualified": false,
+    "processGeneration": null,
+    "authenticationFailure": "TERMINATE_WITHOUT_CODEX_CORE_EXTENSION",
+    "licenseChecksUnchanged": true
+  },
+  "changes": [
+    "Preserve one original permanent owner/task/thread and immutable first workflow; append a distinct private continuation intent after exact contiguous original ACCEPTED closure and closed task version.",
+    "Serialize append in the Main owner store; one concurrent successor wins. Same request and intent reads the original entry; changed input, missing/rejected/unknown closure, gaps/order changes, task stop and reserved-ID collisions fail without a new effect.",
+    "Reserve the later bootstrap intent before its separate receipt; preserve original creation configuration and current continuation session/instance/proof scope. Same-thread provider/service/gateway configuration cannot drift.",
+    "Map preparations, credentials and turns to their exact workflow. Later PREPARED receipt must match signed prior generation, version and original predecessor closure. All generation/binding/credential/delivery/lease source IDs remain distinct.",
+    "Choose native turn authVersion/configuration by its own preparation rather than the first generation. Keep per-workflow stop association and old lifecycle/closure checks.",
+    "Preserve appended input and configuration across stale control snapshots. Dedicated atomic methods own continuation changes; no new public IPC, native RPC, model client or automatic execution."
+  ],
+  "verification": {
+    "checks": [
+      {
+        "name": "build-final",
+        "command": [
+          "npm",
+          "run",
+          "build"
+        ],
+        "exitCode": 0,
+        "elapsedSeconds": 86.58,
+        "sourceHashes": {
+          "src/main/enterprise/EnterpriseThreadOwnerStore.ts": "60d04d114ca9a81cb0740e1dd0c6302bced37a85fd0f2a9f50bf0cd128415a94",
+          "src/main/enterprise/EnterpriseNativeTurn.ts": "6e77db20d7e46688d2ac7c33664fcf0433289825ab872b36948029852ae9bfa5",
+          "src/main/enterprise/EnterpriseTaskService.test.ts": "0ebb22e16f9324610768113d7ca835d25fffcdbbd8d4ebbc6f664ff9d725da47",
+          "src/main/enterprise/EnterpriseNativeChatWorkflow.ts": "cbff0021ec787c2ae953bcd664f7785a8840a8b3ed5b9a66e1ed469c4d75cdc0",
+          "src/main/enterprise/EnterpriseNativeChatWorkflow.test.ts": "0a51d1c00f490215a5f6b0b4263ac140bf2ab114ad1871b448aba22952ed8f90"
+        }
+      },
+      {
+        "name": "full-lint",
+        "command": [
+          "npm",
+          "run",
+          "lint"
+        ],
+        "exitCode": 0,
+        "elapsedSeconds": 7.05,
+        "sourceHashes": {
+          "src/main/enterprise/EnterpriseThreadOwnerStore.ts": "60d04d114ca9a81cb0740e1dd0c6302bced37a85fd0f2a9f50bf0cd128415a94",
+          "src/main/enterprise/EnterpriseNativeTurn.ts": "6e77db20d7e46688d2ac7c33664fcf0433289825ab872b36948029852ae9bfa5",
+          "src/main/enterprise/EnterpriseTaskService.test.ts": "0ebb22e16f9324610768113d7ca835d25fffcdbbd8d4ebbc6f664ff9d725da47",
+          "src/main/enterprise/EnterpriseNativeChatWorkflow.ts": "cbff0021ec787c2ae953bcd664f7785a8840a8b3ed5b9a66e1ed469c4d75cdc0",
+          "src/main/enterprise/EnterpriseNativeChatWorkflow.test.ts": "0a51d1c00f490215a5f6b0b4263ac140bf2ab114ad1871b448aba22952ed8f90"
+        }
+      },
+      {
+        "name": "local-git-1",
+        "command": [
+          "node",
+          "node_modules/vitest/vitest.mjs",
+          "run",
+          "src/main/localGit/GitManager.integration.test.ts",
+          "--project=local-git-integration",
+          "--pool=forks",
+          "--no-file-parallelism",
+          "--maxWorkers=1",
+          "--reporter=dot"
+        ],
+        "exitCode": 0,
+        "elapsedSeconds": 2.43,
+        "sourceHashes": {
+          "src/main/enterprise/EnterpriseThreadOwnerStore.ts": "60d04d114ca9a81cb0740e1dd0c6302bced37a85fd0f2a9f50bf0cd128415a94",
+          "src/main/enterprise/EnterpriseNativeTurn.ts": "6e77db20d7e46688d2ac7c33664fcf0433289825ab872b36948029852ae9bfa5",
+          "src/main/enterprise/EnterpriseTaskService.test.ts": "b3248bebffaba7c9fe18a0e1d8df7e36ed6b4dfd1d65d49ace33b846c1350c6f",
+          "src/main/enterprise/EnterpriseNativeChatWorkflow.ts": "cbff0021ec787c2ae953bcd664f7785a8840a8b3ed5b9a66e1ed469c4d75cdc0",
+          "src/main/enterprise/EnterpriseNativeChatWorkflow.test.ts": "0a51d1c00f490215a5f6b0b4263ac140bf2ab114ad1871b448aba22952ed8f90"
+        }
+      },
+      {
+        "name": "local-git-2",
+        "command": [
+          "node",
+          "node_modules/vitest/vitest.mjs",
+          "run",
+          "src/main/localGit/LocalBranchService.test.ts",
+          "--project=local-git-integration",
+          "--pool=forks",
+          "--no-file-parallelism",
+          "--maxWorkers=1",
+          "--reporter=dot"
+        ],
+        "exitCode": 0,
+        "elapsedSeconds": 6.82,
+        "sourceHashes": {
+          "src/main/enterprise/EnterpriseThreadOwnerStore.ts": "60d04d114ca9a81cb0740e1dd0c6302bced37a85fd0f2a9f50bf0cd128415a94",
+          "src/main/enterprise/EnterpriseNativeTurn.ts": "6e77db20d7e46688d2ac7c33664fcf0433289825ab872b36948029852ae9bfa5",
+          "src/main/enterprise/EnterpriseTaskService.test.ts": "b3248bebffaba7c9fe18a0e1d8df7e36ed6b4dfd1d65d49ace33b846c1350c6f",
+          "src/main/enterprise/EnterpriseNativeChatWorkflow.ts": "cbff0021ec787c2ae953bcd664f7785a8840a8b3ed5b9a66e1ed469c4d75cdc0",
+          "src/main/enterprise/EnterpriseNativeChatWorkflow.test.ts": "0a51d1c00f490215a5f6b0b4263ac140bf2ab114ad1871b448aba22952ed8f90"
+        }
+      },
+      {
+        "name": "local-git-3",
+        "command": [
+          "node",
+          "node_modules/vitest/vitest.mjs",
+          "run",
+          "src/main/localGit/LocalCommitService.test.ts",
+          "--project=local-git-integration",
+          "--pool=forks",
+          "--no-file-parallelism",
+          "--maxWorkers=1",
+          "--reporter=dot"
+        ],
+        "exitCode": 0,
+        "elapsedSeconds": 4.01,
+        "sourceHashes": {
+          "src/main/enterprise/EnterpriseThreadOwnerStore.ts": "60d04d114ca9a81cb0740e1dd0c6302bced37a85fd0f2a9f50bf0cd128415a94",
+          "src/main/enterprise/EnterpriseNativeTurn.ts": "6e77db20d7e46688d2ac7c33664fcf0433289825ab872b36948029852ae9bfa5",
+          "src/main/enterprise/EnterpriseTaskService.test.ts": "b3248bebffaba7c9fe18a0e1d8df7e36ed6b4dfd1d65d49ace33b846c1350c6f",
+          "src/main/enterprise/EnterpriseNativeChatWorkflow.ts": "cbff0021ec787c2ae953bcd664f7785a8840a8b3ed5b9a66e1ed469c4d75cdc0",
+          "src/main/enterprise/EnterpriseNativeChatWorkflow.test.ts": "0a51d1c00f490215a5f6b0b4263ac140bf2ab114ad1871b448aba22952ed8f90"
+        }
+      },
+      {
+        "name": "local-git-4",
+        "command": [
+          "node",
+          "node_modules/vitest/vitest.mjs",
+          "run",
+          "src/main/localGit/LocalPushService.test.ts",
+          "--project=local-git-integration",
+          "--pool=forks",
+          "--no-file-parallelism",
+          "--maxWorkers=1",
+          "--reporter=dot"
+        ],
+        "exitCode": 0,
+        "elapsedSeconds": 6.32,
+        "sourceHashes": {
+          "src/main/enterprise/EnterpriseThreadOwnerStore.ts": "60d04d114ca9a81cb0740e1dd0c6302bced37a85fd0f2a9f50bf0cd128415a94",
+          "src/main/enterprise/EnterpriseNativeTurn.ts": "6e77db20d7e46688d2ac7c33664fcf0433289825ab872b36948029852ae9bfa5",
+          "src/main/enterprise/EnterpriseTaskService.test.ts": "b3248bebffaba7c9fe18a0e1d8df7e36ed6b4dfd1d65d49ace33b846c1350c6f",
+          "src/main/enterprise/EnterpriseNativeChatWorkflow.ts": "cbff0021ec787c2ae953bcd664f7785a8840a8b3ed5b9a66e1ed469c4d75cdc0",
+          "src/main/enterprise/EnterpriseNativeChatWorkflow.test.ts": "0a51d1c00f490215a5f6b0b4263ac140bf2ab114ad1871b448aba22952ed8f90"
+        }
+      },
+      {
+        "name": "local-git-5",
+        "command": [
+          "node",
+          "node_modules/vitest/vitest.mjs",
+          "run",
+          "src/main/localGit/LocalGitService.integration.test.ts",
+          "--project=local-git-integration",
+          "--pool=forks",
+          "--no-file-parallelism",
+          "--maxWorkers=1",
+          "--reporter=dot"
+        ],
+        "exitCode": 0,
+        "elapsedSeconds": 15.91,
+        "sourceHashes": {
+          "src/main/enterprise/EnterpriseThreadOwnerStore.ts": "60d04d114ca9a81cb0740e1dd0c6302bced37a85fd0f2a9f50bf0cd128415a94",
+          "src/main/enterprise/EnterpriseNativeTurn.ts": "6e77db20d7e46688d2ac7c33664fcf0433289825ab872b36948029852ae9bfa5",
+          "src/main/enterprise/EnterpriseTaskService.test.ts": "b3248bebffaba7c9fe18a0e1d8df7e36ed6b4dfd1d65d49ace33b846c1350c6f",
+          "src/main/enterprise/EnterpriseNativeChatWorkflow.ts": "cbff0021ec787c2ae953bcd664f7785a8840a8b3ed5b9a66e1ed469c4d75cdc0",
+          "src/main/enterprise/EnterpriseNativeChatWorkflow.test.ts": "0a51d1c00f490215a5f6b0b4263ac140bf2ab114ad1871b448aba22952ed8f90"
+        }
+      },
+      {
+        "name": "local-git-6",
+        "command": [
+          "node",
+          "node_modules/vitest/vitest.mjs",
+          "run",
+          "src/main/localGit/LocalGitService.test.ts",
+          "--project=local-git-integration",
+          "--pool=forks",
+          "--no-file-parallelism",
+          "--maxWorkers=1",
+          "--reporter=dot"
+        ],
+        "exitCode": 0,
+        "elapsedSeconds": 14.77,
+        "sourceHashes": {
+          "src/main/enterprise/EnterpriseThreadOwnerStore.ts": "60d04d114ca9a81cb0740e1dd0c6302bced37a85fd0f2a9f50bf0cd128415a94",
+          "src/main/enterprise/EnterpriseNativeTurn.ts": "6e77db20d7e46688d2ac7c33664fcf0433289825ab872b36948029852ae9bfa5",
+          "src/main/enterprise/EnterpriseTaskService.test.ts": "b3248bebffaba7c9fe18a0e1d8df7e36ed6b4dfd1d65d49ace33b846c1350c6f",
+          "src/main/enterprise/EnterpriseNativeChatWorkflow.ts": "cbff0021ec787c2ae953bcd664f7785a8840a8b3ed5b9a66e1ed469c4d75cdc0",
+          "src/main/enterprise/EnterpriseNativeChatWorkflow.test.ts": "0a51d1c00f490215a5f6b0b4263ac140bf2ab114ad1871b448aba22952ed8f90"
+        }
+      },
+      {
+        "name": "local-git-7",
+        "command": [
+          "node",
+          "node_modules/vitest/vitest.mjs",
+          "run",
+          "src/main/localGit/reviewSnapshot.test.ts",
+          "--project=local-git-integration",
+          "--pool=forks",
+          "--no-file-parallelism",
+          "--maxWorkers=1",
+          "--reporter=dot"
+        ],
+        "exitCode": 0,
+        "elapsedSeconds": 28.62,
+        "sourceHashes": {
+          "src/main/enterprise/EnterpriseThreadOwnerStore.ts": "60d04d114ca9a81cb0740e1dd0c6302bced37a85fd0f2a9f50bf0cd128415a94",
+          "src/main/enterprise/EnterpriseNativeTurn.ts": "6e77db20d7e46688d2ac7c33664fcf0433289825ab872b36948029852ae9bfa5",
+          "src/main/enterprise/EnterpriseTaskService.test.ts": "b3248bebffaba7c9fe18a0e1d8df7e36ed6b4dfd1d65d49ace33b846c1350c6f",
+          "src/main/enterprise/EnterpriseNativeChatWorkflow.ts": "cbff0021ec787c2ae953bcd664f7785a8840a8b3ed5b9a66e1ed469c4d75cdc0",
+          "src/main/enterprise/EnterpriseNativeChatWorkflow.test.ts": "0a51d1c00f490215a5f6b0b4263ac140bf2ab114ad1871b448aba22952ed8f90"
+        }
+      },
+      {
+        "name": "native-final",
+        "command": [
+          "node",
+          "scripts/verify-enterprise-native-chat.mjs"
+        ],
+        "exitCode": 0,
+        "elapsedSeconds": 31.49,
+        "sourceHashes": {
+          "src/main/enterprise/EnterpriseThreadOwnerStore.ts": "60d04d114ca9a81cb0740e1dd0c6302bced37a85fd0f2a9f50bf0cd128415a94",
+          "src/main/enterprise/EnterpriseNativeTurn.ts": "6e77db20d7e46688d2ac7c33664fcf0433289825ab872b36948029852ae9bfa5",
+          "src/main/enterprise/EnterpriseTaskService.test.ts": "0ebb22e16f9324610768113d7ca835d25fffcdbbd8d4ebbc6f664ff9d725da47",
+          "src/main/enterprise/EnterpriseNativeChatWorkflow.ts": "cbff0021ec787c2ae953bcd664f7785a8840a8b3ed5b9a66e1ed469c4d75cdc0",
+          "src/main/enterprise/EnterpriseNativeChatWorkflow.test.ts": "0a51d1c00f490215a5f6b0b4263ac140bf2ab114ad1871b448aba22952ed8f90"
+        }
+      },
+      {
+        "name": "reference-contract",
+        "command": [
+          "npm",
+          "run",
+          "test:reference-analysis"
+        ],
+        "exitCode": 0,
+        "elapsedSeconds": 2.9,
+        "sourceHashes": {
+          "src/main/enterprise/EnterpriseThreadOwnerStore.ts": "60d04d114ca9a81cb0740e1dd0c6302bced37a85fd0f2a9f50bf0cd128415a94",
+          "src/main/enterprise/EnterpriseNativeTurn.ts": "6e77db20d7e46688d2ac7c33664fcf0433289825ab872b36948029852ae9bfa5",
+          "src/main/enterprise/EnterpriseTaskService.test.ts": "b3248bebffaba7c9fe18a0e1d8df7e36ed6b4dfd1d65d49ace33b846c1350c6f",
+          "src/main/enterprise/EnterpriseNativeChatWorkflow.ts": "cbff0021ec787c2ae953bcd664f7785a8840a8b3ed5b9a66e1ed469c4d75cdc0",
+          "src/main/enterprise/EnterpriseNativeChatWorkflow.test.ts": "0a51d1c00f490215a5f6b0b4263ac140bf2ab114ad1871b448aba22952ed8f90"
+        }
+      },
+      {
+        "name": "release-contract",
+        "command": [
+          "npm",
+          "run",
+          "test:release-contract"
+        ],
+        "exitCode": 0,
+        "elapsedSeconds": 19.87,
+        "sourceHashes": {
+          "src/main/enterprise/EnterpriseThreadOwnerStore.ts": "60d04d114ca9a81cb0740e1dd0c6302bced37a85fd0f2a9f50bf0cd128415a94",
+          "src/main/enterprise/EnterpriseNativeTurn.ts": "6e77db20d7e46688d2ac7c33664fcf0433289825ab872b36948029852ae9bfa5",
+          "src/main/enterprise/EnterpriseTaskService.test.ts": "b3248bebffaba7c9fe18a0e1d8df7e36ed6b4dfd1d65d49ace33b846c1350c6f",
+          "src/main/enterprise/EnterpriseNativeChatWorkflow.ts": "cbff0021ec787c2ae953bcd664f7785a8840a8b3ed5b9a66e1ed469c4d75cdc0",
+          "src/main/enterprise/EnterpriseNativeChatWorkflow.test.ts": "0a51d1c00f490215a5f6b0b4263ac140bf2ab114ad1871b448aba22952ed8f90"
+        }
+      },
+      {
+        "name": "typecheck-final",
+        "command": [
+          "npm",
+          "run",
+          "typecheck"
+        ],
+        "exitCode": 0,
+        "elapsedSeconds": 55.05,
+        "sourceHashes": {
+          "src/main/enterprise/EnterpriseThreadOwnerStore.ts": "60d04d114ca9a81cb0740e1dd0c6302bced37a85fd0f2a9f50bf0cd128415a94",
+          "src/main/enterprise/EnterpriseNativeTurn.ts": "6e77db20d7e46688d2ac7c33664fcf0433289825ab872b36948029852ae9bfa5",
+          "src/main/enterprise/EnterpriseTaskService.test.ts": "0ebb22e16f9324610768113d7ca835d25fffcdbbd8d4ebbc6f664ff9d725da47",
+          "src/main/enterprise/EnterpriseNativeChatWorkflow.ts": "cbff0021ec787c2ae953bcd664f7785a8840a8b3ed5b9a66e1ed469c4d75cdc0",
+          "src/main/enterprise/EnterpriseNativeChatWorkflow.test.ts": "0a51d1c00f490215a5f6b0b4263ac140bf2ab114ad1871b448aba22952ed8f90"
+        }
+      },
+      {
+        "name": "unit-final",
+        "command": [
+          "node",
+          "node_modules/vitest/vitest.mjs",
+          "run",
+          "--project=unit",
+          "--pool=forks",
+          "--maxWorkers=2",
+          "--reporter=dot"
+        ],
+        "exitCode": 0,
+        "elapsedSeconds": 212.27,
+        "sourceHashes": {
+          "src/main/enterprise/EnterpriseThreadOwnerStore.ts": "60d04d114ca9a81cb0740e1dd0c6302bced37a85fd0f2a9f50bf0cd128415a94",
+          "src/main/enterprise/EnterpriseNativeTurn.ts": "6e77db20d7e46688d2ac7c33664fcf0433289825ab872b36948029852ae9bfa5",
+          "src/main/enterprise/EnterpriseTaskService.test.ts": "b3248bebffaba7c9fe18a0e1d8df7e36ed6b4dfd1d65d49ace33b846c1350c6f",
+          "src/main/enterprise/EnterpriseNativeChatWorkflow.ts": "cbff0021ec787c2ae953bcd664f7785a8840a8b3ed5b9a66e1ed469c4d75cdc0",
+          "src/main/enterprise/EnterpriseNativeChatWorkflow.test.ts": "0a51d1c00f490215a5f6b0b4263ac140bf2ab114ad1871b448aba22952ed8f90"
+        }
+      },
+      {
+        "name": "verifier-contract",
+        "command": [
+          "npm",
+          "run",
+          "test:codex-verifiers"
+        ],
+        "exitCode": 0,
+        "elapsedSeconds": 5.6,
+        "sourceHashes": {
+          "src/main/enterprise/EnterpriseThreadOwnerStore.ts": "60d04d114ca9a81cb0740e1dd0c6302bced37a85fd0f2a9f50bf0cd128415a94",
+          "src/main/enterprise/EnterpriseNativeTurn.ts": "6e77db20d7e46688d2ac7c33664fcf0433289825ab872b36948029852ae9bfa5",
+          "src/main/enterprise/EnterpriseTaskService.test.ts": "b3248bebffaba7c9fe18a0e1d8df7e36ed6b4dfd1d65d49ace33b846c1350c6f",
+          "src/main/enterprise/EnterpriseNativeChatWorkflow.ts": "cbff0021ec787c2ae953bcd664f7785a8840a8b3ed5b9a66e1ed469c4d75cdc0",
+          "src/main/enterprise/EnterpriseNativeChatWorkflow.test.ts": "0a51d1c00f490215a5f6b0b4263ac140bf2ab114ad1871b448aba22952ed8f90"
+        }
+      }
+    ],
+    "runtimeSourceEquivalence": {
+      "verified": true,
+      "onlyFileChangedSinceSuccessfulTestRun": "src/main/enterprise/EnterpriseTaskService.test.ts",
+      "beforeSha256": "b3248bebffaba7c9fe18a0e1d8df7e36ed6b4dfd1d65d49ace33b846c1350c6f",
+      "afterSha256": "0ebb22e16f9324610768113d7ca835d25fffcdbbd8d4ebbc6f664ff9d725da47",
+      "emittedJavaScriptSha256": "0dbc7e6dbfbe3ac701e9e48ec7b7e4a2cd548677a6a2c9707b81ec16bd83fbf2",
+      "typescriptVersion": "5.9.3",
+      "reason": "Only explicit return types and a type-only import changed to satisfy lint; both complete test modules emit byte-identical JavaScript. New typecheck/lint/build run against final source."
+    },
+    "lintCorrection": {
+      "initialExitCode": 1,
+      "errors": 3,
+      "reason": "Three new test helper functions lacked explicit return types. Added types only; retained successful behavior runs because both complete test modules emit byte-identical JavaScript. New typecheck/lint/build run against final sources.",
+      "originalLog": "before-type-annotations-full-lint.log"
+    },
+    "desktop": {
+      "unitPassed": 3384,
+      "existingUnitSkipped": 3,
+      "addedBehaviorTests": 12,
+      "serialLocalGitPassed": 86,
+      "totalPassed": 3470,
+      "contractPassed": 89,
+      "contracts": [
+        {
+          "name": "release-contract",
+          "passed": 44
+        },
+        {
+          "name": "reference-contract",
+          "passed": 10
+        },
+        {
+          "name": "verifier-contract",
+          "passed": 35
+        }
+      ],
+      "lint": true,
+      "typecheck": true,
+      "build": true
+    },
+    "testCommandEquivalence": {
+      "packageScriptUnchanged": true,
+      "command": "vitest run && npm run test:release-contract && npm run test:reference-analysis && npm run test:codex-verifiers",
+      "method": "All unit projects plus all seven local-git-integration files run serially; remaining npm test scripts run unchanged."
+    },
+    "targeted": {
+      "first": {
+        "exitCode": 1,
+        "passed": 217,
+        "failed": 3,
+        "log": "targeted.log"
+      },
+      "firstCorrection": {
+        "exitCode": 1,
+        "passed": 2,
+        "failed": 1,
+        "filteredOut": 155,
+        "log": "fix-targeted-1.log"
+      },
+      "finalCorrection": {
+        "exitCode": 0,
+        "passed": 3,
+        "filteredOut": 155,
+        "log": "fix-targeted-2.log"
+      },
+      "fixes": [
+        "New Promise-returning reservation/config methods now reject asynchronous schema failures consistently.",
+        "The later-generation fixture must use its own current receipt version and fresh lease ID; the valid later record now passes, including a third sequential closed-generation record."
+      ],
+      "allFinalBehaviorCoveredByFullUnitRun": true
+    },
+    "nativeCompatibility": {
+      "scenarioCount": 4,
+      "scenarios": [
+        "success",
+        "lost-confirm-ack",
+        "wrong-turn",
+        "authentication-failure"
+      ],
+      "scope": "production-employee-renderer-preload-main-task-service-identity-catalog-native-host-helper-real-native-tls-fixture",
+      "checks": [
+        "success: actual persisted native terminal -> durable Main lifecycle intent -> one verified signature -> deliberately lost POST acknowledgment -> original GET only.",
+        "success: real employee UI -> production catalog/IPC/TaskService/identity/store/host/private helper -> pinned native -> CA-validated HTTPS -> one signed real-turn hold and one local response; reload replays without another operation.",
+        "lost-confirm-ack: actual persisted native terminal -> durable Main lifecycle intent -> one verified signature -> deliberately lost POST acknowledgment -> original GET only.",
+        "lost-confirm-ack: real employee UI -> production catalog/IPC/TaskService/identity/store/host/private helper -> pinned native -> CA-validated HTTPS -> one signed real-turn hold and one local response; reload replays without another operation.",
+        "wrong-turn: original native call terminates, no hold signature or upstream send, and status reads do not retry.",
+        "authentication-failure: actual persisted native terminal -> durable Main lifecycle intent -> one verified signature -> deliberately lost POST acknowledgment -> original GET only.",
+        "authentication-failure: original native call terminates, no hold signature or upstream send, and status reads do not retry."
+      ],
+      "failures": [],
+      "resourcesClosed": true,
+      "ownedNativeProcesses": 4,
+      "limitations": [
+        "Account/session verification and server-side task, model, credential/lease authority are explicit fixtures. Main classes and real native execution are not replaced or spied on.",
+        "The certificate-validating HTTPS gateway, signed hold store and provider response are explicit local fixtures, not LiteLLM, Java/PostgreSQL or licensed enterprise/CNY budget acceptance.",
+        "An owned native exec wrapper trusts only the ephemeral fixture CA. Production private-CA installation and packaged distribution are not exercised.",
+        "Lifecycle and closure acknowledgments are explicit authority fixtures, not Java/PG acceptance, actual task clock closure, Provider stop or fee settlement. No continuation or workspace/approval acceptance; authentication-failure case exercises a terminal gateway response, not production LiteLLM denial persistence."
+      ]
+    },
+    "nativeRuntime": {
+      "runtimeVersion": "codex-cli 0.158.0-alpha.2.1",
+      "nativeBinarySha256": "2499f139b9ef437f3733d41cd1bf35ceee40eb26e9b7d38e04fd27ab9364720e",
+      "protocolVersion": "0.158.0-alpha.2.1",
+      "helperSha256": "a3336e859bb2fa33e145e1319c9298584afc29976d2f9f28473202ca4f8535e4",
+      "verifierSha256": "5e51c4e49c7883744eff2ab7b1a7960b3dd4fa2ac67dc548d734afb2804cf9f2",
+      "fixtureSha256": "543fa516c88ffac6ffff8dd82a86ed7d7c110fa3693f9229acf705f78d8153e6"
+    },
+    "inputConsistency": {
+      "roots": [
+        {
+          "root": "management/backend/ruoyi-admin/src",
+          "files": 361
+        },
+        {
+          "root": "management/database/enterprise",
+          "files": 62
+        },
+        {
+          "root": "management/litellm-runtime/native-policy-v1/daswork_native_policy",
+          "files": 6
+        },
+        {
+          "root": "desktop-app/src",
+          "files": 770
+        },
+        {
+          "root": "desktop-app/resources/enterprise-native",
+          "files": 1
+        },
+        {
+          "root": "desktop-app/vendors/codex-app-server-client/src",
+          "files": 914
+        }
+      ],
+      "mismatches": [],
+      "candidateHashes": {
+        "desktop-app/src/main/enterprise/EnterpriseThreadOwnerStore.ts": "60d04d114ca9a81cb0740e1dd0c6302bced37a85fd0f2a9f50bf0cd128415a94",
+        "desktop-app/src/main/enterprise/EnterpriseNativeTurn.ts": "6e77db20d7e46688d2ac7c33664fcf0433289825ab872b36948029852ae9bfa5",
+        "desktop-app/src/main/enterprise/EnterpriseTaskService.test.ts": "0ebb22e16f9324610768113d7ca835d25fffcdbbd8d4ebbc6f664ff9d725da47",
+        "desktop-app/src/main/enterprise/EnterpriseNativeChatWorkflow.ts": "cbff0021ec787c2ae953bcd664f7785a8840a8b3ed5b9a66e1ed469c4d75cdc0",
+        "desktop-app/src/main/enterprise/EnterpriseNativeChatWorkflow.test.ts": "0a51d1c00f490215a5f6b0b4263ac140bf2ab114ad1871b448aba22952ed8f90"
+      }
+    }
+  },
+  "fidelity": {
+    "continuationJournalScope": "Main-private durable reservation/configuration and ownership validation only.",
+    "sameTaskAndOriginalThreadPreserved": true,
+    "secondAndThirdGenerationRecords": "Explicit unit fixtures, not real follow-up execution or Java/LiteLLM enterprise acceptance.",
+    "actualNativeVerification": "Compatibility regression of the existing first-generation production Electron/Main/native chain with local control/gateway/provider fixtures.",
+    "notImplemented": [
+      "Production TaskService follow-up orchestration",
+      "Fresh native process/cache/channel with original same-thread resume",
+      "Full prior closed-history activity reconciliation",
+      "Employee follow-up IPC/UI and multi-turn transcript"
+    ],
+    "businessSignaturesDoNotProveIndependentProcess": true,
+    "noLicenseBypass": true,
+    "noJavaMoneyLedger": true,
+    "noDeployment": true,
+    "noGitStagingOrCommit": true
+  },
+  "nativeVersion": {
+    "liteLlmCore": "1.106.0",
+    "liteLlmEnterprise": "0.1.76",
+    "referenceCommit": "246c0e126b6ef09654af058a9f0cb966ad78c18d",
+    "referenceUnmodified": true,
+    "codexCoreAppServerRolloutTraceUnmodified": true
+  },
+  "sourceChanges": [
+    {
+      "path": "desktop-app/src/main/enterprise/EnterpriseNativeChatWorkflow.ts",
+      "baselineSha256": "159d56d143539c3fbea7af038adc5e1513e4dd7e5687fd8f0921be19d0e698d6",
+      "candidateSha256": "cbff0021ec787c2ae953bcd664f7785a8840a8b3ed5b9a66e1ed469c4d75cdc0"
+    },
+    {
+      "path": "desktop-app/src/main/enterprise/EnterpriseThreadOwnerStore.ts",
+      "baselineSha256": "4ac77e5c299c88456e851427fc2bedff803c672af1ccbac3274799ceda14f89c",
+      "candidateSha256": "60d04d114ca9a81cb0740e1dd0c6302bced37a85fd0f2a9f50bf0cd128415a94"
+    },
+    {
+      "path": "desktop-app/src/main/enterprise/EnterpriseNativeTurn.ts",
+      "baselineSha256": "4178e9ae9f52e9a4d1869f36d0def49357def7cb6639a09714c2680e34c68761",
+      "candidateSha256": "6e77db20d7e46688d2ac7c33664fcf0433289825ab872b36948029852ae9bfa5"
+    },
+    {
+      "path": "desktop-app/src/main/enterprise/EnterpriseNativeChatWorkflow.test.ts",
+      "baselineSha256": "7f8a5048dba32ac5cd50406385a40c84bc886e19496776cd1c123ec3303bf522",
+      "candidateSha256": "0a51d1c00f490215a5f6b0b4263ac140bf2ab114ad1871b448aba22952ed8f90"
+    },
+    {
+      "path": "desktop-app/src/main/enterprise/EnterpriseTaskService.test.ts",
+      "baselineSha256": "0fa6230f291e219ab7b0509cdfa897563178ef83b5a66f7ce22fbc11ee09ae85",
+      "candidateSha256": "0ebb22e16f9324610768113d7ca835d25fffcdbbd8d4ebbc6f664ff9d725da47"
+    },
+    {
+      "path": "docs/specs/litellm-integration-architecture.md",
+      "baselineSha256": "71e5da326aa0175056bc1df23bd139630c11d3562d65ce1965993ac45692bf01",
+      "candidateSha256": "e9adfe32df5ae3d931bb5247d0c9f55d26a350fe5813c1cacabcc4902a3ff74a"
+    },
+    {
+      "path": "docs/specs/litellm-a04-implementation-plan.md",
+      "baselineSha256": "9b6399fa2eac7c9a3e819f513ea2fe22dd7fcc579c38cb79ac0b63afe95b7893",
+      "candidateSha256": "8cd1da63ab1a33dc8f9fa9efdcb09bfde0a4cc3fcf46265f277386a181c1c65c"
+    },
+    {
+      "path": "docs/product/v1.0/implementation-readiness.md",
+      "baselineSha256": "5f8739447d487dca38370c50d97f56ddc70a72c67cd2f6b0fd26fbb8a1ca4a85",
+      "candidateSha256": "8eeec4d59513b814d74c64a9b1faefb1524d2d2977ab5bc6024749af9727193a"
+    },
+    {
+      "path": "management/testing/README.md",
+      "baselineSha256": "871ad11fec960ab0b2f108b5069da38b0db36ca012bbb0006f651863b59fcca3",
+      "candidateSha256": "77647bed79172584e961e4293ce3ab4126faf315702ff9fe6ddfc6361f332181"
+    }
+  ],
+  "cleanup": {
+    "stageContainersStarted": 0,
+    "nativeResourcesClosed": true,
+    "nativeProcesses": 4
+  },
+  "paidInference": {
+    "cumulativeCalls": 0,
+    "cny": "0.00",
+    "originalCnyCap": "1.00",
+    "capReset": false
+  },
+  "preserved": {
+    "stagedDiffSha256": "fb2810d2c2ffa3ec737834dfc621baaeb1002d44f1421eff6d9ef37d92272288",
+    "protectedSourceHashes": {
+      "codex/codex-rs/core/src/client.rs": "e619a85307d07681c299c824a9925d650ba80b64b7c469d2a6ac8117d1d53b03",
+      "codex/codex-rs/rollout-trace/src/inference.rs": "c68e1e5caab09b441a7e6a80f0892354d9775e34795e63b9ad9d07b5831bf2b9"
+    },
+    "deploymentUnchanged": true
+  },
+  "remaining": [
+    "Finish explicit employee follow-up/Main orchestration, fresh native cache/channel, same original thread resume and all prior-history activity/closure.",
+    "Real restricted business Key same-call Main/Java/native/LiteLLM positive and successful authoritative closure.",
+    "Workspace/attachments/tool approvals, activity reconciliation and AT-PIPE/AT-BUNDLE release gates.",
+    "Native diagnostics, activation, retirement and affected management-page current-backend acceptance.",
+    "Entitled fixed-version native CNY budget/cache/revocation/cleanup acceptance."
+  ]
+}

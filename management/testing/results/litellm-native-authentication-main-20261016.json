@@ -1,0 +1,196 @@
+{
+  "schemaVersion": 1,
+  "generatedAt": "2026-10-16T07:16:52.036909+00:00",
+  "status": "DEVELOPMENT_MAIN_FAILURE_HANDLING_VALIDATED_RUNTIME_UNWIRED",
+  "installation": "INSTALLED_UNCOMMITTED",
+  "userDecision": "认证异常时中断调用，暂时不改 Codex core；保留首请求暂扣与 Main 签名确认",
+  "implementation": [
+    "Main recognizes the exact NATIVE_AUTHENTICATION_TERMINATED token or structured code and shows a fixed, sanitized failure message.",
+    "A native authentication error chunk overrides an earlier transport error hint and does not enter transport recovery.",
+    "Canonical failed-turn detail uses the same error projection; attach replays the original terminal result without invoking the driver again.",
+    "The native verifier asserts and records the actual terminal error message returned by the pinned app-server for both authentication failure scenarios."
+  ],
+  "validation": {
+    "focusedChatRuntime": {
+      "passed": 106,
+      "newInstances": 7,
+      "note": "Focused run preceded a one-line fixture-shape adjustment; the final full suite includes that adjustment."
+    },
+    "finalDesktopUnit": {
+      "passed": 2932,
+      "skipped": 3,
+      "passedFiles": 284,
+      "maxWorkers": 2,
+      "environment": "local-with-loopback-and-unix-socket-fixtures"
+    },
+    "release-contract": {
+      "passed": 44,
+      "failed": 0
+    },
+    "reference-analysis": {
+      "passed": 10,
+      "failed": 0
+    },
+    "codex-verifiers": {
+      "passed": 35,
+      "failed": 0
+    },
+    "typecheckNode": "PASSED",
+    "typecheckWeb": "PASSED",
+    "lint": {
+      "errors": 0,
+      "warnings": 580
+    },
+    "pinnedNativeLocalFixture": {
+      "passedChecks": 12,
+      "realTurns": 10,
+      "modelPosts": 11,
+      "localFakeUpstreamCalls": 8,
+      "runtimeVersion": "codex-cli 0.158.0-alpha.2.1",
+      "binarySha256": "2499f139b9ef437f3733d41cd1bf35ceee40eb26e9b7d38e04fd27ab9364720e",
+      "authenticationCases": [
+        {
+          "name": "upstream-auth-termination",
+          "passed": true,
+          "nativeThreadId": "01a14379-1fc7-7b50-bb7f-b3a29ab88704",
+          "nativeTurnId": "01a14379-2b45-7631-aa4e-2fb927a69a6a",
+          "modelPosts": 1,
+          "upstreamCalls": 1,
+          "attemptIds": [
+            "f9ee17c3-19bd-41e6-b5d8-340b5564e15e"
+          ],
+          "terminalErrorMarker": "NATIVE_AUTHENTICATION_TERMINATED",
+          "nativeErrorMessage": "{\"error\":{\"message\":\"NATIVE_AUTHENTICATION_TERMINATED\",\"type\":\"fixture_gate_rejected\"}}",
+          "authRefreshes": 0,
+          "terminalStatus": "failed"
+        },
+        {
+          "name": "gateway-auth-termination",
+          "passed": true,
+          "nativeThreadId": "01a14379-1fe1-7c40-839d-3ffc31e3cd47",
+          "nativeTurnId": "01a14379-2b60-7851-be8d-e1d3a48fcc11",
+          "modelPosts": 1,
+          "upstreamCalls": 0,
+          "authRefreshes": 0,
+          "terminalErrorMarker": "NATIVE_AUTHENTICATION_TERMINATED",
+          "nativeErrorMessage": "{\"error\":{\"message\":\"NATIVE_AUTHENTICATION_TERMINATED\",\"type\":\"fixture_gate_rejected\"}}",
+          "terminalStatus": "failed"
+        }
+      ],
+      "cleanupVerified": true,
+      "verifierSha256": "4d5abc7d2504d60ece8383588036156a663cd378d56c342c16e41e6b1ec720a1"
+    },
+    "priorEnvironmentFailures": [
+      "The initial sandbox unit run had seven Unix socket test failures and two renderer timeouts; it was terminated after remaining fixture processes did not exit. That incomplete run is not counted as passing.",
+      "The initial sandbox release-contract run passed 43/44; the HTTPS fixture failed with listen EPERM. The local rerun passed 44/44.",
+      "A bash attempt could not find npm and did not run tests; the actual final unit run used the working zsh environment."
+    ],
+    "backendAndMigrationRetest": "NOT_RUN_NO_CHANGES_THIS_STAGE",
+    "diffCheck": "PASSED",
+    "documentationLinks": {
+      "newBroken": 0,
+      "preexistingMissing": [
+        {
+          "document": "docs/product/v1.0/implementation-readiness.md",
+          "target": "../../../prototypes/prd-v1/README.md"
+        },
+        {
+          "document": "docs/product/v1.0/implementation-readiness.md",
+          "target": "../../../prototypes/prd-v1/design-qa.md"
+        }
+      ]
+    }
+  },
+  "fixedLiteLLMAudit": {
+    "core": "1.106.0",
+    "enterprise": "0.1.76",
+    "commit": "246c0e126b6ef09654af058a9f0cb966ad78c18d",
+    "findings": [
+      {
+        "source": "reference-projects/litellm/litellm/utils.py",
+        "behavior": "Pre-deployment callbacks can propagate exceptions before dispatch; deployment-failure callback exceptions are caught. A failing callback alone cannot prove Router retry/fallback termination."
+      },
+      {
+        "source": "reference-projects/litellm/litellm/proxy/auth/auth_exception_handler.py",
+        "behavior": "Authentication-failure handling invokes a failure callback and honors an HTTPException replacement. Failure-attribution data does not establish successful authentication or gateway ownership."
+      },
+      {
+        "source": "management/database/enterprise/migrations/V028__ai_native_credential_intents.sql",
+        "behavior": "Current credential ownership records do not independently bind the credential to a service/gateway. A first invalid-Key request may also have no hold, so self-declared fingerprints cannot authorize cross-gateway termination."
+      }
+    ]
+  },
+  "remainingWork": [
+    "Establish independently controlled immutable credential-to-gateway ownership and a qualified runtime/request-origin authority.",
+    "Wire the real LiteLLM post-auth, every-deployment pre-send claim and authentication-failure translation; wire the production Main control calls.",
+    "Verify first invalid-Key attribution, concurrent/replayed requests, all native auxiliary/continuous-goal entrances, and real employee end-to-end behavior.",
+    "Complete valid-license enterprise native budgets and CNY acceptance separately."
+  ],
+  "limitations": [
+    "Only the app-server and AI-free client are real. Gate, authority, credentials, permission changes and upstream are explicit local fixtures.",
+    "No LiteLLM production hook, durable multi-worker claim, public signed confirmation endpoint or Electron Main wiring is exercised.",
+    "Fixture signatures prove possession of an in-memory test key, not native process provenance or production runtime qualification.",
+    "Canonical parsed JSON is a measured retry correlation candidate, not authorization; identical repeated payloads conservatively retain the original attempt.",
+    "No automatic/remote compaction, subagent, auxiliary or realtime entrance acceptance; no enterprise license or CNY price acceptance.",
+    "The new Main unit tests and the real-native local fixture are separate evidence; no integrated production gateway/Main/native chain was exercised."
+  ],
+  "preservation": {
+    "gitIndexSha256": "19c979c5abb3b49c0dd3abecde67423bb0cc6c11d3e15fb5529dcadfab8c7c17",
+    "gitIndexUnchanged": true,
+    "nativeProtectedPathsClean": true,
+    "nativeHashes": {
+      "codex/codex-rs/core/src/client.rs": "e619a85307d07681c299c824a9925d650ba80b64b7c469d2a6ac8117d1d53b03",
+      "codex/codex-rs/rollout-trace/src/inference.rs": "c68e1e5caab09b441a7e6a80f0892354d9775e34795e63b9ad9d07b5831bf2b9"
+    },
+    "fixedReferenceClean": true,
+    "licenseChecksUnchanged": true,
+    "databaseMigrationsUnchanged": true,
+    "staged": false,
+    "committed": false,
+    "deployed": false
+  },
+  "paidInference": {
+    "callsThisStage": 0,
+    "cumulativeCalls": 0,
+    "cumulativeCostCny": "0.00",
+    "originalCumulativeCapCny": "1.00",
+    "capReset": false
+  },
+  "sourceManifest": [
+    {
+      "path": "desktop-app/src/main/codexChatRuntimeService.ts",
+      "beforeSha256": "884f7803345d45bfaeb24e42162b79b516e38741b99a86c22d20cf3f8a88767c",
+      "afterSha256": "ac22108417d4bf4d8bfa053b22b50a9e1b6832480b8ca5fe54acfc7ca2a3354d"
+    },
+    {
+      "path": "desktop-app/src/main/codexChatRuntimeService.test.ts",
+      "beforeSha256": "1991c55d353bca2beb7cf4c562220d20a62fe1803f539127b5a0edeb8cb94fef",
+      "afterSha256": "0f49f0ec692c54153f7a4a150c32457e28d4506c71fde4adbf5fa9405a8d08b0"
+    },
+    {
+      "path": "desktop-app/scripts/verify-native-provider-request-hold.mjs",
+      "beforeSha256": "bb6838f110a29277b41b383df3fe4ac2a9f2d31f3914677e4f2599c83e79fb0e",
+      "afterSha256": "4d5abc7d2504d60ece8383588036156a663cd378d56c342c16e41e6b1ec720a1"
+    },
+    {
+      "path": "docs/specs/litellm-integration-architecture.md",
+      "beforeSha256": "e68b8865fb40ad0c9d90626f36014f34d3426de906716ffbb2e6bb0261b59aaa",
+      "afterSha256": "4d4be4036e7fdcfb35d5a54cfe201e64ee5c48c7f3ce8b53f5d3d0819683bbd5"
+    },
+    {
+      "path": "docs/specs/litellm-a04-implementation-plan.md",
+      "beforeSha256": "139ab750acc1e61907f9472f6b5f726161e2cb7ece4613db205a12230b80d0b8",
+      "afterSha256": "0d2752f68c73abc937403906fff6e5c679e92e1b85d066741c768045c93fa647"
+    },
+    {
+      "path": "docs/product/v1.0/implementation-readiness.md",
+      "beforeSha256": "40e0c155c152ae9ae8d4556a07c3ac6444d3f8be6f7d58491c555e78e5a07c2d",
+      "afterSha256": "e0eb113d94bc6969947032634fb6327eb656646038a0063e2277ea694f3d6f6d"
+    }
+  ],
+  "patchSha256": "57a67aa79c4fbb933f7a94f7427f8f8c894b8a784f6cad697fde289d88eff482",
+  "goal": {
+    "status": "active",
+    "complete": false
+  }
+}

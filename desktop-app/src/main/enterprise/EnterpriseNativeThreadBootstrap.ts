@@ -1,0 +1,116 @@
+import { z } from 'zod'
+
+const uuid = z
+  .string()
+  .uuid()
+  .refine((value) => value === value.toLowerCase())
+const hash = z.string().regex(/^[0-9a-f]{64}$/)
+const version = z
+  .string()
+  .regex(/^[1-9][0-9]{0,18}$/)
+  .refine((value) => BigInt(value) <= 9223372036854775807n)
+export const nativeThreadBootstrapInputSchema = z
+  .object({ creationOperationId: uuid, clientTaskId: uuid })
+  .strict()
+export const nativeThreadBootstrapQuerySchema = nativeThreadBootstrapInputSchema
+  .extend({
+    schemaVersion: z.literal(1),
+    executionInstanceId: uuid
+  })
+  .strict()
+/** Main owns this creation intent before any configuration read or native effect. */
+export const nativeThreadBootstrapIntentSchema = nativeThreadBootstrapQuerySchema
+  .extend({
+    profile: z.literal('NATIVE_THREAD_BOOTSTRAP_INTENT_V1'),
+    enterpriseId: uuid,
+    subjectId: version,
+    sessionRef: uuid,
+    proofKeyFingerprint: hash
+  })
+  .strict()
+export const nativeInferenceBaseUrlSchema = z
+  .string()
+  .max(2048)
+  .refine((value) => {
+    try {
+      const url = new URL(value)
+      return (
+        url.protocol === 'https:' &&
+        url.username === '' &&
+        url.password === '' &&
+        url.hostname !== '' &&
+        url.pathname === '/v1' &&
+        url.search === '' &&
+        url.hash === '' &&
+        url.href === value &&
+        !value.includes('%') &&
+        !value.includes('\\') &&
+        /^[\x21-\x7e]+$/.test(value)
+      )
+    } catch {
+      return false
+    }
+  })
+export const nativeThreadBootstrapConfigSchema = nativeThreadBootstrapIntentSchema
+  .omit({ profile: true })
+  .extend({
+    profile: z.literal('NATIVE_THREAD_BOOTSTRAP_CONFIG_V1'),
+    authVersion: version,
+    serviceId: z.string().regex(/^[A-Za-z0-9._-]{1,64}$/),
+    gatewayId: z.string().regex(/^[A-Za-z0-9._-]{1,64}$/),
+    inferenceBaseUrl: nativeInferenceBaseUrlSchema,
+    providerId: z.literal('daswork_enterprise'),
+    wireApi: z.literal('responses'),
+    requiresOpenaiAuth: z.literal(false),
+    supportsWebsockets: z.literal(false),
+    requestMaxRetries: z.literal(0),
+    streamMaxRetries: z.literal(0),
+    requiresExplicitModelAtTurnStart: z.literal(true),
+    issuedAt: z.string().datetime(),
+    expiresAt: z.string().datetime(),
+    runtimeQualified: z.literal(false),
+    executionAuthorized: z.literal(false)
+  })
+  .strict()
+  .superRefine((value, context) => {
+    const duration = Date.parse(value.expiresAt) - Date.parse(value.issuedAt)
+    if (duration <= 0 || duration > 60_000)
+      context.addIssue({ code: 'custom', message: 'Invalid bootstrap observation lifetime' })
+  })
+export const localNativeThreadBootstrapSchema = z
+  .object({
+    intent: nativeThreadBootstrapIntentSchema,
+    receipt: nativeThreadBootstrapConfigSchema.nullable()
+  })
+  .strict()
+  .superRefine(({ intent, receipt }, context) => {
+    if (
+      receipt &&
+      Object.entries(intent).some(
+        ([field, value]) =>
+          field !== 'profile' && receipt[field as keyof NativeThreadBootstrapConfig] !== value
+      )
+    )
+      context.addIssue({
+        code: 'custom',
+        message: 'Bootstrap configuration differs from original Main creation intent'
+      })
+  })
+export type NativeThreadBootstrapInput = z.infer<typeof nativeThreadBootstrapInputSchema>
+export type NativeThreadBootstrapIntent = z.infer<typeof nativeThreadBootstrapIntentSchema>
+export type NativeThreadBootstrapConfig = z.infer<typeof nativeThreadBootstrapConfigSchema>
+export function nativeThreadBootstrapConfigPath(
+  raw: z.infer<typeof nativeThreadBootstrapQuerySchema>
+): string {
+  const { creationOperationId, clientTaskId, schemaVersion, executionInstanceId } =
+    nativeThreadBootstrapQuerySchema.parse(raw)
+  return (
+    '/desktop/ai/native-bootstrap-config?' +
+    new URLSearchParams({
+      schemaVersion: String(schemaVersion),
+      creationOperationId,
+      clientTaskId,
+      executionInstanceId
+    }).toString()
+  )
+}
