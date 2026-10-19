@@ -1,3 +1,4 @@
+import { EnterpriseWorkspaceSelectionService } from './enterprise/EnterpriseWorkspaceSelection'
 import { registerEnterpriseChatIpc } from './enterprise/registerEnterpriseChatIpc'
 import {
   app,
@@ -14,6 +15,7 @@ import {
 } from 'electron'
 import { randomUUID } from 'node:crypto'
 import { EnterpriseCatalogService } from './enterprise/EnterpriseCatalogService'
+import { EnterpriseGovernanceService } from './enterprise/governance/EnterpriseGovernanceService'
 import { registerEnterpriseCatalogIpc } from './enterprise/registerEnterpriseCatalogIpc'
 import { stat } from 'node:fs/promises'
 import { join } from 'path'
@@ -218,6 +220,7 @@ let enterpriseExecutionIdentity: EnterpriseExecutionIdentity | undefined
 let enterpriseAuthIpc: ReturnType<typeof registerEnterpriseAuthIpc> | undefined
 let enterpriseTasks: EnterpriseTaskService | undefined
 let enterpriseCatalog: EnterpriseCatalogService | undefined
+let enterpriseGovernance: EnterpriseGovernanceService | undefined
 let enterpriseCatalogIpc: ReturnType<typeof registerEnterpriseCatalogIpc> | undefined
 let enterpriseChatIpc: ReturnType<typeof registerEnterpriseChatIpc> | undefined
 let enterpriseTaskIpc: ReturnType<typeof registerEnterpriseTaskIpc> | undefined
@@ -1113,6 +1116,13 @@ app.whenReady().then(async () => {
   })
   enterpriseExecutionIdentity = new EnterpriseExecutionIdentity({ allowLoopback: !app.isPackaged })
   if (enterpriseModeConfigured)
+    enterpriseGovernance = new EnterpriseGovernanceService({
+      allowLoopback: !app.isPackaged,
+      onStatus: (status, owner) => {
+        void enterpriseExecutionIdentity?.reportGovernanceLoad(status, owner).catch(() => undefined)
+      }
+    })
+  if (enterpriseModeConfigured)
     enterpriseCatalog = new EnterpriseCatalogService({
       allowLoopback: !app.isPackaged,
       verifySession: async () => {
@@ -1133,7 +1143,8 @@ app.whenReady().then(async () => {
         const result = await enterpriseAuth?.execute('getState', {}, randomUUID())
         return result?.ok === true && result.state.status === 'authenticated'
       },
-      enterpriseCatalog
+      enterpriseCatalog,
+      new EnterpriseWorkspaceSelectionService(pickWorkspaceRootPath)
     )
   enterpriseAuth = new EnterpriseAuthService({
     baseUrl: process.env.DASWORK_ENTERPRISE_API_BASE_URL,
@@ -1143,6 +1154,7 @@ app.whenReady().then(async () => {
       enterpriseExecutionIdentity?.updateSession(session)
       enterpriseTasks?.updateSession(session)
       enterpriseCatalog?.updateSession(session)
+      enterpriseGovernance?.updateSession(session)
     }
   })
   enterpriseAuthIpc = registerEnterpriseAuthIpc({
@@ -1691,6 +1703,7 @@ app.on(
         await enterpriseAuth?.shutdown()
         await enterpriseTasks?.shutdown()
         await enterpriseCatalog?.shutdown()
+        await enterpriseGovernance?.shutdown()
         await enterpriseExecutionIdentity?.shutdown()
         await composerContextSearch?.shutdown()
       } finally {

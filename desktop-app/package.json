@@ -11,7 +11,7 @@
   "scripts": {
     "format": "prettier --write .",
     "lint": "eslint --cache .",
-    "test": "vitest run && npm run test:release-contract && npm run test:reference-analysis && npm run test:codex-verifiers",
+    "test": "vitest run && npm run test:release-contract && npm run test:reference-analysis && npm run test:codex-verifiers && npm run test:governance-policy && npm run test:governance-current",
     "test:unit": "vitest run",
     "test:unit:app-stability": "node scripts/run-app-unit-stability.mjs",
     "test:release-contract": "node --test scripts/tests/release-workflow.node-test.mjs scripts/tests/release-artifacts.node-test.mjs scripts/tests/dev-local-feed.node-test.mjs scripts/tests/dev-with-primary-runtime-feed.node-test.mjs scripts/tests/primary-runtime-feed-e2e.node-test.mjs scripts/tests/primary-runtime-calibration-feed-e2e.node-test.mjs scripts/tests/primary-runtime-synthetic-feed-e2e.node-test.mjs scripts/tests/primary-runtime-performance.node-test.mjs scripts/tests/primary-runtime-real-smoke.node-test.mjs scripts/tests/primary-runtime-legacy-surface.node-test.mjs scripts/tests/verify-live-presentation-artifact.node-test.mjs scripts/tests/write-primary-runtime-product-config.node-test.mjs scripts/tests/primary-runtime-migration.node-test.mjs",
@@ -69,7 +69,11 @@
     "build:win": "npm run build && electron-builder --win",
     "build:mac": "npm run build && electron-builder --mac",
     "build:linux": "npm run build && electron-builder --linux",
-    "test:primary-runtime:migration": "node scripts/run-primary-runtime-migration.mjs"
+    "test:primary-runtime:migration": "node scripts/run-primary-runtime-migration.mjs",
+    "test:governance-policy": "node scripts/verify-enterprise-governance-policy.mjs",
+    "verify:governance-policy:electron": "node scripts/verify-enterprise-governance-policy.mjs --electron",
+    "test:governance-current": "node scripts/verify-enterprise-governance-current.mjs",
+    "verify:governance-current:electron": "node scripts/verify-enterprise-governance-current.mjs --electron"
   },
   "dependencies": {
     "@dnd-kit/core": "6.3.1",

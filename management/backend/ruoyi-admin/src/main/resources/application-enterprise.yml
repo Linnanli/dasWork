@@ -2,6 +2,10 @@
 enterprise:
   enabled: true
   ai:
+    governance:
+      # Frozen customer deployment inputs; empty means unavailable, never a default allow catalog.
+      d04-catalog-path: ${ENTERPRISE_AI_GOVERNANCE_D04_CATALOG_PATH:}
+      d04-catalog-sha256: ${ENTERPRISE_AI_GOVERNANCE_D04_CATALOG_SHA256:}
     execution:
       # First phase trusts signed Main/business controls; this does not assert independent process evidence.
       admission-profile: ${ENTERPRISE_AI_EXECUTION_ADMISSION_PROFILE:TRUSTED_MAIN_V1}

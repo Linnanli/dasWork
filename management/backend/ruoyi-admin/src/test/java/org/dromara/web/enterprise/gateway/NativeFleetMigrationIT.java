@@ -9,7 +9,7 @@ import java.nio.file.Path;
 import java.util.*;
 import static org.junit.jupiter.api.Assertions.*;
 
-/** V062-to-V065 upgrade/repeat and transactional DDL rollback. No native worker, Key, retirement qualification or dispatch is provisioned. */
+/** V064-to-V065 upgrade/repeat and transactional DDL rollback. No native worker, Key, retirement qualification or dispatch is provisioned. */
 @Tag("integration") @Testcontainers
 class NativeFleetMigrationIT {
     @Container static final GenericContainer<?> postgres=new GenericContainer<>("postgres:17-alpine")
@@ -21,7 +21,7 @@ class NativeFleetMigrationIT {
         database="native_fleet_upgrade_"+UUID.randomUUID().toString().replace("-","");directory="/tmp/"+database;
         assertEquals(0,postgres.execInContainer("createdb","-U","native_fleet_upgrade",database).getExitCode());
         var prepare=new StringBuilder("mkdir -p "+directory+"/migrations && cp /opt/enterprise-database/migrate.sh "+directory+"/ && cp");
-        for(int i=1;i<=62;i++)prepare.append(" /opt/enterprise-database/migrations/V%03d__*.sql".formatted(i));
+        for(int i=1;i<=64;i++)prepare.append(" /opt/enterprise-database/migrations/V%03d__*.sql".formatted(i));
         prepare.append(" ").append(directory).append("/migrations/ && ").append(environment()).append(" bash ").append(directory).append("/migrate.sh");
         var result=shell(prepare.toString());assertEquals(0,result.getExitCode(),result.getStderr());
         sql("""
@@ -42,7 +42,7 @@ class NativeFleetMigrationIT {
     }
     @Test void upgradeAndRepeatKeepEverySourceAndDoNotGrantPhysicalDeletion(){
         String census=sql("select pg_get_viewdef('enterprise_ai_revision_retirement_dependency'::regclass,true)");
-        migrate();migrate();preserved();assertEquals("63",sql("select count(*) from enterprise_schema_history"));
+        migrate();migrate();preserved();assertEquals("65",sql("select count(*) from enterprise_schema_history"));
         for(String table:List.of("enterprise_ai_native_fleet_observation"))assertEquals("0",sql("select count(*) from "+table));
         assertEquals(census,sql("select pg_get_viewdef('enterprise_ai_revision_retirement_dependency'::regclass,true)"));
         assertEquals("GENERATION_NOT_CLOSED",sql("select reason from enterprise_ai_revision_retirement_dependency where model_id=100 and revision=1"));
@@ -51,7 +51,7 @@ class NativeFleetMigrationIT {
         migrate();String gate=sql("select pg_get_viewdef('enterprise_ai_revision_retirement_dependency'::regclass,true)");
         assertEquals(0,shell("cp /opt/enterprise-database/migrations/V066__ai_native_process_census.sql "+directory+"/migrations/").getExitCode());
         migrate();migrate();preserved();
-        assertEquals("64",sql("select count(*) from enterprise_schema_history"));
+        assertEquals("66",sql("select count(*) from enterprise_schema_history"));
         assertEquals("0",sql("select count(*) from enterprise_ai_native_process_census"));
         assertEquals("t",sql("select to_regprocedure('enterprise_ai_native_process_census_guard()') is not null"));
         assertEquals(gate,sql("select pg_get_viewdef('enterprise_ai_revision_retirement_dependency'::regclass,true)"));
@@ -62,7 +62,7 @@ class NativeFleetMigrationIT {
         migrate();String gate=sql("select pg_get_viewdef('enterprise_ai_revision_retirement_dependency'::regclass,true)");
         assertEquals(0,shell("cp /opt/enterprise-database/migrations/V067__ai_native_host_pid_map.sql "+directory+"/migrations/").getExitCode());
         migrate();migrate();preserved();
-        assertEquals("65",sql("select count(*) from enterprise_schema_history"));
+        assertEquals("67",sql("select count(*) from enterprise_schema_history"));
         assertEquals("0",sql("select count(*) from enterprise_ai_native_host_pid_map"));
         assertEquals("t",sql("select to_regprocedure('enterprise_ai_native_host_pid_map_guard()') is not null"));
         assertEquals(gate,sql("select pg_get_viewdef('enterprise_ai_revision_retirement_dependency'::regclass,true)"));
@@ -77,7 +77,7 @@ class NativeFleetMigrationIT {
         String census=sql("select pg_get_viewdef('enterprise_ai_revision_retirement_dependency'::regclass,true)");
         String available=sql("select pg_get_functiondef('enterprise_ai_revision_require_available(bigint,bigint)'::regprocedure)");
         sql("create index enterprise_ai_native_fleet_current on enterprise_ai_model(id)");
-        var failure=shell(environment()+" bash "+directory+"/migrate.sh");assertNotEquals(0,failure.getExitCode());assertTrue(failure.getStderr().contains("enterprise_ai_native_fleet_current"));preserved();assertEquals("62",sql("select count(*) from enterprise_schema_history"));
+        var failure=shell(environment()+" bash "+directory+"/migrate.sh");assertNotEquals(0,failure.getExitCode());assertTrue(failure.getStderr().contains("enterprise_ai_native_fleet_current"));preserved();assertEquals("64",sql("select count(*) from enterprise_schema_history"));
         for(String table:List.of("enterprise_ai_native_fleet_observation"))assertEquals("f",sql("select to_regclass('"+table+"') is not null"));
         assertEquals("f",sql("select to_regprocedure('enterprise_ai_native_fleet_observation_guard()') is not null"));
         assertEquals(available,sql("select pg_get_functiondef('enterprise_ai_revision_require_available(bigint,bigint)'::regprocedure)"));assertEquals(census,sql("select pg_get_viewdef('enterprise_ai_revision_retirement_dependency'::regclass,true)"));

@@ -1,0 +1,502 @@
+{
+  "schemaVersion": 1,
+  "date": "2026-10-17",
+  "stage": "MAIN_COMPLETE_CURRENT_GOVERNANCE_TARGET_LOADING_V1",
+  "goalStatus": "ACTIVE",
+  "status": "MAIN_CURRENT_SET_WIRED_AND_VERIFIED_FEEDBACK_UI_AND_EXECUTION_OPEN",
+  "previousGoalTurnClassification": "PROGRESS",
+  "previousGoalTurnReason": "The previous goal turn corrected test-only Main spy typing, passed lint/types and all 67 governance checks, preserved an unsuccessful actively interrupted default npm test and started the specific split-process verification that this turn resumes. It changed candidate state and verification evidence; it was progress, not a status-only no-progress turn.",
+  "userDecisions": {
+    "admissionProfile": "TRUSTED_MAIN_V1",
+    "independentDeviceAndProcessAttestation": "DEFERRED",
+    "independentClientSystemService": "DEFERRED",
+    "runtimeQualified": false,
+    "processGeneration": null,
+    "authenticationFailure": "TERMINATE_WITHOUT_CODEX_CORE_EXTENSION"
+  },
+  "changes": [
+    "Production Main owns the governance service, adopts actual private enterprise session lifecycle, schedules authenticated fixed-route GET refresh and shuts down the service. No policy documents or private session are exposed to Renderer.",
+    "Strict complete-current response parsing, enterprise/user/session and target uniqueness checks, frozen scope validation, bounded 3 MiB UTF-8 response, 5 second whole-refresh deadline and authority expiry clamped to server/session/request-start plus 30 seconds.",
+    "Every refresh removes the previous usable set first. All applicable published targets must pass the actual existing fixed AGT loader, identity/digest/sample validation and current-owner checks before the whole set is LOADED; empty, withdrawn or partial sets fail closed.",
+    "Aggregate applicable action-scoped policies with original policy/revision namespaces, stable ordering, DENY > CONFIRM > WARN > ALLOW and shortest highest-level confirmation TTL. Computation checks the complete current owner before and after evaluation; decisions do not grant execution permission.",
+    "Session change/logout, timeout, late replies, expiry and shutdown invalidate the set. A bounded in-memory service-level revision/digest guard survives individual refreshes; server immutable publications remain the persistent authority.",
+    "Mandatory npm test tail adds a real HTTP Node verifier; a separate Node/Electron command runs the actual bundled Main service, loader and unchanged locked SDK against explicit local authority/policy fixtures."
+  ],
+  "verification": {
+    "commands": [
+      {
+        "name": "lint",
+        "command": [
+          "npm",
+          "run",
+          "lint"
+        ],
+        "exitCode": 0,
+        "elapsedSeconds": 5.87,
+        "logSha256": "4e60655148049a5be507232ce67a6ca9c984431d44ee2a2f89b69e1fb8057865"
+      },
+      {
+        "name": "typecheck",
+        "command": [
+          "npm",
+          "run",
+          "typecheck"
+        ],
+        "exitCode": 0,
+        "elapsedSeconds": 53.3,
+        "logSha256": "a9dd368070515dd8569732b675fac2d8a1e7e240fe4a8d48434430962674554d"
+      },
+      {
+        "name": "targeted",
+        "command": [
+          "./node_modules/.bin/vitest",
+          "run",
+          "src/main/enterprise/governance",
+          "--maxWorkers=1"
+        ],
+        "exitCode": 0,
+        "elapsedSeconds": 2.09,
+        "logSha256": "e2a47ffe2cd634e9cf5e4f242e54e9660a75639a1596f439c7345516a52a1960"
+      },
+      {
+        "name": "unit-project",
+        "command": [
+          "./node_modules/.bin/vitest",
+          "run",
+          "--pool=forks",
+          "--maxWorkers=2",
+          "--project=unit"
+        ],
+        "exitCode": 0,
+        "elapsedSeconds": 261.7,
+        "logSha256": "7a3f9367df18e0b7bda37df221fe6cfadd54edb080bd0bafcbde0668b36715ec"
+      },
+      {
+        "name": "local-git-1",
+        "command": [
+          "./node_modules/.bin/vitest",
+          "run",
+          "src/main/localGit/GitManager.integration.test.ts",
+          "--project=local-git-integration",
+          "--pool=forks",
+          "--no-file-parallelism",
+          "--maxWorkers=1"
+        ],
+        "exitCode": 0,
+        "elapsedSeconds": 19.51,
+        "logSha256": "c073a1332491485af869f1440f0a6221f593c1133a42a867d87f9ac55827ed7d"
+      },
+      {
+        "name": "local-git-2",
+        "command": [
+          "./node_modules/.bin/vitest",
+          "run",
+          "src/main/localGit/LocalBranchService.test.ts",
+          "--project=local-git-integration",
+          "--pool=forks",
+          "--no-file-parallelism",
+          "--maxWorkers=1"
+        ],
+        "exitCode": 0,
+        "elapsedSeconds": 9.11,
+        "logSha256": "4607a58db7552ff932fc9cd0582d67aba005eaebfbaef9e8f7a0e443ac9a5cf3"
+      },
+      {
+        "name": "local-git-3",
+        "command": [
+          "./node_modules/.bin/vitest",
+          "run",
+          "src/main/localGit/LocalCommitService.test.ts",
+          "--project=local-git-integration",
+          "--pool=forks",
+          "--no-file-parallelism",
+          "--maxWorkers=1"
+        ],
+        "exitCode": 0,
+        "elapsedSeconds": 12.42,
+        "logSha256": "878f3681e8436ff78cc7a1803f0241c61998bd3b4ef015f9a494c3bc53173f0d"
+      },
+      {
+        "name": "local-git-4",
+        "command": [
+          "./node_modules/.bin/vitest",
+          "run",
+          "src/main/localGit/LocalPushService.test.ts",
+          "--project=local-git-integration",
+          "--pool=forks",
+          "--no-file-parallelism",
+          "--maxWorkers=1"
+        ],
+        "exitCode": 0,
+        "elapsedSeconds": 46.32,
+        "logSha256": "73e275ab83ae3e31bf164c4d04fe4b7d23545f37c8373f0a16c450d919082986"
+      },
+      {
+        "name": "local-git-5",
+        "command": [
+          "./node_modules/.bin/vitest",
+          "run",
+          "src/main/localGit/LocalGitService.integration.test.ts",
+          "--project=local-git-integration",
+          "--pool=forks",
+          "--no-file-parallelism",
+          "--maxWorkers=1"
+        ],
+        "exitCode": 0,
+        "elapsedSeconds": 28.71,
+        "logSha256": "3937455e8f4309eadf499ff62a3a22c6bfe1a0b5df414b29b95b319198d9fbec"
+      },
+      {
+        "name": "local-git-6",
+        "command": [
+          "./node_modules/.bin/vitest",
+          "run",
+          "src/main/localGit/LocalGitService.test.ts",
+          "--project=local-git-integration",
+          "--pool=forks",
+          "--no-file-parallelism",
+          "--maxWorkers=1"
+        ],
+        "exitCode": 0,
+        "elapsedSeconds": 78.55,
+        "logSha256": "365a4caf632d05f35858c3c29f1447dd78aceb993b4a7c62413b2265bc97dc08"
+      },
+      {
+        "name": "local-git-7",
+        "command": [
+          "./node_modules/.bin/vitest",
+          "run",
+          "src/main/localGit/reviewSnapshot.test.ts",
+          "--project=local-git-integration",
+          "--pool=forks",
+          "--no-file-parallelism",
+          "--maxWorkers=1"
+        ],
+        "exitCode": 0,
+        "elapsedSeconds": 56.23,
+        "logSha256": "4afc8cc24be305eeb08dd8c9d8e37638a5ce3e3afd93c4565b6ad47c1e061420"
+      },
+      {
+        "name": "test-release-contract",
+        "command": [
+          "npm",
+          "run",
+          "test:release-contract"
+        ],
+        "exitCode": 0,
+        "elapsedSeconds": 5.63,
+        "logSha256": "e7bc47a804b81dc58aa70223cb9cce8c39836b47f3aaca251e5dbfe10834ec96"
+      },
+      {
+        "name": "test-reference-analysis",
+        "command": [
+          "npm",
+          "run",
+          "test:reference-analysis"
+        ],
+        "exitCode": 0,
+        "elapsedSeconds": 5.39,
+        "logSha256": "10586c423c124ad87b74fc0e282fee5fbb669889b15bdc9baf11ec150a872084"
+      },
+      {
+        "name": "test-codex-verifiers",
+        "command": [
+          "npm",
+          "run",
+          "test:codex-verifiers"
+        ],
+        "exitCode": 0,
+        "elapsedSeconds": 6.24,
+        "logSha256": "6615f904b8275d9fe5d23f5350d3b82c18f366e2491a22bd14acdc155e7459f0"
+      },
+      {
+        "name": "test-governance-policy",
+        "command": [
+          "npm",
+          "run",
+          "test:governance-policy"
+        ],
+        "exitCode": 0,
+        "elapsedSeconds": 1.41,
+        "logSha256": "27e2f49cf79b83a7f6e5eb36a113b62c3c70a34ccfabd9ef128197c67a0e7f1d"
+      },
+      {
+        "name": "test-governance-current",
+        "command": [
+          "npm",
+          "run",
+          "test:governance-current"
+        ],
+        "exitCode": 0,
+        "elapsedSeconds": 2.36,
+        "logSha256": "b89d2b98a20a39b8c97e3992823a025c986a10b8edc0a2c75109777d02e54b23"
+      },
+      {
+        "name": "build",
+        "command": [
+          "./node_modules/.bin/electron-vite",
+          "build"
+        ],
+        "exitCode": 0,
+        "elapsedSeconds": 31.11,
+        "logSha256": "2e6044522796d379ef254cdf3b6dcf3e47d56499c5da23130b0b2c62288e36b1"
+      },
+      {
+        "name": "runtime",
+        "command": [
+          "npm",
+          "run",
+          "verify:governance-current:electron"
+        ],
+        "exitCode": 0,
+        "elapsedSeconds": 4.43,
+        "logSha256": "9e1be25719bcffe6324309e2c833bae02f21479642d347e078aa710e9ebf1d80"
+      }
+    ],
+    "targetedSummaries": [
+      "Test Files  2 passed (2)",
+      "Tests  67 passed (67)",
+      "Duration  1.22s (transform 216ms, setup 0ms, import 452ms, tests 292ms, environment 1ms)"
+    ],
+    "allVitestProjectTotals": {
+      "passed": 3677,
+      "skipped": 3,
+      "filesPassed": 304,
+      "filesSkipped": 3
+    },
+    "testSummaries": {
+      "unit-project": [
+        "Test Files  297 passed | 3 skipped (300)",
+        "Tests  3591 passed | 3 skipped (3594)",
+        "Duration  260.67s (transform 15.82s, setup 0ms, import 96.12s, tests 251.22s, environment 97.20s)"
+      ],
+      "local-git-1": [
+        "Test Files  1 passed (1)",
+        "Tests  6 passed (6)",
+        "Duration  18.86s (transform 297ms, setup 0ms, import 353ms, tests 18.29s, environment 0ms)"
+      ],
+      "local-git-2": [
+        "Test Files  1 passed (1)",
+        "Tests  4 passed (4)",
+        "Duration  8.53s (transform 370ms, setup 0ms, import 529ms, tests 7.80s, environment 0ms)"
+      ],
+      "local-git-3": [
+        "Test Files  1 passed (1)",
+        "Tests  7 passed (7)",
+        "Duration  11.81s (transform 408ms, setup 0ms, import 562ms, tests 11.02s, environment 0ms)"
+      ],
+      "local-git-4": [
+        "Test Files  1 passed (1)",
+        "Tests  11 passed (11)",
+        "Duration  45.71s (transform 413ms, setup 0ms, import 578ms, tests 44.91s, environment 0ms)"
+      ],
+      "local-git-5": [
+        "Test Files  1 passed (1)",
+        "Tests  11 passed (11)",
+        "Duration  27.99s (transform 395ms, setup 0ms, import 554ms, tests 27.20s, environment 0ms)"
+      ],
+      "local-git-6": [
+        "Test Files  1 passed (1)",
+        "Tests  32 passed (32)",
+        "Duration  77.92s (transform 400ms, setup 0ms, import 559ms, tests 77.13s, environment 0ms)"
+      ],
+      "local-git-7": [
+        "Test Files  1 passed (1)",
+        "Tests  15 passed (15)",
+        "Duration  55.34s (transform 407ms, setup 0ms, import 634ms, tests 54.46s, environment 0ms)"
+      ],
+      "test-release-contract": [
+        "# tests 44",
+        "# pass 44",
+        "# fail 0",
+        "# skipped 0"
+      ],
+      "test-reference-analysis": [
+        "# tests 10",
+        "# pass 10",
+        "# fail 0",
+        "# skipped 0"
+      ],
+      "test-codex-verifiers": [
+        "# tests 35",
+        "# pass 35",
+        "# fail 0",
+        "# skipped 0"
+      ],
+      "test-governance-policy": [],
+      "test-governance-current": []
+    },
+    "testedSourceHashes": {
+      "desktop-app/package.json": "601ac9ca2969ed581b9791fd302822eba895901058591a5e2a68353ddbc366ca",
+      "desktop-app/scripts/verify-enterprise-governance-current.mjs": "850906c485aa886f3963130f4de78c81f2d34209f548e6773aa7b7d0f373aeb5",
+      "desktop-app/scripts/fixtures/enterprise-governance-current-smoke.mjs": "9c7cc031039f0f4e9d40197e8232bbb87c17d7af4caf85d9c41bb2db3cefadf0",
+      "desktop-app/src/main/index.ts": "6d7b58431d3754326e32ed7a596c7aef48d2a8fd0c9d5d1511273636c05a0bbf",
+      "desktop-app/src/main/enterprise/governance/EnterpriseGovernanceService.test.ts": "80e2f8711b182e2a3fc34bbc835ac3c610a7d859cdf8c5a51ba54328a9e630d6",
+      "desktop-app/src/main/enterprise/governance/EnterpriseGovernancePolicy.ts": "0f5a653c3ccd64546268a8d7ac89c55cf3afbc0b22b47f8b8de86036a3c16c3b",
+      "desktop-app/src/main/enterprise/governance/EnterpriseGovernanceService.ts": "72fbdd5798a8c66a9e7f15ba09ed4d4f4ffa0486e2bbc8bb0a85985cfcccfef3"
+    },
+    "sourceAudit": {
+      "roots": [
+        "desktop-app/src",
+        "desktop-app/scripts",
+        "desktop-app/vendors/codex-app-server-client/src",
+        "desktop-app/vendors/agt-policy-source"
+      ],
+      "configs": [
+        "desktop-app/package.json",
+        "desktop-app/package-lock.json",
+        "desktop-app/tsconfig.node.json",
+        "desktop-app/tsconfig.web.json",
+        "desktop-app/eslint.config.mjs",
+        "desktop-app/electron.vite.config.ts",
+        "desktop-app/vite.config.ts",
+        "desktop-app/tsconfig.json",
+        "desktop-app/.prettierrc.yaml"
+      ],
+      "checked": 1793,
+      "missing": [],
+      "extra": [],
+      "mismatches": []
+    },
+    "verificationConfigHashes": {
+      "desktop-app/package.json": "601ac9ca2969ed581b9791fd302822eba895901058591a5e2a68353ddbc366ca",
+      "desktop-app/package-lock.json": "7e37ba97a68e81030ef650e1e31036743c4927a271e045c68e51ea024993834c",
+      "desktop-app/tsconfig.node.json": "f5150d61c989662996af8118ab4815677872e1fce383335c0533f4a66bf8942c",
+      "desktop-app/tsconfig.web.json": "5939abe9edd68c2573aff885fd49d8084d935a0c5f0163bb6c1d4a33c1298a39",
+      "desktop-app/eslint.config.mjs": "794902687730812ea7da528eaa9ff7cee640e1d90e0f2e142ce600410a34ee47",
+      "desktop-app/electron.vite.config.ts": "c5c7dedf4f6668d55d59d084742ddc4b0aed380fff41badb70263763e1e7a901",
+      "desktop-app/vite.config.ts": "4827df91b6456dee707e3a6a3bacb3dfcd1498dfddf62f3337476966a5942906",
+      "desktop-app/tsconfig.json": "3983835feac8cd22927398f66367953cbe99d53ef5a27a33fe35267f62560a8c",
+      "desktop-app/.prettierrc.yaml": "911aee00255ccce2af63aab90db20fe23af79fc7b44e7332d187fc295a2b4383"
+    },
+    "actualRuntime": {
+      "scope": "actual-main-current-service-isolated-http-node-electron",
+      "runtimes": [
+        {
+          "runtime": "Node",
+          "checks": [
+            "actual HTTP and fixed SDK load the complete set",
+            "same rule IDs retain original policy identity",
+            "multi-policy confirmation uses shortest TTL",
+            "a deny overrides all other policies",
+            "missing qualification withholds the whole usable set",
+            "empty publication set cannot become loaded",
+            "fresh authority versions are preserved",
+            "metadata excludes private token and policy bodies",
+            "authority expiry invalidates an actual loaded SDK set",
+            "authentication anomaly terminates this load",
+            "normal session adoption starts the production refresh path",
+            "shutdown aborts pending real HTTP and clears policy state"
+          ],
+          "failures": [],
+          "resourcesClosed": true
+        },
+        {
+          "runtime": "Electron",
+          "checks": [
+            "actual HTTP and fixed SDK load the complete set",
+            "same rule IDs retain original policy identity",
+            "multi-policy confirmation uses shortest TTL",
+            "a deny overrides all other policies",
+            "missing qualification withholds the whole usable set",
+            "empty publication set cannot become loaded",
+            "fresh authority versions are preserved",
+            "metadata excludes private token and policy bodies",
+            "authority expiry invalidates an actual loaded SDK set",
+            "authentication anomaly terminates this load",
+            "normal session adoption starts the production refresh path",
+            "shutdown aborts pending real HTTP and clears policy state"
+          ],
+          "failures": [],
+          "resourcesClosed": true
+        }
+      ],
+      "resourcesClosed": true,
+      "limitations": [
+        "Session/account, policy documents, limits and qualification are explicit fixtures served by a local HTTP server.",
+        "Actual service/loader/fixed SDK, fetch transport and Node/Electron main runtimes run; the full production UI and Java server are not started.",
+        "No server feedback persistence, complete fleet counts, actual tool enforcement, model inference or release gate acceptance."
+      ]
+    },
+    "defaultNpmTest": {
+      "result": {
+        "name": "test",
+        "command": [
+          "npm",
+          "test"
+        ],
+        "exitCode": 143,
+        "elapsedSeconds": 386.54,
+        "logSha256": "57805e7fd769ab11f32dfdbcc5db7b318572b8b0c4781347568487140d7e26aa"
+      },
+      "interruption": {
+        "at": "2026-10-17T11:39:35.573671+00:00",
+        "reason": "Default npm test reported two failures. It was actively interrupted before completion to use the existing split-process strategy. Later Git checkout output and a changed worker PID showed progress before interruption, so deadlock/fork exhaustion is not established. The default npm test remains unsuccessful (exit 143); no complete summary or passing result is claimed.",
+        "logSecondsSinceUpdate": 31.14,
+        "ownedVitestProcessTree": [
+          17563,
+          30929,
+          17564
+        ],
+        "deadlockConfirmed": false
+      },
+      "observedFailures": [
+        "reviewFileContent.test.ts: UTF-8 complete source read exceeded default 5s deadline",
+        "EnterpriseNativeCreation.test.ts: pending initialization host was not observed within vi.waitFor deadline"
+      ],
+      "completeSummaryAvailable": false,
+      "passed": false,
+      "subsequentVerification": "All unit-project cases and every existing local-Git integration file rerun in fresh processes with the repository existing worker strategy, followed by every original npm test tail. No source, assertions, deadlines, retries or skips were changed."
+    },
+    "initialAttempt": {
+      "exitCode": 2,
+      "stage": "typecheck",
+      "reason": "A test-only spy implementation needed an explicit this: PolicyEngine annotation. Original lint/typecheck logs and source manifest are retained in attempt-01; final complete verification uses the corrected test source."
+    }
+  },
+  "fidelity": {
+    "actual": "Actual production Main service/loader/fixed AGT source, real HTTP fetch, Node and isolated Electron main runtime. Production Main entry wiring is covered by source review, lint, types and build.",
+    "fixtures": "Business authority, account, policy documents, limits and qualification are explicit local HTTP/test fixtures. Java and the full production UI are not started in this stage.",
+    "productionQualificationSourcesConnected": 0,
+    "requiredQualificationSources": 8,
+    "productionPublicationBehavior": "Existing backend continues to block missing qualification. Fixture success creates no production policy and no process qualification.",
+    "freshnessBoundary": "Polling every 15 seconds and authority lifetime at most 30 seconds support loading only. Future actual operations still need execution-time current authorization and revocation checks; this cache is not an immediate-revocation or execution grant.",
+    "noServerFeedbackPersistence": true,
+    "noRendererIpcOrUi": true,
+    "noActualToolOrModelExecutionConsumer": true,
+    "notProven": [
+      "Production persisted loaded-version feedback and A08 template-family UI",
+      "Actual D04 classifications/destinations, D06 measured limits and all other required qualification sources",
+      "Full production Main/Java/UI end-to-end governance scenario",
+      "Actual Registry/8-stage tool and attachment enforcement, once-only operation/parameter/authorization-bound confirmation, OS isolation, cumulative limits and activity reconciliation",
+      "AT-PIPE and AT-BUNDLE acceptance",
+      "Restricted Key same-call authoritative success/results/fees",
+      "Complete native fleet/drain diagnostics, activation/retirement and management pages",
+      "Entitled fixed-version CNY budget/cache/revocation/cleanup"
+    ],
+    "noDeployment": true,
+    "noProductionMigration": true,
+    "noGitStagingOrCommit": true,
+    "noLicenseBypass": true,
+    "noJavaMoneyLedger": true
+  },
+  "nativeVersion": {
+    "liteLlmCore": "1.106.0",
+    "liteLlmEnterprise": "0.1.76",
+    "referenceCommit": "246c0e126b6ef09654af058a9f0cb966ad78c18d",
+    "referenceUnmodified": true,
+    "codexCoreAppServerRolloutTraceUnmodified": true
+  },
+  "paidInference": {
+    "calls": 0,
+    "costCny": "0.00",
+    "cumulativeCapCny": "1.00",
+    "capReset": false
+  },
+  "remainingScope": [
+    "Restricted Key same-call positive and authoritative result/fee closure",
+    "Native diagnostics, activation, retirement and management pages with complete fleet/drain sources",
+    "A08 UI and qualification sources, persisted Main load feedback, actual workspace tools/attachments/confirmation/activity and AT-PIPE/AT-BUNDLE",
+    "Entitled fixed-version CNY budget/cache/revocation/cleanup"
+  ]
+}

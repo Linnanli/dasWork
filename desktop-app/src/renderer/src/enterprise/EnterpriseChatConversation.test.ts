@@ -58,6 +58,7 @@ function fixture(mode: 'new' | 'existing' = 'new'): {
   let sequence = 0
   const detach = vi.fn()
   const api: DesktopEnterpriseChatApi = {
+    selectWorkspace: vi.fn().mockResolvedValue({ ok: true, selection: null }),
     list: vi.fn().mockResolvedValue({ ok: true, snapshots: [live] }),
     history: vi.fn().mockResolvedValue({ ok: true, clientTaskId: task, snapshots: [live] }),
     continue: vi.fn().mockResolvedValue(accepted()),

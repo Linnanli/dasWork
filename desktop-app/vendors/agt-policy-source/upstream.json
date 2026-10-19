@@ -1,0 +1,14 @@
+{
+  "repository": "https://github.com/microsoft/agent-governance-toolkit",
+  "commit": "5233029078c6d90ed2d9e4bc6875e87e504291dd",
+  "upstreamPackage": "@microsoft/agent-governance-sdk",
+  "upstreamVersion": "5.0.0",
+  "scope": "Unmodified policy.ts/types.ts/protocol-facets.ts source subset; not the full SDK",
+  "files": {
+    "LICENSE": "7df20dcdf9197e9945c14858d41c60f11b52b93e5b69e2b63416b874d598d322",
+    "upstream-package.json": "0add0d95f8a137e03007efac5a4d8e792d6651e3da679b44b7493cc18e378de1",
+    "src/types.ts": "4ebd3e9f9f5ecc668d6f277c02fc4cb0d87371acd956971060a85ce70da3cdda",
+    "src/policy.ts": "b16169b4cf4e6baa789d04954ee579326e34e20ab46e8ba19678446b42c430d2",
+    "src/protocol-facets.ts": "087e19b4658c33b50d298075649a00e8d6586bf26d49ec080ad31498ebe9641c"
+  }
+}

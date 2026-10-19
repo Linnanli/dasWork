@@ -52,6 +52,7 @@ export async function createEnterpriseNativeChatFixture({
   codec,
   scenario = 'success',
   multiTurn = false,
+  workspaceSelection = false,
   javaControl
 }) {
   assert(!(multiTurn && javaControl), 'MULTITURN_JAVA_AUTHORITY_NOT_IMPLEMENTED')
@@ -1180,7 +1181,18 @@ export async function createEnterpriseNativeChatFixture({
       { PATH: process.env.PATH, TMPDIR: root, CODEX_APP_SERVER_BIN: wrapper },
       { helperPath, nodeExecutable }
     )
-    service = new p.EnterpriseTaskService(store, native, identity, async () => true, catalog)
+    const workspaceDirectory = join(root, 'selected-workspace')
+    if (workspaceSelection) mkdirSync(workspaceDirectory, { mode: 0o700 })
+    service = new p.EnterpriseTaskService(
+      store,
+      native,
+      identity,
+      async () => true,
+      catalog,
+      workspaceSelection
+        ? new p.EnterpriseWorkspaceSelectionService(async () => workspaceDirectory)
+        : undefined
+    )
     identity.updateSession(session)
     catalog.updateSession(session)
     service.updateSession(session)
@@ -1194,6 +1206,7 @@ export async function createEnterpriseNativeChatFixture({
         return {
           scenario,
           javaControl: !!javaControl,
+          workspaceBinding: owner?.workspace ?? null,
           serverTaskId: owner?.receipt?.taskId ?? null,
           nativeThreadId: owner?.nativeThreadId ?? null,
           preparation: owner?.generationOperations?.[0]?.receipt ?? null,

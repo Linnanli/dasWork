@@ -1,0 +1,376 @@
+{
+  "schemaVersion": 1,
+  "date": "2026-10-17",
+  "stage": "LOCKED_AGT_POLICY_ADAPTER_AND_AUTHORITY_BOUND_LOADER_V1",
+  "goalStatus": "ACTIVE",
+  "status": "ADAPTER_AND_ISOLATED_BUNDLES_VERIFIED_A08_AND_RUNTIME_ENFORCEMENT_OPEN",
+  "previousGoalTurnClassification": "NO_PROGRESS",
+  "previousGoalTurnReason": "The preceding turn inspected and reported progress without changing authoritative implementation. This turn implements and verifies a necessary W04-1 dependency; the full original scope remains active.",
+  "userDecisions": {
+    "admissionProfile": "TRUSTED_MAIN_V1",
+    "independentDeviceAndProcessAttestation": "DEFERRED",
+    "independentClientSystemService": "DEFERRED",
+    "runtimeQualified": false,
+    "processGeneration": null,
+    "authenticationFailure": "TERMINATE_WITHOUT_CODEX_CORE_EXTENSION",
+    "licenseChecksUnchanged": true
+  },
+  "changes": [
+    "Vendor the exact unmodified official AGT policy.ts/types.ts/protocol-facets.ts source subset, upstream package identity, fixed commit and MIT license. A mandatory npm test tail verifier checks fixed hashes, bundles the actual adapter source and runs Node fixtures.",
+    "Validate a closed scalar-metadata policy language, declared stage/action pairs, four supported decisions, unique rule/sample IDs, explicit finite limits and operation-only <=300s TOOL_PRE confirmation. No SDK YAML/file loading, arbitrary expressions, priority-first merge, external backends or SDK rate-limit admission is exposed.",
+    "Evaluate each applicable rule with the real fixed PolicyEngine and verify its returned decision shape. Merge all matches using DENY > CONFIRM > WARN > ALLOW, retain stable same-rank reasons and shortest confirmation TTL; no-match/unknown-input/SDK faults/deadline default deny.",
+    "Apply minimum secret/unknown-egress and revoked/unknown artifact rejection before rule allow. These metadata checks do not establish actual classifications, registered destinations, authority, isolation or execution.",
+    "Bind loading to a separate current business authority: exact enterprise/subject/session/authorization version/policy revision/hash/expiry. Clear the old usable policy before refresh, validate actual samples and reject mismatch, cancellation, deadline, late response and same-loaded-revision rewrite. Recheck current authority before and after decision computation; no previous-policy fallback."
+  ],
+  "verification": {
+    "commands": [
+      {
+        "name": "lint",
+        "command": [
+          "npm",
+          "run",
+          "lint"
+        ],
+        "exitCode": 0,
+        "elapsedSeconds": 5.62,
+        "logSha256": "f762208a85476de0a2308d6c2d6905e43503cbbe4c40a5389f03b98f3696f313"
+      },
+      {
+        "name": "typecheck",
+        "command": [
+          "npm",
+          "run",
+          "typecheck"
+        ],
+        "exitCode": 0,
+        "elapsedSeconds": 50.76,
+        "logSha256": "a9dd368070515dd8569732b675fac2d8a1e7e240fe4a8d48434430962674554d"
+      },
+      {
+        "name": "targeted",
+        "command": [
+          "./node_modules/.bin/vitest",
+          "run",
+          "src/main/enterprise/governance/EnterpriseGovernancePolicy.test.ts",
+          "--maxWorkers=1"
+        ],
+        "exitCode": 0,
+        "elapsedSeconds": 1.58,
+        "logSha256": "8bbac3e093452ae52569e45ce801cf061918e3c26df6fdbb2e35f5534f46b1fa"
+      },
+      {
+        "name": "bundle-node",
+        "command": [
+          "npm",
+          "run",
+          "test:governance-policy"
+        ],
+        "exitCode": 0,
+        "elapsedSeconds": 1.62,
+        "logSha256": "27e2f49cf79b83a7f6e5eb36a113b62c3c70a34ccfabd9ef128197c67a0e7f1d"
+      },
+      {
+        "name": "test",
+        "command": [
+          "npm",
+          "test"
+        ],
+        "exitCode": 0,
+        "elapsedSeconds": 619.64,
+        "logSha256": "c137bf2f0808ef7e1280a8f4d9bae245460874562c8c2b73b3d918c6219012ce"
+      },
+      {
+        "name": "build",
+        "command": [
+          "./node_modules/.bin/electron-vite",
+          "build"
+        ],
+        "exitCode": 0,
+        "elapsedSeconds": 56.6,
+        "logSha256": "a279f5617900c3348f11e406a67521dd8e7ec0d78e947da6b6e2aacf1ff64c52"
+      },
+      {
+        "name": "bundle-electron",
+        "command": [
+          "npm",
+          "run",
+          "verify:governance-policy:electron"
+        ],
+        "exitCode": 0,
+        "elapsedSeconds": 4.36,
+        "logSha256": "afcafc2cfad67b8f01b81a4e8b92aa556df179efcbcb2a9e921f58e3e9011511"
+      }
+    ],
+    "unitTargeted": {
+      "passed": 46,
+      "failed": 0
+    },
+    "desktopTestSummaries": [
+      "Test Files  303 passed | 3 skipped (306)",
+      "Tests  3656 passed | 3 skipped (3659)",
+      "# tests 44",
+      "# pass 44",
+      "# fail 0",
+      "# skipped 0",
+      "# tests 10",
+      "# pass 10",
+      "# fail 0",
+      "# skipped 0",
+      "# tests 35",
+      "# pass 35",
+      "# fail 0",
+      "# skipped 0"
+    ],
+    "testedSourceSha256": {
+      "desktop-app/package.json": "a1e6cc34ebcf9993da9f7f648bb4022f3818ea4cd5ba665035b09ad70cc93546",
+      "desktop-app/scripts/verify-enterprise-governance-policy.mjs": "c4d47b0f285992360d818c92381760aa496452ca232ce4a1c3add879175efbaf",
+      "desktop-app/src/main/enterprise/governance/EnterpriseGovernancePolicyLoader.ts": "17f4db3a525d15451af7fa934c71300a426862db117ed8ee35ec1d645290b090",
+      "desktop-app/src/main/enterprise/governance/EnterpriseGovernancePolicy.ts": "0e17ee7823374d2f1c0bb7833f29e7506f9c7e975ed08557a1205dea9cd0125b",
+      "desktop-app/src/main/enterprise/governance/EnterpriseGovernancePolicy.test.ts": "0c9fb0b49728fcef182d3b11f05b023f0d60c4d353a64ab91c34293afd4e6ed9",
+      "desktop-app/scripts/fixtures/enterprise-governance-policy-smoke.mjs": "63661ab3e500ef7c0cb38cc80a89f9219ad1c2e682d52450f4c52deacad6567c",
+      "desktop-app/vendors/agt-policy-source/LICENSE": "7df20dcdf9197e9945c14858d41c60f11b52b93e5b69e2b63416b874d598d322",
+      "desktop-app/vendors/agt-policy-source/upstream-package.json": "0add0d95f8a137e03007efac5a4d8e792d6651e3da679b44b7493cc18e378de1",
+      "desktop-app/vendors/agt-policy-source/README.md": "ad4da25af1913ee48510fb1dd6ba4f872aa10f3be44d04f47b74b7df087264a8",
+      "desktop-app/vendors/agt-policy-source/upstream.json": "f081cacdf45e2f18035c36ea76b129991ad4fc940c9b890643a2adb499594460",
+      "desktop-app/vendors/agt-policy-source/src/types.ts": "4ebd3e9f9f5ecc668d6f277c02fc4cb0d87371acd956971060a85ce70da3cdda",
+      "desktop-app/vendors/agt-policy-source/src/policy.ts": "b16169b4cf4e6baa789d04954ee579326e34e20ab46e8ba19678446b42c430d2",
+      "desktop-app/vendors/agt-policy-source/src/protocol-facets.ts": "087e19b4658c33b50d298075649a00e8d6586bf26d49ec080ad31498ebe9641c"
+    },
+    "verificationConfigSha256": {
+      "package.json": "a1e6cc34ebcf9993da9f7f648bb4022f3818ea4cd5ba665035b09ad70cc93546",
+      "package-lock.json": "7e37ba97a68e81030ef650e1e31036743c4927a271e045c68e51ea024993834c",
+      "electron.vite.config.ts": "c5c7dedf4f6668d55d59d084742ddc4b0aed380fff41badb70263763e1e7a901",
+      "vite.config.ts": "4827df91b6456dee707e3a6a3bacb3dfcd1498dfddf62f3337476966a5942906",
+      "eslint.config.mjs": "794902687730812ea7da528eaa9ff7cee640e1d90e0f2e142ce600410a34ee47",
+      "tsconfig.json": "3983835feac8cd22927398f66367953cbe99d53ef5a27a33fe35267f62560a8c",
+      "tsconfig.node.json": "f5150d61c989662996af8118ab4815677872e1fce383335c0533f4a66bf8942c",
+      "tsconfig.web.json": "5939abe9edd68c2573aff885fd49d8084d935a0c5f0163bb6c1d4a33c1298a39",
+      ".prettierrc.yaml": "911aee00255ccce2af63aab90db20fe23af79fc7b44e7332d187fc295a2b4383"
+    },
+    "sourceAudit": {
+      "roots": [
+        "desktop-app/src",
+        "desktop-app/scripts",
+        "desktop-app/vendors/codex-app-server-client/src",
+        "desktop-app/vendors/agt-policy-source"
+      ],
+      "checked": 1780,
+      "missing": [],
+      "mismatches": [],
+      "extra": []
+    },
+    "bundleNodeAndElectron": {
+      "schemaVersion": 1,
+      "generatedAt": "2026-10-17T10:30:38.479Z",
+      "scope": "locked-source-policy-adapter-isolated-node-electron-bundle",
+      "commit": "5233029078c6d90ed2d9e4bc6875e87e504291dd",
+      "sourceHashes": {
+        "src/policy.ts": "b16169b4cf4e6baa789d04954ee579326e34e20ab46e8ba19678446b42c430d2",
+        "src/types.ts": "4ebd3e9f9f5ecc668d6f277c02fc4cb0d87371acd956971060a85ce70da3cdda",
+        "src/protocol-facets.ts": "087e19b4658c33b50d298075649a00e8d6586bf26d49ec080ad31498ebe9641c",
+        "LICENSE": "7df20dcdf9197e9945c14858d41c60f11b52b93e5b69e2b63416b874d598d322",
+        "upstream-package.json": "0add0d95f8a137e03007efac5a4d8e792d6651e3da679b44b7493cc18e378de1"
+      },
+      "bundledInputs": [
+        "../../../../../../../code/dasCowork/desktop-app/node_modules/zod/index.js",
+        "../../../../../../../code/dasCowork/desktop-app/node_modules/zod/v4/classic/checks.js",
+        "../../../../../../../code/dasCowork/desktop-app/node_modules/zod/v4/classic/coerce.js",
+        "../../../../../../../code/dasCowork/desktop-app/node_modules/zod/v4/classic/compat.js",
+        "../../../../../../../code/dasCowork/desktop-app/node_modules/zod/v4/classic/errors.js",
+        "../../../../../../../code/dasCowork/desktop-app/node_modules/zod/v4/classic/external.js",
+        "../../../../../../../code/dasCowork/desktop-app/node_modules/zod/v4/classic/from-json-schema.js",
+        "../../../../../../../code/dasCowork/desktop-app/node_modules/zod/v4/classic/iso.js",
+        "../../../../../../../code/dasCowork/desktop-app/node_modules/zod/v4/classic/parse.js",
+        "../../../../../../../code/dasCowork/desktop-app/node_modules/zod/v4/classic/schemas.js",
+        "../../../../../../../code/dasCowork/desktop-app/node_modules/zod/v4/core/api.js",
+        "../../../../../../../code/dasCowork/desktop-app/node_modules/zod/v4/core/checks.js",
+        "../../../../../../../code/dasCowork/desktop-app/node_modules/zod/v4/core/core.js",
+        "../../../../../../../code/dasCowork/desktop-app/node_modules/zod/v4/core/doc.js",
+        "../../../../../../../code/dasCowork/desktop-app/node_modules/zod/v4/core/errors.js",
+        "../../../../../../../code/dasCowork/desktop-app/node_modules/zod/v4/core/index.js",
+        "../../../../../../../code/dasCowork/desktop-app/node_modules/zod/v4/core/json-schema-generator.js",
+        "../../../../../../../code/dasCowork/desktop-app/node_modules/zod/v4/core/json-schema-processors.js",
+        "../../../../../../../code/dasCowork/desktop-app/node_modules/zod/v4/core/json-schema.js",
+        "../../../../../../../code/dasCowork/desktop-app/node_modules/zod/v4/core/parse.js",
+        "../../../../../../../code/dasCowork/desktop-app/node_modules/zod/v4/core/regexes.js",
+        "../../../../../../../code/dasCowork/desktop-app/node_modules/zod/v4/core/registries.js",
+        "../../../../../../../code/dasCowork/desktop-app/node_modules/zod/v4/core/schemas.js",
+        "../../../../../../../code/dasCowork/desktop-app/node_modules/zod/v4/core/to-json-schema.js",
+        "../../../../../../../code/dasCowork/desktop-app/node_modules/zod/v4/core/util.js",
+        "../../../../../../../code/dasCowork/desktop-app/node_modules/zod/v4/core/versions.js",
+        "../../../../../../../code/dasCowork/desktop-app/node_modules/zod/v4/locales/ar.js",
+        "../../../../../../../code/dasCowork/desktop-app/node_modules/zod/v4/locales/az.js",
+        "../../../../../../../code/dasCowork/desktop-app/node_modules/zod/v4/locales/be.js",
+        "../../../../../../../code/dasCowork/desktop-app/node_modules/zod/v4/locales/bg.js",
+        "../../../../../../../code/dasCowork/desktop-app/node_modules/zod/v4/locales/ca.js",
+        "../../../../../../../code/dasCowork/desktop-app/node_modules/zod/v4/locales/cs.js",
+        "../../../../../../../code/dasCowork/desktop-app/node_modules/zod/v4/locales/da.js",
+        "../../../../../../../code/dasCowork/desktop-app/node_modules/zod/v4/locales/de.js",
+        "../../../../../../../code/dasCowork/desktop-app/node_modules/zod/v4/locales/el.js",
+        "../../../../../../../code/dasCowork/desktop-app/node_modules/zod/v4/locales/en.js",
+        "../../../../../../../code/dasCowork/desktop-app/node_modules/zod/v4/locales/eo.js",
+        "../../../../../../../code/dasCowork/desktop-app/node_modules/zod/v4/locales/es.js",
+        "../../../../../../../code/dasCowork/desktop-app/node_modules/zod/v4/locales/fa.js",
+        "../../../../../../../code/dasCowork/desktop-app/node_modules/zod/v4/locales/fi.js",
+        "../../../../../../../code/dasCowork/desktop-app/node_modules/zod/v4/locales/fr-CA.js",
+        "../../../../../../../code/dasCowork/desktop-app/node_modules/zod/v4/locales/fr.js",
+        "../../../../../../../code/dasCowork/desktop-app/node_modules/zod/v4/locales/he.js",
+        "../../../../../../../code/dasCowork/desktop-app/node_modules/zod/v4/locales/hr.js",
+        "../../../../../../../code/dasCowork/desktop-app/node_modules/zod/v4/locales/hu.js",
+        "../../../../../../../code/dasCowork/desktop-app/node_modules/zod/v4/locales/hy.js",
+        "../../../../../../../code/dasCowork/desktop-app/node_modules/zod/v4/locales/id.js",
+        "../../../../../../../code/dasCowork/desktop-app/node_modules/zod/v4/locales/index.js",
+        "../../../../../../../code/dasCowork/desktop-app/node_modules/zod/v4/locales/is.js",
+        "../../../../../../../code/dasCowork/desktop-app/node_modules/zod/v4/locales/it.js",
+        "../../../../../../../code/dasCowork/desktop-app/node_modules/zod/v4/locales/ja.js",
+        "../../../../../../../code/dasCowork/desktop-app/node_modules/zod/v4/locales/ka.js",
+        "../../../../../../../code/dasCowork/desktop-app/node_modules/zod/v4/locales/kh.js",
+        "../../../../../../../code/dasCowork/desktop-app/node_modules/zod/v4/locales/km.js",
+        "../../../../../../../code/dasCowork/desktop-app/node_modules/zod/v4/locales/ko.js",
+        "../../../../../../../code/dasCowork/desktop-app/node_modules/zod/v4/locales/lt.js",
+        "../../../../../../../code/dasCowork/desktop-app/node_modules/zod/v4/locales/mk.js",
+        "../../../../../../../code/dasCowork/desktop-app/node_modules/zod/v4/locales/ms.js",
+        "../../../../../../../code/dasCowork/desktop-app/node_modules/zod/v4/locales/nl.js",
+        "../../../../../../../code/dasCowork/desktop-app/node_modules/zod/v4/locales/no.js",
+        "../../../../../../../code/dasCowork/desktop-app/node_modules/zod/v4/locales/ota.js",
+        "../../../../../../../code/dasCowork/desktop-app/node_modules/zod/v4/locales/pl.js",
+        "../../../../../../../code/dasCowork/desktop-app/node_modules/zod/v4/locales/ps.js",
+        "../../../../../../../code/dasCowork/desktop-app/node_modules/zod/v4/locales/pt.js",
+        "../../../../../../../code/dasCowork/desktop-app/node_modules/zod/v4/locales/ro.js",
+        "../../../../../../../code/dasCowork/desktop-app/node_modules/zod/v4/locales/ru.js",
+        "../../../../../../../code/dasCowork/desktop-app/node_modules/zod/v4/locales/sl.js",
+        "../../../../../../../code/dasCowork/desktop-app/node_modules/zod/v4/locales/sv.js",
+        "../../../../../../../code/dasCowork/desktop-app/node_modules/zod/v4/locales/ta.js",
+        "../../../../../../../code/dasCowork/desktop-app/node_modules/zod/v4/locales/th.js",
+        "../../../../../../../code/dasCowork/desktop-app/node_modules/zod/v4/locales/tr.js",
+        "../../../../../../../code/dasCowork/desktop-app/node_modules/zod/v4/locales/ua.js",
+        "../../../../../../../code/dasCowork/desktop-app/node_modules/zod/v4/locales/uk.js",
+        "../../../../../../../code/dasCowork/desktop-app/node_modules/zod/v4/locales/ur.js",
+        "../../../../../../../code/dasCowork/desktop-app/node_modules/zod/v4/locales/uz.js",
+        "../../../../../../../code/dasCowork/desktop-app/node_modules/zod/v4/locales/vi.js",
+        "../../../../../../../code/dasCowork/desktop-app/node_modules/zod/v4/locales/yo.js",
+        "../../../../../../../code/dasCowork/desktop-app/node_modules/zod/v4/locales/zh-CN.js",
+        "../../../../../../../code/dasCowork/desktop-app/node_modules/zod/v4/locales/zh-TW.js",
+        "src/main/enterprise/governance/EnterpriseGovernancePolicy.ts",
+        "src/main/enterprise/governance/EnterpriseGovernancePolicyLoader.ts",
+        "vendors/agt-policy-source/src/policy.ts",
+        "vendors/agt-policy-source/src/protocol-facets.ts",
+        "vendors/agt-policy-source/src/types.ts"
+      ],
+      "runtimes": [
+        {
+          "runtime": "Node",
+          "versions": {
+            "node": "22.23.2",
+            "electron": null
+          },
+          "checks": [
+            "actual SDK product sample validation",
+            "deny beats allow and confirmation",
+            "confirmation is a decision without execution or reusable approval",
+            "unknown egress rejected",
+            "secret content rejected",
+            "unloaded adapter defaults deny",
+            "exact fixture authority loads the real adapter",
+            "loaded policy returns actual allow",
+            "changed authority invalidates old policy",
+            "same-revision rewrite refused"
+          ],
+          "failures": []
+        },
+        {
+          "runtime": "Electron",
+          "versions": {
+            "node": "22.22.1",
+            "electron": "39.8.10"
+          },
+          "checks": [
+            "actual SDK product sample validation",
+            "deny beats allow and confirmation",
+            "confirmation is a decision without execution or reusable approval",
+            "unknown egress rejected",
+            "secret content rejected",
+            "unloaded adapter defaults deny",
+            "exact fixture authority loads the real adapter",
+            "loaded policy returns actual allow",
+            "changed authority invalidates old policy",
+            "same-revision rewrite refused"
+          ],
+          "failures": []
+        }
+      ],
+      "failures": [],
+      "resourcesClosed": true,
+      "limitations": [
+        "Exact unmodified official source subset only, not a full SDK installation or SDK dependency installation.",
+        "Policy documents, limits and current authenticated authority are explicit isolated fixtures. Real adapter/loader/SDK and Node/Electron runtimes are exercised.",
+        "This separately bundles the production adapter source. It is not wiring into the production Electron entry, A08 policy publication/loading API, tool enforcement, OS sandbox, approvals or all eight-stage integration.",
+        "No inference, paid request, production policy publication, migration, deployment or release gate acceptance."
+      ]
+    },
+    "initialAttempts": [
+      {
+        "name": "First targeted source test",
+        "passed": 40,
+        "failed": 2,
+        "reason": "Fixture rule replacement retained nonexistent expected IDs; mutation test removed the mandatory ALLOW sample. Fixed fixtures without weakening validation. Logs retained."
+      },
+      {
+        "name": "Second targeted test",
+        "passed": 44,
+        "failed": 1,
+        "reason": "Cancellation fixture invoked its deferred resolver before the deliberately asynchronous read-source microtask ran. Awaited that microtask; preserved race behavior."
+      },
+      {
+        "name": "First lint",
+        "reason": "New test fixture factory lacked an explicit return type. Added the type; final lint passed with existing warnings retained."
+      },
+      {
+        "name": "Pre-postcheck full run",
+        "reason": "Intentionally stopped its owned process tree after source review identified missing post-computation authority recheck. Added that check and a regression for expiry, authorization change and abort; all final checks use the corrected source."
+      },
+      {
+        "name": "Restricted-sandbox full run",
+        "reason": "A direct loopback-listen probe returned EPERM. Stopped only this owned verification process tree and retained incomplete logs; reran npm test with local networking permitted. The stopped run is not counted as a completed regression result."
+      }
+    ]
+  },
+  "fidelity": {
+    "actual": "Exact official source subset and production adapter/loader source, compiled by esbuild and exercised in real Node and real Electron app main runtimes; 46 unit cases include SDK matching and explicit injected fault/race conditions.",
+    "fixtures": "Policies, data labels, limits and current authenticated authority are explicit fixtures. No Java/PG policy publication/loading source, employee UI, actual tool, model/provider or production classification/destination catalogue is substituted with fixture success.",
+    "notProven": [
+      "Full SDK installation or other AGT components",
+      "Production Electron entry wiring, A08 immutable publication/current-scope source/load feedback and management UI",
+      "Actual mandatory entry capability coverage, eight-stage integration, registered D04 classifications/destinations or D06 deployment thresholds",
+      "Workspace file/command/attachment tools, operation confirmation consumption, authorization/OS isolation, cumulative limits, revocation and activity reconciliation",
+      "AT-PIPE/AT-BUNDLE or packaged distribution acceptance",
+      "Real restricted Key same-call success/authoritative result and fees; licensed fixed-version CNY budget/cache/revocation/cleanup"
+    ],
+    "loaderImmutabilityBoundary": "In-memory loaded-revision equivocation guard only; persistent publication, withdrawal and restart rollback prevention belong to the not-yet-connected server authority.",
+    "executionBoundary": "ALLOW/WARN/CONFIRM are decisions only. No tool permission, approval token or execution result is created. The existing text-only native profile and workspace binding stay in effect.",
+    "noDeployment": true,
+    "noProductionMigration": true,
+    "noGitStagingOrCommit": true,
+    "noLicenseBypass": true,
+    "noJavaMoneyLedger": true
+  },
+  "remainingScope": [
+    "Real restricted Key same-call positive and authoritative result/fee closure",
+    "Native diagnostics, activation, retirement and management pages; complete instance/drain sources remain missing",
+    "A08 immutable publication/current authority/load feedback, workspace tool execution/attachments/operation approvals/activity reconciliation and AT-PIPE/AT-BUNDLE",
+    "Entitled fixed-version CNY budget/cache/revocation/cleanup"
+  ],
+  "nativeVersion": {
+    "liteLlmCore": "1.106.0",
+    "liteLlmEnterprise": "0.1.76",
+    "referenceCommit": "246c0e126b6ef09654af058a9f0cb966ad78c18d",
+    "referenceUnmodified": true,
+    "codexCoreAppServerRolloutTraceUnmodified": true
+  },
+  "paidInference": {
+    "calls": 0,
+    "costCny": "0.00",
+    "cumulativeCapCny": "1.00",
+    "capReset": false
+  }
+}

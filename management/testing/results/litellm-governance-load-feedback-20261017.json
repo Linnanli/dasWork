@@ -1,0 +1,2104 @@
+{
+  "schemaVersion": 1,
+  "date": "2026-10-17",
+  "stage": "MAIN_SIGNED_GOVERNANCE_LOAD_FEEDBACK_V1",
+  "goalStatus": "ACTIVE",
+  "status": "LOAD_FEEDBACK_IMPLEMENTED_AND_VERIFIED_UI_QUALIFICATION_AND_EXECUTION_OPEN",
+  "thisGoalTurnClassification": "PROGRESS",
+  "userDecisions": {
+    "admissionProfile": "TRUSTED_MAIN_V1",
+    "independentDeviceAndProcessAttestation": "DEFERRED",
+    "independentClientSystemService": "DEFERRED",
+    "runtimeQualified": false,
+    "processGeneration": null,
+    "authenticationFailure": "TERMINATE_WITHOUT_CODEX_CORE_EXTENSION",
+    "liteLlmDeployment": "DOCKER_COMPOSE_ON_FIXED_SERVERS"
+  },
+  "changes": [
+    "Actual production Main governance lifecycle emits cloned closed metadata to the existing private execution identity. Registration wait, supersession, timeout, logout and late acknowledgement are bounded and owner-bound.",
+    "Dedicated Ed25519 purpose binds fixed POST path, canonical report hash, enterprise/subject/session, original instance/fingerprint and monotonic sequence; no generic signer or Renderer IPC.",
+    "Java requires actual live Desktop source before PG locks, then current PG actor/source, original registered instance and actual signature. Atomic latest-row persistence rejects old/conflicting sequences and returns original receipt for an identical replay.",
+    "Only complete nonempty loaded sets matching all current targets, versions, authority and required qualification can be marked current loaded; historical feedback never grants execution or runtime qualification.",
+    "Current Web AI administrators can query original report/receipt separately from current targets, blockers and alignment. Unreported observed instances remain visible. Complete installed/online fleet denominator stays unknown.",
+    "Added V064 migration only, with original-owner and monotonic constraints, transactional migration/rollback coverage and unchanged prior migration bytes.",
+    "Recorded the user-confirmed fixed-server Docker Compose deployment input, distinct from Desktop inventory. Existing management Compose files and native testing fixture do not enumerate the formal LiteLLM fleet."
+  ],
+  "verification": {
+    "desktopCommands": [
+      {
+        "name": "targeted",
+        "command": [
+          "./node_modules/.bin/vitest",
+          "run",
+          "src/main/enterprise/EnterpriseExecutionIdentity.test.ts",
+          "src/main/enterprise/governance",
+          "--maxWorkers=1"
+        ],
+        "exitCode": 0,
+        "elapsedSeconds": 3.96,
+        "logSha256": "15287cf92aa93299c4c5a744f877b4ad63c5d290500ee256c71b9e6e44895833"
+      },
+      {
+        "name": "lint",
+        "command": [
+          "npm",
+          "run",
+          "lint"
+        ],
+        "exitCode": 0,
+        "elapsedSeconds": 7.48,
+        "logSha256": "4e60655148049a5be507232ce67a6ca9c984431d44ee2a2f89b69e1fb8057865"
+      },
+      {
+        "name": "typecheck",
+        "command": [
+          "npm",
+          "run",
+          "typecheck"
+        ],
+        "exitCode": 0,
+        "elapsedSeconds": 83.05,
+        "logSha256": "a9dd368070515dd8569732b675fac2d8a1e7e240fe4a8d48434430962674554d"
+      },
+      {
+        "name": "unit-project",
+        "command": [
+          "./node_modules/.bin/vitest",
+          "run",
+          "--pool=forks",
+          "--maxWorkers=2",
+          "--project=unit"
+        ],
+        "exitCode": 0,
+        "elapsedSeconds": 265.13,
+        "logSha256": "158d536fdf64a339cd07b8e97f9e6af513e056611a50c6a7a6adc900b72a1885"
+      },
+      {
+        "name": "local-git-1",
+        "command": [
+          "./node_modules/.bin/vitest",
+          "run",
+          "src/main/localGit/GitManager.integration.test.ts",
+          "--project=local-git-integration",
+          "--pool=forks",
+          "--no-file-parallelism",
+          "--maxWorkers=1"
+        ],
+        "exitCode": 0,
+        "elapsedSeconds": 20.15,
+        "logSha256": "bf0dfb980da9e796974131bb0d5109ef6766db306663497e6199cf825cd1abbc"
+      },
+      {
+        "name": "local-git-2",
+        "command": [
+          "./node_modules/.bin/vitest",
+          "run",
+          "src/main/localGit/LocalBranchService.test.ts",
+          "--project=local-git-integration",
+          "--pool=forks",
+          "--no-file-parallelism",
+          "--maxWorkers=1"
+        ],
+        "exitCode": 0,
+        "elapsedSeconds": 9.96,
+        "logSha256": "2f15cca26dbb12ad883e28b6456c4558963730536b69350b1cba9e5ec59a81a0"
+      },
+      {
+        "name": "local-git-3",
+        "command": [
+          "./node_modules/.bin/vitest",
+          "run",
+          "src/main/localGit/LocalCommitService.test.ts",
+          "--project=local-git-integration",
+          "--pool=forks",
+          "--no-file-parallelism",
+          "--maxWorkers=1"
+        ],
+        "exitCode": 0,
+        "elapsedSeconds": 14.72,
+        "logSha256": "f444a958c424e82298106bb9553909abee2094345960f6be867984349ef6668e"
+      },
+      {
+        "name": "local-git-4",
+        "command": [
+          "./node_modules/.bin/vitest",
+          "run",
+          "src/main/localGit/LocalPushService.test.ts",
+          "--project=local-git-integration",
+          "--pool=forks",
+          "--no-file-parallelism",
+          "--maxWorkers=1"
+        ],
+        "exitCode": 0,
+        "elapsedSeconds": 48.88,
+        "logSha256": "367cf426c6fdbf36b166bd69bbca96ca4058f257cf5220629e4f08d0536c9786"
+      },
+      {
+        "name": "local-git-5",
+        "command": [
+          "./node_modules/.bin/vitest",
+          "run",
+          "src/main/localGit/LocalGitService.integration.test.ts",
+          "--project=local-git-integration",
+          "--pool=forks",
+          "--no-file-parallelism",
+          "--maxWorkers=1"
+        ],
+        "exitCode": 0,
+        "elapsedSeconds": 31.4,
+        "logSha256": "9efa234d3cfb313d6a099fca303ccb8fa5be69966e96d4e0483e8e160e4aabf9"
+      },
+      {
+        "name": "local-git-6",
+        "command": [
+          "./node_modules/.bin/vitest",
+          "run",
+          "src/main/localGit/LocalGitService.test.ts",
+          "--project=local-git-integration",
+          "--pool=forks",
+          "--no-file-parallelism",
+          "--maxWorkers=1"
+        ],
+        "exitCode": 0,
+        "elapsedSeconds": 84.8,
+        "logSha256": "fe66e671e43a562d69f1ada3b07366451ac6acd60337ff3b1cb19e0d82547c14"
+      },
+      {
+        "name": "local-git-7",
+        "command": [
+          "./node_modules/.bin/vitest",
+          "run",
+          "src/main/localGit/reviewSnapshot.test.ts",
+          "--project=local-git-integration",
+          "--pool=forks",
+          "--no-file-parallelism",
+          "--maxWorkers=1"
+        ],
+        "exitCode": 0,
+        "elapsedSeconds": 62.1,
+        "logSha256": "2d217bdd8416d6a82e0c51235ce35ffd9eceb68dcf849ab00ce6e3bea6b67ebf"
+      },
+      {
+        "name": "test-release-contract",
+        "command": [
+          "npm",
+          "run",
+          "test:release-contract"
+        ],
+        "exitCode": 0,
+        "elapsedSeconds": 6.46,
+        "logSha256": "60ab316a4158eeac2d3ab2218b5a39bda4996bc06d669bc09511b3c9bd41585f"
+      },
+      {
+        "name": "test-reference-analysis",
+        "command": [
+          "npm",
+          "run",
+          "test:reference-analysis"
+        ],
+        "exitCode": 0,
+        "elapsedSeconds": 3.01,
+        "logSha256": "9d0057e82f60bb479683661c63b15d57f114db130dea0f10bb481ec45fa7706b"
+      },
+      {
+        "name": "test-codex-verifiers",
+        "command": [
+          "npm",
+          "run",
+          "test:codex-verifiers"
+        ],
+        "exitCode": 0,
+        "elapsedSeconds": 6.57,
+        "logSha256": "5c48cfc9b952ecf46260f9a0196ce20428542cd4da50da01e2380e3a1c0fe49c"
+      },
+      {
+        "name": "test-governance-policy",
+        "command": [
+          "npm",
+          "run",
+          "test:governance-policy"
+        ],
+        "exitCode": 0,
+        "elapsedSeconds": 1.56,
+        "logSha256": "27e2f49cf79b83a7f6e5eb36a113b62c3c70a34ccfabd9ef128197c67a0e7f1d"
+      },
+      {
+        "name": "test-governance-current",
+        "command": [
+          "npm",
+          "run",
+          "test:governance-current"
+        ],
+        "exitCode": 0,
+        "elapsedSeconds": 2.27,
+        "logSha256": "b89d2b98a20a39b8c97e3992823a025c986a10b8edc0a2c75109777d02e54b23"
+      },
+      {
+        "name": "build",
+        "command": [
+          "./node_modules/.bin/electron-vite",
+          "build"
+        ],
+        "exitCode": 0,
+        "elapsedSeconds": 36.8,
+        "logSha256": "ac97f3324b0089d4bf3b18540d8fde2f7fdc1f1f91436df6ef48b309d27a1471"
+      },
+      {
+        "name": "runtime",
+        "command": [
+          "npm",
+          "run",
+          "verify:governance-current:electron"
+        ],
+        "exitCode": 0,
+        "elapsedSeconds": 4.94,
+        "logSha256": "9e1be25719bcffe6324309e2c833bae02f21479642d347e078aa710e9ebf1d80"
+      }
+    ],
+    "targetedSummary": [
+      "Test Files  3 passed (3)",
+      "Tests  175 passed (175)",
+      "Duration  3.00s (transform 380ms, setup 0ms, import 731ms, tests 1.54s, environment 0ms)"
+    ],
+    "allVitestProjectTotals": {
+      "passed": 3685,
+      "skipped": 3,
+      "filesPassed": 304,
+      "filesSkipped": 3
+    },
+    "desktopTestSummaries": {
+      "targeted": [
+        "Test Files  3 passed (3)",
+        "Tests  175 passed (175)",
+        "Duration  3.00s (transform 380ms, setup 0ms, import 731ms, tests 1.54s, environment 0ms)"
+      ],
+      "unit-project": [
+        "Test Files  297 passed | 3 skipped (300)",
+        "Tests  3599 passed | 3 skipped (3602)",
+        "Duration  264.36s (transform 15.45s, setup 0ms, import 92.59s, tests 255.84s, environment 97.10s)"
+      ],
+      "local-git-1": [
+        "Test Files  1 passed (1)",
+        "Tests  6 passed (6)",
+        "Duration  19.18s (transform 324ms, setup 0ms, import 384ms, tests 18.52s, environment 0ms)"
+      ],
+      "local-git-2": [
+        "Test Files  1 passed (1)",
+        "Tests  4 passed (4)",
+        "Duration  9.08s (transform 437ms, setup 0ms, import 615ms, tests 8.22s, environment 0ms)"
+      ],
+      "local-git-3": [
+        "Test Files  1 passed (1)",
+        "Tests  7 passed (7)",
+        "Duration  13.61s (transform 451ms, setup 0ms, import 638ms, tests 12.71s, environment 0ms)"
+      ],
+      "local-git-4": [
+        "Test Files  1 passed (1)",
+        "Tests  11 passed (11)",
+        "Duration  47.70s (transform 503ms, setup 0ms, import 689ms, tests 46.73s, environment 0ms)"
+      ],
+      "local-git-5": [
+        "Test Files  1 passed (1)",
+        "Tests  11 passed (11)",
+        "Duration  30.53s (transform 499ms, setup 0ms, import 698ms, tests 29.58s, environment 0ms)"
+      ],
+      "local-git-6": [
+        "Test Files  1 passed (1)",
+        "Tests  32 passed (32)",
+        "Duration  83.94s (transform 745ms, setup 0ms, import 1.01s, tests 82.67s, environment 0ms)"
+      ],
+      "local-git-7": [
+        "Test Files  1 passed (1)",
+        "Tests  15 passed (15)",
+        "Duration  61.13s (transform 490ms, setup 0ms, import 683ms, tests 60.18s, environment 0ms)"
+      ],
+      "test-release-contract": [
+        "# tests 44",
+        "# pass 44",
+        "# fail 0",
+        "# skipped 0"
+      ],
+      "test-reference-analysis": [
+        "# tests 10",
+        "# pass 10",
+        "# fail 0",
+        "# skipped 0"
+      ],
+      "test-codex-verifiers": [
+        "# tests 35",
+        "# pass 35",
+        "# fail 0",
+        "# skipped 0"
+      ],
+      "test-governance-policy": [],
+      "test-governance-current": []
+    },
+    "desktopTestedSourceHashes": {
+      "desktop-app/src/main/index.ts": "fa03c24ea047bf750e6b77242e36bc7717179f399e476f79ba60ce4f3e82df1e",
+      "desktop-app/src/main/enterprise/EnterpriseExecutionIdentity.ts": "0e129f7e3f875c0b8c76ef3bc5b56f3c98754923b9dcdc438376d623121946f1",
+      "desktop-app/src/main/enterprise/EnterpriseExecutionIdentity.test.ts": "f4f12615fba24cf01a147fbc68c865d8277fff848d01979b887025860f66078f",
+      "desktop-app/src/main/enterprise/governance/EnterpriseGovernanceService.test.ts": "783d17cacb86f89ae035dff32da1ec0b2a1c49f5a2e6183e57559fd5c2de15dd",
+      "desktop-app/src/main/enterprise/governance/EnterpriseGovernanceService.ts": "d17ed815d3cee0dcb45e3110dfd0caa78f103f7a72bdc4a6e84a26d5901343c5",
+      "desktop-app/src/main/enterprise/governance/EnterpriseGovernanceLoadFeedback.ts": "e27744f07dc135f16d7098dd6b3a5347cee246af4fcae59ff32401898ac14fb9"
+    },
+    "desktopDefaultNpmTest": {
+      "singleCommandRun": false,
+      "coverage": "All configured Vitest projects and every existing npm test tail executed serially using the established fresh-process worker strategy. Assertions, deadlines, retries and skips unchanged."
+    },
+    "backend": {
+      "unit": {
+        "command": [
+          "./mvnw",
+          "-B",
+          "-ntp",
+          "-Pdev,gen",
+          "-pl",
+          "ruoyi-admin",
+          "-am",
+          "test"
+        ],
+        "exitCode": 0,
+        "elapsedSeconds": 51.35,
+        "sourceHashes": {
+          "management/database/enterprise/migrations/V064__governance_load_feedback.sql": "8e8a3f6c2614f1ca53aac06f7f7ce36982ba86a2e4b626c8177029a3d8fb8d84",
+          "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/EnterpriseContractIT.java": "4440f7cfb849ad6a898ef32e1736c07998ddbbefb73d10e10fc630aac6d7673d",
+          "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/governance/GovernanceLoadMigrationIT.java": "53914c80a6fb54d7af27f57a9bf6c548363fdafc0eba31a65e537be7c13b9b1c",
+          "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/governance/GovernanceLoadConformanceIT.java": "ee49a1433d684ee31352555b8466c16c3b3440823143b6b5f46d4d4545f8c41a",
+          "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/governance/GovernanceLoadCodecTest.java": "ce5f03cb0fc2f4bcd1d8f76950c5d187d0fb6ef52e15431345db2c16edd8e371",
+          "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/governance/GovernanceLoadIT.java": "cd51112581389d43921152afc84a0f931b47baa549f1a174871774e56fdcc022",
+          "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/EnterpriseGateFilter.java": "6866656b51f40a58eac325c4e26aa0a718a4fdcc27edd3456969700e2414b9e9",
+          "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/governance/GovernanceLoadContracts.java": "08e91c60c1fdac425f54d1c4094134c3c05edcbe14b68d820959d727a7fac9cb",
+          "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/governance/GovernancePolicyService.java": "37059d32ba34d74a72c92dfe91bf85ed2519f206ba2c5d688f2f8f17511bef3c",
+          "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/governance/GovernanceLoadController.java": "618857de07ff67dc440aab8306f20dd00ce03a4a17a097270271e106618272d7",
+          "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/governance/GovernanceLoadService.java": "a95ece9bc69553f11c4a5c7cc2df54aee530a3f54ca02b7a67b2ac696a8c0e4f",
+          "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/governance/GovernanceLoadCodec.java": "6fddd9433bcf46213389038af301673872ffbd6fcbc87a8005c4305ea6aa087b",
+          "management/testing/governance-load-main.mjs": "edd598030f7f5d2a2e4202abf7ada5f4ea64a231449af922f0bf78d01197faee",
+          "desktop-app/src/main/index.ts": "fa03c24ea047bf750e6b77242e36bc7717179f399e476f79ba60ce4f3e82df1e",
+          "desktop-app/src/main/enterprise/EnterpriseExecutionIdentity.ts": "928256b817ca4bcca88582dacaa03e7c35bd1773050e3e3686ec5e1e209d38b0",
+          "desktop-app/src/main/enterprise/EnterpriseExecutionIdentity.test.ts": "468cf8bee15d5e0eed243cb8c2114082332016214bd286c8eb207f32c85af079",
+          "desktop-app/src/main/enterprise/governance/EnterpriseGovernanceService.test.ts": "45734ad2a2e955621ed63e5f58426c218f31e2de63c6bbf362d107620cff7964",
+          "desktop-app/src/main/enterprise/governance/EnterpriseGovernanceService.ts": "d17ed815d3cee0dcb45e3110dfd0caa78f103f7a72bdc4a6e84a26d5901343c5",
+          "desktop-app/src/main/enterprise/governance/EnterpriseGovernanceLoadFeedback.ts": "5a9804f84554fc7449688ddb43dd45095238d457728534a02573ecc8d67494e6"
+        },
+        "suites": [
+          {
+            "name": "org.dromara.web.enterprise.EnterpriseImportCommitTest",
+            "tests": "15",
+            "errors": "0",
+            "failures": "0",
+            "skipped": "0",
+            "time": "1.668"
+          },
+          {
+            "name": "org.dromara.web.enterprise.credential.EncryptedVolumeSecretStoreTest",
+            "tests": "14",
+            "errors": "0",
+            "failures": "0",
+            "skipped": "0",
+            "time": "5.814"
+          },
+          {
+            "name": "org.dromara.web.enterprise.execution.ExecutionRuntimeQualificationGateTest",
+            "tests": "2",
+            "errors": "0",
+            "failures": "0",
+            "skipped": "0",
+            "time": "0.006"
+          },
+          {
+            "name": "org.dromara.web.enterprise.gateway.NativeV1AdminAdapterTest",
+            "tests": "14",
+            "errors": "0",
+            "failures": "0",
+            "skipped": "0",
+            "time": "1.998"
+          },
+          {
+            "name": "org.dromara.web.enterprise.EnterpriseSecretCliTest",
+            "tests": "3",
+            "errors": "0",
+            "failures": "0",
+            "skipped": "0",
+            "time": "0.01"
+          },
+          {
+            "name": "org.dromara.web.enterprise.execution.DesktopGenerationLifecycleProofTest",
+            "tests": "2",
+            "errors": "0",
+            "failures": "0",
+            "skipped": "0",
+            "time": "0.008"
+          },
+          {
+            "name": "org.dromara.web.enterprise.gateway.NativeManagementConfigurationTest",
+            "tests": "3",
+            "errors": "0",
+            "failures": "0",
+            "skipped": "0",
+            "time": "2.102"
+          },
+          {
+            "name": "org.dromara.web.enterprise.credential.NativeProviderCredentialContractsTest",
+            "tests": "4",
+            "errors": "0",
+            "failures": "0",
+            "skipped": "0",
+            "time": "0.414"
+          },
+          {
+            "name": "org.dromara.web.enterprise.gateway.NativeBudgetManagementContractsTest",
+            "tests": "20",
+            "errors": "0",
+            "failures": "0",
+            "skipped": "0",
+            "time": "0.043"
+          },
+          {
+            "name": "org.dromara.web.enterprise.execution.ExecutionAdmissionPolicyTest",
+            "tests": "4",
+            "errors": "0",
+            "failures": "0",
+            "skipped": "0",
+            "time": "0.017"
+          },
+          {
+            "name": "org.dromara.web.enterprise.deployment.DeploymentTlsTransportTest",
+            "tests": "3",
+            "errors": "0",
+            "failures": "0",
+            "skipped": "0",
+            "time": "1.469"
+          },
+          {
+            "name": "org.dromara.web.enterprise.EnterpriseNavigationTest",
+            "tests": "5",
+            "errors": "0",
+            "failures": "0",
+            "skipped": "0",
+            "time": "0.54"
+          },
+          {
+            "name": "org.dromara.web.enterprise.execution.NativeThreadBootstrapControllerTest",
+            "tests": "5",
+            "errors": "0",
+            "failures": "0",
+            "skipped": "0",
+            "time": "0.249"
+          },
+          {
+            "name": "org.dromara.web.enterprise.model.NativeModelCatalogContractsTest",
+            "tests": "5",
+            "errors": "0",
+            "failures": "0",
+            "skipped": "0",
+            "time": "0.058"
+          },
+          {
+            "name": "org.dromara.web.enterprise.credential.SecretFingerprintTest",
+            "tests": "2",
+            "errors": "0",
+            "failures": "0",
+            "skipped": "0",
+            "time": "0.082"
+          },
+          {
+            "name": "org.dromara.web.enterprise.model.ModelGrantEvaluatorTest",
+            "tests": "2",
+            "errors": "0",
+            "failures": "0",
+            "skipped": "0",
+            "time": "0.01"
+          },
+          {
+            "name": "org.dromara.web.enterprise.EnterpriseOrganizationTest",
+            "tests": "10",
+            "errors": "0",
+            "failures": "0",
+            "skipped": "0",
+            "time": "0.296"
+          },
+          {
+            "name": "org.dromara.test.AssertUnitTest",
+            "tests": "4",
+            "errors": "0",
+            "failures": "0",
+            "skipped": "0",
+            "time": "0.016"
+          },
+          {
+            "name": "org.dromara.web.enterprise.gateway.DesktopRequestHoldDiscoveryControllerTest",
+            "tests": "4",
+            "errors": "0",
+            "failures": "0",
+            "skipped": "0",
+            "time": "0.065"
+          },
+          {
+            "name": "org.dromara.web.enterprise.gateway.GatewayProviderUsageTest",
+            "tests": "7",
+            "errors": "0",
+            "failures": "0",
+            "skipped": "0",
+            "time": "0.034"
+          },
+          {
+            "name": "org.dromara.web.enterprise.governance.GovernancePolicyCodecTest",
+            "tests": "11",
+            "errors": "0",
+            "failures": "0",
+            "skipped": "0",
+            "time": "0.094"
+          },
+          {
+            "name": "org.dromara.web.enterprise.core.EnterpriseAccountPolicyTest",
+            "tests": "7",
+            "errors": "0",
+            "failures": "0",
+            "skipped": "0",
+            "time": "0.032"
+          },
+          {
+            "name": "org.dromara.web.enterprise.execution.DesktopCredentialResponseTest",
+            "tests": "2",
+            "errors": "0",
+            "failures": "0",
+            "skipped": "0",
+            "time": "0.017"
+          },
+          {
+            "name": "org.dromara.test.DemoUnitTest",
+            "tests": "6",
+            "errors": "0",
+            "failures": "0",
+            "skipped": "1",
+            "time": "0.159"
+          },
+          {
+            "name": "org.dromara.web.enterprise.model.AiCatalogPolicyTest",
+            "tests": "3",
+            "errors": "0",
+            "failures": "0",
+            "skipped": "0",
+            "time": "0.018"
+          },
+          {
+            "name": "org.dromara.web.enterprise.execution.DesktopGenerationProofTest",
+            "tests": "3",
+            "errors": "0",
+            "failures": "0",
+            "skipped": "0",
+            "time": "0.515"
+          },
+          {
+            "name": "org.dromara.web.enterprise.integration.AiJsonTest",
+            "tests": "3",
+            "errors": "0",
+            "failures": "0",
+            "skipped": "0",
+            "time": "0.045"
+          },
+          {
+            "name": "org.dromara.web.enterprise.execution.DesktopCredentialCleanupProofTest",
+            "tests": "2",
+            "errors": "0",
+            "failures": "0",
+            "skipped": "0",
+            "time": "0.958"
+          },
+          {
+            "name": "org.dromara.test.TagUnitTest",
+            "tests": "3",
+            "errors": "0",
+            "failures": "0",
+            "skipped": "0",
+            "time": "0.009"
+          },
+          {
+            "name": "org.dromara.web.enterprise.gateway.GatewayPricingTest",
+            "tests": "8",
+            "errors": "0",
+            "failures": "0",
+            "skipped": "0",
+            "time": "0.024"
+          },
+          {
+            "name": "org.dromara.web.enterprise.gateway.GatewayRequestHoldControllerTest",
+            "tests": "9",
+            "errors": "0",
+            "failures": "0",
+            "skipped": "0",
+            "time": "0.132"
+          },
+          {
+            "name": "org.dromara.web.enterprise.deployment.SignedArtifactStoreTest",
+            "tests": "7",
+            "errors": "0",
+            "failures": "0",
+            "skipped": "0",
+            "time": "0.504"
+          },
+          {
+            "name": "org.dromara.web.enterprise.deployment.DeploymentEvidenceVerifierTest",
+            "tests": "4",
+            "errors": "0",
+            "failures": "0",
+            "skipped": "0",
+            "time": "0.066"
+          },
+          {
+            "name": "org.dromara.web.enterprise.credential.NativeProviderCredentialCapabilitiesTest",
+            "tests": "3",
+            "errors": "0",
+            "failures": "0",
+            "skipped": "0",
+            "time": "1.473"
+          },
+          {
+            "name": "org.dromara.web.enterprise.execution.DesktopTaskProofTest",
+            "tests": "2",
+            "errors": "0",
+            "failures": "0",
+            "skipped": "0",
+            "time": "0.457"
+          },
+          {
+            "name": "org.dromara.web.enterprise.core.PasswordHashServiceTest",
+            "tests": "9",
+            "errors": "0",
+            "failures": "0",
+            "skipped": "0",
+            "time": "4.899"
+          },
+          {
+            "name": "org.dromara.web.enterprise.gateway.NativeCredentialApiAdapterTest",
+            "tests": "5",
+            "errors": "0",
+            "failures": "0",
+            "skipped": "0",
+            "time": "1.585"
+          },
+          {
+            "name": "org.dromara.web.enterprise.gateway.DesktopRequestHoldControllerTest",
+            "tests": "5",
+            "errors": "0",
+            "failures": "0",
+            "skipped": "0",
+            "time": "0.14"
+          },
+          {
+            "name": "org.dromara.web.enterprise.execution.DesktopCredentialAuditMetadataTest",
+            "tests": "2",
+            "errors": "0",
+            "failures": "0",
+            "skipped": "0",
+            "time": "0.005"
+          },
+          {
+            "name": "org.dromara.web.enterprise.execution.TaskExecutionLimitServiceTest",
+            "tests": "4",
+            "errors": "0",
+            "failures": "0",
+            "skipped": "0",
+            "time": "0.013"
+          },
+          {
+            "name": "org.dromara.web.enterprise.core.EnterpriseClientAddressTest",
+            "tests": "3",
+            "errors": "0",
+            "failures": "0",
+            "skipped": "0",
+            "time": "0.029"
+          },
+          {
+            "name": "org.dromara.web.enterprise.gateway.NativeModelApiAdapterTest",
+            "tests": "19",
+            "errors": "0",
+            "failures": "0",
+            "skipped": "0",
+            "time": "3.535"
+          },
+          {
+            "name": "org.dromara.web.enterprise.governance.GovernanceLoadCodecTest",
+            "tests": "2",
+            "errors": "0",
+            "failures": "0",
+            "skipped": "0",
+            "time": "0.025"
+          },
+          {
+            "name": "org.dromara.web.enterprise.EnterpriseTemplateAccessTest",
+            "tests": "8",
+            "errors": "0",
+            "failures": "0",
+            "skipped": "0",
+            "time": "0.033"
+          },
+          {
+            "name": "org.dromara.web.enterprise.gateway.NativeModelCostApiAdapterTest",
+            "tests": "12",
+            "errors": "0",
+            "failures": "0",
+            "skipped": "0",
+            "time": "1.951"
+          },
+          {
+            "name": "org.dromara.web.enterprise.gateway.NativeProcessApiAdapterTest",
+            "tests": "12",
+            "errors": "0",
+            "failures": "0",
+            "skipped": "0",
+            "time": "1.608"
+          },
+          {
+            "name": "org.dromara.web.enterprise.EnterpriseImportServiceTest",
+            "tests": "12",
+            "errors": "0",
+            "failures": "0",
+            "skipped": "0",
+            "time": "3.268"
+          },
+          {
+            "name": "org.dromara.web.enterprise.deployment.DeploymentArtifactConfigurationTest",
+            "tests": "3",
+            "errors": "0",
+            "failures": "0",
+            "skipped": "0",
+            "time": "0.357"
+          },
+          {
+            "name": "org.dromara.web.enterprise.gateway.NativeProtocolJsonTest",
+            "tests": "4",
+            "errors": "0",
+            "failures": "0",
+            "skipped": "0",
+            "time": "0.004"
+          },
+          {
+            "name": "org.dromara.web.enterprise.EnterpriseTemplateCacheTest",
+            "tests": "1",
+            "errors": "0",
+            "failures": "0",
+            "skipped": "0",
+            "time": "0.069"
+          },
+          {
+            "name": "org.dromara.web.enterprise.execution.DesktopCredentialProofTest",
+            "tests": "2",
+            "errors": "0",
+            "failures": "0",
+            "skipped": "0",
+            "time": "0.55"
+          },
+          {
+            "name": "org.dromara.test.ParamUnitTest",
+            "tests": "9",
+            "errors": "0",
+            "failures": "0",
+            "skipped": "0",
+            "time": "0.226"
+          },
+          {
+            "name": "org.dromara.web.enterprise.EnterpriseAiAudienceTest",
+            "tests": "5",
+            "errors": "0",
+            "failures": "0",
+            "skipped": "0",
+            "time": "0.014"
+          },
+          {
+            "name": "org.dromara.web.enterprise.gateway.NativeSubjectManagementContractsTest",
+            "tests": "5",
+            "errors": "0",
+            "failures": "0",
+            "skipped": "0",
+            "time": "0.022"
+          },
+          {
+            "name": "org.dromara.web.enterprise.command.CommandDigestTest",
+            "tests": "5",
+            "errors": "0",
+            "failures": "0",
+            "skipped": "0",
+            "time": "0.018"
+          },
+          {
+            "name": "org.dromara.web.enterprise.execution.DesktopGenerationClosureProofTest",
+            "tests": "2",
+            "errors": "0",
+            "failures": "0",
+            "skipped": "0",
+            "time": "0.014"
+          },
+          {
+            "name": "org.dromara.web.enterprise.execution.ExecutionProofTest",
+            "tests": "2",
+            "errors": "0",
+            "failures": "0",
+            "skipped": "0",
+            "time": "1.449"
+          },
+          {
+            "name": "org.dromara.web.enterprise.gateway.NativeV1ContractsTest",
+            "tests": "4",
+            "errors": "0",
+            "failures": "0",
+            "skipped": "0",
+            "time": "0.013"
+          },
+          {
+            "name": "org.dromara.web.enterprise.credential.NativeSecretContentHmacTest",
+            "tests": "6",
+            "errors": "0",
+            "failures": "0",
+            "skipped": "0",
+            "time": "0.05"
+          }
+        ],
+        "totals": {
+          "tests": 342,
+          "errors": 0,
+          "failures": 0,
+          "skipped": 1
+        },
+        "logSha256": "96eaec42d298311d6c599972dda69058e4b4699b80ed96d4059ffdd850b0ece8",
+        "finalBackendSourceHashes": {
+          "management/database/enterprise/migrations/V064__governance_load_feedback.sql": "8e8a3f6c2614f1ca53aac06f7f7ce36982ba86a2e4b626c8177029a3d8fb8d84",
+          "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/EnterpriseContractIT.java": "4440f7cfb849ad6a898ef32e1736c07998ddbbefb73d10e10fc630aac6d7673d",
+          "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/governance/GovernanceLoadMigrationIT.java": "53914c80a6fb54d7af27f57a9bf6c548363fdafc0eba31a65e537be7c13b9b1c",
+          "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/governance/GovernanceLoadConformanceIT.java": "ee49a1433d684ee31352555b8466c16c3b3440823143b6b5f46d4d4545f8c41a",
+          "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/governance/GovernanceLoadCodecTest.java": "ce5f03cb0fc2f4bcd1d8f76950c5d187d0fb6ef52e15431345db2c16edd8e371",
+          "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/governance/GovernanceLoadIT.java": "cd51112581389d43921152afc84a0f931b47baa549f1a174871774e56fdcc022",
+          "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/EnterpriseGateFilter.java": "6866656b51f40a58eac325c4e26aa0a718a4fdcc27edd3456969700e2414b9e9",
+          "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/governance/GovernanceLoadContracts.java": "08e91c60c1fdac425f54d1c4094134c3c05edcbe14b68d820959d727a7fac9cb",
+          "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/governance/GovernancePolicyService.java": "37059d32ba34d74a72c92dfe91bf85ed2519f206ba2c5d688f2f8f17511bef3c",
+          "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/governance/GovernanceLoadController.java": "618857de07ff67dc440aab8306f20dd00ce03a4a17a097270271e106618272d7",
+          "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/governance/GovernanceLoadService.java": "a95ece9bc69553f11c4a5c7cc2df54aee530a3f54ca02b7a67b2ac696a8c0e4f",
+          "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/governance/GovernanceLoadCodec.java": "6fddd9433bcf46213389038af301673872ffbd6fcbc87a8005c4305ea6aa087b",
+          "management/testing/governance-load-main.mjs": "edd598030f7f5d2a2e4202abf7ada5f4ea64a231449af922f0bf78d01197faee"
+        },
+        "sourceScopeExplanation": "The original full manifest is retained. Backend Java/SQL/test bridge bytes equal final sources. Earlier backend runs preceded final Main-only registration-wait/receipt checks; final main-http rerun covers final Main bytes. Documentation edits are not executable backend sources."
+      },
+      "integration": {
+        "command": [
+          "./mvnw",
+          "-B",
+          "-ntp",
+          "-Pdev,gen,integration-tests",
+          "-pl",
+          "ruoyi-admin",
+          "-am",
+          "-Dtest=NoSelectedUnitTests",
+          "-Dsurefire.failIfNoSpecifiedTests=false",
+          "-Dit.test=GovernanceLoadIT,GovernanceLoadMigrationIT,GovernanceLoadConformanceIT,GovernancePolicyIT,GovernanceMigrationIT,GovernanceSdkConformanceIT,EnterpriseContractIT#governance*+desktopLoginRegistersDistinctOriginsAndStableEnterpriseIdentityWithoutTemplateAuthority+desktopCatalogUsesCurrentRealEmployeeSourceAndReportsNoUnqualifiedDraftOrSecrets,ModelGrantIT,AiGrantMigrationIT",
+          "-Dfailsafe.failIfNoSpecifiedTests=false",
+          "verify"
+        ],
+        "exitCode": 0,
+        "elapsedSeconds": 226.29,
+        "sourceHashes": {
+          "management/database/enterprise/migrations/V064__governance_load_feedback.sql": "8e8a3f6c2614f1ca53aac06f7f7ce36982ba86a2e4b626c8177029a3d8fb8d84",
+          "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/EnterpriseContractIT.java": "4440f7cfb849ad6a898ef32e1736c07998ddbbefb73d10e10fc630aac6d7673d",
+          "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/governance/GovernanceLoadMigrationIT.java": "53914c80a6fb54d7af27f57a9bf6c548363fdafc0eba31a65e537be7c13b9b1c",
+          "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/governance/GovernanceLoadConformanceIT.java": "ee49a1433d684ee31352555b8466c16c3b3440823143b6b5f46d4d4545f8c41a",
+          "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/governance/GovernanceLoadCodecTest.java": "ce5f03cb0fc2f4bcd1d8f76950c5d187d0fb6ef52e15431345db2c16edd8e371",
+          "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/governance/GovernanceLoadIT.java": "cd51112581389d43921152afc84a0f931b47baa549f1a174871774e56fdcc022",
+          "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/EnterpriseGateFilter.java": "6866656b51f40a58eac325c4e26aa0a718a4fdcc27edd3456969700e2414b9e9",
+          "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/governance/GovernanceLoadContracts.java": "08e91c60c1fdac425f54d1c4094134c3c05edcbe14b68d820959d727a7fac9cb",
+          "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/governance/GovernancePolicyService.java": "37059d32ba34d74a72c92dfe91bf85ed2519f206ba2c5d688f2f8f17511bef3c",
+          "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/governance/GovernanceLoadController.java": "618857de07ff67dc440aab8306f20dd00ce03a4a17a097270271e106618272d7",
+          "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/governance/GovernanceLoadService.java": "a95ece9bc69553f11c4a5c7cc2df54aee530a3f54ca02b7a67b2ac696a8c0e4f",
+          "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/governance/GovernanceLoadCodec.java": "6fddd9433bcf46213389038af301673872ffbd6fcbc87a8005c4305ea6aa087b",
+          "management/testing/governance-load-main.mjs": "edd598030f7f5d2a2e4202abf7ada5f4ea64a231449af922f0bf78d01197faee",
+          "desktop-app/src/main/index.ts": "fa03c24ea047bf750e6b77242e36bc7717179f399e476f79ba60ce4f3e82df1e",
+          "desktop-app/src/main/enterprise/EnterpriseExecutionIdentity.ts": "928256b817ca4bcca88582dacaa03e7c35bd1773050e3e3686ec5e1e209d38b0",
+          "desktop-app/src/main/enterprise/EnterpriseExecutionIdentity.test.ts": "468cf8bee15d5e0eed243cb8c2114082332016214bd286c8eb207f32c85af079",
+          "desktop-app/src/main/enterprise/governance/EnterpriseGovernanceService.test.ts": "783d17cacb86f89ae035dff32da1ec0b2a1c49f5a2e6183e57559fd5c2de15dd",
+          "desktop-app/src/main/enterprise/governance/EnterpriseGovernanceService.ts": "d17ed815d3cee0dcb45e3110dfd0caa78f103f7a72bdc4a6e84a26d5901343c5",
+          "desktop-app/src/main/enterprise/governance/EnterpriseGovernanceLoadFeedback.ts": "e27744f07dc135f16d7098dd6b3a5347cee246af4fcae59ff32401898ac14fb9"
+        },
+        "suites": [
+          {
+            "name": "org.dromara.web.enterprise.governance.GovernanceLoadConformanceIT",
+            "tests": "1",
+            "errors": "0",
+            "failures": "0",
+            "skipped": "0",
+            "time": "1.681"
+          },
+          {
+            "name": "org.dromara.web.enterprise.governance.GovernanceMigrationIT",
+            "tests": "2",
+            "errors": "0",
+            "failures": "0",
+            "skipped": "0",
+            "time": "18.546"
+          },
+          {
+            "name": "org.dromara.web.enterprise.model.AiGrantMigrationIT",
+            "tests": "2",
+            "errors": "0",
+            "failures": "0",
+            "skipped": "0",
+            "time": "14.767"
+          },
+          {
+            "name": "org.dromara.web.enterprise.governance.GovernanceSdkConformanceIT",
+            "tests": "1",
+            "errors": "0",
+            "failures": "0",
+            "skipped": "0",
+            "time": "1.018"
+          },
+          {
+            "name": "org.dromara.web.enterprise.governance.GovernanceLoadMigrationIT",
+            "tests": "2",
+            "errors": "0",
+            "failures": "0",
+            "skipped": "0",
+            "time": "20.03"
+          },
+          {
+            "name": "org.dromara.web.enterprise.EnterpriseContractIT",
+            "tests": "8",
+            "errors": "0",
+            "failures": "0",
+            "skipped": "0",
+            "time": "56.554"
+          },
+          {
+            "name": "org.dromara.web.enterprise.governance.GovernanceLoadIT",
+            "tests": "8",
+            "errors": "0",
+            "failures": "0",
+            "skipped": "0",
+            "time": "24.885"
+          },
+          {
+            "name": "org.dromara.web.enterprise.model.ModelGrantIT",
+            "tests": "8",
+            "errors": "0",
+            "failures": "0",
+            "skipped": "0",
+            "time": "26.686"
+          },
+          {
+            "name": "org.dromara.web.enterprise.governance.GovernancePolicyIT",
+            "tests": "18",
+            "errors": "0",
+            "failures": "0",
+            "skipped": "0",
+            "time": "29.657"
+          }
+        ],
+        "totals": {
+          "tests": 50,
+          "errors": 0,
+          "failures": 0,
+          "skipped": 0
+        },
+        "logSha256": "4b1d89d05a20bbb179c646b306eb7b3e4dc41527a0c71fb898dd785474110f7f",
+        "finalBackendSourceHashes": {
+          "management/database/enterprise/migrations/V064__governance_load_feedback.sql": "8e8a3f6c2614f1ca53aac06f7f7ce36982ba86a2e4b626c8177029a3d8fb8d84",
+          "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/EnterpriseContractIT.java": "4440f7cfb849ad6a898ef32e1736c07998ddbbefb73d10e10fc630aac6d7673d",
+          "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/governance/GovernanceLoadMigrationIT.java": "53914c80a6fb54d7af27f57a9bf6c548363fdafc0eba31a65e537be7c13b9b1c",
+          "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/governance/GovernanceLoadConformanceIT.java": "ee49a1433d684ee31352555b8466c16c3b3440823143b6b5f46d4d4545f8c41a",
+          "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/governance/GovernanceLoadCodecTest.java": "ce5f03cb0fc2f4bcd1d8f76950c5d187d0fb6ef52e15431345db2c16edd8e371",
+          "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/governance/GovernanceLoadIT.java": "cd51112581389d43921152afc84a0f931b47baa549f1a174871774e56fdcc022",
+          "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/EnterpriseGateFilter.java": "6866656b51f40a58eac325c4e26aa0a718a4fdcc27edd3456969700e2414b9e9",
+          "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/governance/GovernanceLoadContracts.java": "08e91c60c1fdac425f54d1c4094134c3c05edcbe14b68d820959d727a7fac9cb",
+          "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/governance/GovernancePolicyService.java": "37059d32ba34d74a72c92dfe91bf85ed2519f206ba2c5d688f2f8f17511bef3c",
+          "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/governance/GovernanceLoadController.java": "618857de07ff67dc440aab8306f20dd00ce03a4a17a097270271e106618272d7",
+          "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/governance/GovernanceLoadService.java": "a95ece9bc69553f11c4a5c7cc2df54aee530a3f54ca02b7a67b2ac696a8c0e4f",
+          "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/governance/GovernanceLoadCodec.java": "6fddd9433bcf46213389038af301673872ffbd6fcbc87a8005c4305ea6aa087b",
+          "management/testing/governance-load-main.mjs": "edd598030f7f5d2a2e4202abf7ada5f4ea64a231449af922f0bf78d01197faee"
+        },
+        "sourceScopeExplanation": "The original full manifest is retained. Backend Java/SQL/test bridge bytes equal final sources. Earlier backend runs preceded final Main-only registration-wait/receipt checks; final main-http rerun covers final Main bytes. Documentation edits are not executable backend sources."
+      },
+      "main-http": {
+        "command": [
+          "./mvnw",
+          "-B",
+          "-ntp",
+          "-Pdev,gen,integration-tests",
+          "-pl",
+          "ruoyi-admin",
+          "-am",
+          "-Dtest=NoSelectedUnitTests",
+          "-Dsurefire.failIfNoSpecifiedTests=false",
+          "-Dit.test=EnterpriseContractIT#governanceLoad*",
+          "-Dfailsafe.failIfNoSpecifiedTests=false",
+          "verify"
+        ],
+        "exitCode": 0,
+        "elapsedSeconds": 76.56,
+        "sourceHashes": {
+          "management/database/enterprise/migrations/V064__governance_load_feedback.sql": "8e8a3f6c2614f1ca53aac06f7f7ce36982ba86a2e4b626c8177029a3d8fb8d84",
+          "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/EnterpriseContractIT.java": "4440f7cfb849ad6a898ef32e1736c07998ddbbefb73d10e10fc630aac6d7673d",
+          "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/governance/GovernanceLoadMigrationIT.java": "53914c80a6fb54d7af27f57a9bf6c548363fdafc0eba31a65e537be7c13b9b1c",
+          "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/governance/GovernanceLoadConformanceIT.java": "ee49a1433d684ee31352555b8466c16c3b3440823143b6b5f46d4d4545f8c41a",
+          "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/governance/GovernanceLoadCodecTest.java": "ce5f03cb0fc2f4bcd1d8f76950c5d187d0fb6ef52e15431345db2c16edd8e371",
+          "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/governance/GovernanceLoadIT.java": "cd51112581389d43921152afc84a0f931b47baa549f1a174871774e56fdcc022",
+          "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/EnterpriseGateFilter.java": "6866656b51f40a58eac325c4e26aa0a718a4fdcc27edd3456969700e2414b9e9",
+          "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/governance/GovernanceLoadContracts.java": "08e91c60c1fdac425f54d1c4094134c3c05edcbe14b68d820959d727a7fac9cb",
+          "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/governance/GovernancePolicyService.java": "37059d32ba34d74a72c92dfe91bf85ed2519f206ba2c5d688f2f8f17511bef3c",
+          "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/governance/GovernanceLoadController.java": "618857de07ff67dc440aab8306f20dd00ce03a4a17a097270271e106618272d7",
+          "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/governance/GovernanceLoadService.java": "a95ece9bc69553f11c4a5c7cc2df54aee530a3f54ca02b7a67b2ac696a8c0e4f",
+          "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/governance/GovernanceLoadCodec.java": "6fddd9433bcf46213389038af301673872ffbd6fcbc87a8005c4305ea6aa087b",
+          "management/testing/README.md": "f880d504151bb2df834c9b3b6e14347ac9003a68dce6da29f8739c8ace91ce57",
+          "management/testing/governance-load-main.mjs": "edd598030f7f5d2a2e4202abf7ada5f4ea64a231449af922f0bf78d01197faee",
+          "docs/specs/enterprise-governance-policy-contract.md": "d8aac4d010b1dfa78019e0a628dd8216b45ba893681fe7ff80a688e25d7e3d5d",
+          "docs/specs/enterprise-governance-load-feedback-contract.md": "087194eeb6ec4a3263536af8a2fcf47288048a598bab931a5f06a24a3564a2c7",
+          "docs/specs/litellm-a04-implementation-plan.md": "ea733c246cec36119337e6debab1b63030129c5fac836c964044ad972b083083",
+          "docs/specs/litellm-integration-architecture.md": "89a87f4c79accfecfcd9b1d3715e3cf841876579dd7495ff2b934af285d8815c",
+          "docs/specs/enterprise-governance-authoring-contract.md": "06e942a8483b68d0d2dc5aa3691f39cd344db086236c230369114609ab02525f",
+          "docs/product/v1.0/implementation-readiness.md": "81598ec56fecdcfded506782862a5a7f87efb20f43922c722332e8ef522e03d9",
+          "desktop-app/src/main/index.ts": "fa03c24ea047bf750e6b77242e36bc7717179f399e476f79ba60ce4f3e82df1e",
+          "desktop-app/src/main/enterprise/EnterpriseExecutionIdentity.ts": "0e129f7e3f875c0b8c76ef3bc5b56f3c98754923b9dcdc438376d623121946f1",
+          "desktop-app/src/main/enterprise/EnterpriseExecutionIdentity.test.ts": "f4f12615fba24cf01a147fbc68c865d8277fff848d01979b887025860f66078f",
+          "desktop-app/src/main/enterprise/governance/EnterpriseGovernanceService.test.ts": "783d17cacb86f89ae035dff32da1ec0b2a1c49f5a2e6183e57559fd5c2de15dd",
+          "desktop-app/src/main/enterprise/governance/EnterpriseGovernanceService.ts": "d17ed815d3cee0dcb45e3110dfd0caa78f103f7a72bdc4a6e84a26d5901343c5",
+          "desktop-app/src/main/enterprise/governance/EnterpriseGovernanceLoadFeedback.ts": "e27744f07dc135f16d7098dd6b3a5347cee246af4fcae59ff32401898ac14fb9"
+        },
+        "suites": [
+          {
+            "name": "org.dromara.web.enterprise.EnterpriseContractIT",
+            "tests": "2",
+            "errors": "0",
+            "failures": "0",
+            "skipped": "0",
+            "time": "56.083"
+          }
+        ],
+        "totals": {
+          "tests": 2,
+          "errors": 0,
+          "failures": 0,
+          "skipped": 0
+        },
+        "logSha256": "537a5eb4bda5f4fa5d2c763ff47f3e32a7f3c7948829edc590e9adad3f07a93e",
+        "finalBackendSourceHashes": {
+          "management/database/enterprise/migrations/V064__governance_load_feedback.sql": "8e8a3f6c2614f1ca53aac06f7f7ce36982ba86a2e4b626c8177029a3d8fb8d84",
+          "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/EnterpriseContractIT.java": "4440f7cfb849ad6a898ef32e1736c07998ddbbefb73d10e10fc630aac6d7673d",
+          "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/governance/GovernanceLoadMigrationIT.java": "53914c80a6fb54d7af27f57a9bf6c548363fdafc0eba31a65e537be7c13b9b1c",
+          "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/governance/GovernanceLoadConformanceIT.java": "ee49a1433d684ee31352555b8466c16c3b3440823143b6b5f46d4d4545f8c41a",
+          "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/governance/GovernanceLoadCodecTest.java": "ce5f03cb0fc2f4bcd1d8f76950c5d187d0fb6ef52e15431345db2c16edd8e371",
+          "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/governance/GovernanceLoadIT.java": "cd51112581389d43921152afc84a0f931b47baa549f1a174871774e56fdcc022",
+          "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/EnterpriseGateFilter.java": "6866656b51f40a58eac325c4e26aa0a718a4fdcc27edd3456969700e2414b9e9",
+          "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/governance/GovernanceLoadContracts.java": "08e91c60c1fdac425f54d1c4094134c3c05edcbe14b68d820959d727a7fac9cb",
+          "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/governance/GovernancePolicyService.java": "37059d32ba34d74a72c92dfe91bf85ed2519f206ba2c5d688f2f8f17511bef3c",
+          "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/governance/GovernanceLoadController.java": "618857de07ff67dc440aab8306f20dd00ce03a4a17a097270271e106618272d7",
+          "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/governance/GovernanceLoadService.java": "a95ece9bc69553f11c4a5c7cc2df54aee530a3f54ca02b7a67b2ac696a8c0e4f",
+          "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/governance/GovernanceLoadCodec.java": "6fddd9433bcf46213389038af301673872ffbd6fcbc87a8005c4305ea6aa087b",
+          "management/testing/README.md": "f880d504151bb2df834c9b3b6e14347ac9003a68dce6da29f8739c8ace91ce57",
+          "management/testing/governance-load-main.mjs": "edd598030f7f5d2a2e4202abf7ada5f4ea64a231449af922f0bf78d01197faee"
+        },
+        "sourceScopeExplanation": "The original full manifest is retained. Backend Java/SQL/test bridge bytes equal final sources. Earlier backend runs preceded final Main-only registration-wait/receipt checks; final main-http rerun covers final Main bytes. Documentation edits are not executable backend sources."
+      }
+    },
+    "actualNodeAndElectronCurrentLoader": {
+      "scope": "actual-main-current-service-isolated-http-node-electron",
+      "runtimes": [
+        {
+          "runtime": "Node",
+          "checks": [
+            "actual HTTP and fixed SDK load the complete set",
+            "same rule IDs retain original policy identity",
+            "multi-policy confirmation uses shortest TTL",
+            "a deny overrides all other policies",
+            "missing qualification withholds the whole usable set",
+            "empty publication set cannot become loaded",
+            "fresh authority versions are preserved",
+            "metadata excludes private token and policy bodies",
+            "authority expiry invalidates an actual loaded SDK set",
+            "authentication anomaly terminates this load",
+            "normal session adoption starts the production refresh path",
+            "shutdown aborts pending real HTTP and clears policy state"
+          ],
+          "failures": [],
+          "resourcesClosed": true
+        },
+        {
+          "runtime": "Electron",
+          "checks": [
+            "actual HTTP and fixed SDK load the complete set",
+            "same rule IDs retain original policy identity",
+            "multi-policy confirmation uses shortest TTL",
+            "a deny overrides all other policies",
+            "missing qualification withholds the whole usable set",
+            "empty publication set cannot become loaded",
+            "fresh authority versions are preserved",
+            "metadata excludes private token and policy bodies",
+            "authority expiry invalidates an actual loaded SDK set",
+            "authentication anomaly terminates this load",
+            "normal session adoption starts the production refresh path",
+            "shutdown aborts pending real HTTP and clears policy state"
+          ],
+          "failures": [],
+          "resourcesClosed": true
+        }
+      ],
+      "resourcesClosed": true,
+      "limitations": [
+        "Session/account, policy documents, limits and qualification are explicit fixtures served by a local HTTP server.",
+        "Actual service/loader/fixed SDK, fetch transport and Node/Electron main runtimes run; the full production UI and Java server are not started.",
+        "No server feedback persistence, complete fleet counts, actual tool enforcement, model inference or release gate acceptance."
+      ]
+    },
+    "finalMirrorAudit": {
+      "files": 2400,
+      "allHashesMatch": true,
+      "manifestSha256": "9a0e50491c178eb210a2364341c763e31aebc50d4c467161d5d77bcf1641c5a6"
+    },
+    "backendDependencyAudit": {
+      "checked": 1218,
+      "missing": [],
+      "mismatches": [],
+      "scope": "All backend src files, reactor POMs and Maven wrapper; candidate overrides applied, build outputs excluded."
+    },
+    "retainedFailedAttempts": {
+      "backendAttempt1": {
+        "summary": {
+          "command": [
+            "./mvnw",
+            "-B",
+            "-ntp",
+            "-Pdev,gen",
+            "-pl",
+            "ruoyi-admin",
+            "-am",
+            "test"
+          ],
+          "exitCode": 1,
+          "elapsedSeconds": 40.47,
+          "sourceHashes": {
+            "management/database/enterprise/migrations/V064__governance_load_feedback.sql": "8e8a3f6c2614f1ca53aac06f7f7ce36982ba86a2e4b626c8177029a3d8fb8d84",
+            "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/EnterpriseContractIT.java": "4440f7cfb849ad6a898ef32e1736c07998ddbbefb73d10e10fc630aac6d7673d",
+            "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/governance/GovernanceLoadMigrationIT.java": "53914c80a6fb54d7af27f57a9bf6c548363fdafc0eba31a65e537be7c13b9b1c",
+            "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/governance/GovernanceLoadConformanceIT.java": "ee49a1433d684ee31352555b8466c16c3b3440823143b6b5f46d4d4545f8c41a",
+            "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/governance/GovernanceLoadCodecTest.java": "ce5f03cb0fc2f4bcd1d8f76950c5d187d0fb6ef52e15431345db2c16edd8e371",
+            "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/governance/GovernanceLoadIT.java": "cd51112581389d43921152afc84a0f931b47baa549f1a174871774e56fdcc022",
+            "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/EnterpriseGateFilter.java": "6866656b51f40a58eac325c4e26aa0a718a4fdcc27edd3456969700e2414b9e9",
+            "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/governance/GovernanceLoadContracts.java": "08e91c60c1fdac425f54d1c4094134c3c05edcbe14b68d820959d727a7fac9cb",
+            "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/governance/GovernancePolicyService.java": "37059d32ba34d74a72c92dfe91bf85ed2519f206ba2c5d688f2f8f17511bef3c",
+            "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/governance/GovernanceLoadController.java": "618857de07ff67dc440aab8306f20dd00ce03a4a17a097270271e106618272d7",
+            "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/governance/GovernanceLoadService.java": "a95ece9bc69553f11c4a5c7cc2df54aee530a3f54ca02b7a67b2ac696a8c0e4f",
+            "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/governance/GovernanceLoadCodec.java": "6fddd9433bcf46213389038af301673872ffbd6fcbc87a8005c4305ea6aa087b",
+            "management/testing/governance-load-main.mjs": "edd598030f7f5d2a2e4202abf7ada5f4ea64a231449af922f0bf78d01197faee",
+            "desktop-app/src/main/index.ts": "fa03c24ea047bf750e6b77242e36bc7717179f399e476f79ba60ce4f3e82df1e",
+            "desktop-app/src/main/enterprise/EnterpriseExecutionIdentity.ts": "928256b817ca4bcca88582dacaa03e7c35bd1773050e3e3686ec5e1e209d38b0",
+            "desktop-app/src/main/enterprise/EnterpriseExecutionIdentity.test.ts": "468cf8bee15d5e0eed243cb8c2114082332016214bd286c8eb207f32c85af079",
+            "desktop-app/src/main/enterprise/governance/EnterpriseGovernanceService.test.ts": "45734ad2a2e955621ed63e5f58426c218f31e2de63c6bbf362d107620cff7964",
+            "desktop-app/src/main/enterprise/governance/EnterpriseGovernanceService.ts": "d17ed815d3cee0dcb45e3110dfd0caa78f103f7a72bdc4a6e84a26d5901343c5",
+            "desktop-app/src/main/enterprise/governance/EnterpriseGovernanceLoadFeedback.ts": "5a9804f84554fc7449688ddb43dd45095238d457728534a02573ecc8d67494e6"
+          },
+          "suites": [
+            {
+              "name": "org.dromara.test.AssertUnitTest",
+              "tests": "4",
+              "errors": "0",
+              "failures": "0",
+              "skipped": "0",
+              "time": "0.015"
+            },
+            {
+              "name": "org.dromara.test.DemoUnitTest",
+              "tests": "6",
+              "errors": "0",
+              "failures": "0",
+              "skipped": "1",
+              "time": "0.156"
+            },
+            {
+              "name": "org.dromara.test.TagUnitTest",
+              "tests": "3",
+              "errors": "0",
+              "failures": "0",
+              "skipped": "0",
+              "time": "0.009"
+            },
+            {
+              "name": "org.dromara.test.ParamUnitTest",
+              "tests": "9",
+              "errors": "0",
+              "failures": "0",
+              "skipped": "0",
+              "time": "0.184"
+            }
+          ],
+          "totals": {
+            "tests": 22,
+            "errors": 0,
+            "failures": 0,
+            "skipped": 1
+          },
+          "logSha256": "8595beec05c6f41b02d4d3f0575712ac75a042623554cb1473d8d0e7a9d691ee"
+        },
+        "failure": {
+          "exitCode": 1,
+          "forkExitCode": 134,
+          "pid": 88996,
+          "signal": "SIGABRT",
+          "diagnostic": "macOS crash report faulting thread includes RegisterApplication, JRSAppKitAWT, NSApplicationAWT and AWTStarter",
+          "nextAction": "Same tests and assertions with JAVA_TOOL_OPTIONS=-Djava.awt.headless=true; no source/test deadline change"
+        },
+        "reason": "macOS AWT RegisterApplication SIGABRT; final run uses Java headless mode."
+      },
+      "backendAttempt2": {
+        "summary": {
+          "command": [
+            "./mvnw",
+            "-B",
+            "-ntp",
+            "-Pdev,gen",
+            "-pl",
+            "ruoyi-admin",
+            "-am",
+            "test"
+          ],
+          "exitCode": 1,
+          "elapsedSeconds": 60.42,
+          "sourceHashes": {
+            "management/database/enterprise/migrations/V064__governance_load_feedback.sql": "8e8a3f6c2614f1ca53aac06f7f7ce36982ba86a2e4b626c8177029a3d8fb8d84",
+            "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/EnterpriseContractIT.java": "4440f7cfb849ad6a898ef32e1736c07998ddbbefb73d10e10fc630aac6d7673d",
+            "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/governance/GovernanceLoadMigrationIT.java": "53914c80a6fb54d7af27f57a9bf6c548363fdafc0eba31a65e537be7c13b9b1c",
+            "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/governance/GovernanceLoadConformanceIT.java": "ee49a1433d684ee31352555b8466c16c3b3440823143b6b5f46d4d4545f8c41a",
+            "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/governance/GovernanceLoadCodecTest.java": "ce5f03cb0fc2f4bcd1d8f76950c5d187d0fb6ef52e15431345db2c16edd8e371",
+            "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/governance/GovernanceLoadIT.java": "cd51112581389d43921152afc84a0f931b47baa549f1a174871774e56fdcc022",
+            "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/EnterpriseGateFilter.java": "6866656b51f40a58eac325c4e26aa0a718a4fdcc27edd3456969700e2414b9e9",
+            "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/governance/GovernanceLoadContracts.java": "08e91c60c1fdac425f54d1c4094134c3c05edcbe14b68d820959d727a7fac9cb",
+            "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/governance/GovernancePolicyService.java": "37059d32ba34d74a72c92dfe91bf85ed2519f206ba2c5d688f2f8f17511bef3c",
+            "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/governance/GovernanceLoadController.java": "618857de07ff67dc440aab8306f20dd00ce03a4a17a097270271e106618272d7",
+            "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/governance/GovernanceLoadService.java": "a95ece9bc69553f11c4a5c7cc2df54aee530a3f54ca02b7a67b2ac696a8c0e4f",
+            "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/governance/GovernanceLoadCodec.java": "6fddd9433bcf46213389038af301673872ffbd6fcbc87a8005c4305ea6aa087b",
+            "management/testing/governance-load-main.mjs": "edd598030f7f5d2a2e4202abf7ada5f4ea64a231449af922f0bf78d01197faee",
+            "desktop-app/src/main/index.ts": "fa03c24ea047bf750e6b77242e36bc7717179f399e476f79ba60ce4f3e82df1e",
+            "desktop-app/src/main/enterprise/EnterpriseExecutionIdentity.ts": "928256b817ca4bcca88582dacaa03e7c35bd1773050e3e3686ec5e1e209d38b0",
+            "desktop-app/src/main/enterprise/EnterpriseExecutionIdentity.test.ts": "468cf8bee15d5e0eed243cb8c2114082332016214bd286c8eb207f32c85af079",
+            "desktop-app/src/main/enterprise/governance/EnterpriseGovernanceService.test.ts": "45734ad2a2e955621ed63e5f58426c218f31e2de63c6bbf362d107620cff7964",
+            "desktop-app/src/main/enterprise/governance/EnterpriseGovernanceService.ts": "d17ed815d3cee0dcb45e3110dfd0caa78f103f7a72bdc4a6e84a26d5901343c5",
+            "desktop-app/src/main/enterprise/governance/EnterpriseGovernanceLoadFeedback.ts": "5a9804f84554fc7449688ddb43dd45095238d457728534a02573ecc8d67494e6"
+          },
+          "suites": [
+            {
+              "name": "org.dromara.web.enterprise.EnterpriseImportCommitTest",
+              "tests": "15",
+              "errors": "15",
+              "failures": "0",
+              "skipped": "0",
+              "time": "0.104"
+            },
+            {
+              "name": "org.dromara.web.enterprise.credential.EncryptedVolumeSecretStoreTest",
+              "tests": "14",
+              "errors": "0",
+              "failures": "0",
+              "skipped": "0",
+              "time": "6.077"
+            },
+            {
+              "name": "org.dromara.web.enterprise.execution.ExecutionRuntimeQualificationGateTest",
+              "tests": "2",
+              "errors": "0",
+              "failures": "0",
+              "skipped": "0",
+              "time": "0.008"
+            },
+            {
+              "name": "org.dromara.web.enterprise.gateway.NativeV1AdminAdapterTest",
+              "tests": "1",
+              "errors": "1",
+              "failures": "0",
+              "skipped": "0",
+              "time": "0.704"
+            },
+            {
+              "name": "org.dromara.web.enterprise.EnterpriseSecretCliTest",
+              "tests": "3",
+              "errors": "0",
+              "failures": "0",
+              "skipped": "0",
+              "time": "0.012"
+            },
+            {
+              "name": "org.dromara.web.enterprise.execution.DesktopGenerationLifecycleProofTest",
+              "tests": "2",
+              "errors": "0",
+              "failures": "0",
+              "skipped": "0",
+              "time": "0.008"
+            },
+            {
+              "name": "org.dromara.web.enterprise.gateway.NativeManagementConfigurationTest",
+              "tests": "1",
+              "errors": "1",
+              "failures": "0",
+              "skipped": "0",
+              "time": "0.707"
+            },
+            {
+              "name": "org.dromara.web.enterprise.credential.NativeProviderCredentialContractsTest",
+              "tests": "4",
+              "errors": "0",
+              "failures": "0",
+              "skipped": "0",
+              "time": "0.411"
+            },
+            {
+              "name": "org.dromara.web.enterprise.gateway.NativeBudgetManagementContractsTest",
+              "tests": "20",
+              "errors": "0",
+              "failures": "0",
+              "skipped": "0",
+              "time": "0.05"
+            },
+            {
+              "name": "org.dromara.web.enterprise.execution.ExecutionAdmissionPolicyTest",
+              "tests": "4",
+              "errors": "0",
+              "failures": "0",
+              "skipped": "0",
+              "time": "0.015"
+            },
+            {
+              "name": "org.dromara.web.enterprise.deployment.DeploymentTlsTransportTest",
+              "tests": "4",
+              "errors": "4",
+              "failures": "0",
+              "skipped": "0",
+              "time": "0.842"
+            },
+            {
+              "name": "org.dromara.web.enterprise.EnterpriseNavigationTest",
+              "tests": "5",
+              "errors": "5",
+              "failures": "0",
+              "skipped": "0",
+              "time": "0.009"
+            },
+            {
+              "name": "org.dromara.web.enterprise.execution.NativeThreadBootstrapControllerTest",
+              "tests": "5",
+              "errors": "5",
+              "failures": "0",
+              "skipped": "0",
+              "time": "0.009"
+            },
+            {
+              "name": "org.dromara.web.enterprise.model.NativeModelCatalogContractsTest",
+              "tests": "5",
+              "errors": "0",
+              "failures": "0",
+              "skipped": "0",
+              "time": "0.074"
+            },
+            {
+              "name": "org.dromara.web.enterprise.credential.SecretFingerprintTest",
+              "tests": "2",
+              "errors": "0",
+              "failures": "0",
+              "skipped": "0",
+              "time": "0.097"
+            },
+            {
+              "name": "org.dromara.web.enterprise.model.ModelGrantEvaluatorTest",
+              "tests": "2",
+              "errors": "0",
+              "failures": "0",
+              "skipped": "0",
+              "time": "0.014"
+            },
+            {
+              "name": "org.dromara.web.enterprise.EnterpriseOrganizationTest",
+              "tests": "10",
+              "errors": "10",
+              "failures": "0",
+              "skipped": "0",
+              "time": "0.016"
+            },
+            {
+              "name": "org.dromara.test.AssertUnitTest",
+              "tests": "4",
+              "errors": "0",
+              "failures": "0",
+              "skipped": "0",
+              "time": "0.016"
+            },
+            {
+              "name": "org.dromara.web.enterprise.gateway.DesktopRequestHoldDiscoveryControllerTest",
+              "tests": "4",
+              "errors": "4",
+              "failures": "0",
+              "skipped": "0",
+              "time": "0.009"
+            },
+            {
+              "name": "org.dromara.web.enterprise.gateway.GatewayProviderUsageTest",
+              "tests": "7",
+              "errors": "0",
+              "failures": "0",
+              "skipped": "0",
+              "time": "0.033"
+            },
+            {
+              "name": "org.dromara.web.enterprise.governance.GovernancePolicyCodecTest",
+              "tests": "11",
+              "errors": "0",
+              "failures": "0",
+              "skipped": "0",
+              "time": "0.115"
+            },
+            {
+              "name": "org.dromara.web.enterprise.core.EnterpriseAccountPolicyTest",
+              "tests": "7",
+              "errors": "0",
+              "failures": "0",
+              "skipped": "0",
+              "time": "0.018"
+            },
+            {
+              "name": "org.dromara.web.enterprise.execution.DesktopCredentialResponseTest",
+              "tests": "2",
+              "errors": "0",
+              "failures": "0",
+              "skipped": "0",
+              "time": "0.013"
+            },
+            {
+              "name": "org.dromara.test.DemoUnitTest",
+              "tests": "6",
+              "errors": "0",
+              "failures": "0",
+              "skipped": "1",
+              "time": "0.145"
+            },
+            {
+              "name": "org.dromara.web.enterprise.model.AiCatalogPolicyTest",
+              "tests": "3",
+              "errors": "0",
+              "failures": "0",
+              "skipped": "0",
+              "time": "0.021"
+            },
+            {
+              "name": "org.dromara.web.enterprise.execution.DesktopGenerationProofTest",
+              "tests": "3",
+              "errors": "0",
+              "failures": "0",
+              "skipped": "0",
+              "time": "0.518"
+            },
+            {
+              "name": "org.dromara.web.enterprise.integration.AiJsonTest",
+              "tests": "3",
+              "errors": "0",
+              "failures": "0",
+              "skipped": "0",
+              "time": "0.036"
+            },
+            {
+              "name": "org.dromara.web.enterprise.execution.DesktopCredentialCleanupProofTest",
+              "tests": "2",
+              "errors": "0",
+              "failures": "0",
+              "skipped": "0",
+              "time": "0.699"
+            },
+            {
+              "name": "org.dromara.test.TagUnitTest",
+              "tests": "3",
+              "errors": "0",
+              "failures": "0",
+              "skipped": "0",
+              "time": "0.007"
+            },
+            {
+              "name": "org.dromara.web.enterprise.gateway.GatewayPricingTest",
+              "tests": "8",
+              "errors": "0",
+              "failures": "0",
+              "skipped": "0",
+              "time": "0.034"
+            },
+            {
+              "name": "org.dromara.web.enterprise.gateway.GatewayRequestHoldControllerTest",
+              "tests": "9",
+              "errors": "9",
+              "failures": "0",
+              "skipped": "0",
+              "time": "0.018"
+            },
+            {
+              "name": "org.dromara.web.enterprise.deployment.SignedArtifactStoreTest",
+              "tests": "7",
+              "errors": "0",
+              "failures": "0",
+              "skipped": "0",
+              "time": "0.527"
+            },
+            {
+              "name": "org.dromara.web.enterprise.deployment.DeploymentEvidenceVerifierTest",
+              "tests": "4",
+              "errors": "0",
+              "failures": "0",
+              "skipped": "0",
+              "time": "0.079"
+            },
+            {
+              "name": "org.dromara.web.enterprise.credential.NativeProviderCredentialCapabilitiesTest",
+              "tests": "3",
+              "errors": "3",
+              "failures": "0",
+              "skipped": "0",
+              "time": "21.982"
+            },
+            {
+              "name": "org.dromara.web.enterprise.execution.DesktopTaskProofTest",
+              "tests": "2",
+              "errors": "0",
+              "failures": "0",
+              "skipped": "0",
+              "time": "0.454"
+            },
+            {
+              "name": "org.dromara.web.enterprise.core.PasswordHashServiceTest",
+              "tests": "9",
+              "errors": "0",
+              "failures": "0",
+              "skipped": "0",
+              "time": "4.167"
+            },
+            {
+              "name": "org.dromara.web.enterprise.gateway.NativeCredentialApiAdapterTest",
+              "tests": "1",
+              "errors": "1",
+              "failures": "0",
+              "skipped": "0",
+              "time": "0.854"
+            },
+            {
+              "name": "org.dromara.web.enterprise.gateway.DesktopRequestHoldControllerTest",
+              "tests": "5",
+              "errors": "4",
+              "failures": "0",
+              "skipped": "0",
+              "time": "0.018"
+            },
+            {
+              "name": "org.dromara.web.enterprise.execution.DesktopCredentialAuditMetadataTest",
+              "tests": "2",
+              "errors": "0",
+              "failures": "0",
+              "skipped": "0",
+              "time": "0.004"
+            },
+            {
+              "name": "org.dromara.web.enterprise.execution.TaskExecutionLimitServiceTest",
+              "tests": "4",
+              "errors": "0",
+              "failures": "0",
+              "skipped": "0",
+              "time": "0.011"
+            },
+            {
+              "name": "org.dromara.web.enterprise.core.EnterpriseClientAddressTest",
+              "tests": "3",
+              "errors": "0",
+              "failures": "0",
+              "skipped": "0",
+              "time": "0.022"
+            },
+            {
+              "name": "org.dromara.web.enterprise.gateway.NativeModelApiAdapterTest",
+              "tests": "1",
+              "errors": "1",
+              "failures": "0",
+              "skipped": "0",
+              "time": "0.615"
+            },
+            {
+              "name": "org.dromara.web.enterprise.governance.GovernanceLoadCodecTest",
+              "tests": "2",
+              "errors": "0",
+              "failures": "0",
+              "skipped": "0",
+              "time": "0.023"
+            },
+            {
+              "name": "org.dromara.web.enterprise.EnterpriseTemplateAccessTest",
+              "tests": "8",
+              "errors": "0",
+              "failures": "0",
+              "skipped": "0",
+              "time": "0.035"
+            },
+            {
+              "name": "org.dromara.web.enterprise.gateway.NativeModelCostApiAdapterTest",
+              "tests": "1",
+              "errors": "1",
+              "failures": "0",
+              "skipped": "0",
+              "time": "0.795"
+            },
+            {
+              "name": "org.dromara.web.enterprise.gateway.NativeProcessApiAdapterTest",
+              "tests": "1",
+              "errors": "1",
+              "failures": "0",
+              "skipped": "0",
+              "time": "0.979"
+            },
+            {
+              "name": "org.dromara.web.enterprise.EnterpriseImportServiceTest",
+              "tests": "12",
+              "errors": "0",
+              "failures": "0",
+              "skipped": "0",
+              "time": "3.595"
+            },
+            {
+              "name": "org.dromara.web.enterprise.deployment.DeploymentArtifactConfigurationTest",
+              "tests": "3",
+              "errors": "0",
+              "failures": "0",
+              "skipped": "0",
+              "time": "0.761"
+            },
+            {
+              "name": "org.dromara.web.enterprise.gateway.NativeProtocolJsonTest",
+              "tests": "4",
+              "errors": "0",
+              "failures": "0",
+              "skipped": "0",
+              "time": "0.005"
+            },
+            {
+              "name": "org.dromara.web.enterprise.EnterpriseTemplateCacheTest",
+              "tests": "1",
+              "errors": "1",
+              "failures": "0",
+              "skipped": "0",
+              "time": "0.012"
+            },
+            {
+              "name": "org.dromara.web.enterprise.execution.DesktopCredentialProofTest",
+              "tests": "2",
+              "errors": "0",
+              "failures": "0",
+              "skipped": "0",
+              "time": "0.511"
+            },
+            {
+              "name": "org.dromara.test.ParamUnitTest",
+              "tests": "9",
+              "errors": "0",
+              "failures": "0",
+              "skipped": "0",
+              "time": "0.178"
+            },
+            {
+              "name": "org.dromara.web.enterprise.EnterpriseAiAudienceTest",
+              "tests": "5",
+              "errors": "0",
+              "failures": "0",
+              "skipped": "0",
+              "time": "0.013"
+            },
+            {
+              "name": "org.dromara.web.enterprise.gateway.NativeSubjectManagementContractsTest",
+              "tests": "5",
+              "errors": "0",
+              "failures": "0",
+              "skipped": "0",
+              "time": "0.015"
+            },
+            {
+              "name": "org.dromara.web.enterprise.command.CommandDigestTest",
+              "tests": "5",
+              "errors": "0",
+              "failures": "0",
+              "skipped": "0",
+              "time": "0.024"
+            },
+            {
+              "name": "org.dromara.web.enterprise.execution.DesktopGenerationClosureProofTest",
+              "tests": "2",
+              "errors": "0",
+              "failures": "0",
+              "skipped": "0",
+              "time": "0.012"
+            },
+            {
+              "name": "org.dromara.web.enterprise.execution.ExecutionProofTest",
+              "tests": "2",
+              "errors": "0",
+              "failures": "0",
+              "skipped": "0",
+              "time": "1.483"
+            },
+            {
+              "name": "org.dromara.web.enterprise.gateway.NativeV1ContractsTest",
+              "tests": "4",
+              "errors": "0",
+              "failures": "0",
+              "skipped": "0",
+              "time": "0.01"
+            },
+            {
+              "name": "org.dromara.web.enterprise.credential.NativeSecretContentHmacTest",
+              "tests": "6",
+              "errors": "0",
+              "failures": "0",
+              "skipped": "0",
+              "time": "0.018"
+            }
+          ],
+          "totals": {
+            "tests": 284,
+            "errors": 66,
+            "failures": 0,
+            "skipped": 1
+          },
+          "logSha256": "d925665e2421bbe0852907e75e7eca29a55ebf9202456b2aa9e112868ca34ce0"
+        },
+        "reason": "Sandbox prevented Mockito/JVM attach; default LibreSSL did not support the existing TLS fixtures. Final unchanged tests use permitted local test services, JDK21 headless and OpenSSL3."
+      },
+      "desktopAttempt1": {
+        "commands": [
+          {
+            "name": "targeted",
+            "command": [
+              "./node_modules/.bin/vitest",
+              "run",
+              "src/main/enterprise/EnterpriseExecutionIdentity.test.ts",
+              "src/main/enterprise/governance",
+              "--maxWorkers=1"
+            ],
+            "exitCode": 0,
+            "elapsedSeconds": 3.96,
+            "logSha256": "15287cf92aa93299c4c5a744f877b4ad63c5d290500ee256c71b9e6e44895833"
+          },
+          {
+            "name": "lint",
+            "command": [
+              "npm",
+              "run",
+              "lint"
+            ],
+            "exitCode": 0,
+            "elapsedSeconds": 7.48,
+            "logSha256": "4e60655148049a5be507232ce67a6ca9c984431d44ee2a2f89b69e1fb8057865"
+          },
+          {
+            "name": "typecheck",
+            "command": [
+              "npm",
+              "run",
+              "typecheck"
+            ],
+            "exitCode": 0,
+            "elapsedSeconds": 83.05,
+            "logSha256": "a9dd368070515dd8569732b675fac2d8a1e7e240fe4a8d48434430962674554d"
+          },
+          {
+            "name": "unit-project",
+            "command": [
+              "./node_modules/.bin/vitest",
+              "run",
+              "--pool=forks",
+              "--maxWorkers=2",
+              "--project=unit"
+            ],
+            "exitCode": 1,
+            "elapsedSeconds": 265.36,
+            "logSha256": "cbf4e445da0c72e01774204707d0945c8acfb5442c305a1980b6e44d95643a7f"
+          }
+        ],
+        "context": {
+          "result": "FAILED",
+          "unitProjectExitCode": 1,
+          "observedTests": {
+            "failed": 106,
+            "passed": 3493,
+            "skipped": 3,
+            "unhandledErrors": 3
+          },
+          "causeEvidence": "listen EPERM 127.0.0.1 in actual Vitest output; independent loopback listener also returns EPERM inside sandbox",
+          "action": "Retain failed logs; rerun unchanged sources, assertions, deadlines and selection outside sandbox using established serial process strategy; initial targeted/lint/typecheck retained."
+        },
+        "unitLogSha256": "cbf4e445da0c72e01774204707d0945c8acfb5442c305a1980b6e44d95643a7f"
+      }
+    },
+    "testResources": {
+      "checkedAt": "2026-10-17T12:37:49.199386+00:00",
+      "observedDuringTestWindows": {
+        "integration": {
+          "before": {
+            "containers": [
+              "2a1c48c52a9f",
+              "fdfad9351760",
+              "6d1810df5f1b",
+              "1ac486e7a031",
+              "17a1943ac2bf",
+              "f16817f13435",
+              "e81d9eb92c5d",
+              "47adef9ea7e5",
+              "bc8116eb9e92",
+              "519977f3ee0b",
+              "5e5f7f681525",
+              "d2f65f809b0e",
+              "94bd97fee635",
+              "0651cd1d2ad3",
+              "b33b1ff363b5",
+              "eb38454368e0",
+              "6de634d2350d",
+              "b96871b3337f",
+              "149aff184403",
+              "58cd7f18ed9d",
+              "e7434cbc88c0",
+              "012f5fc1d29a",
+              "13bb63e98d57",
+              "7be777615e74",
+              "82febde9c743",
+              "1e60ebcd086f",
+              "c2a4a107b4eb"
+            ],
+            "networks": [
+              "b1a0ec9a53c8",
+              "9319a0712600",
+              "2bc49f22f32c",
+              "c804412c32c0",
+              "e08bfb94c23a",
+              "99d917d6b818",
+              "e35454f8fd1c",
+              "18fe4f10c429",
+              "52fbe56bec4c",
+              "0ceb2524ee92"
+            ]
+          },
+          "after": {
+            "containers": [
+              "4e2bd4472e2b",
+              "2a1c48c52a9f",
+              "fdfad9351760",
+              "6d1810df5f1b",
+              "1ac486e7a031",
+              "17a1943ac2bf",
+              "f16817f13435",
+              "e81d9eb92c5d",
+              "47adef9ea7e5",
+              "bc8116eb9e92",
+              "519977f3ee0b",
+              "5e5f7f681525",
+              "d2f65f809b0e",
+              "94bd97fee635",
+              "0651cd1d2ad3",
+              "b33b1ff363b5",
+              "eb38454368e0",
+              "6de634d2350d",
+              "b96871b3337f",
+              "149aff184403",
+              "58cd7f18ed9d",
+              "e7434cbc88c0",
+              "012f5fc1d29a",
+              "13bb63e98d57",
+              "7be777615e74",
+              "82febde9c743",
+              "1e60ebcd086f",
+              "c2a4a107b4eb"
+            ],
+            "networks": [
+              "b1a0ec9a53c8",
+              "9319a0712600",
+              "2bc49f22f32c",
+              "c804412c32c0",
+              "e08bfb94c23a",
+              "99d917d6b818",
+              "e35454f8fd1c",
+              "18fe4f10c429",
+              "52fbe56bec4c",
+              "0ceb2524ee92"
+            ]
+          },
+          "added": {
+            "containers": [
+              "4e2bd4472e2b"
+            ],
+            "networks": []
+          }
+        },
+        "main-http": {
+          "before": {
+            "containers": [
+              "2a1c48c52a9f",
+              "fdfad9351760",
+              "6d1810df5f1b",
+              "1ac486e7a031",
+              "17a1943ac2bf",
+              "f16817f13435",
+              "e81d9eb92c5d",
+              "47adef9ea7e5",
+              "bc8116eb9e92",
+              "519977f3ee0b",
+              "5e5f7f681525",
+              "d2f65f809b0e",
+              "94bd97fee635",
+              "0651cd1d2ad3",
+              "b33b1ff363b5",
+              "eb38454368e0",
+              "6de634d2350d",
+              "b96871b3337f",
+              "149aff184403",
+              "58cd7f18ed9d",
+              "e7434cbc88c0",
+              "012f5fc1d29a",
+              "13bb63e98d57",
+              "7be777615e74",
+              "82febde9c743",
+              "1e60ebcd086f",
+              "c2a4a107b4eb"
+            ],
+            "networks": [
+              "b1a0ec9a53c8",
+              "9319a0712600",
+              "2bc49f22f32c",
+              "c804412c32c0",
+              "e08bfb94c23a",
+              "99d917d6b818",
+              "e35454f8fd1c",
+              "18fe4f10c429",
+              "52fbe56bec4c",
+              "0ceb2524ee92"
+            ]
+          },
+          "after": {
+            "containers": [
+              "e9ae1796a9ae",
+              "2a1c48c52a9f",
+              "fdfad9351760",
+              "6d1810df5f1b",
+              "1ac486e7a031",
+              "17a1943ac2bf",
+              "f16817f13435",
+              "e81d9eb92c5d",
+              "47adef9ea7e5",
+              "bc8116eb9e92",
+              "519977f3ee0b",
+              "5e5f7f681525",
+              "d2f65f809b0e",
+              "94bd97fee635",
+              "0651cd1d2ad3",
+              "b33b1ff363b5",
+              "eb38454368e0",
+              "6de634d2350d",
+              "b96871b3337f",
+              "149aff184403",
+              "58cd7f18ed9d",
+              "e7434cbc88c0",
+              "012f5fc1d29a",
+              "13bb63e98d57",
+              "7be777615e74",
+              "82febde9c743",
+              "1e60ebcd086f",
+              "c2a4a107b4eb"
+            ],
+            "networks": [
+              "b1a0ec9a53c8",
+              "9319a0712600",
+              "2bc49f22f32c",
+              "c804412c32c0",
+              "e08bfb94c23a",
+              "99d917d6b818",
+              "e35454f8fd1c",
+              "18fe4f10c429",
+              "52fbe56bec4c",
+              "0ceb2524ee92"
+            ]
+          },
+          "added": {
+            "containers": [
+              "e9ae1796a9ae"
+            ],
+            "networks": []
+          }
+        }
+      },
+      "observedAddedResources": {
+        "containers": [
+          "4e2bd4472e2b",
+          "e9ae1796a9ae"
+        ],
+        "networks": []
+      },
+      "remainingObservedAddedResources": {
+        "containers": [],
+        "networks": []
+      },
+      "allObservedAddedTestResourcesAbsent": true,
+      "manualDeletionPerformed": false,
+      "scope": "Only resource differences observed during these isolated integration runs are checked. Existing baseline Docker resources are not removed."
+    }
+  },
+  "fidelity": {
+    "actual": "Actual Main identity/service/proof modules and real Java HTTP/Redis/PostgreSQL, actual Ed25519 TS-to-Java canonical-byte checks, real migration and concurrent transaction behavior. Existing loader verifier also ran in Node and isolated Electron main runtime.",
+    "fixtures": "Business users/authorization/policy data and positive qualification projections are explicit isolated test fixtures. Existing Redis precheck is stubbed in focused PG suites; actual HTTP suites use real Redis sessions. Production Main entry wiring is source/type/lint/build verified; no full production UI or packaged app flow was run.",
+    "productionQualificationSourcesConnected": 0,
+    "requiredQualificationSources": 8,
+    "productionPublicationBehavior": "Missing qualification remains blocked; no permissive production provider or fake entitlement added.",
+    "inventoryCoverage": "UNKNOWN",
+    "registeredInstancesAreCompleteFleet": false,
+    "sourceCurrentMeaning": "PG_BUSINESS_RECORD_CURRENT does not prove Redis online, OS process liveness or a complete fleet.",
+    "noRendererIpcOrUi": true,
+    "noActualToolOrModelExecutionConsumer": true,
+    "notProven": [
+      "A08 template-family management UI and full production application scenario",
+      "All eight actual qualification sources including D04 classifications/destinations, measured D06 limits and complete Desktop inventory",
+      "Registry/all-entry file, command and attachment enforcement, once-only operation/parameter/current-authorization-bound confirmation, cumulative limits, immediate revocation and activity reconciliation",
+      "AT-PIPE and AT-BUNDLE release gates",
+      "Restricted Key same-call authoritative success/results/fees",
+      "Complete formal LiteLLM server/Compose inventory, actual replacement/restart/drain source and native diagnostics/activation/retirement management pages",
+      "Entitled fixed-version CNY budget/cache/revocation/cleanup acceptance"
+    ],
+    "noDeployment": true,
+    "noProductionMigration": true,
+    "noGitStagingOrCommit": true,
+    "noLicenseBypass": true,
+    "noJavaMoneyLedger": true
+  },
+  "nativeVersion": {
+    "liteLlmCore": "1.106.0",
+    "liteLlmEnterprise": "0.1.76",
+    "referenceCommit": "246c0e126b6ef09654af058a9f0cb966ad78c18d",
+    "referenceUnmodified": true,
+    "codexCoreAppServerRolloutTraceUnmodified": true
+  },
+  "paidInference": {
+    "calls": 0,
+    "costCny": "0.00",
+    "cumulativeCapCny": "1.00",
+    "capReset": false
+  },
+  "deploymentInput": {
+    "confirmedByUser": "Docker Compose / 固定服务器",
+    "repositoryEvidence": [
+      "management/compose.yml",
+      "management/compose.enterprise.yml",
+      "management/testing/compose.native-management.yml",
+      "management/scripts/enterprise-compose.sh"
+    ],
+    "finding": "Management production Compose files have no LiteLLM service; native Compose file is explicitly a local browser-test fixture.",
+    "stillRequired": "Complete formal server/Compose project/service configuration locations and access; complete Desktop inventory is a separate source.",
+    "formalFleetConnected": false
+  },
+  "remainingScope": [
+    "Restricted Key same-call positive and authoritative result/fee closure",
+    "Native diagnostics, activation, retirement and management pages with full fixed-server Compose fleet/drain sources",
+    "A08 UI and qualification sources, actual workspace tools/attachments/confirmation/activity and AT-PIPE/AT-BUNDLE",
+    "Entitled fixed-version CNY budget/cache/revocation/cleanup"
+  ],
+  "progressEstimate": {
+    "developmentPercent": 70,
+    "remainingPercent": 30,
+    "kind": "PRIOR_COARSE_ESTIMATE_NOT_RELEASE_ACCEPTANCE",
+    "reestimatedThisStage": false
+  }
+}

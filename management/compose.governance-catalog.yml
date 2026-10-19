@@ -1,0 +1,14 @@
+# Optional D04 input mount; combine with compose.enterprise.yml only after customer mappings are frozen.
+# No catalog, measured limit, runtime qualification or publication is supplied by this overlay.
+services:
+  backend:
+    environment:
+      ENTERPRISE_AI_GOVERNANCE_D04_CATALOG_PATH: /etc/daswork/governance/d04.json
+      ENTERPRISE_AI_GOVERNANCE_D04_CATALOG_SHA256: ${ENTERPRISE_AI_GOVERNANCE_D04_CATALOG_SHA256:?Set the exact frozen D04 file SHA-256}
+    volumes:
+      - type: bind
+        source: ${ENTERPRISE_AI_GOVERNANCE_D04_CATALOG_FILE:?Set an absolute frozen customer D04 JSON file path}
+        target: /etc/daswork/governance/d04.json
+        read_only: true
+        bind:
+          create_host_path: false

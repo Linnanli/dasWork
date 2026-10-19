@@ -1,4 +1,15 @@
 import {
+  governanceFeedbackOwnerSchema,
+  governanceLoadStatusSchema,
+  governanceLoadFeedbackSchema,
+  governanceLoadFeedbackPath,
+  governanceLoadFeedbackHash,
+  governanceLoadFeedbackPayload,
+  governanceLoadReceiptSchema,
+  type GovernanceFeedbackOwner,
+  type GovernanceLoadReceipt
+} from './governance/EnterpriseGovernanceLoadFeedback'
+import {
   generationClosureIntentSchema,
   generationClosureChallengeSchema,
   generationClosureReceiptSchema,
@@ -232,6 +243,8 @@ export class EnterpriseExecutionIdentity {
   private generation = 0
   private disposed = false
   private proof?: ExecutionIdentityProof
+  private governanceFeedbackSequence = 0n
+  private governanceFeedbackController?: AbortController
   private readonly attemptedHolds = new Set<string>()
   private readonly attemptedDiagnosticHolds = new Set<string>()
   private readonly taskRequests = new Set<Promise<unknown>>()
@@ -245,6 +258,105 @@ export class EnterpriseExecutionIdentity {
 
   get currentProof(): Readonly<ExecutionIdentityProof> | undefined {
     return this.proof ? Object.freeze({ ...this.proof }) : undefined
+  }
+  /** Main-only load metadata. New snapshots supersede pending sends; no generic signer or Renderer entry exists. */
+  async reportGovernanceLoad(
+    raw: unknown,
+    rawOwner: GovernanceFeedbackOwner
+  ): Promise<GovernanceLoadReceipt> {
+    const status = governanceLoadStatusSchema.parse(raw)
+    const owner = governanceFeedbackOwnerSchema.parse(rawOwner)
+    const session = this.session
+    if (
+      !session ||
+      owner.enterpriseId !== session.enterpriseId ||
+      owner.sessionRef !== session.sessionRef ||
+      owner.subjectId !== session.user.id ||
+      (status.authority &&
+        (status.authority.enterpriseId !== owner.enterpriseId ||
+          status.authority.sessionRef !== owner.sessionRef ||
+          status.authority.subjectId !== owner.subjectId))
+    )
+      throw new Error('Governance feedback owner changed')
+    this.governanceFeedbackController?.abort()
+    const controller = new AbortController()
+    this.governanceFeedbackController = controller
+    const generation = this.generation
+    const timeout = setTimeout(() => controller.abort(), 5000)
+    timeout.unref()
+    const signal = AbortSignal.any([controller.signal, this.controller!.signal])
+    const operation = (async (): Promise<GovernanceLoadReceipt> => {
+      await new Promise<void>((resolve, reject) => {
+        const abort = (): void => {
+          signal.removeEventListener('abort', abort)
+          reject(new Error('Governance feedback interrupted'))
+        }
+        this.pending.then(
+          () => {
+            signal.removeEventListener('abort', abort)
+            resolve()
+          },
+          () => {
+            signal.removeEventListener('abort', abort)
+            reject(new Error('Governance feedback identity unavailable'))
+          }
+        )
+        if (signal.aborted) abort()
+        else signal.addEventListener('abort', abort, { once: true })
+      })
+      this.requireCurrent(generation, signal)
+      const proof = this.proof,
+        key = this.privateKey
+      if (
+        !proof ||
+        !key ||
+        this.session !== session ||
+        Date.parse(proof.expiresAt) <= this.now() ||
+        Date.parse(session.expiresAt) <= this.now()
+      )
+        throw new Error('Governance feedback identity unavailable')
+      if (this.governanceFeedbackSequence >= 9223372036854775807n)
+        throw new Error('Governance feedback sequence exhausted')
+      const report = governanceLoadFeedbackSchema.parse({
+        schemaVersion: 1,
+        executionInstanceId: proof.executionInstanceId,
+        sequence: (++this.governanceFeedbackSequence).toString(),
+        status
+      })
+      const signature = sign(
+        null,
+        governanceLoadFeedbackPayload(report, owner, proof.keyFingerprint),
+        key
+      ).toString('base64')
+      const receipt = governanceLoadReceiptSchema.parse(
+        await this.requestControl(
+          session,
+          governanceLoadFeedbackPath,
+          { ...report, signature },
+          signal
+        )
+      )
+      this.requireCurrent(generation, signal)
+      if (
+        receipt.executionInstanceId !== report.executionInstanceId ||
+        receipt.sequence !== report.sequence ||
+        receipt.reportHash !== governanceLoadFeedbackHash(report) ||
+        (receipt.currentLoadedAtReceipt && status.state !== 'LOADED') ||
+        Date.parse(receipt.receivedAt) > this.now() + 5000 ||
+        Date.parse(receipt.receivedAt) < Date.parse(proof.registeredAt)
+      )
+        throw new Error('Governance feedback receipt mismatch')
+      return receipt
+    })()
+    this.taskRequests.add(operation)
+    try {
+      return await operation
+    } finally {
+      this.taskRequests.delete(operation)
+      clearTimeout(timeout)
+      if (this.governanceFeedbackController === controller)
+        this.governanceFeedbackController = undefined
+    }
   }
   /** Read-only trusted target. The caller persists this intent before any native thread or credential action. */
   async prepareNativeThreadBootstrap(
@@ -1715,6 +1827,9 @@ export class EnterpriseExecutionIdentity {
     await Promise.allSettled([this.pending, ...this.taskRequests])
   }
   private clear(): void {
+    this.governanceFeedbackController?.abort()
+    this.governanceFeedbackController = undefined
+    this.governanceFeedbackSequence = 0n
     this.generation++
     this.controller?.abort()
     this.controller = undefined
@@ -1822,6 +1937,7 @@ export class EnterpriseExecutionIdentity {
     const post = [
       '/desktop/ai/instances/challenges',
       registrationPath,
+      governanceLoadFeedbackPath,
       '/desktop/ai/tasks/challenges',
       desktopTaskCreatePath
     ]

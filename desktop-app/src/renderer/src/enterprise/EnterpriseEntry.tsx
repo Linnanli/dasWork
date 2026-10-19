@@ -135,7 +135,9 @@ export function EnterpriseEntry({ children }: { children: ReactNode }): React.JS
   return (
     <div className="flex h-screen flex-col bg-background text-foreground">
       <div className="h-10 shrink-0 [-webkit-app-region:drag]" />
-      <main className="flex min-h-0 flex-1 items-center justify-center overflow-auto p-6">
+      <main
+        className={`flex min-h-0 flex-1 justify-center overflow-auto p-6 ${authenticated && !editPassword ? 'items-start' : 'items-center'}`}
+      >
         <section
           aria-label="企业账户"
           className={`w-full space-y-5 ${authenticated && !editPassword ? 'max-w-6xl' : 'max-w-sm'}`}

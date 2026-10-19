@@ -7,6 +7,8 @@ import {
   useSyncExternalStore
 } from 'react'
 import {
+  enterpriseWorkspaceSelectResultSchema,
+  type EnterpriseWorkspaceSelection,
   enterpriseChatListResultSchema,
   enterpriseChatHistoryResultSchema,
   type DesktopEnterpriseChatApi,
@@ -77,6 +79,9 @@ export function EnterpriseChatPanel({
   const [listState, setListState] = useState<'LOADING' | 'READY' | 'UNAVAILABLE'>('LOADING')
   const [error, setError] = useState<EnterpriseChatError | null>(null)
   const [draft, setDraft] = useState('')
+  const [workspace, setWorkspace] = useState<EnterpriseWorkspaceSelection | null>(null)
+  const [selectingWorkspace, setSelectingWorkspace] = useState(false)
+  const workspacePending = useRef(false)
   const [conversation, setConversation] = useState<EnterpriseChatConversation | null>(null)
   const [stopIssued, setStopIssued] = useState(false)
   const [rounds, setRounds] = useState<readonly EnterpriseChatConversation[]>([])
@@ -119,6 +124,7 @@ export function EnterpriseChatPanel({
       setConversation(null)
       setRoots([])
       setDraft('')
+      setWorkspace(null)
       pendingDraft.current = null
       setError(code)
       setListState('UNAVAILABLE')
@@ -268,12 +274,13 @@ export function EnterpriseChatPanel({
   const canEnter =
     !disabled &&
     !revoked &&
+    !selectingWorkspace &&
     historyState === 'READY' &&
     ((!conversation && !roots.length) || canContinue)
   const canSubmit =
     canEnter && modelReady && listState === 'READY' && !!draft.trim() && draft.length <= 256000
   const submit = (): void => {
-    if (listing.current || invalid.current || !canSubmit) return
+    if (listing.current || workspacePending.current || invalid.current || !canSubmit) return
     const predecessor = current.current?.getSnapshot().business
     if (current.current && (!canContinue || !predecessor)) return
     const next = new EnterpriseChatConversation(
@@ -289,7 +296,34 @@ export function EnterpriseChatPanel({
     setConversation(next)
     setStopIssued(false)
     pendingDraft.current = { requestId: next.requestId, text: draft }
-    void next.start(draft)
+    void next.start(draft, predecessor ? undefined : workspace?.id)
+  }
+  const selectWorkspace = async (
+    mode: EnterpriseWorkspaceSelection['mode'] | null
+  ): Promise<void> => {
+    if (workspacePending.current || disabled || invalid.current || current.current || roots.length)
+      return
+    workspacePending.current = true
+    setSelectingWorkspace(true)
+    setWorkspace(null)
+    setError(null)
+    try {
+      const result = enterpriseWorkspaceSelectResultSchema.parse(
+        await api.selectWorkspace({ mode })
+      )
+      if (!mounted.current || invalid.current || current.current) return
+      if (!result.ok) {
+        if (enterpriseChatAuthFailed(result.code)) revoke(result.code)
+        else setError(result.code)
+      } else if (result.selection && result.selection.mode !== mode)
+        setError('WORKSPACE_UNAVAILABLE')
+      else setWorkspace(result.selection)
+    } catch {
+      if (mounted.current && !invalid.current) setError('WORKSPACE_UNAVAILABLE')
+    } finally {
+      workspacePending.current = false
+      if (mounted.current) setSelectingWorkspace(false)
+    }
   }
   const stop = (): void => {
     const active = current.current
@@ -351,6 +385,51 @@ export function EnterpriseChatPanel({
           )}
         </nav>
         <div className="min-w-0 space-y-4 p-4">
+          {!conversation && !roots.length && listState === 'READY' && (
+            <div aria-label="任务工作区" className="space-y-2 text-sm">
+              <p>可选择本次任务的工作区。当前聊天仅支持文本，选择目录不会开始读取或修改文件。</p>
+              <div className="flex flex-wrap gap-2">
+                <button
+                  type="button"
+                  className={button}
+                  disabled={disabled || revoked || selectingWorkspace}
+                  onClick={() => void selectWorkspace('READ_ONLY')}
+                >
+                  选择只读工作区
+                </button>
+                <button
+                  type="button"
+                  className={button}
+                  disabled={disabled || revoked || selectingWorkspace}
+                  onClick={() => void selectWorkspace('READ_WRITE')}
+                >
+                  选择可写工作区
+                </button>
+                {workspace && (
+                  <button
+                    type="button"
+                    className={button}
+                    disabled={disabled || revoked || selectingWorkspace}
+                    onClick={() => void selectWorkspace(null)}
+                  >
+                    取消工作区选择
+                  </button>
+                )}
+              </div>
+              {selectingWorkspace && <p role="status">正在选择工作区…</p>}
+              {workspace && (
+                <p>
+                  {workspace.root}（{workspace.mode === 'READ_ONLY' ? '只读' : '允许读写'}）
+                </p>
+              )}
+            </div>
+          )}
+          {business?.workspace && (
+            <p aria-label="已绑定工作区" className="text-sm">
+              工作区：{business.workspace.root}（
+              {business.workspace.mode === 'READ_ONLY' ? '只读' : '允许读写'}）
+            </p>
+          )}
           {historyState === 'LOADING' && <p role="status">正在读取对话轮次…</p>}
           {error && (
             <p role="alert" className="text-sm text-destructive">
@@ -488,7 +567,7 @@ export function EnterpriseChatPanel({
                 </p>
               )}
               <p className="text-xs text-muted-foreground">
-                正文将经企业网关发送到获准模型。当前为普通聊天；授权工作区、附件和操作确认尚未接入。
+                正文将经企业网关发送到获准模型。当前仅支持文本聊天，暂不支持文件操作或附件。
               </p>
               <button className={button} type="submit" disabled={!canSubmit}>
                 {rounds.length > 1 ||

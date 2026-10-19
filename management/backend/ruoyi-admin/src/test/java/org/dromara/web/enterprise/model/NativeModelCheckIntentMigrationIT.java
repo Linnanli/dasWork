@@ -64,12 +64,12 @@ class NativeModelCheckIntentMigrationIT {
         assertEquals(0, shell("rm " + dir + "/migrations/V068__ai_native_model_check_intent.sql").getExitCode());
         assertEquals(0, shell("rm " + dir + "/migrations/V069__ai_native_model_check_key_journal.sql").getExitCode());
         migrate(db, dir);
-        assertEquals("65", sql(db, "select count(*) from enterprise_schema_history"));
+        assertEquals("67", sql(db, "select count(*) from enterprise_schema_history"));
         String originalPhase = sql(db, "select pg_get_constraintdef(oid) from pg_constraint where conname='enterprise_ai_operation_phase'");
         assertEquals(0, shell("cp /opt/enterprise-database/migrations/V068__ai_native_model_check_intent.sql " + dir + "/migrations/").getExitCode());
         migrate(db, dir);
         migrate(db, dir);
-        assertEquals("66", sql(db, "select count(*) from enterprise_schema_history"));
+        assertEquals("68", sql(db, "select count(*) from enterprise_schema_history"));
 
         String operation = UUID.randomUUID().toString(), command = UUID.randomUUID().toString();
         String session = UUID.randomUUID().toString(), check = UUID.randomUUID().toString();
@@ -170,7 +170,7 @@ class NativeModelCheckIntentMigrationIT {
             migrate(db, dir);
         }
         migrate(db, dir);
-        assertEquals("76", sql(db, "select count(*) from enterprise_schema_history"));
+        assertEquals("78", sql(db, "select count(*) from enterprise_schema_history"));
         var dataSource = new DriverManagerDataSource("jdbc:postgresql://" + POSTGRES.getHost()
             + ":" + POSTGRES.getMappedPort(5432) + "/" + db, USER, PASSWORD);
         var store = mock(EnterpriseStore.class);
@@ -300,7 +300,7 @@ class NativeModelCheckIntentMigrationIT {
             assertEquals(0, shell("rm " + dir + "/migrations/" + migration).getExitCode());
         assertEquals(0, shell("rm " + dir + "/migrations/V068__ai_native_model_check_intent.sql").getExitCode());
         migrate(rollbackDb, dir);
-        assertEquals("65", sql(rollbackDb, "select count(*) from enterprise_schema_history"));
+        assertEquals("67", sql(rollbackDb, "select count(*) from enterprise_schema_history"));
         assertEquals(originalPhase, sql(rollbackDb,
             "select pg_get_constraintdef(oid) from pg_constraint where conname='enterprise_ai_operation_phase'"));
 
@@ -612,7 +612,7 @@ class NativeModelCheckIntentMigrationIT {
         var collision = migrateResult(rollbackDb, dir);
         assertNotEquals(0, collision.getExitCode());
         assertTrue(collision.getStderr().contains("enterprise_ai_native_model_check_history"));
-        assertEquals("65", sql(rollbackDb, "select count(*) from enterprise_schema_history"));
+        assertEquals("67", sql(rollbackDb, "select count(*) from enterprise_schema_history"));
         assertEquals("f", sql(rollbackDb, "select to_regclass('enterprise_ai_native_model_check_intent') is not null"));
         assertEquals(originalPhase, sql(rollbackDb,
             "select pg_get_constraintdef(oid) from pg_constraint where conname='enterprise_ai_operation_phase'"));
@@ -620,7 +620,7 @@ class NativeModelCheckIntentMigrationIT {
         String rollbackKeyDb = "check_" + UUID.randomUUID().toString().replace("-", "");
         assertEquals(0, POSTGRES.execInContainer("createdb", "-U", USER, rollbackKeyDb).getExitCode());
         migrate(rollbackKeyDb, dir);
-        assertEquals("66", sql(rollbackKeyDb, "select count(*) from enterprise_schema_history"));
+        assertEquals("68", sql(rollbackKeyDb, "select count(*) from enterprise_schema_history"));
         sql(rollbackKeyDb, "create index enterprise_ai_native_model_check_key_observed_at on enterprise_ai_model(id)");
         assertEquals(0, shell("cp /opt/enterprise-database/migrations/V069__ai_native_model_check_key_journal.sql "
             + dir + "/migrations/").getExitCode());
@@ -628,12 +628,12 @@ class NativeModelCheckIntentMigrationIT {
         assertNotEquals(0, keyCollision.getExitCode());
         assertTrue(keyCollision.getStderr().contains("enterprise_ai_native_model_check_key_observed_at"),
             keyCollision.getStderr());
-        assertEquals("66", sql(rollbackKeyDb, "select count(*) from enterprise_schema_history"));
+        assertEquals("68", sql(rollbackKeyDb, "select count(*) from enterprise_schema_history"));
         assertEquals("f", sql(rollbackKeyDb,
             "select to_regclass('enterprise_ai_native_model_check_key_claim') is not null"));
         sql(rollbackKeyDb, "drop index enterprise_ai_native_model_check_key_observed_at");
         migrate(rollbackKeyDb, dir);
-        assertEquals("67", sql(rollbackKeyDb, "select count(*) from enterprise_schema_history"));
+        assertEquals("69", sql(rollbackKeyDb, "select count(*) from enterprise_schema_history"));
         sql(rollbackKeyDb, "create index enterprise_ai_native_model_check_call_history on enterprise_ai_model(id)");
         assertEquals(0, shell("cp /opt/enterprise-database/migrations/V070__ai_native_model_check_call_claim.sql "
             + dir + "/migrations/").getExitCode());
@@ -641,12 +641,12 @@ class NativeModelCheckIntentMigrationIT {
         assertNotEquals(0, callCollision.getExitCode());
         assertTrue(callCollision.getStderr().contains("enterprise_ai_native_model_check_call_history"),
             callCollision.getStderr());
-        assertEquals("67", sql(rollbackKeyDb, "select count(*) from enterprise_schema_history"));
+        assertEquals("69", sql(rollbackKeyDb, "select count(*) from enterprise_schema_history"));
         assertEquals("f", sql(rollbackKeyDb,
             "select to_regclass('enterprise_ai_native_model_check_call_claim') is not null"));
         sql(rollbackKeyDb, "drop index enterprise_ai_native_model_check_call_history");
         migrate(rollbackKeyDb, dir);
-        assertEquals("68", sql(rollbackKeyDb, "select count(*) from enterprise_schema_history"));
+        assertEquals("70", sql(rollbackKeyDb, "select count(*) from enterprise_schema_history"));
         sql(rollbackKeyDb, "alter table enterprise_ai_native_model_check_intent add column diagnostic_protocol text");
         assertEquals(0, shell("cp /opt/enterprise-database/migrations/V071__ai_native_model_check_protocol.sql "
             + dir + "/migrations/").getExitCode());
@@ -655,10 +655,10 @@ class NativeModelCheckIntentMigrationIT {
         assertTrue(protocolCollision.getStderr().contains("column \"diagnostic_protocol\"")
             && protocolCollision.getStderr().contains("already exists"),
             protocolCollision.getStderr());
-        assertEquals("68", sql(rollbackKeyDb, "select count(*) from enterprise_schema_history"));
+        assertEquals("70", sql(rollbackKeyDb, "select count(*) from enterprise_schema_history"));
         sql(rollbackKeyDb, "alter table enterprise_ai_native_model_check_intent drop column diagnostic_protocol");
         migrate(rollbackKeyDb, dir);
-        assertEquals("69", sql(rollbackKeyDb, "select count(*) from enterprise_schema_history"));
+        assertEquals("71", sql(rollbackKeyDb, "select count(*) from enterprise_schema_history"));
         sql(rollbackKeyDb, "alter table enterprise_ai_native_model_check_intent disable trigger enterprise_ai_native_model_check_intent_guard");
         var directChat = statement(rollbackKeyDb, """
             insert into enterprise_ai_native_model_check_intent(operation_id,diagnostic_protocol)
@@ -678,7 +678,7 @@ class NativeModelCheckIntentMigrationIT {
             + "/ && cp /opt/enterprise-database/migrations/V0[0-7][0-9]__*.sql " + dir + "/migrations/");
         assertEquals(0, copied.getExitCode(), copied.getStderr());
         migrate(db, dir);
-        assertEquals("77", sql(db, "select count(*) from enterprise_schema_history"));
+        assertEquals("79", sql(db, "select count(*) from enterprise_schema_history"));
 
         String operation = UUID.randomUUID().toString(), command = UUID.randomUUID().toString();
         String origin = UUID.randomUUID().toString(), check = UUID.randomUUID().toString();

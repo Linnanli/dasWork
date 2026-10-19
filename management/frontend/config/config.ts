@@ -19,39 +19,47 @@ export default defineConfig({
   base: appConfig.base,
   publicPath: appConfig.publicPath,
   routes: [
-    { path: '/', component: './admin/ModeGate', layout: false, routes: [
-    { path: '/admin/setup', component: './admin/setup', layout: false },
-    { path: '/admin/login', component: './admin/login', layout: false },
-    { path: '/admin/change-password', component: './admin/change-password', layout: false },
-    {
-      path: '/admin', component: './admin/EnterpriseLayout', layout: false,
-      routes: [
-        { path: '/admin', redirect: '/system/user' },
-        { path: '/admin/home', component: './index' },
-        { path: '/admin/models', component: './admin/ai-catalog' },
-        { path: '/admin/budgets', component: './admin/budgets' },
-        { path: '/admin/native-subjects', component: './admin/native-subjects' },
-        { path: '/admin/*', component: './error/404' }
-      ]
-    },
-    { path: '/login', component: './login', layout: false },
-    { path: '/register', component: './register', layout: false },
-    { path: '/social-callback', component: './socialCallback', layout: false },
-    { path: '/401', component: './error/401', layout: false },
-    { path: '/404', component: './error/404', layout: false },
-    { path: '/redirect/*', component: './redirect', layout: false },
     {
       path: '/',
-      component: './admin/ManagementLayout',
+      component: './admin/ModeGate',
+      layout: false,
       routes: [
-        { path: '/', redirect: '/index' },
-        { path: '/index', component: './index' },
-        { path: '/user/profile', component: './system/user/profile' },
-        { path: '/system/user/:id', component: './system/user/detail' },
-        { path: '*', component: './dynamicPage' }
+        { path: '/admin/setup', component: './admin/setup', layout: false },
+        { path: '/admin/login', component: './admin/login', layout: false },
+        { path: '/admin/change-password', component: './admin/change-password', layout: false },
+        {
+          path: '/admin',
+          component: './admin/EnterpriseLayout',
+          layout: false,
+          routes: [
+            { path: '/admin', redirect: '/system/user' },
+            { path: '/admin/home', component: './index' },
+            { path: '/admin/models', component: './admin/ai-catalog' },
+            { path: '/admin/budgets', component: './admin/budgets' },
+            { path: '/admin/native-subjects', component: './admin/native-subjects' },
+            { path: '/admin/governance', component: './admin/governance' },
+            { path: '/admin/*', component: './error/404' }
+          ]
+        },
+        { path: '/login', component: './login', layout: false },
+        { path: '/register', component: './register', layout: false },
+        { path: '/social-callback', component: './socialCallback', layout: false },
+        { path: '/401', component: './error/401', layout: false },
+        { path: '/404', component: './error/404', layout: false },
+        { path: '/redirect/*', component: './redirect', layout: false },
+        {
+          path: '/',
+          component: './admin/ManagementLayout',
+          routes: [
+            { path: '/', redirect: '/index' },
+            { path: '/index', component: './index' },
+            { path: '/user/profile', component: './system/user/profile' },
+            { path: '/system/user/:id', component: './system/user/detail' },
+            { path: '*', component: './dynamicPage' }
+          ]
+        }
       ]
     }
-    ] }
   ],
   proxy: appConfig.proxy
 });

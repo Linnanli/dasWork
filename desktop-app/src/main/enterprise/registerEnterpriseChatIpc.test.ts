@@ -22,6 +22,7 @@ function setup(): {
   sender: EventEmitter
   port: Port
   service: {
+    selectNativeChatWorkspace: ReturnType<typeof vi.fn>
     listNativeChats: ReturnType<typeof vi.fn>
     launchNativeChatContinuation: ReturnType<typeof vi.fn>
     readNativeChatHistory: ReturnType<typeof vi.fn>
@@ -50,6 +51,7 @@ function setup(): {
     stop: null
   }
   const service = {
+    selectNativeChatWorkspace: vi.fn().mockResolvedValue(null),
     listNativeChats: vi.fn().mockResolvedValue([]),
     launchNativeChatContinuation: vi.fn().mockResolvedValue(snapshot),
     readNativeChatHistory: vi
@@ -432,4 +434,20 @@ it('discards history on navigation and refuses a foreign history or successor re
   done({ clientTaskId: f.snapshot.clientTaskId, snapshots: [f.snapshot] })
   expect(await reading).toEqual({ ok: false, code: 'AUTH_CHANGED' })
   f.dispose()
+})
+
+it('workspace IPC accepts only a mode and rejects Renderer-supplied paths', async () => {
+  const f = setup(),
+    handler = f.handlers.get(enterpriseChatChannels.selectWorkspace)!
+  expect(
+    await handler(f.event as unknown as IpcMainInvokeEvent, { mode: 'READ_ONLY', root: '/private' })
+  ).toEqual({ ok: false, code: 'INVALID_REQUEST' })
+  expect(f.service.selectNativeChatWorkspace).not.toHaveBeenCalled()
+  expect(await handler(f.event as unknown as IpcMainInvokeEvent, { mode: 'READ_ONLY' })).toEqual({
+    ok: true,
+    selection: null
+  })
+  expect(f.service.selectNativeChatWorkspace).toHaveBeenCalledWith({ mode: 'READ_ONLY' })
+  f.dispose()
+  expect(f.handlers.has(enterpriseChatChannels.selectWorkspace)).toBe(false)
 })

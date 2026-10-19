@@ -1,3 +1,8 @@
+import { EnterpriseWorkspaceSelectionService } from './EnterpriseWorkspaceSelection'
+import {
+  enterpriseWorkspaceSelectSchema,
+  type EnterpriseWorkspaceSelection
+} from '../../shared/enterpriseChatApi'
 import {
   nativeChatContinuationSource,
   requireNativeChatContinuationCapacity
@@ -147,7 +152,8 @@ export class EnterpriseTaskService {
     private readonly native: EnterpriseNativeThreadHost,
     private readonly identity: EnterpriseExecutionIdentity,
     private readonly verifySession: () => Promise<boolean>,
-    private readonly catalog?: Pick<EnterpriseCatalogService, 'currentGenerationSelection'>
+    private readonly catalog?: Pick<EnterpriseCatalogService, 'currentGenerationSelection'>,
+    private readonly workspaces?: EnterpriseWorkspaceSelectionService
   ) {}
 
   updateSession(session: PrivateEnterpriseSession | null): void {
@@ -161,6 +167,7 @@ export class EnterpriseTaskService {
       this.context.expiresAt === Date.parse(session.expiresAt)
     )
       return
+    this.workspaces?.invalidate()
     for (const entry of this.chatJournals.values()) entry.journal.invalidate()
     this.chatJournals.clear()
     this.epoch++
@@ -308,9 +315,34 @@ export class EnterpriseTaskService {
     this.queue = result.catch(() => undefined)
     return result
   }
+  async selectNativeChatWorkspace(raw: unknown): Promise<EnterpriseWorkspaceSelection | null> {
+    const input = enterpriseWorkspaceSelectSchema.parse(raw),
+      context = this.context
+    if (!context) throw new TaskError('AUTH_UNAVAILABLE')
+    this.requireCurrent(context)
+    if (input.mode === null) {
+      this.workspaces?.invalidate()
+      return null
+    }
+    if (!(await this.verifySession())) throw new TaskError('AUTH_UNAVAILABLE')
+    this.requireCurrent(context)
+    if (!this.workspaces) throw new Error('WORKSPACE_UNAVAILABLE')
+    try {
+      const selection = await this.workspaces.select(context, input.mode, () =>
+        this.requireCurrent(context)
+      )
+      if (!(await this.verifySession())) throw new TaskError('AUTH_UNAVAILABLE')
+      this.requireCurrent(context)
+      return selection
+    } catch (error) {
+      this.workspaces.invalidate()
+      this.requireCurrent(context)
+      throw error
+    }
+  }
   /** Main-only one-shot business workflow. Repeating an original request observes metadata; it never advances it. */
   startNativeChat(
-    raw: { requestId: string; text: string },
+    raw: { requestId: string; text: string; workspaceSelectionId?: string },
     onChunk?: (chunk: UIMessageChunk) => void,
     onReserved?: (snapshot: NativeChatSnapshot) => void
   ): Promise<NativeChatSnapshot> {
@@ -339,7 +371,7 @@ export class EnterpriseTaskService {
     )
   }
   private runNativeChat(
-    raw: { requestId: string; text: string },
+    raw: { requestId: string; text: string; workspaceSelectionId?: string },
     predecessorRequestId: string | undefined,
     onChunk?: (chunk: UIMessageChunk) => void,
     onReserved?: (snapshot: NativeChatSnapshot) => void
@@ -365,6 +397,7 @@ export class EnterpriseTaskService {
           (entry) => entry.workflow.requestId === input.requestId
         )
         if (
+          (!predecessorRequestId && original.workspace?.id !== input.workspaceSelectionId) ||
           workflow.textHash !== nativeChatTextHash(input.text) ||
           continuation?.predecessor.workflowRequestId !== predecessorRequestId
         )
@@ -417,6 +450,11 @@ export class EnterpriseTaskService {
           chatContinuations: [...(permanent.chatContinuations ?? []), result.entry]
         }
       } else {
+        const workspace = input.workspaceSelectionId
+          ? await this.workspaces?.take(input.workspaceSelectionId, context)
+          : undefined
+        this.requireCurrent(context)
+        if (input.workspaceSelectionId && !workspace) throw new Error('WORKSPACE_UNAVAILABLE')
         owner = {
           schemaVersion: 1,
           source: 'MAIN_NATIVE_THREAD_START_V1',
@@ -426,7 +464,8 @@ export class EnterpriseTaskService {
           clientTaskId: randomUUID(),
           nativeThreadId: null,
           receipt: null,
-          chatWorkflow: workflow
+          chatWorkflow: workflow,
+          ...(workspace ? { workspace } : {})
         }
         await this.save(() => this.store.add(owner))
       }
@@ -559,7 +598,11 @@ export class EnterpriseTaskService {
       .map((owner) => this.nativeChatSnapshot(owner))
   }
   /** Renderer business admission acknowledges only the durable original reservation, never a successful inference. */
-  launchNativeChat(raw: { requestId: string; text: string }): Promise<NativeChatSnapshot> {
+  launchNativeChat(raw: {
+    requestId: string
+    text: string
+    workspaceSelectionId?: string
+  }): Promise<NativeChatSnapshot> {
     return new Promise((resolve, reject) => {
       try {
         void this.startNativeChat(raw, undefined, resolve).catch(reject)
@@ -1001,6 +1044,13 @@ export class EnterpriseTaskService {
       rejection: phase === 'REJECTED' ? rejection : null,
       nativeTurnId: turn?.nativeTurnId ?? null,
       runtimeQualified: false,
+      workspace: owner.workspace
+        ? {
+            id: owner.workspace.id,
+            root: owner.workspace.root,
+            mode: owner.workspace.mode
+          }
+        : null,
       closure: closure
         ? {
             state:

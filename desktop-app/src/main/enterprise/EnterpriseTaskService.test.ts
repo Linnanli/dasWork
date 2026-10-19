@@ -1,3 +1,4 @@
+import { EnterpriseWorkspaceSelectionService } from './EnterpriseWorkspaceSelection'
 import {
   nativeChatContinuationSource,
   requireNativeChatContinuationCapacity
@@ -2643,6 +2644,135 @@ describe('private Main original employee chat workflow', () => {
   const input = (): { requestId: string; text: string } => ({
     requestId: randomUUID(),
     text: 'employee private text'
+  })
+
+  it('persists Main-selected workspace before native creation and never rebinds on replay', async () => {
+    const pick = vi.fn(async () => root)
+    const workspaces = new EnterpriseWorkspaceSelectionService(pick)
+    service = new EnterpriseTaskService(
+      store,
+      native,
+      identity,
+      verifySession,
+      { currentGenerationSelection },
+      workspaces
+    )
+    service.updateSession(session)
+    await workflowFixture()
+    const selected = (await service.selectNativeChatWorkspace({
+      mode: 'READ_ONLY'
+    }))!
+    const request = { ...input(), workspaceSelectionId: selected.id }
+    const bootstrap = vi.mocked(identity.prepareNativeThreadBootstrap).getMockImplementation()!
+    vi.mocked(identity.prepareNativeThreadBootstrap).mockImplementation(async (raw, persist) => {
+      expect((await store.read())[0].workspace).toMatchObject({
+        ...selected,
+        sessionRef: session.sessionRef
+      })
+      return bootstrap(raw, persist)
+    })
+    const result = await service.startNativeChat(request)
+    expect(result.workspace).toEqual(selected)
+    expect((await service.listNativeChats())[0].workspace).toEqual(selected)
+    const reloaded = new EnterpriseThreadOwnerStore(root, secrets)
+    expect((await reloaded.read())[0].workspace).toMatchObject(selected)
+    expect(await service.startNativeChat(request)).toEqual(result)
+    await expect(
+      service.startNativeChat({ ...request, workspaceSelectionId: undefined })
+    ).rejects.toThrow('INVALID_REQUEST')
+    await expect(
+      service.startNativeChat({
+        ...request,
+        workspaceSelectionId: randomUUID()
+      })
+    ).rejects.toThrow('INVALID_REQUEST')
+    const saved = (await store.read())[0]
+    await expect(store.update({ ...saved, workspace: undefined })).rejects.toThrow(
+      'Permanent owner'
+    )
+    await expect(
+      store.update({
+        ...saved,
+        workspace: { ...saved.workspace!, mode: 'READ_WRITE' }
+      })
+    ).rejects.toThrow('Permanent owner')
+    expect(pick).toHaveBeenCalledTimes(1)
+    expect(native.start).toHaveBeenCalledTimes(1)
+    expect(native.turn).toHaveBeenCalledTimes(1)
+  })
+  it('clears local workspace consent even when remote session verification is unavailable', async () => {
+    service = new EnterpriseTaskService(
+      store,
+      native,
+      identity,
+      verifySession,
+      { currentGenerationSelection },
+      new EnterpriseWorkspaceSelectionService(async () => root)
+    )
+    service.updateSession(session)
+    const choice = (await service.selectNativeChatWorkspace({
+      mode: 'READ_ONLY'
+    }))!
+    verifySession.mockResolvedValue(false)
+    expect(await service.selectNativeChatWorkspace({ mode: null })).toBeNull()
+    verifySession.mockResolvedValue(true)
+    await expect(
+      service.startNativeChat({ ...input(), workspaceSelectionId: choice.id })
+    ).rejects.toThrow('WORKSPACE_UNAVAILABLE')
+    expect(await store.read()).toEqual([])
+  })
+  it('refuses an unknown workspace id before reserving a task or invoking native', async () => {
+    await expect(
+      service.startNativeChat({
+        ...input(),
+        workspaceSelectionId: randomUUID()
+      })
+    ).rejects.toThrow('WORKSPACE_UNAVAILABLE')
+    expect(await store.read()).toEqual([])
+    expect(native.start).not.toHaveBeenCalled()
+    expect(identity.createTask).not.toHaveBeenCalled()
+  })
+  it('a session change during the chooser invalidates its result without starting anything', async () => {
+    const chosen = deferred<string | null>()
+    service = new EnterpriseTaskService(
+      store,
+      native,
+      identity,
+      verifySession,
+      { currentGenerationSelection },
+      new EnterpriseWorkspaceSelectionService(() => chosen.promise)
+    )
+    service.updateSession(session)
+    const selection = service.selectNativeChatWorkspace({ mode: 'READ_WRITE' })
+    await new Promise((resolve) => setImmediate(resolve))
+    service.updateSession(null)
+    chosen.resolve(root)
+    await expect(selection).rejects.toThrow('AUTH_CHANGED')
+    expect(await store.read()).toEqual([])
+    expect(native.start).not.toHaveBeenCalled()
+  })
+  it('requires a fresh verified business session both before and after choosing', async () => {
+    const pick = vi.fn(async () => root)
+    service = new EnterpriseTaskService(
+      store,
+      native,
+      identity,
+      verifySession,
+      { currentGenerationSelection },
+      new EnterpriseWorkspaceSelectionService(pick)
+    )
+    service.updateSession(session)
+    verifySession.mockResolvedValueOnce(false)
+    await expect(service.selectNativeChatWorkspace({ mode: 'READ_ONLY' })).rejects.toThrow(
+      'AUTH_UNAVAILABLE'
+    )
+    expect(pick).not.toHaveBeenCalled()
+    verifySession.mockResolvedValueOnce(true).mockResolvedValueOnce(false)
+    await expect(service.selectNativeChatWorkspace({ mode: 'READ_ONLY' })).rejects.toThrow(
+      'AUTH_UNAVAILABLE'
+    )
+    expect(pick).toHaveBeenCalledTimes(1)
+    expect(await store.read()).toEqual([])
   })
   it('reserves the complete original workflow before effects and runs each private step once', async () => {
     const f = await workflowFixture(),

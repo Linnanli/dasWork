@@ -1,4 +1,10 @@
 import {
+  governanceLoadFeedbackPath,
+  governanceLoadFeedbackHash,
+  governanceLoadFeedbackPayload,
+  type GovernanceLoadFeedback
+} from './governance/EnterpriseGovernanceLoadFeedback'
+import {
   generationClosureBodyHash,
   generationClosurePayload,
   type GenerationClosureIntent
@@ -86,6 +92,9 @@ function fixture(
     closureLostAck?: boolean
     closureHold?: boolean
     holdCleanup?: boolean
+    holdFeedback?: boolean
+    feedbackUnauthorized?: boolean
+    feedbackReceipt?: Record<string, unknown>
   } = {}
 ): {
   current: PrivateEnterpriseSession
@@ -117,6 +126,43 @@ function fixture(
       expect(init!.method).toBe('GET')
       expect(init!.body).toBeUndefined()
       return response(options.deadline)
+    }
+    if (path === governanceLoadFeedbackPath) {
+      const { signature, ...report } = body
+      const owner = {
+        enterpriseId: current.enterpriseId,
+        sessionRef: current.sessionRef,
+        subjectId: current.user.id
+      }
+      const key = createPublicKey({
+        key: Buffer.from(String(calls[0].body.publicKey), 'base64'),
+        type: 'spki',
+        format: 'der'
+      })
+      expect(
+        verify(
+          null,
+          governanceLoadFeedbackPayload(
+            report as GovernanceLoadFeedback,
+            owner,
+            String(proof.keyFingerprint)
+          ),
+          key,
+          Buffer.from(signature, 'base64')
+        )
+      ).toBe(true)
+      if (options.holdFeedback) await held
+      if (options.feedbackUnauthorized) return new Response('{}', { status: 401 })
+      return response({
+        schemaVersion: 1,
+        executionInstanceId: proof.executionInstanceId,
+        sequence: report.sequence,
+        reportHash: governanceLoadFeedbackHash(report as GovernanceLoadFeedback),
+        receivedAt: new Date(now + 2).toISOString(),
+        source: 'TRUSTED_MAIN_V1',
+        currentLoadedAtReceipt: false,
+        ...options.feedbackReceipt
+      })
     }
     if (/\/generations\/[1-9][0-9]*\/closure\/challenges$/.test(path)) {
       closureChallenge = {
@@ -1551,6 +1597,152 @@ describe('Main execution identity possession proof', () => {
       '24eac7d5b2d23073770972bb1858720ba0be50661f12a1c1958e8db765bd8b6d'
     )
   })
+})
+
+describe('Main governance load feedback', () => {
+  const status = {
+    state: 'FAILED',
+    authority: null,
+    targets: [],
+    blockedReasons: ['POLICY_LOAD_FAILED']
+  }
+  const owner = (
+    f: ReturnType<typeof fixture>
+  ): { enterpriseId: string; sessionRef: string; subjectId: string } => ({
+    enterpriseId: f.current.enterpriseId,
+    sessionRef: f.current.sessionRef,
+    subjectId: f.current.user.id
+  })
+  it('waits for actual registration and signs only the closed owner-bound metadata with monotonic sequences', async () => {
+    const f = fixture()
+    f.identity.updateSession(f.current)
+    try {
+      const first = await f.identity.reportGovernanceLoad(status, owner(f))
+      const second = await f.identity.reportGovernanceLoad(status, owner(f))
+      expect(first.sequence).toBe('1')
+      expect(second.sequence).toBe('2')
+      expect(f.calls.map((call) => call.path)).toEqual([
+        '/desktop/ai/instances/challenges',
+        '/desktop/ai/instances/registrations',
+        governanceLoadFeedbackPath,
+        governanceLoadFeedbackPath
+      ])
+      const report = f.calls.at(-1)!.body
+      expect(JSON.stringify(report)).not.toContain(f.current.token)
+      expect(Object.keys(report).sort()).toEqual([
+        'executionInstanceId',
+        'schemaVersion',
+        'sequence',
+        'signature',
+        'status'
+      ])
+      expect(f.identity.currentProof?.runtimeQualified).toBe(false)
+    } finally {
+      await f.identity.shutdown()
+    }
+  })
+  it('rejects injected fields, malformed loaded states and a different session before sending', async () => {
+    const f = fixture()
+    f.identity.updateSession(f.current)
+    try {
+      await expect(
+        f.identity.reportGovernanceLoad({ ...status, body: 'private' }, owner(f))
+      ).rejects.toThrow()
+      await expect(
+        f.identity.reportGovernanceLoad(
+          { ...status, state: 'LOADED', blockedReasons: [] },
+          owner(f)
+        )
+      ).rejects.toThrow()
+      await expect(
+        f.identity.reportGovernanceLoad(status, {
+          ...owner(f),
+          sessionRef: randomUUID()
+        })
+      ).rejects.toThrow()
+      expect(f.calls.filter((call) => call.path === governanceLoadFeedbackPath)).toHaveLength(0)
+    } finally {
+      await f.identity.shutdown()
+    }
+  })
+  it('does not retry an authentication anomaly or accept a receipt for another body', async () => {
+    for (const options of [
+      { feedbackUnauthorized: true },
+      { feedbackReceipt: { reportHash: 'a'.repeat(64) } },
+      { feedbackReceipt: { currentLoadedAtReceipt: true } }
+    ]) {
+      const f = fixture(options)
+      f.identity.updateSession(f.current)
+      try {
+        await expect(f.identity.reportGovernanceLoad(status, owner(f))).rejects.toThrow()
+        expect(f.calls.filter((call) => call.path === governanceLoadFeedbackPath)).toHaveLength(1)
+      } finally {
+        await f.identity.shutdown()
+      }
+    }
+  })
+  it('supersedes a held old status without accepting its late receipt', async () => {
+    const f = fixture({ holdFeedback: true })
+    f.identity.updateSession(f.current)
+    const first = f.identity.reportGovernanceLoad(status, owner(f))
+    const rejected = expect(first).rejects.toThrow()
+    await vi.waitFor(() =>
+      expect(f.calls.filter((call) => call.path === governanceLoadFeedbackPath)).toHaveLength(1)
+    )
+    const second = f.identity.reportGovernanceLoad(
+      { state: 'LOADING', authority: null, targets: [], blockedReasons: [] },
+      owner(f)
+    )
+    await vi.waitFor(() =>
+      expect(f.calls.filter((call) => call.path === governanceLoadFeedbackPath)).toHaveLength(2)
+    )
+    f.release()
+    await rejected
+    expect((await second).sequence).toBe('2')
+    await f.identity.shutdown()
+  })
+  it('logout rejects a late receipt and cancels feedback waiting on registration', async () => {
+    for (const options of [{ holdFeedback: true }, { hold: true }]) {
+      const f = fixture(options)
+      f.identity.updateSession(f.current)
+      const promise = f.identity.reportGovernanceLoad(status, owner(f))
+      const rejected = expect(promise).rejects.toThrow()
+      await vi.waitFor(() => expect(f.calls.length).toBe(options.hold ? 1 : 3))
+      f.identity.updateSession(null)
+      f.release()
+      await rejected
+      expect(f.identity.currentProof).toBeUndefined()
+      await f.identity.shutdown()
+    }
+  })
+})
+
+it('bounds feedback waiting on registration without cancelling account identity establishment', async () => {
+  vi.useFakeTimers()
+  const f = fixture({ hold: true })
+  f.identity.updateSession(f.current)
+  const owner = {
+    enterpriseId: f.current.enterpriseId,
+    sessionRef: f.current.sessionRef,
+    subjectId: f.current.user.id
+  }
+  const operation = f.identity.reportGovernanceLoad(
+    { state: 'LOADING', authority: null, targets: [], blockedReasons: [] },
+    owner
+  )
+  const rejected = expect(operation).rejects.toThrow('Governance feedback interrupted')
+  try {
+    await vi.advanceTimersByTimeAsync(5001)
+    await rejected
+    expect(f.calls).toHaveLength(1)
+    f.release()
+    await vi.waitFor(() => expect(f.identity.currentProof).toBeDefined())
+    expect(f.calls.filter((call) => call.path === governanceLoadFeedbackPath)).toHaveLength(0)
+  } finally {
+    f.release()
+    await f.identity.shutdown()
+    vi.useRealTimers()
+  }
 })
 
 describe('Main original task deadline observation', () => {

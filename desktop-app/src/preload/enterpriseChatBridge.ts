@@ -1,4 +1,6 @@
 import {
+  enterpriseWorkspaceSelectSchema,
+  enterpriseWorkspaceSelectResultSchema,
   enterpriseChatListResultSchema,
   enterpriseChatHistoryResultSchema,
   enterpriseChatContinueSchema,
@@ -48,6 +50,26 @@ export function createEnterpriseChatBridge(dependencies: {
     }
   }
   return {
+    selectWorkspace: async (raw) => {
+      const input = enterpriseWorkspaceSelectSchema.safeParse(raw, { jitless: true })
+      if (!input.success) return { ok: false, code: 'INVALID_REQUEST' }
+      try {
+        const result = enterpriseWorkspaceSelectResultSchema.safeParse(
+          await dependencies.invoke(enterpriseChatChannels.selectWorkspace, input.data),
+          { jitless: true }
+        )
+        if (
+          !result.success ||
+          (result.data.ok &&
+            result.data.selection &&
+            result.data.selection.mode !== input.data.mode)
+        )
+          return { ok: false, code: 'WORKSPACE_UNAVAILABLE' }
+        return result.data
+      } catch {
+        return { ok: false, code: 'WORKSPACE_UNAVAILABLE' }
+      }
+    },
     list: async () => {
       try {
         const result = enterpriseChatListResultSchema.safeParse(

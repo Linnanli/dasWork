@@ -1,4 +1,7 @@
 import {
+  enterpriseWorkspaceSelectSchema,
+  enterpriseWorkspaceSelectResultSchema,
+  type EnterpriseWorkspaceSelectResult,
   enterpriseChatRecoveryResultSchema,
   enterpriseChatHistoryResultSchema,
   enterpriseChatContinueSchema,
@@ -49,6 +52,21 @@ export function registerEnterpriseChatIpc(options: {
       (origin === APP_RENDERER_ORIGIN || (!!devOrigin && origin === devOrigin))
     )
   }
+  options.ipcMain.handle(
+    enterpriseChatChannels.selectWorkspace,
+    async (event, payload: unknown): Promise<EnterpriseWorkspaceSelectResult> => {
+      if (!allowed(event)) return { ok: false, code: 'AUTH_UNAVAILABLE' }
+      const input = enterpriseWorkspaceSelectSchema.safeParse(payload)
+      if (!input.success) return { ok: false, code: 'INVALID_REQUEST' }
+      try {
+        const selection = await options.service.selectNativeChatWorkspace(input.data)
+        if (!allowed(event)) return { ok: false, code: 'AUTH_CHANGED' }
+        return enterpriseWorkspaceSelectResultSchema.parse({ ok: true, selection })
+      } catch (error) {
+        return { ok: false, code: codeFor(error) }
+      }
+    }
+  )
   options.ipcMain.handle(
     enterpriseChatChannels.list,
     async (event, payload: unknown): Promise<EnterpriseChatListResult> => {
@@ -211,6 +229,7 @@ export function registerEnterpriseChatIpc(options: {
       for (const close of [...streams]) close()
       for (const action of Object.keys(schemas) as (keyof typeof schemas)[])
         options.ipcMain.removeHandler(enterpriseChatChannels[action])
+      options.ipcMain.removeHandler(enterpriseChatChannels.selectWorkspace)
       options.ipcMain.removeHandler(enterpriseChatChannels.list)
       options.ipcMain.removeHandler(enterpriseChatChannels.recover)
       options.ipcMain.removeHandler(enterpriseChatChannels.history)

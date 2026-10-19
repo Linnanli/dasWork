@@ -1,3 +1,4 @@
+import { taskWorkspaceBindingSchema } from './EnterpriseWorkspaceSelection'
 import { requireNativeChatContinuationCapacity } from './EnterpriseNativeChatContinuation'
 import {
   localGenerationClosureSchema,
@@ -204,11 +205,20 @@ export const localThreadOwnerSchema = z
     generationLifecycles: z.array(localGenerationLifecycleSchema).max(256).optional(),
     generationClosures: z.array(localGenerationClosureSchema).max(128).optional(),
     chatWorkflow: nativeChatWorkflowSchema.optional(),
+    workspace: taskWorkspaceBindingSchema.optional(),
     chatContinuations: z.array(nativeChatContinuationSchema).max(127).optional(),
     chatStop: nativeChatStopIntentSchema.optional()
   })
   .strict()
   .superRefine((owner, context) => {
+    if (
+      owner.workspace &&
+      (!owner.chatWorkflow ||
+        owner.workspace.enterpriseId !== owner.enterpriseId ||
+        owner.workspace.subjectId !== owner.subjectId ||
+        owner.workspace.sessionRef !== owner.chatWorkflow.sessionRef)
+    )
+      context.addIssue({ code: 'custom', message: 'Workspace differs from original chat owner' })
     const receipt = owner.receipt
     const bootstrap = owner.bootstrap
     const workflow = owner.chatWorkflow
@@ -685,6 +695,7 @@ export class EnterpriseThreadOwnerStore {
       const previous = document.owners[index]
       if (
         !previous ||
+        JSON.stringify(previous.workspace) !== JSON.stringify(owner.workspace) ||
         ['enterpriseId', 'subjectId', 'clientTaskId', 'source'].some(
           (field) =>
             previous[field as keyof LocalThreadOwner] !== owner[field as keyof LocalThreadOwner]

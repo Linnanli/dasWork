@@ -46,7 +46,8 @@ const errors: Record<EnterpriseChatError, string> = {
   OWNER_UNAVAILABLE: '原调用归属暂时无法核验，请重新核验账户。',
   NOT_FOUND: '未找到原调用记录，不能据此确认未执行。',
   NATIVE_UNAVAILABLE: '原调用状态暂时无法核验，请核对原调用。',
-  STREAM_UNAVAILABLE: '原消息暂时无法恢复，请核对原调用。'
+  STREAM_UNAVAILABLE: '原消息暂时无法恢复，请核对原调用。',
+  WORKSPACE_UNAVAILABLE: '工作区选择已失效或目录已变化，请重新选择。'
 }
 export const enterpriseChatPhaseText = (snapshot: EnterpriseChatSnapshot): string =>
   phases[snapshot.phase]

@@ -1,0 +1,261 @@
+{
+  "schemaVersion": 1,
+  "stage": "A08_GOVERNANCE_MANAGEMENT_UI_V1",
+  "generatedAt": "2026-10-17T13:16:28.477052+00:00",
+  "goalStatus": "ACTIVE",
+  "thisGoalTurnClassification": "PROGRESS",
+  "scope": "Current restricted-language governance authoring and load-feedback management UI; full F05/A08 and production release remain unfinished.",
+  "nativeVersion": {
+    "liteLlmCore": "1.106.0",
+    "liteLlmEnterprise": "0.1.76",
+    "referenceCommit": "246c0e126b6ef09654af058a9f0cb966ad78c18d",
+    "referenceUnmodified": true,
+    "codexCoreAppServerRolloutTraceUnmodified": true
+  },
+  "userDecisions": {
+    "admissionProfile": "TRUSTED_MAIN_V1",
+    "independentDeviceAndProcessAttestation": "DEFERRED",
+    "independentClientSystemService": "DEFERRED",
+    "runtimeQualified": false,
+    "processGeneration": null,
+    "authenticationFailure": "TERMINATE_WITHOUT_CODEX_CORE_EXTENSION",
+    "liteLlmDeployment": "DOCKER_COMPOSE_ON_FIXED_SERVERS"
+  },
+  "deploymentInput": {
+    "confirmedByUser": "Docker Compose / 固定服务器",
+    "repositoryEvidence": [
+      "management/compose.yml",
+      "management/compose.enterprise.yml",
+      "management/testing/compose.native-management.yml",
+      "management/scripts/enterprise-compose.sh"
+    ],
+    "finding": "Management production Compose files have no LiteLLM service; native Compose file is explicitly a local browser-test fixture.",
+    "stillRequired": "Complete formal server/Compose project/service configuration locations and access; complete Desktop inventory is a separate source.",
+    "formalFleetConnected": false
+  },
+  "paidInference": {
+    "calls": 0,
+    "costCny": "0.00",
+    "cumulativeCapCny": "1.00",
+    "capReset": false
+  },
+  "implemented": [
+    "Current enterprise-admin-only route/menu and actual paginated policy reads",
+    "Structured draft editing with real organization/person choices, required action scope, immutable generated rule/sample IDs, explicit finite limits without production defaults",
+    "Actual backend validation: issues, expected-versus-actual sample comparison, matched rules, deciding reasons, faults and confirmation TTL",
+    "Draft-version/validation/digest/control/organization-bound expiring publication preview; missing qualification blocks publication",
+    "Publication command with server receipt separated from client loading, read-only history and explicit copy-to-draft command",
+    "Synchronous command single-flight, immutable original-ID/payload recovery, matching query envelope/result, explicit same-ID retry only after 404, version-conflict reread retaining input, generation/close/permission guards",
+    "Original registered execution-instance reports separated from current alignment/targets; unknown complete inventory/online/coverage remains unknown"
+  ],
+  "verification": {
+    "serialChecks": [
+      {
+        "name": "test-typecheck",
+        "command": [
+          "pnpm",
+          "test:typecheck"
+        ],
+        "exitCode": 0,
+        "startedAt": "2026-10-17T13:11:35.857240+00:00",
+        "finishedAt": "2026-10-17T13:11:39.311877+00:00",
+        "log": "test-typecheck-final.log"
+      },
+      {
+        "name": "unit",
+        "command": [
+          "pnpm",
+          "test:unit"
+        ],
+        "exitCode": 0,
+        "startedAt": "2026-10-17T13:11:39.312549+00:00",
+        "finishedAt": "2026-10-17T13:11:44.870811+00:00",
+        "log": "unit-final.log"
+      },
+      {
+        "name": "lint",
+        "command": [
+          "pnpm",
+          "lint"
+        ],
+        "exitCode": 0,
+        "startedAt": "2026-10-17T13:11:44.871360+00:00",
+        "finishedAt": "2026-10-17T13:12:04.730012+00:00",
+        "log": "lint-final.log"
+      },
+      {
+        "name": "build",
+        "command": [
+          "pnpm",
+          "build:prod"
+        ],
+        "exitCode": 0,
+        "startedAt": "2026-10-17T13:12:04.730717+00:00",
+        "finishedAt": "2026-10-17T13:12:42.201075+00:00",
+        "log": "build-final.log"
+      }
+    ],
+    "unitPassed": 89,
+    "newGovernanceUnitCases": 12,
+    "browser": {
+      "runId": "64ccf2e2",
+      "command": [
+        "pnpm",
+        "exec",
+        "playwright",
+        "test",
+        "--project=chromium",
+        "tests/e2e/governance.spec.ts",
+        "--max-failures=1"
+      ],
+      "before": {
+        "container": [],
+        "network": [],
+        "volume": []
+      },
+      "startedAt": "2026-10-17T13:13:15.835847+00:00",
+      "exitCode": 0,
+      "finishedAt": "2026-10-17T13:15:49.310236+00:00",
+      "after": {
+        "container": [],
+        "network": [],
+        "volume": []
+      },
+      "passed": 9,
+      "realBackendCases": 7,
+      "explicitRenderingFixtureCases": 2,
+      "realCases": [
+        "Actual draft save and sample evaluation with eight missing qualification blockers and unknown affected-client count",
+        "Actual committed write with lost response, same-command lookup recovery and one audit write",
+        "Actual competing edit and 409 retaining form inputs before explicit versioned save",
+        "Actual sample disagreement and actual HTTP 409 publication rejection",
+        "Blank finite limits and stable read-only generated IDs with single-dialog discard",
+        "Actual empty registered-instance query; explicit HTTP403 transport fixture closes the editor",
+        "Actual complete draft creation from an empty browser form, stored stable IDs and backend evaluation"
+      ],
+      "fixtureCases": [
+        "Historical load receipt true versus current STALE, exact wide string sequence and original receipt time",
+        "Read-only historical revision and copy command/result rendering, without real backend publication/copy qualification"
+      ]
+    },
+    "backendArtifactReuse": {
+      "checked": 1216,
+      "mismatches": [],
+      "jarSha256": "e44fe44497bde13c5198238d4d1c919465e9484bb5b25c212972a0f6706791ba",
+      "backendUnchangedThisStage": true
+    },
+    "backendTestsRerunThisStage": false,
+    "fullDefaultPnpmTestCommandRun": false,
+    "scopeNote": "All frontend unit tests plus selected new governance browser cases ran serially. Existing unrelated API/browser suites and packaged Desktop flows were not rerun.",
+    "sourceHashes": {
+      "docs/product/v1.0/implementation-readiness.md": "8d3da26b782d7511a4e44a18e5c6c517eeb7111a9ee23e60b246ba296c5cda5c",
+      "docs/specs/enterprise-governance-authoring-contract.md": "7f456a0e0ca0d35b08d9ded89bf0fc97ea8e242c1f12fa3e393fea4c5f9ed947",
+      "docs/specs/enterprise-governance-management-ui-contract.md": "5d1c8e0cb3fc510d4bc9fbe91e250532bda19f2d361f1ef16f881583b344e378",
+      "management/frontend/config/config.ts": "fd1e9f395a8ccdee0eac5f7a615d048b6fb2cb41749797595b5092d0a78ffe5d",
+      "management/frontend/src/api/enterprise/governance.ts": "2217cd05c38a9f5d281c1487b60e90c4c04b75d9f7315261130d456a55b2fa2f",
+      "management/frontend/src/api/enterprise/governanceTypes.ts": "92abe03213c0a44361db2eec16780300316e869c99566a9ae8adc0c1078b2035",
+      "management/frontend/src/pages/admin/governance/LoadReports.tsx": "093aaf662a5bf12c1d6a6a7e37485f6116620733fee2d6abb749948d06ec1b93",
+      "management/frontend/src/pages/admin/governance/PolicyEditor.tsx": "0a4beffefbfb0a6d2d1d8b2c402055e6b6bca56f9a9c67b0bfc3b30b9c8b74ba",
+      "management/frontend/src/pages/admin/governance/PolicyFields.tsx": "4642ede49de44feeac04d9afe1d6145397111c2bd6e40f0f5e04731c3a9fed2b",
+      "management/frontend/src/pages/admin/governance/PolicyHistory.tsx": "2a77260a2c8387a57e70ffa6a2e97eef1df6ee9597de3351cd5d507a1f5ab3f9",
+      "management/frontend/src/pages/admin/governance/PolicyResults.tsx": "9e9f89fbc4721b4b75acc3ced7465214e0e35fb3d4cbe30492503a67e76dea50",
+      "management/frontend/src/pages/admin/governance/governanceCommand.ts": "e7e0ed87d81cbb7ad718da3e224fb635688e4fca450605d58a86b7fe798461d7",
+      "management/frontend/src/pages/admin/governance/index.tsx": "e2ebe2923f85a245ed7d984099c6d4fa1c8088073bb067be499e38549598231a",
+      "management/frontend/src/pages/admin/governance/language.ts": "f2f6cb34353b0881d5d7068197d17651bf6bbc0e317d9450f489f4c5a75edacb",
+      "management/frontend/src/pages/admin/governance/useGovernanceCommand.tsx": "5d1f1d526fd6d9423c965fd3a0be521c22135fee3b8afd23898086c65ffe821e",
+      "management/frontend/src/utils/enterpriseMenus.ts": "d867f50123d9533c9163ae636346cf921e64f85f1ef192a4b02f5d6fc752dbd2",
+      "management/frontend/tests/e2e/governance.spec.ts": "b337a2b01046767e45378ca3f4664864e603b4044110b770d632ed75553d2729",
+      "management/frontend/tests/fixtures/enterprise.ts": "114981e8312a2c274624b3fc60fb6dcbf1a99950c44e68ff4400c09b53285327",
+      "management/frontend/tests/unit/governance-command.spec.ts": "40cfca5f121b63f09e889ce97a8d0b8d466a4531846ad3306b5e27b7fc068088",
+      "management/testing/README.md": "bb3e59b84340eb8eee8f08c2b1390378b15fdc647624f24debe08e4d590b18b3"
+    },
+    "logHashes": {
+      "test-typecheck-final.log": "60af3360d3467b9905c5d94f755ecef9dc50970d247bc5c62f362f268e6ab78b",
+      "unit-final.log": "31eeac2dd32cecfc0cf50ce513061bdf031776bd5eb83288b656980ae7374e5c",
+      "lint-final.log": "87e187673c16ca6b2d9ca0b02778d601cfade39f719a21efe52111405a857efd",
+      "build-final.log": "32dda234c96d7e3b8fc667edc12f1f9675fe44a0de3bb28c54b92049d93a129c",
+      "browser.log": "d24a69f4bcdb7931c3ef8b665d4ed6a7dacc6bf368370bf1ecaab3a01925555d"
+    }
+  },
+  "fidelity": {
+    "productionQualificationSourcesConnected": 0,
+    "requiredQualificationSources": 8,
+    "productionPublicationBehavior": "BLOCKED",
+    "noProductionQualificationFixturesAdded": true,
+    "inventoryCoverage": "UNKNOWN",
+    "registeredInstancesAreCompleteFleet": false,
+    "sourceCurrentDoesNotProveOnlineOrProcess": true,
+    "onlyCurrentRestrictedLanguageEditor": true,
+    "fiveCompleteTemplateFamiliesImplemented": false,
+    "fullApplicationAcceptance": false,
+    "noDeployment": true,
+    "noProductionMigration": true,
+    "noGitStagingOrCommit": true,
+    "noLicenseBypass": true,
+    "noJavaMoneyLedger": true
+  },
+  "attempts": {
+    "initialBrowser": {
+      "runId": "0930822a",
+      "command": [
+        "pnpm",
+        "exec",
+        "playwright",
+        "test",
+        "--project=chromium",
+        "tests/e2e/governance.spec.ts"
+      ],
+      "before": {
+        "container": [],
+        "network": [],
+        "volume": []
+      },
+      "startedAt": "2026-10-17T13:03:55.859006+00:00",
+      "exitCode": 1,
+      "finishedAt": "2026-10-17T13:11:11.916308+00:00",
+      "after": {
+        "container": [],
+        "network": [],
+        "volume": []
+      }
+    },
+    "initialBrowserPassed": 4,
+    "initialBrowserFailed": 4,
+    "corrected": [
+      "Explicit preview-reset loading cleanup and stable accessible button name",
+      "Missing accessible label on historical-copy reason input",
+      "Sample disagreement fixture preserves required positive coverage",
+      "Receipt-time assertion targets the visible table cell, avoiding duplicate hidden detail content"
+    ],
+    "initialRuntimeCheck": "Global pnpm 11 attempted a package-manager fetch in the sandbox; final checks used the already-installed pinned pnpm 10.34.5 without dependency installation.",
+    "initialCompilerCorrections": [
+      "Lazy clock initialization required by React purity lint",
+      "Partial form limits distinguished from saved Content contract",
+      "Standalone test NodeNext imports isolated from application bundler-only module imports"
+    ]
+  },
+  "remainingScope": [
+    "Restricted Key same-call positive and authoritative result/fee closure",
+    "Native diagnostics, activation, retirement and management pages with full fixed-server Compose fleet/drain sources",
+    "A08 UI and qualification sources, actual workspace tools/attachments/confirmation/activity and AT-PIPE/AT-BUNDLE",
+    "Entitled fixed-version CNY budget/cache/revocation/cleanup"
+  ],
+  "a08Remaining": [
+    "All eight actual production qualification projections, including D04 classifications/destinations, measured D06 limits and complete Desktop inventory",
+    "Five complete template families and trusted catalog/reference/parameter extensions",
+    "Global policy name search and template/scope/status filtering in the backend and UI",
+    "All-entry Registry tools, files and attachments, operation/parameter/current-authorization-bound once-only confirmation, cumulative limits, immediate revocation/activity, AT-PIPE/AT-BUNDLE",
+    "Actual qualified positive publication, immutable history/copy and full packaged Desktop loading acceptance"
+  ],
+  "progress": {
+    "priorCoarseDevelopmentEstimatePercent": 70,
+    "notReestimatedThisStage": true,
+    "notReleaseAcceptancePercent": true
+  },
+  "documents": [
+    "docs/specs/enterprise-governance-management-ui-contract.md",
+    "docs/specs/enterprise-governance-authoring-contract.md",
+    "docs/product/v1.0/implementation-readiness.md",
+    "management/testing/README.md"
+  ]
+}

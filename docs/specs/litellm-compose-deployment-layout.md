@@ -15,6 +15,7 @@
 | `/var/lib/daswork/litellm/evidence/` | 原观察、停流意图/ACK、进程身份、重启/替换及容器事件等追加证据；不是费用账本，也不证明 Provider 已停止 |
 | `/var/log/daswork/litellm/` | 受控运行日志；保留策略另按正式部署合同，不能把日志目录存在当成 A11 正文链已建设 |
 
+管理后端的 D04 输入独立放在 `/etc/daswork/governance/d04.json`，D06 实测执行范围输入放在 `/etc/daswork/governance/d06.json`，不与 LiteLLM 的 `config.yaml`、模型密钥或 license 混放。D06 的测量引用和摘要仍须对应实际原始证据，目录约定不证明测量已经完成。
 
 `/opt` 发布材料由部署账号管理；`/etc` 由宿主运维管理并最小权限只读挂载；`/var/lib` 仅相应服务/收集器写入。管理 Web 服务不得因该方案取得 Docker socket 或主机任意文件读取能力。具体用户、文件 owner/group 和凭据分发需在目标服务器核对，不能预置演示凭据。
 

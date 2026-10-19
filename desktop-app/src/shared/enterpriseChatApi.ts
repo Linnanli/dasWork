@@ -7,6 +7,7 @@ import { codexChatStreamEnvelopeSchema, type CodexChatStreamEnvelope } from './c
 
 export const enterpriseChatChannels = {
   list: 'enterprise-chat:list',
+  selectWorkspace: 'enterprise-chat:select-workspace',
   start: 'enterprise-chat:start',
   continue: 'enterprise-chat:continue',
   history: 'enterprise-chat:history',
@@ -16,14 +17,29 @@ export const enterpriseChatChannels = {
   attach: 'enterprise-chat:attach'
 } as const
 export const enterpriseChatReadSchema = z.object({ requestId: z.string().uuid() }).strict()
-export const enterpriseChatStartSchema = enterpriseChatReadSchema.extend({
+export const enterpriseWorkspaceModeSchema = z.enum(['READ_ONLY', 'READ_WRITE'])
+export const enterpriseWorkspaceSelectionSchema = z
+  .object({
+    id: z.string().uuid(),
+    root: z.string().min(1).max(32768),
+    mode: enterpriseWorkspaceModeSchema
+  })
+  .strict()
+export type EnterpriseWorkspaceSelection = z.infer<typeof enterpriseWorkspaceSelectionSchema>
+export const enterpriseWorkspaceSelectSchema = z
+  .object({ mode: enterpriseWorkspaceModeSchema.nullable() })
+  .strict()
+const enterpriseChatTextSchema = enterpriseChatReadSchema.extend({
   text: z
     .string()
     .min(1)
     .max(256_000)
     .refine((value) => value.trim().length > 0)
 })
-export const enterpriseChatContinueSchema = enterpriseChatStartSchema
+export const enterpriseChatStartSchema = enterpriseChatTextSchema.extend({
+  workspaceSelectionId: z.string().uuid().optional()
+})
+export const enterpriseChatContinueSchema = enterpriseChatTextSchema
   .extend({ workflowRequestId: z.string().uuid() })
   .refine((value) => value.requestId !== value.workflowRequestId, {
     message: 'New input requires a fresh workflow ID'
@@ -65,6 +81,7 @@ export const enterpriseChatSnapshotSchema = z
       .regex(/^[A-Za-z0-9._:-]{1,128}$/)
       .nullable(),
     runtimeQualified: z.literal(false),
+    workspace: enterpriseWorkspaceSelectionSchema.nullable().optional(),
     // Optional for existing metadata-only bridge fixtures; Main always emits its current observation.
     rejection: enterpriseChatRejectionSchema.nullable().optional(),
     closure: z
@@ -111,7 +128,8 @@ export const enterpriseChatErrorSchema = z.enum([
   'OWNER_UNAVAILABLE',
   'NOT_FOUND',
   'NATIVE_UNAVAILABLE',
-  'STREAM_UNAVAILABLE'
+  'STREAM_UNAVAILABLE',
+  'WORKSPACE_UNAVAILABLE'
 ])
 export const enterpriseChatResultSchema = z.discriminatedUnion('ok', [
   z.object({ ok: z.literal(true), snapshot: enterpriseChatSnapshotSchema }).strict(),
@@ -157,7 +175,17 @@ export type EnterpriseChatSubscriber = {
   send(message: EnterpriseChatPortMessage): void
   close(): void
 }
+export const enterpriseWorkspaceSelectResultSchema = z.discriminatedUnion('ok', [
+  z
+    .object({ ok: z.literal(true), selection: enterpriseWorkspaceSelectionSchema.nullable() })
+    .strict(),
+  z.object({ ok: z.literal(false), code: enterpriseChatErrorSchema }).strict()
+])
+export type EnterpriseWorkspaceSelectResult = z.infer<typeof enterpriseWorkspaceSelectResultSchema>
 export type DesktopEnterpriseChatApi = {
+  selectWorkspace(
+    input: z.infer<typeof enterpriseWorkspaceSelectSchema>
+  ): Promise<EnterpriseWorkspaceSelectResult>
   list(): Promise<EnterpriseChatListResult>
   history(input: z.infer<typeof enterpriseChatReadSchema>): Promise<EnterpriseChatHistoryResult>
   continue(input: z.infer<typeof enterpriseChatContinueSchema>): Promise<EnterpriseChatResult>

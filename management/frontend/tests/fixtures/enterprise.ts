@@ -107,7 +107,7 @@ export class Deployment {
     this.backendURL = 'http://' + (await this.compose(['port', 'backend', '8080']));
     await this.waitReady();
     expect(await this.sql("select string_agg(version, ',' order by version) from enterprise_schema_history")).toBe(
-      'V001,V002,V003,V004,V005,V006,V007,V008,V009,V010,V011,V012,V013,V014,V015,V016,V017,V018,V019,V020,V021,V022,V023,V024,V025,V026,V027,V028,V029,V030,V031,V032,V033,V034,V035,V036,V037,V038,V039,V040,V041,V042,V043,V044,V045,V046,V047,V048'
+      'V001,V002,V003,V004,V005,V006,V007,V008,V009,V010,V011,V012,V013,V014,V015,V016,V017,V018,V019,V020,V021,V022,V023,V024,V025,V026,V027,V028,V029,V030,V031,V032,V033,V034,V035,V036,V037,V038,V039,V040,V041,V042,V043,V044,V045,V046,V047,V048,V049,V050,V051,V052,V053,V054,V055,V056,V057,V058,V059,V060,V061,V062,V063,V064'
     );
   }
   async restartBackend() {
@@ -123,8 +123,11 @@ export class Deployment {
       .poll(
         async () => {
           try {
-            return (await fetch(this.baseURL + '/api/enterprise/setup/status', { signal: AbortSignal.timeout(3000) }))
-              .status;
+            return (
+              await fetch(this.baseURL + '/api/enterprise/setup/status', {
+                signal: AbortSignal.timeout(3000)
+              })
+            ).status;
           } catch {
             return 0;
           }
@@ -157,7 +160,7 @@ export class Deployment {
   }
   async reset() {
     await this
-      .sql(`truncate enterprise_ai_secret_volume,enterprise_ai_control_outbox,enterprise_ai_model_grant_item,enterprise_ai_model_grant,enterprise_ai_integration_outbox,enterprise_ai_operation,enterprise_ai_impact_item,enterprise_ai_impact_preview,enterprise_ai_origin_session,enterprise_ai_session_revocation,
+      .sql(`truncate enterprise_governance_policy,enterprise_ai_secret_volume,enterprise_ai_control_outbox,enterprise_ai_model_grant_item,enterprise_ai_model_grant,enterprise_ai_integration_outbox,enterprise_ai_operation,enterprise_ai_impact_item,enterprise_ai_impact_preview,enterprise_ai_origin_session,enterprise_ai_session_revocation,
       enterprise_ai_price_source_ref,enterprise_ai_price_item,enterprise_ai_price_revision,enterprise_ai_price_source,
       enterprise_ai_model_revision,enterprise_ai_model,enterprise_ai_provider_config_revision,enterprise_ai_provider,enterprise_ai_task,
       enterprise_management_scope,enterprise_delivery,
@@ -215,7 +218,10 @@ export class Enterprise {
     return this.api('POST', path, body, expected);
   }
   async login(login: string, secret = password) {
-    const result = await new Enterprise(this.deployment).post('/enterprise/auth/login', { login, password: secret });
+    const result = await new Enterprise(this.deployment).post('/enterprise/auth/login', {
+      login,
+      password: secret
+    });
     return new Enterprise(this.deployment, result.token);
   }
   async initialize() {
@@ -268,7 +274,9 @@ export class Enterprise {
     form.set('mode', mode);
     form.set(
       'file',
-      new Blob([content], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }),
+      new Blob([content], {
+        type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+      }),
       'import.xlsx'
     );
     const response = await fetch(this.deployment.baseURL + '/api/enterprise/imports/preview', {

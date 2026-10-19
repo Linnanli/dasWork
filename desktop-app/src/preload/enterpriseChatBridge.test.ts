@@ -315,3 +315,23 @@ it('rejects foreign or private history and mismatched successor replies without 
   ).toEqual({ ok: false, code: 'NATIVE_UNAVAILABLE' })
   expect(f.invoke).toHaveBeenCalledTimes(3)
 })
+
+it('workspace bridge validates mode, hides private binding metadata and rejects mismatched grants', async () => {
+  const f = setup(),
+    selection = { id: randomUUID(), root: '/chosen', mode: 'READ_ONLY' }
+  expect(
+    await f.bridge.selectWorkspace({ mode: 'READ_WRITE', root: '/injected' } as never)
+  ).toEqual({ ok: false, code: 'INVALID_REQUEST' })
+  expect(f.invoke).not.toHaveBeenCalled()
+  f.invoke.mockResolvedValue({ ok: true, selection })
+  expect(await f.bridge.selectWorkspace({ mode: 'READ_ONLY' })).toEqual({ ok: true, selection })
+  expect(await f.bridge.selectWorkspace({ mode: 'READ_WRITE' })).toEqual({
+    ok: false,
+    code: 'WORKSPACE_UNAVAILABLE'
+  })
+  f.invoke.mockResolvedValue({ ok: true, selection: { ...selection, inode: 'private' } })
+  expect(await f.bridge.selectWorkspace({ mode: 'READ_ONLY' })).toEqual({
+    ok: false,
+    code: 'WORKSPACE_UNAVAILABLE'
+  })
+})

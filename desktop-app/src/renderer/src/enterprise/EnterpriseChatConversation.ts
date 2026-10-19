@@ -101,9 +101,14 @@ export class EnterpriseChatConversation {
   }
 
   /** At most one start submission, including a lost acknowledgement. Never resubmit on reconnect. */
-  async start(text: string): Promise<boolean> {
+  async start(text: string, workspaceSelectionId?: string): Promise<boolean> {
     if (this.disposed || this.state.submission !== 'UNSUBMITTED') return false
-    const input = enterpriseChatStartSchema.safeParse({ requestId: this.requestId, text })
+    if (this.predecessor && workspaceSelectionId) return false
+    const input = enterpriseChatStartSchema.safeParse({
+      requestId: this.requestId,
+      text,
+      ...(workspaceSelectionId ? { workspaceSelectionId } : {})
+    })
     if (!input.success) {
       this.update({ error: 'INVALID_REQUEST' })
       return false

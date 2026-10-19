@@ -109,9 +109,9 @@ class EnterpriseContractIT {
 
     @BeforeEach
     void reset() throws Exception {
-        assertEquals(java.util.stream.IntStream.rangeClosed(1,55).mapToObj(i->"V%03d".formatted(i)).collect(java.util.stream.Collectors.joining(",")), jdbc.queryForObject("select string_agg(version, ',' order by version) from enterprise_schema_history", String.class));
+        assertEquals(java.util.stream.IntStream.rangeClosed(1,64).mapToObj(i->"V%03d".formatted(i)).collect(java.util.stream.Collectors.joining(",")), jdbc.queryForObject("select string_agg(version, ',' order by version) from enterprise_schema_history", String.class));
         jdbc.execute("""
-            truncate enterprise_ai_task,enterprise_ai_control_outbox,enterprise_ai_model_grant_item,enterprise_ai_model_grant,enterprise_ai_integration_outbox,enterprise_ai_operation,enterprise_ai_impact_item,enterprise_ai_impact_preview,enterprise_ai_origin_session,enterprise_ai_session_revocation,
+            truncate enterprise_governance_policy,enterprise_ai_task,enterprise_ai_control_outbox,enterprise_ai_model_grant_item,enterprise_ai_model_grant,enterprise_ai_integration_outbox,enterprise_ai_operation,enterprise_ai_impact_item,enterprise_ai_impact_preview,enterprise_ai_origin_session,enterprise_ai_session_revocation,
               enterprise_ai_price_source_ref,enterprise_ai_price_item,enterprise_ai_price_revision,enterprise_ai_price_source,
               enterprise_ai_model_revision,enterprise_ai_model,enterprise_ai_provider_config_revision,enterprise_ai_provider,
               enterprise_management_scope,enterprise_delivery,
@@ -1838,4 +1838,164 @@ class EnterpriseContractIT {
     @SuppressWarnings("unchecked") private static Map<String, Object> map(Object value) { return (Map<String, Object>) value; }
     @SuppressWarnings("unchecked") private static List<Map<String, Object>> list(Object value) { return (List<Map<String, Object>>) value; }
     private record Response(int status, Map<String, Object> body) { }
+    @Test void governanceExecutionLimitsHttpIsReadOnlyCurrentAdminOnlyAndHasNoSyntheticDefaults() throws Exception {
+        String admin = initialize(), path = "/enterprise/ai/governance/execution-limits";
+        var limits = data("GET", path, admin, null);
+        assertEquals("NOT_CONFIGURED", limits.get("state")); assertNull(limits.get("digest")); assertNull(limits.get("revision"));
+        assertNull(limits.get("measurement")); assertEquals(Map.of(), limits.get("ranges")); assertEquals(List.of(), limits.get("actions"));
+        assertEquals(List.of("D06_EXECUTION_LIMITS_NOT_CONFIGURED"), limits.get("blockedReasons"));
+        assertEquals(401, request("GET", path, null, null).status());
+        for (String query : List.of("qualified=true", "enterpriseId=1", "path=/private/limits", "revision=1&revision=2"))
+            assertEquals(400, request("GET", path + "?" + query, admin, null).status());
+        var desktop = taskDesktop("it.admin");
+        assertEquals(403, request("GET", path, desktop.token(), null).status());
+        for (String method : List.of("POST", "PUT", "PATCH", "DELETE")) {
+            var rejected = request(method, path, admin, Map.of("qualified", true, "ranges", Map.of()));
+            assertEquals(405, rejected.status()); assertEquals("METHOD_NOT_ALLOWED", rejected.body().get("errorCode"));
+        }
+        var validation = data("POST", "/enterprise/ai/governance/policies", admin, Map.of("commandId", UUID.randomUUID().toString(), "reason", "创建", "name", "D06 HTTP", "description", "",
+            "scope", Map.of("subjectType", "ENTERPRISE", "subjectId", "1", "actions", List.of("FILE_READ")), "content", org.dromara.web.enterprise.governance.GovernanceFixtures.content()));
+        var checked = data("POST", "/enterprise/ai/governance/policies/" + validation.get("policyId") + "/validations", admin,
+            Map.of("commandId", UUID.randomUUID().toString(), "reason", "校验", "expectedVersion", "1"));
+        assertTrue(((List<?>)checked.get("blockedReasons")).contains("EXECUTION_LIMITS_NOT_CONFIGURED"));
+        jdbc.update("update sys_user set auth_version=auth_version+1 where user_name='it.admin'");
+        assertEquals(401, request("GET", path, admin, null).status());
+        assertEquals(0, jdbc.queryForObject("select count(*) from enterprise_governance_published", Integer.class));
+    }
+    @Test void governanceDataCatalogHttpIsReadOnlyAdminOnlyAndMissingDeploymentRemainsUnknown() throws Exception {
+        String admin = initialize(), path = "/enterprise/ai/governance/data-catalog";
+        var catalog = data("GET", path, admin, null);
+        assertEquals("NOT_CONFIGURED", catalog.get("state")); assertNull(catalog.get("digest")); assertNull(catalog.get("revision"));
+        assertEquals(List.of(), catalog.get("resources")); assertEquals(List.of(), catalog.get("destinations"));
+        assertEquals(List.of("D04_CATALOG_NOT_CONFIGURED"), catalog.get("blockedReasons"));
+        assertEquals(400, request("GET", path + "?enterpriseId=1", admin, null).status());
+        assertEquals(400, request("GET", path + "?path=/private/config", admin, null).status());
+        var desktop = taskDesktop("it.admin");
+        assertEquals(403, request("GET", path, desktop.token(), null).status());
+        for (String method : List.of("POST", "PUT", "PATCH", "DELETE")) {
+            var rejected = request(method, path, admin, Map.of("qualified", true));
+            assertEquals(405, rejected.status()); assertEquals("METHOD_NOT_ALLOWED", rejected.body().get("errorCode"));
+        }
+        assertEquals(0, jdbc.queryForObject("select count(*) from enterprise_governance_published", Integer.class));
+    }
+    @Test void governanceDraftValidationAndPublishBlockersUseRealHttpAndDurableReceipts() throws Exception {
+        String admin=initialize(),base="/enterprise/ai/governance/policies";
+        var input=Map.of("commandId",UUID.randomUUID().toString(),"reason","创建治理草稿","name","HTTP 策略","description","公开合成样例",
+            "scope",Map.of("subjectType","ENTERPRISE","subjectId","1","actions",List.of("FILE_READ")),
+            "content",org.dromara.web.enterprise.governance.GovernanceFixtures.content());
+        var draft=data("POST",base,admin,input);String path=base+"/"+draft.get("policyId");
+        assertEquals(draft,data("POST",base,admin,input));assertEquals(draft,data("GET",path,admin,null));
+        var validation=data("POST",path+"/validations",admin,Map.of("commandId",UUID.randomUUID().toString(),"reason","验证","expectedVersion","1"));
+        assertTrue(((List<?>)validation.get("issues")).isEmpty());assertTrue(list(validation.get("samples")).stream().allMatch(sample->Boolean.TRUE.equals(sample.get("passed"))));
+        assertEquals(8,((List<?>)validation.get("blockedReasons")).size());
+        assertEquals(validation,data("GET",path+"/validations/"+validation.get("validationId"),admin,null));
+        var preview=data("POST",path+"/preview",admin,Map.of("expectedVersion","1","validationId",validation.get("validationId")));
+        var publish=request("POST",path+"/publications",admin,Map.of("commandId",UUID.randomUUID().toString(),"reason","不能跳过资格","expectedVersion","1","validationId",validation.get("validationId"),"previewId",preview.get("previewId")));
+        assertEquals(409,publish.status());assertEquals("POLICY_PUBLICATION_BLOCKED",publish.body().get("errorCode"));assertFalse(((List<?>)publish.body().get("blockedReasons")).isEmpty());
+        assertEquals(0,jdbc.queryForObject("select count(*) from enterprise_governance_published",Integer.class));
+        assertEquals(1,data("GET",base+"?page=1&pageSize=20",admin,null).get("total"));
+    }
+    @Test void governanceLoadMetadataUsesActualMainHttpAndAdminReadWithoutQualifyingRuntime() throws Exception {
+        String admin = initialize(); var login = data("POST", "/desktop/auth/login", null, Map.of("login", "it.admin", "password", PASSWORD));
+        var session = new LinkedHashMap<String, Object>(); session.put("baseUrl", "http://127.0.0.1:" + port); session.put("token", login.get("token"));
+        for (String field : List.of("user", "purpose", "expiresAt", "sessionRef", "enterpriseId")) session.put(field, login.get(field));
+        var observed = governanceMainBridge(Map.of("mode", "main", "session", session));
+        assertEquals("FAILED", map(observed.get("status")).get("state")); assertFalse((Boolean) map(observed.get("currentProof")).get("runtimeQualified"));
+        assertTrue(((List<?>) observed.get("receipts")).size() > 0); assertEquals(1, jdbc.queryForObject("select count(*) from enterprise_governance_load_report", Integer.class));
+        var reports = data("GET", "/enterprise/ai/governance/load-reports", admin, null); assertEquals("UNKNOWN", reports.get("inventoryCoverage"));
+        var row = list(map(reports.get("observedInstances")).get("items")).getFirst(); assertEquals("REPORTED_FAILED", row.get("alignment"));
+        assertEquals("TRUSTED_MAIN_V1", map(row.get("receipt")).get("source")); assertEquals(false, map(row.get("receipt")).get("currentLoadedAtReceipt"));
+        assertEquals(List.of("NO_PUBLISHED_POLICY"), row.get("blockedReasons")); assertEquals(0, jdbc.queryForObject("select count(*) from enterprise_ai_generation", Integer.class));
+        assertEquals(0, jdbc.queryForObject("select count(*) from enterprise_governance_published", Integer.class));
+    }
+    @Test void governanceLoadHttpRejectsOtherAudienceSourceSignatureAndInjectedMetadata() throws Exception {
+        String admin = initialize(); var desktop = taskDesktop("it.admin"); String path = "/desktop/ai/governance/load-reports";
+        var jsonContract = new org.dromara.web.enterprise.integration.AiJson(json);
+        var codec = new org.dromara.web.enterprise.governance.GovernanceLoadCodec(jsonContract, new org.dromara.web.enterprise.governance.GovernancePolicyCodec(jsonContract));
+        var source = jdbc.queryForMap("select * from enterprise_ai_desktop_session where ref=?::uuid", desktop.proof().get("sessionRef"));
+        var origin = new EnterpriseSessions.DesktopOrigin(desktop.proof().get("sessionRef").toString(), desktop.proof().get("enterpriseId").toString(), EnterpriseStore.number(source.get("actor_id")), EnterpriseStore.number(source.get("auth_version")), "NORMAL", EnterpriseStore.instant(source.get("expires_at")));
+        var status = new org.dromara.web.enterprise.governance.GovernanceLoadContracts.Status("FAILED", null, List.of(), List.of("POLICY_LOAD_FAILED"));
+        var unsigned = new org.dromara.web.enterprise.governance.GovernanceLoadContracts.Report(1, desktop.proof().get("executionInstanceId").toString(), "1", status, null);
+        var signer = java.security.Signature.getInstance("Ed25519"); signer.initSign(desktop.key().getPrivate()); signer.update(codec.payload(unsigned, origin, desktop.proof().get("keyFingerprint").toString()));
+        var report = jsonContract.map(new org.dromara.web.enterprise.governance.GovernanceLoadContracts.Report(1, unsigned.executionInstanceId(), "1", status, Base64.getEncoder().encodeToString(signer.sign())));
+        var receipt = data("POST", path, desktop.token(), report); assertEquals(receipt, data("POST", path, desktop.token(), report));
+        assertEquals(403, request("POST", path, admin, report).status()); assertEquals(403, request("GET", path, desktop.token(), null).status());
+        assertEquals(403, request("GET", "/enterprise/ai/governance/load-reports", desktop.token(), null).status());
+        assertEquals(400, request("POST", path + "?subjectId=1", desktop.token(), report).status());
+        var invalid = new LinkedHashMap<>(report); invalid.put("document", Map.of()); assertEquals(400, request("POST", path, desktop.token(), invalid).status());
+        invalid = new LinkedHashMap<>(report); invalid.put("sequence", "2"); assertEquals(400, request("POST", path, desktop.token(), invalid).status());
+        var other = taskDesktop("it.admin"); assertEquals(404, request("POST", path, other.token(), report).status());
+        assertEquals(400, request("GET", "/enterprise/ai/governance/load-reports?pageSize=1", admin, null).status());
+        data("POST", "/desktop/auth/logout", desktop.token(), Map.of()); assertEquals(401, request("POST", path, desktop.token(), report).status());
+        var listed = data("GET", "/enterprise/ai/governance/load-reports", admin, null);
+        assertTrue(list(map(listed.get("observedInstances")).get("items")).stream().anyMatch(row -> row.get("executionInstanceId").equals(unsigned.executionInstanceId()) && row.get("alignment").equals("SOURCE_UNAVAILABLE")));
+        assertEquals(1, jdbc.queryForObject("select count(*) from enterprise_governance_load_report", Integer.class));
+    }
+    private Map<String, Object> governanceMainBridge(Map<String, Object> input) throws Exception {
+        var process = new ProcessBuilder(System.getProperty("governance.test.node", "node"), Path.of("../../testing/governance-load-main.mjs").toAbsolutePath().normalize().toString()).start();
+        try {
+            process.getOutputStream().write(json.writeValueAsBytes(input)); process.getOutputStream().close();
+            var output = CompletableFuture.supplyAsync(() -> { try { return process.getInputStream().readAllBytes(); } catch (java.io.IOException failure) { throw new RuntimeException(failure); } });
+            var error = CompletableFuture.supplyAsync(() -> { try { return process.getErrorStream().readAllBytes(); } catch (java.io.IOException failure) { throw new RuntimeException(failure); } });
+            assertTrue(process.waitFor(30, java.util.concurrent.TimeUnit.SECONDS)); assertEquals(0, process.exitValue(), new String(error.get(), StandardCharsets.UTF_8));
+            return json.readValue(output.get(), Map.class);
+        } finally { process.descendants().forEach(ProcessHandle::destroyForcibly); if (process.isAlive()) process.destroyForcibly(); process.waitFor(5, java.util.concurrent.TimeUnit.SECONDS); }
+    }
+    @Test void governanceCurrentTargetsRequireActualDesktopSessionAndNeverReportEmptyAsLoaded() throws Exception {
+        String admin=initialize(),path="/desktop/ai/governance/current";
+        var desktopLogin=data("POST","/desktop/auth/login",null,Map.of("login","it.admin","password",PASSWORD));String desktop=desktopLogin.get("token").toString();
+        var current=data("GET",path,desktop,null);assertEquals(desktopLogin.get("enterpriseId"),current.get("enterpriseId"));assertEquals(desktopLogin.get("sessionRef"),current.get("sessionRef"));
+        assertEquals(List.of(),current.get("targets"));assertEquals(List.of("NO_PUBLISHED_POLICY"),current.get("blockedReasons"));assertFalse(current.containsKey("loaded"));
+        assertEquals(403,request("GET",path,admin,null).status());assertEquals(403,request("POST",path,desktop,Map.of()).status());
+        assertEquals(400,request("GET",path+"?subjectId=999",desktop,null).status());assertEquals(403,request("GET","/enterprise/ai/governance/policies",desktop,null).status());
+        data("POST","/desktop/auth/logout",desktop,Map.of());assertEquals(401,request("GET",path,desktop,null).status());
+    }
+    @Test void governanceInvalidStorageTextIsRejectedBeforeDraftOrCommandPersistence() throws Exception {
+        String admin=initialize(),base="/enterprise/ai/governance/policies";
+        var fields=new LinkedHashMap<String,Object>(Map.of("commandId",UUID.randomUUID().toString(),"reason","草稿","name","严格输入","description","",
+            "scope",Map.of("subjectType","ENTERPRISE","subjectId","1","actions",List.of("FILE_READ")),"content",org.dromara.web.enterprise.governance.GovernanceFixtures.content()));
+        for(String field:List.of("name","description","reason")) {
+            Object previous=fields.put(field,"bad"+(char)0);
+            assertEquals(400,request("POST",base,admin,fields).status());fields.put(field,previous);
+        }
+        var content=org.dromara.web.enterprise.governance.GovernanceFixtures.content();
+        var rule=new org.dromara.web.enterprise.governance.GovernanceContracts.Rule("NUL",List.of("TOOL_PRE"),Map.of(),"ALLOW","bad"+(char)0,null);
+        fields.put("content",new org.dromara.web.enterprise.governance.GovernanceContracts.Content(1,content.adapter(),content.combination(),content.limits(),List.of(rule),content.samples()));
+        assertEquals(400,request("POST",base,admin,fields).status());
+        assertEquals(0,jdbc.queryForObject("select count(*) from enterprise_governance_policy",Integer.class));
+        assertEquals(0,jdbc.queryForObject("select count(*) from enterprise_command where command_id=?",Integer.class,fields.get("commandId")));
+    }
+    @Test void governanceCatalogHttpUsesClosedReadOnlyQueriesAndCurrentManagementAuthority() throws Exception {
+        String admin=initialize(),base="/enterprise/ai/governance/policies",catalog="/enterprise/ai/governance/policy-catalog";
+        var fields=new LinkedHashMap<String,Object>(Map.of("commandId",UUID.randomUUID().toString(),"reason","草稿","name","Catalog needle","description","",
+            "scope",Map.of("subjectType","ENTERPRISE","subjectId","1","actions",List.of("FILE_READ")),"content",org.dromara.web.enterprise.governance.GovernanceFixtures.content()));
+        var draft=data("POST",base,admin,fields);
+        var result=data("GET",catalog+"?search=needle&scopeType=ENTERPRISE&scopeId=1&status=DRAFT",admin,null);
+        assertEquals(1,((Number)result.get("total")).intValue());
+        var row=(Map<?,?>)((List<?>)result.get("items")).getFirst();assertEquals("DRAFT",row.get("status"));assertEquals("1",row.get("draftVersion"));assertNull(row.get("revision"));
+        for(String query:List.of("?qualified=true","?search=a&search=b","?status=bad","?scopeId=1","?scopeType=USER&scopeId=0","?pageSize=1"))
+            assertEquals(400,request("GET",catalog+query,admin,null).status());
+        String publication=base+"/"+draft.get("policyId")+"/publications/9007199254740993";
+        assertEquals(404,request("GET",publication,admin,null).status());
+        assertEquals(400,request("GET",publication+"?qualified=true",admin,null).status());
+        for(String route:List.of(catalog,publication))for(String method:List.of("POST","PUT","PATCH","DELETE"))assertEquals(405,request(method,route,admin,Map.of()).status());
+        var member=person(admin,"catalog.member",department(admin,"catalog"));String employee=activate(admin,member);
+        assertEquals(403,request("GET",catalog,employee,null).status());assertEquals(403,request("GET",publication,employee,null).status());
+        data("POST","/enterprise/auth/logout",admin,Map.of());assertEquals(401,request("GET",catalog,admin,null).status());
+    }
+    @Test void governanceHttpRejectsInjectedQualificationAndStaleDraftUpdates() throws Exception {
+        String admin=initialize(),base="/enterprise/ai/governance/policies";
+        var fields=new LinkedHashMap<String,Object>(Map.of("commandId",UUID.randomUUID().toString(),"reason","草稿","name","严格输入","description","",
+            "scope",Map.of("subjectType","ENTERPRISE","subjectId","1","actions",List.of("FILE_READ")),"content",org.dromara.web.enterprise.governance.GovernanceFixtures.content()));
+        fields.put("qualified",true);assertEquals(400,request("POST",base,admin,fields).status());fields.remove("qualified");
+        var draft=data("POST",base,admin,fields);String path=base+"/"+draft.get("policyId");
+        fields.put("commandId",UUID.randomUUID().toString());fields.put("expectedVersion","1");fields.put("name","编辑后");
+        assertEquals("2",data("PUT",path,admin,fields).get("version"));fields.put("commandId",UUID.randomUUID().toString());
+        var conflict=request("PUT",path,admin,fields);assertEquals(409,conflict.status());assertEquals("VERSION_CONFLICT",conflict.body().get("errorCode"));
+        assertEquals(400,request("GET",base+"?pageSize=1",admin,null).status());assertEquals(400,request("GET",base+"?nativeId=raw",admin,null).status());
+        var member=person(admin,"governance.member",department(admin,"governance"));String employee=activate(admin,member);
+        assertEquals(403,request("GET",base,employee,null).status());assertEquals(403,request("POST",path+"/validations",employee,Map.of()).status());
+        data("POST","/enterprise/auth/logout",admin,Map.of());assertEquals(401,request("GET",path,admin,null).status());
+    }
+
 }

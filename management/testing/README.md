@@ -800,6 +800,65 @@ V062 与 NativeProcessQuiescenceRepository 在独立事务提交后才返回一�
 该服务在服务端管理网关使用，与已延期的客户端独立证明服务不同。来源仍只覆盖 PROCESS_LOCAL_HANDLERS，不证明完整实例清单、替换实例处置、原创建发送者静止、Provider 结束或费用结清；既有 NATIVE_MODEL_*UNVERIFIED/UNRECONCILED 退役门禁不变。下一步接可信运维实例来源和原创建/执行/费用排空，再接生产退役命令、worker 和管理页面；四组剩余目标继续开放。首期 TRUSTED_MAIN_V1、独立证明/A11 延期及认证异常中断保持，不改 Codex core/app-server/rollout-trace 或企业授权校验；无部署、生产迁移、模型 DELETE、暂存或提交，累计付费 0 次/CNY0.00，原 CNY1.00 上限保持。
 
 
+### 2026-10-17：Main 工作区选择与永久任务绑定
+
+员工首轮可选择本机目录及只读/可写模式，或显式取消。Renderer 只提交 Main 返回的原选择 ID，不能提交目录或在后续轮次换工作区。Main 在选择前后核验当前会话，绑定真实规范目录、device/inode、企业/主体/会话及期限；选择一次消费，取消、重选和会话变更使原编号失效。本地取消不依赖远端可用性。原同 ID 重放必须匹配原选择，先保存加密永久 owner 再产生原生/控制副作用，工作区之后不可追加、删除或改绑。历史/列表只向原归属界面展示目录和模式。
+
+这是工作区接线的首个实现阶段：**当前仍仅支持文本聊天，未开放文件、命令、附件、MCP 或工具审批。** 原生保留私有 cwd、空 environments/dynamicTools 与既有沙箱；目录选择不是执行许可。后续受控工具仍须核验当前业务授权、原目录身份、执行前后治理、单次操作确认及 OS 沙箱，不能直接将目录选择当成全部治理通过。
+
+桌面 lint、类型检查与构建通过。完整单测首轮 3,609 项通过、3 项既有跳过，唯一失败为未改动 Git 文件读取用例超过原 5 秒期限；保留失败日志，随后整个原文件 3 项隔离复验通过，未提高期限。npm test 因首段非零退出未继续的发布合同、参考分析、Codex verifier 三组已分别补跑通过；不将原 npm test 退出码改写为成功。实际联验还发现并修复了企业长页面垂直居中导致顶部按钮进入窗口拖动区的问题；仅已登录工作区改为顶端对齐，最终布局另经 Entry/ChatPanel 测试、lint/types/build 和真实点击验证。完整单测记录对应布局修正前的同一业务源码，未以窄复验改写该首轮失败。真实 Electron/OS safeStorage/固定原生进程分别验证只读、可写绑定下三轮显式文本对话及 reload/只读恢复；OS 目录选择结果、账号和业务权威/HTTPS 网关/Provider/闭合回执是明确夹具，不是实际 Java/LiteLLM 企业正向验收。目录替换、会话切换、取消/一次消费及永久 owner 不可改绑另有当前源码回归。详见 [阶段验证报告](results/litellm-native-workspace-binding-20261017.json)。
+
+四组剩余目标保持：真实受限 Key 同次成功与权威结果/费用、诊断/激活/退役/管理页面、工作区文件与附件/工具审批/活动核对及 AT-PIPE/AT-BUNDLE、有效企业授权下 CNY 预算/缓存/撤权/清理。独立客户端证明服务与 A11 延期；认证异常中断，不改 Codex core/app-server/rollout-trace、固定参考或授权校验。本轮无部署/生产迁移、暂存或提交；累计付费 0 次/CNY0.00，原 CNY1.00 上限保持。
+
+
+### 2026-10-17：固定 AGT 策略适配与当前权威绑定加载基础
+
+W04-1 新增 Main 策略合同、真实固定 AGT 源码逐规则适配、样例校验和加载器。官方提交 5233029078c6d90ed2d9e4bc6875e87e504291dd 的三个源码模块与 MIT 许可原样锁定；选定源码子集并非完整 SDK 安装。严格标量条件和阶段/动作白名单，不开放 YAML、任意表达式、SDK 默认优先级或内存限流准入。产品明确合并 DENY > CONFIRM > WARN > ALLOW，全部命中保留，同级理由稳定排序，确认 TTL 取最短；秘密、未知外发和撤回/未知制品先拒绝。限额只验证形状，部署阈值、累计执行与熔断仍待接入，不使用样例数值当生产配置。
+
+加载器依赖可信业务所有者另行给出的当前身份/会话、授权版本、策略原 ID/版本/摘要/期限；文档自己报摘要不能建立权威。刷新先撤下旧策略，源故障、样例不符、摘要/身份漂移、超时/取消、迟到及同已加载版本改写均失败关闭。计算前后分别核对当前授权，过期不能返回可消费的允许；没有旧策略兜底。内存版本防改写不代表服务端持久不可变发布或跨重启防回滚。
+
+桌面 lint、类型检查、46 项治理检查、完整 npm test、构建及单独打包的真实 Node/Electron 合成策略运行检查通过，初次失败/中断与资源清理均保留在[验证报告](results/litellm-governance-policy-adapter-20261017.json)。这次 Electron 运行只加载单独打包的实际适配源码，策略/当前权威/部署限额是明确夹具，不是生产主入口、A08 或实际工具联验；完整单测结果按报告列出的真实摘要解释。当前尚未连接 A08 不可变发布/读取/加载反馈、正式页面或 Registry/八阶段执行点；没有开放文件、命令、附件、MCP 或单操作确认票据。详见 [策略合同](../../docs/specs/enterprise-governance-policy-contract.md)。下一步接真实 A08 当前版本权威和发布校验，再连受控工具及参数绑定确认，必需入口缺口仍阻断生产发布。
+
+四组剩余目标继续保留：受限 Key 同次成功/权威结果和费用、原生诊断/激活/退役及管理页、治理/工作区工具/附件/确认与活动核对和发布门禁、有效企业授权下 CNY 预算/缓存/撤权/清理。TRUSTED_MAIN_V1，独立客户端证明和 A11 延期；认证异常中断，不改 Codex core/app-server/rollout-trace、固定参考或授权校验。本轮无部署、生产迁移、暂存或提交；累计付费 0 次/CNY0.00，原 CNY1.00 上限保持。
+
+
+### 2026-10-17：治理草稿、不可变发布与 Desktop 当前目标
+
+W04-1 / A08 后端新增当前 Web 管理员草稿编辑、规则字段校验/实际样例、不可变验证/预览/发布历史和历史复制；复用业务根锁、原命令收据、当前授权、版本、审计及 policyEpoch/outbox 事务。草稿编辑不改动已发布文档和范围，旧版本复制后须重新验证发布。Desktop 当前读取只返回当前会话适用的原策略目标；空集合和资格撤回明确阻断，读取不是执行许可。
+
+完整后端单元测试与选定真实 PostgreSQL/Redis/HTTP 集成检查通过；另运行真实固定 Main/AGT 源码与 Java 产品求值器的 12 文档/108 次结果和摘要一致性检查。详情和夹具边界见 [验证报告](results/litellm-governance-authoring-20261017.json) 与 [后端合同](../../docs/specs/enterprise-governance-authoring-contract.md)。分类、目的地、限额、制品、熔断、入口、SDK/打包、客户端盘点八类生产资格投影尚未连接，公开 API 因此真实阻断发布；正向测试使用显式测试投影，没有生产默认通过或浏览器证明字段。员工数与客户端数分开返回，缺真实客户端盘点时后者为 null。
+
+该增量未完成正式 A08 模板族/页面、Main 所有目标加载与生效反馈、实际文件/命令/附件/Registry 八阶段、操作/参数/授权绑定一次确认、累计限制、OS 隔离及 AT-PIPE/AT-BUNDLE。下一步连接真实 D04/D06 等投影和 Main 当前目标加载/反馈，再完成管理页面和受控工具执行。原四组目标保留：受限 Key 同次成功/权威费用，诊断/激活/退役管理闭环，治理与工具/确认/活动及发布门禁，有效企业授权下固定版本 CNY 预算/缓存/撤权/清理。独立客户端服务与独立证明继续延期，首期 TRUSTED_MAIN_V1；认证异常中断、不改 Codex core。无部署、生产迁移、暂存或提交，无授权绕过；累计付费 0 次/CNY0.00，原 CNY1.00 上限不变。
+
+
+### 2026-10-17：Main 完整当前策略集合加载
+
+Main 主入口已接已认证的固定当前目标接口、真实会话生命周期和退出清理；全部适用目标须经固定 AGT 加载器成功后整体可用，按原策略身份稳定合并裁决。刷新先撤下旧集合，失败/取消/过期/会话切换/迟到均关闭可用状态。15 秒轮询与最多 30 秒权威只支持读取，操作时的当前业务授权仍需执行所有者核验。
+
+桌面 lint/typecheck、构建、隔离实际 Node/Electron 和本地真实 HTTP 验证通过。默认 npm test 出现两个未改动用例失败后主动中断、退出 143；随后按仓库现有 worker 方案将全部单元项目、本地 Git 集成文件及原 test 后续检查分进程补验通过，未修改测试期限、断言、重试或跳过。完整记录见 [验证报告](results/litellm-governance-current-loading-20261017.json) 和 [合同增量](../../docs/specs/enterprise-governance-policy-contract.md)，首轮非零不改写为成功。运行检查的账号/策略/限额/资格与服务端权威为明确夹具；未启动完整生产 UI/Java。八类资格生产来源仍为 0/8，发布保持真实阻断。
+
+下一步完成服务端实际加载反馈，再接真实资格投影、A08 页面与实际工具/附件、操作确认、累计限制、OS 隔离和活动核对。原四组目标及 AT-PIPE/AT-BUNDLE 保留；受限 Key 同次权威成功/费用、原生管理闭环和有效授权下固定版本 CNY 预算验收均未完成。TRUSTED_MAIN_V1，独立客户端证明及 A11 延期，认证异常中断且不改 Codex core/app-server/rollout-trace。无部署、生产迁移、暂存、提交或授权绕过；累计付费 0 次/CNY0.00，原 CNY1.00 上限保持。
+
+
+## 2026-10-17 Main 加载反馈验证
+
+实际 Main 状态→专用实例签名→Java 当前 Desktop 来源→PG 最新状态→Web AI 管理员查询已接通，详见 [合同](../../docs/specs/enterprise-governance-load-feedback-contract.md)及[验证记录](results/litellm-governance-load-feedback-20261017.json)。不代表完整客户端覆盖、进程存活、真实工具执行或生产发布验收。
+
+后端 integration-tests 可定向选择 GovernanceLoadIT、GovernanceLoadMigrationIT、GovernanceLoadConformanceIT 与 EnterpriseContractIT#governance*；后者启动真实 HTTP/PG/Redis，并从测试 Node 进程调用实际 Main 代码。management/testing/governance-load-main.mjs 只供测试构建/调用，不安装生产签名入口，不读取用户真实凭据。桌面 EnterpriseExecutionIdentity 与 governance 单元测试覆盖实际专用签名、取消和加载状态观察者。
+
+macOS 无图形测试可在测试运行环境设置 JAVA_TOOL_OPTIONS=-Djava.awt.headless=true，并确保 PATH 使用 OpenSSL 3；Mockito 需要允许 JVM agent attach。不得为环境问题改断言、跳过用例或放宽 TLS。数据库/缓存只使用隔离测试容器，正式迁移和部署另行执行。
+
+
+### A08 治理管理页面
+
+合同：[治理管理页面接入](../../docs/specs/enterprise-governance-management-ui-contract.md)；证据：[2026-10-17 报告](results/litellm-governance-management-ui-20261017.json)。前端运行 `pnpm test:typecheck`、`pnpm test:unit`、`pnpm lint`、`pnpm build:prod`，新浏览器用例为 `pnpm exec playwright test --project=chromium tests/e2e/governance.spec.ts`。浏览器继续使用真实隔离 PostgreSQL/Redis/Java/静态前端，显式标注的历史/加载渲染夹具只验证页面合同，不计入企业资格、真实发布或原生进程证明。当前无生产资格来源时必须保持发布阻断。
+
+
+## D04 冻结目录输入与选择
+
+输入、发布投影、只读 HTTP 和管理端选择遵守 [D04 合同](../../docs/specs/enterprise-governance-data-catalog-contract.md)。GovernanceDataCatalogTest 检查真实文件字节、摘要、封闭 JSON 和目录评估；GovernancePolicyIT 以真实 PG 核对企业/时钟/事务及目录变更，正向发布另六类资格仍为显式夹具。EnterpriseContractIT 和专项浏览器核对真实缺配置阻断；目录选择为明确渲染夹具时不能声称生产目录可用。最终命令、结果及资源回收见 [本阶段报告](results/litellm-governance-d04-catalog-20261017.json)。可选 compose.governance-catalog.yml 不启用合成目录，也不自动建立宿主文件。
+
+
 ## Compose fleet 只读采集器
 
 独立 Python 标准库 CLI 和测试入口补充上文 Python 仅用于 PTY 的历史范围；不改变 Java/React 的验证命令。本模块不依赖 Codex 缓存、共享数据库、私有凭据或真实服务器清单。合同见 [实例盘点采集合同](../../docs/specs/litellm-compose-fleet-inventory-contract.md)。
@@ -817,6 +876,20 @@ DASWORK_FLEET_DOCKER_IT=1 python3 management/testing/fleet/docker_fleet_it.py
 ```
 
 可选将 DASWORK_FLEET_IT_ARTIFACTS 设为预先存在的绝对目录，测试在其下建立随机运行子目录，保留公开夹具清单、快照、比较、摘要和清理结果。它们只证明本机 Docker 元数据行为，不能作为生产 fleet、固定 LiteLLM 版本、企业授权或预算验收证据。14 项单元检查及本轮真实 Docker 测试结果见 [报告](results/litellm-native-compose-fleet-20261017.json)；首次失败及修复按报告保留，不改写为一次全通过。
+
+
+## 2026-10-17：A08 全局策略目录查询
+
+已接完整集合分页前的名称字面/版本精确查询、原适用范围及草稿/当前发布/已替代状态筛选，发布行按原名称/范围返回，直接读取选定历史版本；关闭编辑或历史后保留条件。目录状态不等于实际加载或执行资格。模板筛选仍待完整模板字段接入，不把受限规则条件推测为模板。接口及行为见 [查询合同](../../docs/specs/enterprise-governance-catalog-query-contract.md)，实际验证及夹具范围见 [报告](results/litellm-governance-catalog-query-20261017.json)。
+
+完整四组目标继续推进，生产资格仍为 0/8；五类模板、真实资格/运行事实、所有入口工具附件与单操作确认、累计限制、撤权/活动和发布门禁仍需完成。无正式部署、迁移、付费调用或 Git 暂存/提交，TRUSTED_MAIN_V1、独立证明/A11 延期、认证异常中断及不改 Codex core 的边界保持。
+
+
+## 2026-10-17：D06 实测执行范围来源
+
+新增固定摘要、企业/期限绑定的服务端 D06 文件入口、只读当前范围 API，以及实际动作覆盖/六项范围/并发关系的发布校验。验证、预览、发布和当前文档读取重查来源，配置变化使旧验证失效，到期/收紧不再返回可用文档，历史保持原样。管理端显示测量元数据和适用范围，读取失败/到期保留草稿值并移除旧范围。详见 [D06 合同](../../docs/specs/enterprise-governance-execution-limits-contract.md) 和 [验证记录](results/litellm-governance-execution-limits-20261017.json)。
+
+测量引用与摘要的形状合法不证明测量实际执行；未提供生产 D06 文件及原始证据，生产资格仍 0/8。D04 两类、D06 一类已具备来源实现，其余五类缺失；五类完整模板/模板筛选及真实工具、跨代次累计、依赖熔断、一次确认、即时撤权/活动和发布门禁仍未完成。完整四组目标保持，不将本次配置校验当成运行时执行验收。没有部署、生产迁移、付费调用或 Git 暂存/提交，TRUSTED_MAIN_V1、独立证明/A11 延期及认证异常中断、不改 Codex core 的边界不变。
 
 
 ## 任务累计时长的在途请求验证

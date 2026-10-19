@@ -1,0 +1,1340 @@
+{
+  "schemaVersion": 1,
+  "date": "2026-10-17",
+  "stage": "MAIN_SELECTED_TASK_WORKSPACE_BINDING_V1",
+  "goalStatus": "ACTIVE",
+  "status": "WORKSPACE_SELECTION_AND_IMMUTABLE_TASK_BINDING_VERIFIED_TOOL_GOVERNANCE_OPEN",
+  "userDecisions": {
+    "admissionProfile": "TRUSTED_MAIN_V1",
+    "independentDeviceAndProcessAttestation": "DEFERRED",
+    "independentClientSystemService": "DEFERRED",
+    "runtimeQualified": false,
+    "processGeneration": null,
+    "authenticationFailure": "TERMINATE_WITHOUT_CODEX_CORE_EXTENSION",
+    "licenseChecksUnchanged": true
+  },
+  "changes": [
+    "Main owns the native directory chooser and canonicalizes the actual chosen directory. Renderer can submit only READ_ONLY/READ_WRITE or null to clear, then an opaque original selection ID at first task admission; raw paths, permission escalation and workspace changes during continuation are rejected by strict business schemas.",
+    "A selection is tied to the original current enterprise/subject/session, expires with that session and is consumed once. Both sides of the chooser verify the current business session; session change, a new choice or cancellation invalidates the pending original. Local cancellation revokes consent even if remote verification is unavailable.",
+    "Before any native/bootstrap/control effect, Main verifies canonical root device/inode and saves original consent in the existing encrypted permanent owner journal. Original replay must match the same selection ID; workspace root/mode/owner cannot be added, removed or reassigned later. Read/list/history only project id/root/mode to the owning UI.",
+    "Authenticated long enterprise workspaces align at the top of their scroll container so header controls remain clickable after multi-round growth/reload. Employee UI can select or cancel a workspace before the first call, displays the bound original directory after admission/reload/continuation, and locks workspace changes for that permanent task. Text-only capability is stated explicitly.",
+    "Native retains its private cwd, empty environments/dynamic tools and existing sandbox. Selected workspace is not installed as native cwd, a file/command tool, a new MCP server or an execution permission. Later tools must independently recheck current business authorization, original consent/root identity, pre/post governance, operation approval and sandbox."
+  ],
+  "verification": {
+    "commands": [
+      {
+        "name": "lint",
+        "command": [
+          "npm",
+          "run",
+          "lint"
+        ],
+        "exitCode": 0,
+        "elapsedSeconds": 19.53,
+        "logSha256": "7719572e1e2f3641f342e1d2f8c4c23ceeb7268e81f560ac99fe04460d37e313"
+      },
+      {
+        "name": "typecheck",
+        "command": [
+          "npm",
+          "run",
+          "typecheck"
+        ],
+        "exitCode": 0,
+        "elapsedSeconds": 52.96,
+        "logSha256": "a9dd368070515dd8569732b675fac2d8a1e7e240fe4a8d48434430962674554d"
+      },
+      {
+        "name": "test",
+        "command": [
+          "npm",
+          "test"
+        ],
+        "exitCode": 1,
+        "elapsedSeconds": 565.25,
+        "logSha256": "b9051406c88ecf7e0ea46779700db1a4c83caa19991c3523c55db4ea292b2411"
+      },
+      {
+        "name": "isolated-git",
+        "command": [
+          "./node_modules/.bin/vitest",
+          "run",
+          "src/main/localGit/reviewFileContent.test.ts",
+          "--maxWorkers=1"
+        ],
+        "exitCode": 0,
+        "elapsedSeconds": 3.65,
+        "logSha256": "76c214c9d3d559ec9a0b5206816657449c41dad67bbdd373fc06a05c94ee46a8"
+      },
+      {
+        "name": "test-release-contract",
+        "command": [
+          "npm",
+          "run",
+          "test:release-contract"
+        ],
+        "exitCode": 0,
+        "elapsedSeconds": 4.92,
+        "logSha256": "91adcf7606354c998af22656c2c3eb95904a65768a0b148386a56b446863cff5"
+      },
+      {
+        "name": "test-reference-analysis",
+        "command": [
+          "npm",
+          "run",
+          "test:reference-analysis"
+        ],
+        "exitCode": 0,
+        "elapsedSeconds": 2.62,
+        "logSha256": "334cbb2ff2cd0d95a4610bf10c7481360c3b5e88bf95503fe56e3487d3987f11"
+      },
+      {
+        "name": "test-codex-verifiers",
+        "command": [
+          "npm",
+          "run",
+          "test:codex-verifiers"
+        ],
+        "exitCode": 0,
+        "elapsedSeconds": 5.25,
+        "logSha256": "a1443646bcd6cc2f7c153ed4ab8360ebfb0ce2a4e6a795749fcbb2e0233d32a3"
+      },
+      {
+        "name": "build",
+        "command": [
+          "./node_modules/.bin/electron-vite",
+          "build"
+        ],
+        "exitCode": 0,
+        "elapsedSeconds": 31.47,
+        "logSha256": "dd89a20b0e0e9474a50ed6e31dbaf438d1fac5606d62b7cdb213661a15a3281e"
+      },
+      {
+        "name": "electron",
+        "command": [
+          "node",
+          "scripts/verify-enterprise-native-chat-workspace.mjs"
+        ],
+        "exitCode": 1,
+        "elapsedSeconds": 49.62,
+        "logSha256": "976b65823042470253bedf99cdb203950fa6d131b27d253a1d05fec5ddbaea69"
+      },
+      {
+        "name": "lint",
+        "command": [
+          "npm",
+          "run",
+          "lint"
+        ],
+        "exitCode": 0,
+        "elapsedSeconds": 6.03,
+        "log": "final-lint.log",
+        "logSha256": "7719572e1e2f3641f342e1d2f8c4c23ceeb7268e81f560ac99fe04460d37e313"
+      },
+      {
+        "name": "typecheck",
+        "command": [
+          "npm",
+          "run",
+          "typecheck"
+        ],
+        "exitCode": 0,
+        "elapsedSeconds": 51.89,
+        "log": "final-typecheck.log",
+        "logSha256": "a9dd368070515dd8569732b675fac2d8a1e7e240fe4a8d48434430962674554d"
+      },
+      {
+        "name": "layout-targeted",
+        "command": [
+          "./node_modules/.bin/vitest",
+          "run",
+          "src/renderer/src/enterprise/EnterpriseEntry.test.tsx",
+          "src/renderer/src/enterprise/EnterpriseChatPanel.test.tsx",
+          "--maxWorkers=2"
+        ],
+        "exitCode": 0,
+        "elapsedSeconds": 8.35,
+        "log": "final-layout-targeted.log",
+        "logSha256": "5bbe07dfeb8e1570941e2b18804c620e6b8362e70f5cf3da715c3cd26d18ebe7"
+      },
+      {
+        "name": "build",
+        "command": [
+          "./node_modules/.bin/electron-vite",
+          "build"
+        ],
+        "exitCode": 0,
+        "elapsedSeconds": 29.2,
+        "log": "final-build.log",
+        "logSha256": "789e44359eccff3071b0a8793ef297ba8b40484cf491f2aa19a295d1a293dd9b"
+      },
+      {
+        "name": "electron",
+        "command": [
+          "node",
+          "scripts/verify-enterprise-native-chat-workspace.mjs"
+        ],
+        "exitCode": 0,
+        "elapsedSeconds": 36.42,
+        "log": "final-electron.log",
+        "logSha256": "f5dced08a80d381a91d985eefea91737a98298270a0cb3041dbbbe0eacee05fe"
+      }
+    ],
+    "desktopTestSummaries": [
+      "⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯",
+      "Test Files  1 failed | 301 passed | 3 skipped (305)",
+      "Tests  1 failed | 3609 passed | 3 skipped (3613)",
+      "Isolated unchanged Git suite: 3/3 passed; original full run is retained as failed, no timeout threshold changed."
+    ],
+    "sourceAudit": {
+      "checked": 1850,
+      "mismatches": [],
+      "extra": []
+    },
+    "candidateSourceSha256": {
+      "desktop-app/scripts/verify-enterprise-native-chat-workspace.mjs": "09e786b5e7d7c41d166e8f716a5fbdebb7d71698afd6fceb0da3daffa763374f",
+      "desktop-app/src/shared/enterpriseChatApi.ts": "84a52501ae86313feff18e1c5b6a96534a14d16d15b7ce35e6b1df8be9236bce",
+      "desktop-app/src/main/index.ts": "73d2178ded71bfa755aac50156c67813461ca9a4005899a20a7d750ab5262cf2",
+      "desktop-app/src/preload/enterpriseChatBridge.ts": "1f4cca5ec27f2d3a16c0e85bda4dd0814811a47ce365fc0e7f71e6f0470351b7",
+      "desktop-app/src/preload/enterpriseChatBridge.test.ts": "4eac464afeb6eb7cf9076ff481b44071dc69715d5d1314be3947261184f390bd",
+      "desktop-app/src/main/enterprise/EnterpriseThreadOwnerStore.ts": "c796b277ce88a16c796581f6779d5d920ca9ed21c4d216b0da73d1cd9a44bab1",
+      "desktop-app/src/main/enterprise/EnterpriseTaskService.ts": "beba884399d33ada4502a68bdb4702a400cd8d9b3c596e5f2852d166f9d31891",
+      "desktop-app/src/main/enterprise/EnterpriseWorkspaceSelection.test.ts": "cada758b52dbbe26c166f5d541f9cdb35c43653763afd5c208e8ed0c95321f6c",
+      "desktop-app/src/main/enterprise/EnterpriseTaskService.test.ts": "b34ec5ea81cae6e1c81244f654ab87c5711794378af3a51188d3428eb15617ac",
+      "desktop-app/src/main/enterprise/registerEnterpriseChatIpc.test.ts": "d1ccbb0d26b2c73a5381c757ce77f12c4807d2cf998c0e2c39e3ad0c0998436a",
+      "desktop-app/src/main/enterprise/EnterpriseWorkspaceSelection.ts": "27e86891505cafa0d349bd489f738465e32408683ef4d088ba0c6eb7e6b36e18",
+      "desktop-app/src/main/enterprise/registerEnterpriseChatIpc.ts": "97d2f6a0e20c0d35411de89927e2571279fae07e55189b6c7886acc39c1b6be5",
+      "desktop-app/src/renderer/src/enterprise/EnterpriseChatPanel.test.tsx": "a323c4b7b4d388a424ed563c439d419d172be27654406dbccb32e77d932b9f7a",
+      "desktop-app/src/renderer/src/enterprise/enterpriseChatPresentation.ts": "f14492cc562eb29e465e45fcef88b2311939e3bfa2924ebe75947fda33ab8492",
+      "desktop-app/src/renderer/src/enterprise/EnterpriseChatConversation.test.ts": "522acfc44b51410fb0a44b4f7170528da2fda60cd7a6332d12591192e27dfe6f",
+      "desktop-app/src/renderer/src/enterprise/EnterpriseChatConversation.ts": "f7213c1569e866c351097a0ecfbb47e7c02d2d80067d66ea80ec51af7e3bb9b1",
+      "desktop-app/src/renderer/src/enterprise/EnterpriseChatPanel.tsx": "bd9fb4854ca5e4a0da61cb538032c03d353e32717b6e65220cf36629a9cdefb3",
+      "desktop-app/src/renderer/src/enterprise/EnterpriseEntry.tsx": "9eb2202b75f343b93c3c3a25bd06b0933f2361628eccc0b7de670a28e965b111",
+      "desktop-app/scripts/fixtures/enterprise-native-chat-fixture.mjs": "ad31b8d7c8d29280689f43a452472fee9bb834656a55b94806c9294986d4e74e"
+    },
+    "fullUnitSourceBeforeFinalCssOnlyAlignment": {
+      "desktop-app/scripts/verify-enterprise-native-chat-workspace.mjs": "09e786b5e7d7c41d166e8f716a5fbdebb7d71698afd6fceb0da3daffa763374f",
+      "desktop-app/src/shared/enterpriseChatApi.ts": "84a52501ae86313feff18e1c5b6a96534a14d16d15b7ce35e6b1df8be9236bce",
+      "desktop-app/src/main/index.ts": "73d2178ded71bfa755aac50156c67813461ca9a4005899a20a7d750ab5262cf2",
+      "desktop-app/src/preload/enterpriseChatBridge.ts": "1f4cca5ec27f2d3a16c0e85bda4dd0814811a47ce365fc0e7f71e6f0470351b7",
+      "desktop-app/src/preload/enterpriseChatBridge.test.ts": "4eac464afeb6eb7cf9076ff481b44071dc69715d5d1314be3947261184f390bd",
+      "desktop-app/src/main/enterprise/EnterpriseThreadOwnerStore.ts": "c796b277ce88a16c796581f6779d5d920ca9ed21c4d216b0da73d1cd9a44bab1",
+      "desktop-app/src/main/enterprise/EnterpriseTaskService.ts": "beba884399d33ada4502a68bdb4702a400cd8d9b3c596e5f2852d166f9d31891",
+      "desktop-app/src/main/enterprise/EnterpriseWorkspaceSelection.test.ts": "cada758b52dbbe26c166f5d541f9cdb35c43653763afd5c208e8ed0c95321f6c",
+      "desktop-app/src/main/enterprise/EnterpriseTaskService.test.ts": "b34ec5ea81cae6e1c81244f654ab87c5711794378af3a51188d3428eb15617ac",
+      "desktop-app/src/main/enterprise/registerEnterpriseChatIpc.test.ts": "d1ccbb0d26b2c73a5381c757ce77f12c4807d2cf998c0e2c39e3ad0c0998436a",
+      "desktop-app/src/main/enterprise/EnterpriseWorkspaceSelection.ts": "27e86891505cafa0d349bd489f738465e32408683ef4d088ba0c6eb7e6b36e18",
+      "desktop-app/src/main/enterprise/registerEnterpriseChatIpc.ts": "97d2f6a0e20c0d35411de89927e2571279fae07e55189b6c7886acc39c1b6be5",
+      "desktop-app/src/renderer/src/enterprise/EnterpriseChatPanel.test.tsx": "a323c4b7b4d388a424ed563c439d419d172be27654406dbccb32e77d932b9f7a",
+      "desktop-app/src/renderer/src/enterprise/enterpriseChatPresentation.ts": "f14492cc562eb29e465e45fcef88b2311939e3bfa2924ebe75947fda33ab8492",
+      "desktop-app/src/renderer/src/enterprise/EnterpriseChatConversation.test.ts": "522acfc44b51410fb0a44b4f7170528da2fda60cd7a6332d12591192e27dfe6f",
+      "desktop-app/src/renderer/src/enterprise/EnterpriseChatConversation.ts": "f7213c1569e866c351097a0ecfbb47e7c02d2d80067d66ea80ec51af7e3bb9b1",
+      "desktop-app/src/renderer/src/enterprise/EnterpriseChatPanel.tsx": "bd9fb4854ca5e4a0da61cb538032c03d353e32717b6e65220cf36629a9cdefb3",
+      "desktop-app/scripts/fixtures/enterprise-native-chat-fixture.mjs": "ad31b8d7c8d29280689f43a452472fee9bb834656a55b94806c9294986d4e74e"
+    },
+    "finalLayoutTargetedLogSha256": "5bbe07dfeb8e1570941e2b18804c620e6b8362e70f5cf3da715c3cd26d18ebe7",
+    "electronNative": {
+      "schemaVersion": 1,
+      "generatedAt": "2026-10-17T09:52:50.520Z",
+      "scope": "main-selected-workspace-binding-real-electron-native-three-rounds",
+      "checks": [
+        {
+          "scenario": "READ_ONLY",
+          "rounds": [
+            {
+              "round": 1,
+              "sameTaskAndThread": true,
+              "acceptedClosure": true,
+              "originalMessagesVisible": true,
+              "distinctKeys": 1
+            },
+            {
+              "round": 2,
+              "sameTaskAndThread": true,
+              "acceptedClosure": true,
+              "originalMessagesVisible": true,
+              "distinctKeys": 2
+            },
+            {
+              "round": 3,
+              "sameTaskAndThread": true,
+              "acceptedClosure": true,
+              "originalMessagesVisible": true,
+              "distinctKeys": 3
+            }
+          ],
+          "reloadListAndReconnectReadOnly": true,
+          "lostAdmissionAckRecoveredWithoutResubmit": false
+        },
+        {
+          "scenario": "READ_WRITE",
+          "rounds": [
+            {
+              "round": 1,
+              "sameTaskAndThread": true,
+              "acceptedClosure": true,
+              "originalMessagesVisible": true,
+              "distinctKeys": 1
+            },
+            {
+              "round": 2,
+              "sameTaskAndThread": true,
+              "acceptedClosure": true,
+              "originalMessagesVisible": true,
+              "distinctKeys": 2
+            },
+            {
+              "round": 3,
+              "sameTaskAndThread": true,
+              "acceptedClosure": true,
+              "originalMessagesVisible": true,
+              "distinctKeys": 3
+            }
+          ],
+          "reloadListAndReconnectReadOnly": true,
+          "lostAdmissionAckRecoveredWithoutResubmit": false
+        }
+      ],
+      "scenarios": [
+        {
+          "scenario": "success",
+          "javaControl": false,
+          "workspaceBinding": {
+            "id": "538e1e57-4797-420e-810b-7911fede5236",
+            "root": "/private/var/folders/wd/cvfh5tnd4ds4027l2dhdhzbr0000gn/T/daswork-native-chat-workspace-8fvSPi/READ_ONLY/selected-workspace",
+            "mode": "READ_ONLY",
+            "schemaVersion": 1,
+            "enterpriseId": "f9bce09f-3e93-47d8-b865-9005160ec809",
+            "subjectId": "42",
+            "sessionRef": "7b40025b-da7d-4b2f-baf0-cba6fa443bc8",
+            "expiresAt": 1792231072797,
+            "device": "16777224",
+            "inode": "162798072"
+          },
+          "serverTaskId": "087c7cfc-5f92-49c5-8a6c-bf313803b3c5",
+          "nativeThreadId": "01a14947-642f-7540-83eb-054b45c3d814",
+          "preparation": {
+            "schemaVersion": 1,
+            "profile": "DESKTOP_GENERATION_CREATE_V1",
+            "operationId": "42b8c2d2-5c26-4a3f-8e5f-4bad5cd0d5fc",
+            "taskId": "087c7cfc-5f92-49c5-8a6c-bf313803b3c5",
+            "enterpriseId": "f9bce09f-3e93-47d8-b865-9005160ec809",
+            "sessionRef": "7b40025b-da7d-4b2f-baf0-cba6fa443bc8",
+            "executionInstanceId": "688c4912-6c33-47fe-8b6c-e60b33fd672c",
+            "version": "2",
+            "expectedVersion": "1",
+            "nativeThreadId": "01a14947-642f-7540-83eb-054b45c3d814",
+            "bodyHash": "e58608edd01d215f19036cf6ae30a7167292e2f41d8bdd9b37729be0af606ccc",
+            "createdAt": "2026-10-17T09:52:58.136Z",
+            "runtimeQualified": false,
+            "executionAuthorized": false,
+            "state": "PREPARED",
+            "errorCode": null,
+            "httpStatus": 200,
+            "preparation": {
+              "generation": "1",
+              "bindingId": "332eeaed-9cb8-409a-b6d1-b303ce048c54",
+              "credentialId": "67ac42fc-168f-48c3-ba0b-90a5aef0fc91",
+              "credentialDeliveryId": "b2917810-d2a3-42b2-ac51-54754dffa28f",
+              "credentialState": "ISSUING",
+              "lease": {
+                "id": "ed1a3660-df69-4643-ae09-0b95b09e5f70",
+                "sequence": "1",
+                "issuedAt": "2026-10-17T09:52:58.134Z",
+                "expiresAt": "2026-10-17T09:57:58.134Z"
+              }
+            }
+          },
+          "proof": {
+            "schemaVersion": 1,
+            "executionInstanceId": "688c4912-6c33-47fe-8b6c-e60b33fd672c",
+            "sessionRef": "7b40025b-da7d-4b2f-baf0-cba6fa443bc8",
+            "enterpriseId": "f9bce09f-3e93-47d8-b865-9005160ec809",
+            "keyFingerprint": "a56b51d9bcf30a8495308fd411c75743bb5cfb8e8a340459c6a2ff181559ec53",
+            "registeredAt": "2026-10-17T09:52:53.250Z",
+            "expiresAt": "2026-10-17T09:57:52.797Z",
+            "proofStatus": "VERIFIED",
+            "runtimeQualified": false
+          },
+          "stats": {
+            "registrationPosts": 1,
+            "taskPosts": 1,
+            "preparationPosts": 3,
+            "issuePosts": 3,
+            "claimPosts": 3,
+            "nativePosts": 3,
+            "nativeModelDiscoveryRequests": 11,
+            "confirmationPosts": 3,
+            "lifecyclePosts": 3,
+            "lifecycleGets": 6,
+            "lifecyclePendingGets": 3,
+            "closurePosts": 3,
+            "closureGets": 3,
+            "closurePendingGets": 0,
+            "upstreamCalls": 3,
+            "signatureChecks": 20,
+            "requestPromptExact": true
+          },
+          "events": [
+            "AUTHENTICATED_NATIVE_REQUEST",
+            "HELD",
+            "MAIN_SIGNED_REAL_TURN",
+            "SEND_CLAIMED",
+            "LOCAL_RESPONSE_FINISHED",
+            "AUTHENTICATED_NATIVE_REQUEST",
+            "HELD",
+            "MAIN_SIGNED_REAL_TURN",
+            "SEND_CLAIMED",
+            "LOCAL_RESPONSE_FINISHED",
+            "AUTHENTICATED_NATIVE_REQUEST",
+            "HELD",
+            "MAIN_SIGNED_REAL_TURN",
+            "SEND_CLAIMED",
+            "LOCAL_RESPONSE_FINISHED"
+          ],
+          "failures": [],
+          "nativePids": [
+            50245,
+            50255,
+            50284
+          ],
+          "ownerCount": 1,
+          "workflowCount": 3,
+          "distinctFixtureKeys": 3,
+          "nativeTurnId": "01a14947-870f-77c3-a2d9-ce86a11073b3",
+          "nativeState": "COMPLETED",
+          "activityEvidence": {
+            "schemaVersion": 1,
+            "profile": "MAIN_NATIVE_TEXT_ACTIVITY_V1",
+            "nativeThreadId": "01a14947-642f-7540-83eb-054b45c3d814",
+            "nativeTurnId": "01a14947-870f-77c3-a2d9-ce86a11073b3",
+            "nativeResult": "COMPLETED",
+            "itemCount": 2,
+            "observedItemCount": 2,
+            "digest": "898a0e8264fa9a77a8edc075f211b1af8607a72b283a335c45a89420490cbb86"
+          },
+          "activitySnapshot": {
+            "schemaVersion": 1,
+            "profile": "MAIN_NATIVE_TEXT_SNAPSHOT_V1",
+            "activity": {
+              "schemaVersion": 1,
+              "profile": "MAIN_NATIVE_TEXT_ACTIVITY_V1",
+              "nativeThreadId": "01a14947-642f-7540-83eb-054b45c3d814",
+              "nativeTurnId": "01a14947-870f-77c3-a2d9-ce86a11073b3",
+              "nativeResult": "COMPLETED",
+              "itemCount": 2,
+              "observedItemCount": 2,
+              "digest": "898a0e8264fa9a77a8edc075f211b1af8607a72b283a335c45a89420490cbb86"
+            },
+            "items": [
+              {
+                "id": "01a14947-8869-75a2-9383-745f55aa69d2",
+                "type": "userMessage"
+              },
+              {
+                "id": "message-e7ad0c5c-14ce-4643-89d5-bdfcdb209200",
+                "type": "agentMessage"
+              }
+            ],
+            "observedItems": [
+              [
+                "01a14947-8869-75a2-9383-745f55aa69d2",
+                "userMessage"
+              ],
+              [
+                "message-e7ad0c5c-14ce-4643-89d5-bdfcdb209200",
+                "agentMessage"
+              ]
+            ]
+          },
+          "confirmations": 1,
+          "lifecycles": [
+            {
+              "intent": {
+                "schemaVersion": 1,
+                "operationId": "09baf990-8087-4e81-9470-84f0cb3f0bc3",
+                "taskId": "087c7cfc-5f92-49c5-8a6c-bf313803b3c5",
+                "generation": "1",
+                "preparationOperationId": "42b8c2d2-5c26-4a3f-8e5f-4bad5cd0d5fc",
+                "executionInstanceId": "688c4912-6c33-47fe-8b6c-e60b33fd672c",
+                "nativeThreadId": "01a14947-642f-7540-83eb-054b45c3d814",
+                "nativeTurnId": "01a14947-6694-7770-b31a-fc5458509d6a",
+                "action": "NATIVE_TERMINAL",
+                "nativeResult": "COMPLETED"
+              },
+              "sessionRef": "7b40025b-da7d-4b2f-baf0-cba6fa443bc8",
+              "receipt": {
+                "schemaVersion": 1,
+                "operationId": "09baf990-8087-4e81-9470-84f0cb3f0bc3",
+                "taskId": "087c7cfc-5f92-49c5-8a6c-bf313803b3c5",
+                "generation": "1",
+                "preparationOperationId": "42b8c2d2-5c26-4a3f-8e5f-4bad5cd0d5fc",
+                "executionInstanceId": "688c4912-6c33-47fe-8b6c-e60b33fd672c",
+                "nativeThreadId": "01a14947-642f-7540-83eb-054b45c3d814",
+                "nativeTurnId": "01a14947-6694-7770-b31a-fc5458509d6a",
+                "action": "NATIVE_TERMINAL",
+                "nativeResult": "COMPLETED",
+                "profile": "DESKTOP_GENERATION_LIFECYCLE_V1",
+                "enterpriseId": "f9bce09f-3e93-47d8-b865-9005160ec809",
+                "sessionRef": "7b40025b-da7d-4b2f-baf0-cba6fa443bc8",
+                "bodyHash": "29e903f91fef0bed048d2c438a29bd81da8792c5895c304344005510499816cf",
+                "state": "ACCEPTED",
+                "errorCode": null,
+                "createdAt": "2026-10-17T09:52:59.264Z",
+                "fenceRecorded": true,
+                "nativeResultSource": "MAIN_REPORT",
+                "taskClosureState": "UNCONFIRMED",
+                "upstreamStopState": "UNKNOWN",
+                "costSettlementState": "UNKNOWN",
+                "runtimeQualified": false,
+                "executionAuthorized": false
+              }
+            },
+            {
+              "intent": {
+                "schemaVersion": 1,
+                "operationId": "e027e153-1bd2-4875-9664-d2ef13c8da23",
+                "taskId": "087c7cfc-5f92-49c5-8a6c-bf313803b3c5",
+                "generation": "2",
+                "preparationOperationId": "18bc5724-c3a4-4368-b985-acb654ddf889",
+                "executionInstanceId": "688c4912-6c33-47fe-8b6c-e60b33fd672c",
+                "nativeThreadId": "01a14947-642f-7540-83eb-054b45c3d814",
+                "nativeTurnId": "01a14947-769c-7d82-b5c5-3f2887b392c0",
+                "action": "NATIVE_TERMINAL",
+                "nativeResult": "COMPLETED"
+              },
+              "sessionRef": "7b40025b-da7d-4b2f-baf0-cba6fa443bc8",
+              "receipt": {
+                "schemaVersion": 1,
+                "operationId": "e027e153-1bd2-4875-9664-d2ef13c8da23",
+                "taskId": "087c7cfc-5f92-49c5-8a6c-bf313803b3c5",
+                "generation": "2",
+                "preparationOperationId": "18bc5724-c3a4-4368-b985-acb654ddf889",
+                "executionInstanceId": "688c4912-6c33-47fe-8b6c-e60b33fd672c",
+                "nativeThreadId": "01a14947-642f-7540-83eb-054b45c3d814",
+                "nativeTurnId": "01a14947-769c-7d82-b5c5-3f2887b392c0",
+                "action": "NATIVE_TERMINAL",
+                "nativeResult": "COMPLETED",
+                "profile": "DESKTOP_GENERATION_LIFECYCLE_V1",
+                "enterpriseId": "f9bce09f-3e93-47d8-b865-9005160ec809",
+                "sessionRef": "7b40025b-da7d-4b2f-baf0-cba6fa443bc8",
+                "bodyHash": "6b71397317a2179a07be2ef4019e17f813d167bea265d80028fed399df0c6b2b",
+                "state": "ACCEPTED",
+                "errorCode": null,
+                "createdAt": "2026-10-17T09:53:03.371Z",
+                "fenceRecorded": true,
+                "nativeResultSource": "MAIN_REPORT",
+                "taskClosureState": "UNCONFIRMED",
+                "upstreamStopState": "UNKNOWN",
+                "costSettlementState": "UNKNOWN",
+                "runtimeQualified": false,
+                "executionAuthorized": false
+              }
+            },
+            {
+              "intent": {
+                "schemaVersion": 1,
+                "operationId": "d40a13db-6352-4cb2-82d0-20bb9475cbb4",
+                "taskId": "087c7cfc-5f92-49c5-8a6c-bf313803b3c5",
+                "generation": "3",
+                "preparationOperationId": "eae75b45-ba93-4329-959a-ade3db4946b4",
+                "executionInstanceId": "688c4912-6c33-47fe-8b6c-e60b33fd672c",
+                "nativeThreadId": "01a14947-642f-7540-83eb-054b45c3d814",
+                "nativeTurnId": "01a14947-870f-77c3-a2d9-ce86a11073b3",
+                "action": "NATIVE_TERMINAL",
+                "nativeResult": "COMPLETED"
+              },
+              "sessionRef": "7b40025b-da7d-4b2f-baf0-cba6fa443bc8",
+              "receipt": {
+                "schemaVersion": 1,
+                "operationId": "d40a13db-6352-4cb2-82d0-20bb9475cbb4",
+                "taskId": "087c7cfc-5f92-49c5-8a6c-bf313803b3c5",
+                "generation": "3",
+                "preparationOperationId": "eae75b45-ba93-4329-959a-ade3db4946b4",
+                "executionInstanceId": "688c4912-6c33-47fe-8b6c-e60b33fd672c",
+                "nativeThreadId": "01a14947-642f-7540-83eb-054b45c3d814",
+                "nativeTurnId": "01a14947-870f-77c3-a2d9-ce86a11073b3",
+                "action": "NATIVE_TERMINAL",
+                "nativeResult": "COMPLETED",
+                "profile": "DESKTOP_GENERATION_LIFECYCLE_V1",
+                "enterpriseId": "f9bce09f-3e93-47d8-b865-9005160ec809",
+                "sessionRef": "7b40025b-da7d-4b2f-baf0-cba6fa443bc8",
+                "bodyHash": "f6c06aa014c8732d19828e174109c4c6a5fa3b2fa4f5317fda4e0df0571a43d2",
+                "state": "ACCEPTED",
+                "errorCode": null,
+                "createdAt": "2026-10-17T09:53:07.609Z",
+                "fenceRecorded": true,
+                "nativeResultSource": "MAIN_REPORT",
+                "taskClosureState": "UNCONFIRMED",
+                "upstreamStopState": "UNKNOWN",
+                "costSettlementState": "UNKNOWN",
+                "runtimeQualified": false,
+                "executionAuthorized": false
+              }
+            }
+          ],
+          "closures": [
+            {
+              "intent": {
+                "schemaVersion": 1,
+                "operationId": "acaa0c6c-1ea4-43c0-be67-cc71f981077c",
+                "taskId": "087c7cfc-5f92-49c5-8a6c-bf313803b3c5",
+                "generation": "1",
+                "expectedVersion": "3",
+                "preparationOperationId": "42b8c2d2-5c26-4a3f-8e5f-4bad5cd0d5fc",
+                "lifecycleOperationId": "09baf990-8087-4e81-9470-84f0cb3f0bc3",
+                "executionInstanceId": "688c4912-6c33-47fe-8b6c-e60b33fd672c",
+                "nativeThreadId": "01a14947-642f-7540-83eb-054b45c3d814",
+                "nativeTurnId": "01a14947-6694-7770-b31a-fc5458509d6a",
+                "nativeResult": "COMPLETED",
+                "activityEvidence": {
+                  "schemaVersion": 1,
+                  "profile": "MAIN_NATIVE_TEXT_ACTIVITY_V1",
+                  "nativeThreadId": "01a14947-642f-7540-83eb-054b45c3d814",
+                  "nativeTurnId": "01a14947-6694-7770-b31a-fc5458509d6a",
+                  "nativeResult": "COMPLETED",
+                  "itemCount": 2,
+                  "observedItemCount": 2,
+                  "digest": "6137a6cedb5dcb4993d7a4852d1cc95b9ad2b9eb5e8973e38090cf3025a97118"
+                }
+              },
+              "sessionRef": "7b40025b-da7d-4b2f-baf0-cba6fa443bc8",
+              "receipt": {
+                "schemaVersion": 1,
+                "operationId": "acaa0c6c-1ea4-43c0-be67-cc71f981077c",
+                "taskId": "087c7cfc-5f92-49c5-8a6c-bf313803b3c5",
+                "generation": "1",
+                "expectedVersion": "3",
+                "preparationOperationId": "42b8c2d2-5c26-4a3f-8e5f-4bad5cd0d5fc",
+                "lifecycleOperationId": "09baf990-8087-4e81-9470-84f0cb3f0bc3",
+                "executionInstanceId": "688c4912-6c33-47fe-8b6c-e60b33fd672c",
+                "nativeThreadId": "01a14947-642f-7540-83eb-054b45c3d814",
+                "nativeTurnId": "01a14947-6694-7770-b31a-fc5458509d6a",
+                "nativeResult": "COMPLETED",
+                "profile": "DESKTOP_GENERATION_CLOSURE_V1",
+                "enterpriseId": "f9bce09f-3e93-47d8-b865-9005160ec809",
+                "sessionRef": "7b40025b-da7d-4b2f-baf0-cba6fa443bc8",
+                "bodyHash": "55dc0631ba5161377c17fce9f2f8a060ece65aa510ae43100ef51a7ad6d1d5da",
+                "state": "ACCEPTED",
+                "errorCode": null,
+                "createdAt": "2026-10-17T09:52:59.422Z",
+                "generationClosureState": "CLOSED",
+                "taskClosureState": "CLOSED",
+                "closedAt": "2026-10-17T09:52:59.422Z",
+                "version": "4",
+                "nativeResultSource": "MAIN_REPORT",
+                "activitySource": "MAIN_NATIVE_TEXT_ACTIVITY_V1",
+                "upstreamStopState": "UNKNOWN",
+                "costSettlementState": "UNKNOWN",
+                "runtimeQualified": false,
+                "executionAuthorized": false
+              }
+            },
+            {
+              "intent": {
+                "schemaVersion": 1,
+                "operationId": "65b2d72b-9f84-4370-9329-ed3f16e7a81f",
+                "taskId": "087c7cfc-5f92-49c5-8a6c-bf313803b3c5",
+                "generation": "2",
+                "expectedVersion": "6",
+                "preparationOperationId": "18bc5724-c3a4-4368-b985-acb654ddf889",
+                "lifecycleOperationId": "e027e153-1bd2-4875-9664-d2ef13c8da23",
+                "executionInstanceId": "688c4912-6c33-47fe-8b6c-e60b33fd672c",
+                "nativeThreadId": "01a14947-642f-7540-83eb-054b45c3d814",
+                "nativeTurnId": "01a14947-769c-7d82-b5c5-3f2887b392c0",
+                "nativeResult": "COMPLETED",
+                "activityEvidence": {
+                  "schemaVersion": 1,
+                  "profile": "MAIN_NATIVE_TEXT_ACTIVITY_V1",
+                  "nativeThreadId": "01a14947-642f-7540-83eb-054b45c3d814",
+                  "nativeTurnId": "01a14947-769c-7d82-b5c5-3f2887b392c0",
+                  "nativeResult": "COMPLETED",
+                  "itemCount": 2,
+                  "observedItemCount": 2,
+                  "digest": "b57568cf183851ab13f38e0f91a8711fde3ec11763b75ae4bc8e94f501ab1e45"
+                }
+              },
+              "sessionRef": "7b40025b-da7d-4b2f-baf0-cba6fa443bc8",
+              "receipt": {
+                "schemaVersion": 1,
+                "operationId": "65b2d72b-9f84-4370-9329-ed3f16e7a81f",
+                "taskId": "087c7cfc-5f92-49c5-8a6c-bf313803b3c5",
+                "generation": "2",
+                "expectedVersion": "6",
+                "preparationOperationId": "18bc5724-c3a4-4368-b985-acb654ddf889",
+                "lifecycleOperationId": "e027e153-1bd2-4875-9664-d2ef13c8da23",
+                "executionInstanceId": "688c4912-6c33-47fe-8b6c-e60b33fd672c",
+                "nativeThreadId": "01a14947-642f-7540-83eb-054b45c3d814",
+                "nativeTurnId": "01a14947-769c-7d82-b5c5-3f2887b392c0",
+                "nativeResult": "COMPLETED",
+                "profile": "DESKTOP_GENERATION_CLOSURE_V1",
+                "enterpriseId": "f9bce09f-3e93-47d8-b865-9005160ec809",
+                "sessionRef": "7b40025b-da7d-4b2f-baf0-cba6fa443bc8",
+                "bodyHash": "ce31cf590725bd93be68caf2d867bc30d701a46d9d900163daaf84bee3a15998",
+                "state": "ACCEPTED",
+                "errorCode": null,
+                "createdAt": "2026-10-17T09:53:03.495Z",
+                "generationClosureState": "CLOSED",
+                "taskClosureState": "CLOSED",
+                "closedAt": "2026-10-17T09:53:03.495Z",
+                "version": "7",
+                "nativeResultSource": "MAIN_REPORT",
+                "activitySource": "MAIN_NATIVE_TEXT_ACTIVITY_V1",
+                "upstreamStopState": "UNKNOWN",
+                "costSettlementState": "UNKNOWN",
+                "runtimeQualified": false,
+                "executionAuthorized": false
+              }
+            },
+            {
+              "intent": {
+                "schemaVersion": 1,
+                "operationId": "fd4d78db-27f0-46b1-94e1-f5607a5561a0",
+                "taskId": "087c7cfc-5f92-49c5-8a6c-bf313803b3c5",
+                "generation": "3",
+                "expectedVersion": "9",
+                "preparationOperationId": "eae75b45-ba93-4329-959a-ade3db4946b4",
+                "lifecycleOperationId": "d40a13db-6352-4cb2-82d0-20bb9475cbb4",
+                "executionInstanceId": "688c4912-6c33-47fe-8b6c-e60b33fd672c",
+                "nativeThreadId": "01a14947-642f-7540-83eb-054b45c3d814",
+                "nativeTurnId": "01a14947-870f-77c3-a2d9-ce86a11073b3",
+                "nativeResult": "COMPLETED",
+                "activityEvidence": {
+                  "schemaVersion": 1,
+                  "profile": "MAIN_NATIVE_TEXT_ACTIVITY_V1",
+                  "nativeThreadId": "01a14947-642f-7540-83eb-054b45c3d814",
+                  "nativeTurnId": "01a14947-870f-77c3-a2d9-ce86a11073b3",
+                  "nativeResult": "COMPLETED",
+                  "itemCount": 2,
+                  "observedItemCount": 2,
+                  "digest": "898a0e8264fa9a77a8edc075f211b1af8607a72b283a335c45a89420490cbb86"
+                }
+              },
+              "sessionRef": "7b40025b-da7d-4b2f-baf0-cba6fa443bc8",
+              "receipt": {
+                "schemaVersion": 1,
+                "operationId": "fd4d78db-27f0-46b1-94e1-f5607a5561a0",
+                "taskId": "087c7cfc-5f92-49c5-8a6c-bf313803b3c5",
+                "generation": "3",
+                "expectedVersion": "9",
+                "preparationOperationId": "eae75b45-ba93-4329-959a-ade3db4946b4",
+                "lifecycleOperationId": "d40a13db-6352-4cb2-82d0-20bb9475cbb4",
+                "executionInstanceId": "688c4912-6c33-47fe-8b6c-e60b33fd672c",
+                "nativeThreadId": "01a14947-642f-7540-83eb-054b45c3d814",
+                "nativeTurnId": "01a14947-870f-77c3-a2d9-ce86a11073b3",
+                "nativeResult": "COMPLETED",
+                "profile": "DESKTOP_GENERATION_CLOSURE_V1",
+                "enterpriseId": "f9bce09f-3e93-47d8-b865-9005160ec809",
+                "sessionRef": "7b40025b-da7d-4b2f-baf0-cba6fa443bc8",
+                "bodyHash": "367b164a4bd982d7b5c3f85ca16207261a86a4032e99cd98d7478212e3a71607",
+                "state": "ACCEPTED",
+                "errorCode": null,
+                "createdAt": "2026-10-17T09:53:07.743Z",
+                "generationClosureState": "CLOSED",
+                "taskClosureState": "CLOSED",
+                "closedAt": "2026-10-17T09:53:07.743Z",
+                "version": "10",
+                "nativeResultSource": "MAIN_REPORT",
+                "activitySource": "MAIN_NATIVE_TEXT_ACTIVITY_V1",
+                "upstreamStopState": "UNKNOWN",
+                "costSettlementState": "UNKNOWN",
+                "runtimeQualified": false,
+                "executionAuthorized": false
+              }
+            }
+          ],
+          "holdState": "UPSTREAM_FINISHED",
+          "runtimeQualified": false,
+          "processGeneration": null,
+          "journalContainsKey": false,
+          "snapshots": [
+            {
+              "requestId": "baae5c86-ce69-48e2-a45a-35936ed93381",
+              "clientTaskId": "1f22f670-69c0-4867-bb66-da3cd23e6ba8",
+              "phase": "COMPLETED",
+              "rejection": null,
+              "nativeTurnId": "01a14947-870f-77c3-a2d9-ce86a11073b3",
+              "runtimeQualified": false,
+              "workspace": {
+                "id": "538e1e57-4797-420e-810b-7911fede5236",
+                "root": "/private/var/folders/wd/cvfh5tnd4ds4027l2dhdhzbr0000gn/T/daswork-native-chat-workspace-8fvSPi/READ_ONLY/selected-workspace",
+                "mode": "READ_ONLY"
+              },
+              "closure": {
+                "state": "CLOSED",
+                "closedAt": "2026-10-17T09:53:07.743Z",
+                "upstreamStopState": "UNKNOWN",
+                "costSettlementState": "UNKNOWN"
+              },
+              "stop": null
+            }
+          ]
+        },
+        {
+          "scenario": "success",
+          "javaControl": false,
+          "workspaceBinding": {
+            "id": "ff33b1d5-c665-48e8-81d7-c524ded361a3",
+            "root": "/private/var/folders/wd/cvfh5tnd4ds4027l2dhdhzbr0000gn/T/daswork-native-chat-workspace-8fvSPi/READ_WRITE/selected-workspace",
+            "mode": "READ_WRITE",
+            "schemaVersion": 1,
+            "enterpriseId": "a9d00680-8c94-4502-a4f2-ec759ee846ce",
+            "subjectId": "42",
+            "sessionRef": "54bb6d8d-01e7-4cef-a4b3-023ea16f2e03",
+            "expiresAt": 1792231090830,
+            "device": "16777224",
+            "inode": "162798432"
+          },
+          "serverTaskId": "f5c0cd81-51e5-4e19-ab0c-e17991509931",
+          "nativeThreadId": "01a14947-a563-7b53-839f-65bbf14a83bd",
+          "preparation": {
+            "schemaVersion": 1,
+            "profile": "DESKTOP_GENERATION_CREATE_V1",
+            "operationId": "c2030389-0910-4787-8ee7-434ad739413e",
+            "taskId": "f5c0cd81-51e5-4e19-ab0c-e17991509931",
+            "enterpriseId": "a9d00680-8c94-4502-a4f2-ec759ee846ce",
+            "sessionRef": "54bb6d8d-01e7-4cef-a4b3-023ea16f2e03",
+            "executionInstanceId": "445c752a-100c-42b9-acc4-78d1aa226c06",
+            "version": "2",
+            "expectedVersion": "1",
+            "nativeThreadId": "01a14947-a563-7b53-839f-65bbf14a83bd",
+            "bodyHash": "62a9cab57ae0c2d2bae8fa1d8ab1c28bd2fa8f8720418bc1ff4b5e9700828687",
+            "createdAt": "2026-10-17T09:53:14.792Z",
+            "runtimeQualified": false,
+            "executionAuthorized": false,
+            "state": "PREPARED",
+            "errorCode": null,
+            "httpStatus": 200,
+            "preparation": {
+              "generation": "1",
+              "bindingId": "06fe3f58-d90e-4516-b5f3-976be69668ae",
+              "credentialId": "6e592e29-fbc1-46af-8594-e9f20c975d05",
+              "credentialDeliveryId": "655d18db-6d40-4b71-9230-2ea07ba3ed60",
+              "credentialState": "ISSUING",
+              "lease": {
+                "id": "758c40e9-38f5-4571-b810-4f304fb9cade",
+                "sequence": "1",
+                "issuedAt": "2026-10-17T09:53:14.790Z",
+                "expiresAt": "2026-10-17T09:58:14.790Z"
+              }
+            }
+          },
+          "proof": {
+            "schemaVersion": 1,
+            "executionInstanceId": "445c752a-100c-42b9-acc4-78d1aa226c06",
+            "sessionRef": "54bb6d8d-01e7-4cef-a4b3-023ea16f2e03",
+            "enterpriseId": "a9d00680-8c94-4502-a4f2-ec759ee846ce",
+            "keyFingerprint": "7992580ecaca6cec3d43ec91c11bfde227bdecab406a6b08c62c446a9e977921",
+            "registeredAt": "2026-10-17T09:53:11.132Z",
+            "expiresAt": "2026-10-17T09:58:10.830Z",
+            "proofStatus": "VERIFIED",
+            "runtimeQualified": false
+          },
+          "stats": {
+            "registrationPosts": 1,
+            "taskPosts": 1,
+            "preparationPosts": 3,
+            "issuePosts": 3,
+            "claimPosts": 3,
+            "nativePosts": 3,
+            "nativeModelDiscoveryRequests": 11,
+            "confirmationPosts": 3,
+            "lifecyclePosts": 3,
+            "lifecycleGets": 6,
+            "lifecyclePendingGets": 3,
+            "closurePosts": 3,
+            "closureGets": 3,
+            "closurePendingGets": 0,
+            "upstreamCalls": 3,
+            "signatureChecks": 20,
+            "requestPromptExact": true
+          },
+          "events": [
+            "AUTHENTICATED_NATIVE_REQUEST",
+            "HELD",
+            "MAIN_SIGNED_REAL_TURN",
+            "SEND_CLAIMED",
+            "LOCAL_RESPONSE_FINISHED",
+            "AUTHENTICATED_NATIVE_REQUEST",
+            "HELD",
+            "MAIN_SIGNED_REAL_TURN",
+            "SEND_CLAIMED",
+            "LOCAL_RESPONSE_FINISHED",
+            "AUTHENTICATED_NATIVE_REQUEST",
+            "HELD",
+            "MAIN_SIGNED_REAL_TURN",
+            "SEND_CLAIMED",
+            "LOCAL_RESPONSE_FINISHED"
+          ],
+          "failures": [],
+          "nativePids": [
+            50363,
+            50376,
+            50405
+          ],
+          "ownerCount": 1,
+          "workflowCount": 3,
+          "distinctFixtureKeys": 3,
+          "nativeTurnId": "01a14947-c903-71d1-9805-6c8d44b76700",
+          "nativeState": "COMPLETED",
+          "activityEvidence": {
+            "schemaVersion": 1,
+            "profile": "MAIN_NATIVE_TEXT_ACTIVITY_V1",
+            "nativeThreadId": "01a14947-a563-7b53-839f-65bbf14a83bd",
+            "nativeTurnId": "01a14947-c903-71d1-9805-6c8d44b76700",
+            "nativeResult": "COMPLETED",
+            "itemCount": 2,
+            "observedItemCount": 2,
+            "digest": "627b0bd8bc9442f0f911da361d6a1b251fee0fe0d12811e1d057d59e05cc05cc"
+          },
+          "activitySnapshot": {
+            "schemaVersion": 1,
+            "profile": "MAIN_NATIVE_TEXT_SNAPSHOT_V1",
+            "activity": {
+              "schemaVersion": 1,
+              "profile": "MAIN_NATIVE_TEXT_ACTIVITY_V1",
+              "nativeThreadId": "01a14947-a563-7b53-839f-65bbf14a83bd",
+              "nativeTurnId": "01a14947-c903-71d1-9805-6c8d44b76700",
+              "nativeResult": "COMPLETED",
+              "itemCount": 2,
+              "observedItemCount": 2,
+              "digest": "627b0bd8bc9442f0f911da361d6a1b251fee0fe0d12811e1d057d59e05cc05cc"
+            },
+            "items": [
+              {
+                "id": "01a14947-ca55-7063-8bda-4543be527b38",
+                "type": "userMessage"
+              },
+              {
+                "id": "message-0dc4fa7c-8aed-41e1-8ef8-ed701fd92ea1",
+                "type": "agentMessage"
+              }
+            ],
+            "observedItems": [
+              [
+                "01a14947-ca55-7063-8bda-4543be527b38",
+                "userMessage"
+              ],
+              [
+                "message-0dc4fa7c-8aed-41e1-8ef8-ed701fd92ea1",
+                "agentMessage"
+              ]
+            ]
+          },
+          "confirmations": 1,
+          "lifecycles": [
+            {
+              "intent": {
+                "schemaVersion": 1,
+                "operationId": "5b44fb45-0386-4ec3-a1cd-7b1ce4146a2b",
+                "taskId": "f5c0cd81-51e5-4e19-ab0c-e17991509931",
+                "generation": "1",
+                "preparationOperationId": "c2030389-0910-4787-8ee7-434ad739413e",
+                "executionInstanceId": "445c752a-100c-42b9-acc4-78d1aa226c06",
+                "nativeThreadId": "01a14947-a563-7b53-839f-65bbf14a83bd",
+                "nativeTurnId": "01a14947-a7c3-7ad2-a92b-2697818eefc2",
+                "action": "NATIVE_TERMINAL",
+                "nativeResult": "COMPLETED"
+              },
+              "sessionRef": "54bb6d8d-01e7-4cef-a4b3-023ea16f2e03",
+              "receipt": {
+                "schemaVersion": 1,
+                "operationId": "5b44fb45-0386-4ec3-a1cd-7b1ce4146a2b",
+                "taskId": "f5c0cd81-51e5-4e19-ab0c-e17991509931",
+                "generation": "1",
+                "preparationOperationId": "c2030389-0910-4787-8ee7-434ad739413e",
+                "executionInstanceId": "445c752a-100c-42b9-acc4-78d1aa226c06",
+                "nativeThreadId": "01a14947-a563-7b53-839f-65bbf14a83bd",
+                "nativeTurnId": "01a14947-a7c3-7ad2-a92b-2697818eefc2",
+                "action": "NATIVE_TERMINAL",
+                "nativeResult": "COMPLETED",
+                "profile": "DESKTOP_GENERATION_LIFECYCLE_V1",
+                "enterpriseId": "a9d00680-8c94-4502-a4f2-ec759ee846ce",
+                "sessionRef": "54bb6d8d-01e7-4cef-a4b3-023ea16f2e03",
+                "bodyHash": "a711b760f9fd2d4b6962bfef318dd9efc0abe43334e1ade9f9a96a5755965d76",
+                "state": "ACCEPTED",
+                "errorCode": null,
+                "createdAt": "2026-10-17T09:53:16.087Z",
+                "fenceRecorded": true,
+                "nativeResultSource": "MAIN_REPORT",
+                "taskClosureState": "UNCONFIRMED",
+                "upstreamStopState": "UNKNOWN",
+                "costSettlementState": "UNKNOWN",
+                "runtimeQualified": false,
+                "executionAuthorized": false
+              }
+            },
+            {
+              "intent": {
+                "schemaVersion": 1,
+                "operationId": "5acee387-e576-4355-b28d-0758812d7709",
+                "taskId": "f5c0cd81-51e5-4e19-ab0c-e17991509931",
+                "generation": "2",
+                "preparationOperationId": "3bbc057b-8131-4573-ba15-e9afdc348217",
+                "executionInstanceId": "445c752a-100c-42b9-acc4-78d1aa226c06",
+                "nativeThreadId": "01a14947-a563-7b53-839f-65bbf14a83bd",
+                "nativeTurnId": "01a14947-b722-7622-970f-92e789191836",
+                "action": "NATIVE_TERMINAL",
+                "nativeResult": "COMPLETED"
+              },
+              "sessionRef": "54bb6d8d-01e7-4cef-a4b3-023ea16f2e03",
+              "receipt": {
+                "schemaVersion": 1,
+                "operationId": "5acee387-e576-4355-b28d-0758812d7709",
+                "taskId": "f5c0cd81-51e5-4e19-ab0c-e17991509931",
+                "generation": "2",
+                "preparationOperationId": "3bbc057b-8131-4573-ba15-e9afdc348217",
+                "executionInstanceId": "445c752a-100c-42b9-acc4-78d1aa226c06",
+                "nativeThreadId": "01a14947-a563-7b53-839f-65bbf14a83bd",
+                "nativeTurnId": "01a14947-b722-7622-970f-92e789191836",
+                "action": "NATIVE_TERMINAL",
+                "nativeResult": "COMPLETED",
+                "profile": "DESKTOP_GENERATION_LIFECYCLE_V1",
+                "enterpriseId": "a9d00680-8c94-4502-a4f2-ec759ee846ce",
+                "sessionRef": "54bb6d8d-01e7-4cef-a4b3-023ea16f2e03",
+                "bodyHash": "04cef4cfb86e3f8fadf45843870d5c37bcb5045607b7cdead6f5f30e7976b7ee",
+                "state": "ACCEPTED",
+                "errorCode": null,
+                "createdAt": "2026-10-17T09:53:19.917Z",
+                "fenceRecorded": true,
+                "nativeResultSource": "MAIN_REPORT",
+                "taskClosureState": "UNCONFIRMED",
+                "upstreamStopState": "UNKNOWN",
+                "costSettlementState": "UNKNOWN",
+                "runtimeQualified": false,
+                "executionAuthorized": false
+              }
+            },
+            {
+              "intent": {
+                "schemaVersion": 1,
+                "operationId": "997bdecc-3b0b-4216-8fdb-f45bf5f6ffac",
+                "taskId": "f5c0cd81-51e5-4e19-ab0c-e17991509931",
+                "generation": "3",
+                "preparationOperationId": "ce995b1a-90d5-49b1-8430-d79aa44b5a64",
+                "executionInstanceId": "445c752a-100c-42b9-acc4-78d1aa226c06",
+                "nativeThreadId": "01a14947-a563-7b53-839f-65bbf14a83bd",
+                "nativeTurnId": "01a14947-c903-71d1-9805-6c8d44b76700",
+                "action": "NATIVE_TERMINAL",
+                "nativeResult": "COMPLETED"
+              },
+              "sessionRef": "54bb6d8d-01e7-4cef-a4b3-023ea16f2e03",
+              "receipt": {
+                "schemaVersion": 1,
+                "operationId": "997bdecc-3b0b-4216-8fdb-f45bf5f6ffac",
+                "taskId": "f5c0cd81-51e5-4e19-ab0c-e17991509931",
+                "generation": "3",
+                "preparationOperationId": "ce995b1a-90d5-49b1-8430-d79aa44b5a64",
+                "executionInstanceId": "445c752a-100c-42b9-acc4-78d1aa226c06",
+                "nativeThreadId": "01a14947-a563-7b53-839f-65bbf14a83bd",
+                "nativeTurnId": "01a14947-c903-71d1-9805-6c8d44b76700",
+                "action": "NATIVE_TERMINAL",
+                "nativeResult": "COMPLETED",
+                "profile": "DESKTOP_GENERATION_LIFECYCLE_V1",
+                "enterpriseId": "a9d00680-8c94-4502-a4f2-ec759ee846ce",
+                "sessionRef": "54bb6d8d-01e7-4cef-a4b3-023ea16f2e03",
+                "bodyHash": "0e4d80fa924c5ba8c966062ebc6ac243a822e92b92720586cb492f04e01890be",
+                "state": "ACCEPTED",
+                "errorCode": null,
+                "createdAt": "2026-10-17T09:53:24.484Z",
+                "fenceRecorded": true,
+                "nativeResultSource": "MAIN_REPORT",
+                "taskClosureState": "UNCONFIRMED",
+                "upstreamStopState": "UNKNOWN",
+                "costSettlementState": "UNKNOWN",
+                "runtimeQualified": false,
+                "executionAuthorized": false
+              }
+            }
+          ],
+          "closures": [
+            {
+              "intent": {
+                "schemaVersion": 1,
+                "operationId": "06c4a004-e17e-4cd5-ad87-3abe61357252",
+                "taskId": "f5c0cd81-51e5-4e19-ab0c-e17991509931",
+                "generation": "1",
+                "expectedVersion": "3",
+                "preparationOperationId": "c2030389-0910-4787-8ee7-434ad739413e",
+                "lifecycleOperationId": "5b44fb45-0386-4ec3-a1cd-7b1ce4146a2b",
+                "executionInstanceId": "445c752a-100c-42b9-acc4-78d1aa226c06",
+                "nativeThreadId": "01a14947-a563-7b53-839f-65bbf14a83bd",
+                "nativeTurnId": "01a14947-a7c3-7ad2-a92b-2697818eefc2",
+                "nativeResult": "COMPLETED",
+                "activityEvidence": {
+                  "schemaVersion": 1,
+                  "profile": "MAIN_NATIVE_TEXT_ACTIVITY_V1",
+                  "nativeThreadId": "01a14947-a563-7b53-839f-65bbf14a83bd",
+                  "nativeTurnId": "01a14947-a7c3-7ad2-a92b-2697818eefc2",
+                  "nativeResult": "COMPLETED",
+                  "itemCount": 2,
+                  "observedItemCount": 2,
+                  "digest": "74375a408a91ed8ffb3f2ae57cbd3d5ae81595dc5507576e94c79463b9575302"
+                }
+              },
+              "sessionRef": "54bb6d8d-01e7-4cef-a4b3-023ea16f2e03",
+              "receipt": {
+                "schemaVersion": 1,
+                "operationId": "06c4a004-e17e-4cd5-ad87-3abe61357252",
+                "taskId": "f5c0cd81-51e5-4e19-ab0c-e17991509931",
+                "generation": "1",
+                "expectedVersion": "3",
+                "preparationOperationId": "c2030389-0910-4787-8ee7-434ad739413e",
+                "lifecycleOperationId": "5b44fb45-0386-4ec3-a1cd-7b1ce4146a2b",
+                "executionInstanceId": "445c752a-100c-42b9-acc4-78d1aa226c06",
+                "nativeThreadId": "01a14947-a563-7b53-839f-65bbf14a83bd",
+                "nativeTurnId": "01a14947-a7c3-7ad2-a92b-2697818eefc2",
+                "nativeResult": "COMPLETED",
+                "profile": "DESKTOP_GENERATION_CLOSURE_V1",
+                "enterpriseId": "a9d00680-8c94-4502-a4f2-ec759ee846ce",
+                "sessionRef": "54bb6d8d-01e7-4cef-a4b3-023ea16f2e03",
+                "bodyHash": "edf45ee6d1bd95b23b802c4bb53c55ef083d2e90f0e7b1829b7e142625524193",
+                "state": "ACCEPTED",
+                "errorCode": null,
+                "createdAt": "2026-10-17T09:53:16.223Z",
+                "generationClosureState": "CLOSED",
+                "taskClosureState": "CLOSED",
+                "closedAt": "2026-10-17T09:53:16.223Z",
+                "version": "4",
+                "nativeResultSource": "MAIN_REPORT",
+                "activitySource": "MAIN_NATIVE_TEXT_ACTIVITY_V1",
+                "upstreamStopState": "UNKNOWN",
+                "costSettlementState": "UNKNOWN",
+                "runtimeQualified": false,
+                "executionAuthorized": false
+              }
+            },
+            {
+              "intent": {
+                "schemaVersion": 1,
+                "operationId": "e75f835e-66f9-425a-9a6a-f981fd89e313",
+                "taskId": "f5c0cd81-51e5-4e19-ab0c-e17991509931",
+                "generation": "2",
+                "expectedVersion": "6",
+                "preparationOperationId": "3bbc057b-8131-4573-ba15-e9afdc348217",
+                "lifecycleOperationId": "5acee387-e576-4355-b28d-0758812d7709",
+                "executionInstanceId": "445c752a-100c-42b9-acc4-78d1aa226c06",
+                "nativeThreadId": "01a14947-a563-7b53-839f-65bbf14a83bd",
+                "nativeTurnId": "01a14947-b722-7622-970f-92e789191836",
+                "nativeResult": "COMPLETED",
+                "activityEvidence": {
+                  "schemaVersion": 1,
+                  "profile": "MAIN_NATIVE_TEXT_ACTIVITY_V1",
+                  "nativeThreadId": "01a14947-a563-7b53-839f-65bbf14a83bd",
+                  "nativeTurnId": "01a14947-b722-7622-970f-92e789191836",
+                  "nativeResult": "COMPLETED",
+                  "itemCount": 2,
+                  "observedItemCount": 2,
+                  "digest": "dea893c38aaf0b0f715a4f043de3cfff24d926b2bf14ee9c9d1993c247d495a2"
+                }
+              },
+              "sessionRef": "54bb6d8d-01e7-4cef-a4b3-023ea16f2e03",
+              "receipt": {
+                "schemaVersion": 1,
+                "operationId": "e75f835e-66f9-425a-9a6a-f981fd89e313",
+                "taskId": "f5c0cd81-51e5-4e19-ab0c-e17991509931",
+                "generation": "2",
+                "expectedVersion": "6",
+                "preparationOperationId": "3bbc057b-8131-4573-ba15-e9afdc348217",
+                "lifecycleOperationId": "5acee387-e576-4355-b28d-0758812d7709",
+                "executionInstanceId": "445c752a-100c-42b9-acc4-78d1aa226c06",
+                "nativeThreadId": "01a14947-a563-7b53-839f-65bbf14a83bd",
+                "nativeTurnId": "01a14947-b722-7622-970f-92e789191836",
+                "nativeResult": "COMPLETED",
+                "profile": "DESKTOP_GENERATION_CLOSURE_V1",
+                "enterpriseId": "a9d00680-8c94-4502-a4f2-ec759ee846ce",
+                "sessionRef": "54bb6d8d-01e7-4cef-a4b3-023ea16f2e03",
+                "bodyHash": "3796bae1d1a1449652074cfc2a1151bafbd45e2b5acbeb5ad8877d7a038eed40",
+                "state": "ACCEPTED",
+                "errorCode": null,
+                "createdAt": "2026-10-17T09:53:20.062Z",
+                "generationClosureState": "CLOSED",
+                "taskClosureState": "CLOSED",
+                "closedAt": "2026-10-17T09:53:20.062Z",
+                "version": "7",
+                "nativeResultSource": "MAIN_REPORT",
+                "activitySource": "MAIN_NATIVE_TEXT_ACTIVITY_V1",
+                "upstreamStopState": "UNKNOWN",
+                "costSettlementState": "UNKNOWN",
+                "runtimeQualified": false,
+                "executionAuthorized": false
+              }
+            },
+            {
+              "intent": {
+                "schemaVersion": 1,
+                "operationId": "1abe1ab8-2468-484d-9531-2aa3392ba60b",
+                "taskId": "f5c0cd81-51e5-4e19-ab0c-e17991509931",
+                "generation": "3",
+                "expectedVersion": "9",
+                "preparationOperationId": "ce995b1a-90d5-49b1-8430-d79aa44b5a64",
+                "lifecycleOperationId": "997bdecc-3b0b-4216-8fdb-f45bf5f6ffac",
+                "executionInstanceId": "445c752a-100c-42b9-acc4-78d1aa226c06",
+                "nativeThreadId": "01a14947-a563-7b53-839f-65bbf14a83bd",
+                "nativeTurnId": "01a14947-c903-71d1-9805-6c8d44b76700",
+                "nativeResult": "COMPLETED",
+                "activityEvidence": {
+                  "schemaVersion": 1,
+                  "profile": "MAIN_NATIVE_TEXT_ACTIVITY_V1",
+                  "nativeThreadId": "01a14947-a563-7b53-839f-65bbf14a83bd",
+                  "nativeTurnId": "01a14947-c903-71d1-9805-6c8d44b76700",
+                  "nativeResult": "COMPLETED",
+                  "itemCount": 2,
+                  "observedItemCount": 2,
+                  "digest": "627b0bd8bc9442f0f911da361d6a1b251fee0fe0d12811e1d057d59e05cc05cc"
+                }
+              },
+              "sessionRef": "54bb6d8d-01e7-4cef-a4b3-023ea16f2e03",
+              "receipt": {
+                "schemaVersion": 1,
+                "operationId": "1abe1ab8-2468-484d-9531-2aa3392ba60b",
+                "taskId": "f5c0cd81-51e5-4e19-ab0c-e17991509931",
+                "generation": "3",
+                "expectedVersion": "9",
+                "preparationOperationId": "ce995b1a-90d5-49b1-8430-d79aa44b5a64",
+                "lifecycleOperationId": "997bdecc-3b0b-4216-8fdb-f45bf5f6ffac",
+                "executionInstanceId": "445c752a-100c-42b9-acc4-78d1aa226c06",
+                "nativeThreadId": "01a14947-a563-7b53-839f-65bbf14a83bd",
+                "nativeTurnId": "01a14947-c903-71d1-9805-6c8d44b76700",
+                "nativeResult": "COMPLETED",
+                "profile": "DESKTOP_GENERATION_CLOSURE_V1",
+                "enterpriseId": "a9d00680-8c94-4502-a4f2-ec759ee846ce",
+                "sessionRef": "54bb6d8d-01e7-4cef-a4b3-023ea16f2e03",
+                "bodyHash": "beb6de9698637f8e99ff2c06b70064d1925a3979da86ea60e4b825d27c3393a8",
+                "state": "ACCEPTED",
+                "errorCode": null,
+                "createdAt": "2026-10-17T09:53:24.625Z",
+                "generationClosureState": "CLOSED",
+                "taskClosureState": "CLOSED",
+                "closedAt": "2026-10-17T09:53:24.625Z",
+                "version": "10",
+                "nativeResultSource": "MAIN_REPORT",
+                "activitySource": "MAIN_NATIVE_TEXT_ACTIVITY_V1",
+                "upstreamStopState": "UNKNOWN",
+                "costSettlementState": "UNKNOWN",
+                "runtimeQualified": false,
+                "executionAuthorized": false
+              }
+            }
+          ],
+          "holdState": "UPSTREAM_FINISHED",
+          "runtimeQualified": false,
+          "processGeneration": null,
+          "journalContainsKey": false,
+          "snapshots": [
+            {
+              "requestId": "aed781f3-b618-45aa-8ad7-0b4e5da1785c",
+              "clientTaskId": "597afad1-fef0-4b8c-b194-ee3cb8e08da7",
+              "phase": "COMPLETED",
+              "rejection": null,
+              "nativeTurnId": "01a14947-c903-71d1-9805-6c8d44b76700",
+              "runtimeQualified": false,
+              "workspace": {
+                "id": "ff33b1d5-c665-48e8-81d7-c524ded361a3",
+                "root": "/private/var/folders/wd/cvfh5tnd4ds4027l2dhdhzbr0000gn/T/daswork-native-chat-workspace-8fvSPi/READ_WRITE/selected-workspace",
+                "mode": "READ_WRITE"
+              },
+              "closure": {
+                "state": "CLOSED",
+                "closedAt": "2026-10-17T09:53:24.625Z",
+                "upstreamStopState": "UNKNOWN",
+                "costSettlementState": "UNKNOWN"
+              },
+              "stop": null
+            }
+          ]
+        }
+      ],
+      "failures": [],
+      "resourcesClosed": true,
+      "paidCalls": 0,
+      "costCny": "0.00",
+      "originalCnyCap": "1.00",
+      "capReset": false,
+      "runtimeQualified": false,
+      "independentProcessAttestation": false,
+      "limitations": [
+        "Account/session verification and server-side task, model, credential/lease authority are explicit fixtures. Main classes and real native execution are not replaced or spied on.",
+        "The certificate-validating HTTPS gateway, signed hold store and provider response are explicit local fixtures, not LiteLLM, Java/PostgreSQL or licensed enterprise/CNY budget acceptance.",
+        "An owned native exec wrapper trusts only the ephemeral fixture CA. Production private-CA installation and packaged distribution are not exercised.",
+        "Lifecycle and closure acknowledgments are explicit authority fixtures, not Java/PG acceptance, actual task clock closure, Provider stop or fee settlement. Employee three-turn continuation is covered. The OS directory chooser is an explicit fixture selecting an actual temporary directory. Production selection service, preload/IPC/Main/encrypted store, UI and native are actual. No workspace tool execution, approval or production LiteLLM acceptance is claimed."
+      ],
+      "runtimeVersion": "codex-cli 0.158.0-alpha.2.1",
+      "verifierSha256": "09e786b5e7d7c41d166e8f716a5fbdebb7d71698afd6fceb0da3daffa763374f",
+      "fixtureSha256": "ad31b8d7c8d29280689f43a452472fee9bb834656a55b94806c9294986d4e74e",
+      "helperSha256": "a3336e859bb2fa33e145e1319c9298584afc29976d2f9f28473202ca4f8535e4",
+      "nativeBinarySha256": "2499f139b9ef437f3733d41cd1bf35ceee40eb26e9b7d38e04fd27ab9364720e",
+      "protocolVersion": "0.158.0-alpha.2.1",
+      "ownedNativeProcesses": 6
+    },
+    "initialFailures": [
+      {
+        "stage": "First Electron workspace run",
+        "reason": "Three real native rounds completed, but clicking the header after reload failed: vertically centered oversized workspace content entered the titlebar drag region.",
+        "resolution": "Changed only the authenticated workspace scroll container to top alignment. Retained the failed report and screenshot. Rechecked lint/types and Entry/ChatPanel tests, rebuilt and reran both complete real Electron/native scenarios with actual pointer clicks."
+      },
+      {
+        "stage": "Full npm test",
+        "passed": 3609,
+        "failed": 1,
+        "skipped": 3,
+        "reason": "Unchanged reviewFileContent Git fixture exceeded its default 5000ms test deadline under the full run.",
+        "resolution": "Retained the full failed log. Reran the entire unchanged three-case file alone with maxWorkers=1, without increasing its timeout; all three passed. Executed all three npm test tail commands separately because the original && chain stopped. This does not rewrite npm test exit status to success."
+      },
+      {
+        "stage": "First type check",
+        "reason": "Two existing Renderer test API fixtures lacked the newly required selection method.",
+        "resolution": "Added the business method to those fixtures; the complete final type check passed."
+      },
+      {
+        "stage": "First targeted run",
+        "total": 318,
+        "passed": 317,
+        "failed": 1,
+        "reason": "The new UI test used a nonexistent button label instead of the existing 开始调用 label.",
+        "resolution": "Corrected the test label. Final full desktop test includes this test and new cancellation cases."
+      }
+    ]
+  },
+  "fidelity": {
+    "actual": "Production React/preload/IPC/Main selection service, permanent owner store, actual Electron OS safeStorage and pinned native process/helper. Two actual Electron/native scenarios each complete three explicitly submitted text turns, retaining the same original workspace/task/thread and read-only reload/recovery. Unit checks exercise actual temporary directory/symlink/replacement identities; their storage codec is explicitly a fixture.",
+    "fixtures": "The OS chooser result is supplied by an explicit test fixture selecting a real temporary directory. Account/model/task/credential/lease authority and certificate-validating HTTPS gateway/Provider/closure responses are existing explicit local fixtures. This is not actual Java/PG/LiteLLM same-call positive inference or enterprise budget acceptance.",
+    "notProven": [
+      "Actual user interaction with the OS directory chooser or packaged distribution",
+      "Workspace file read/write/command execution, attachments or tool/MCP pre/post governance",
+      "Operation approvals, revocation and cross-generation process/resource reconciliation",
+      "Complete operational LiteLLM inventory, production model diagnostics/activation/retirement pages",
+      "Real restricted Key same-call Main/Java/native/LiteLLM positive and authoritative result/fees",
+      "Valid enterprise entitlement and native CNY budget/cache/revocation/cleanup acceptance",
+      "AT-PIPE/AT-BUNDLE public release readiness"
+    ],
+    "noDeployment": true,
+    "noProductionMigration": true,
+    "noGitStagingOrCommit": true,
+    "noLicenseBypass": true,
+    "noJavaMoneyLedger": true
+  },
+  "remainingScope": [
+    "Real restricted Key same-call positive and authoritative result/fee closure",
+    "Native diagnostics, activation, retirement and management pages; complete instance/drain sources remain missing",
+    "Workspace tool execution/attachments/approvals/activity reconciliation and AT-PIPE/AT-BUNDLE",
+    "Entitled fixed-version CNY budget/cache/revocation/cleanup"
+  ],
+  "nativeVersion": {
+    "liteLlmCore": "1.106.0",
+    "liteLlmEnterprise": "0.1.76",
+    "referenceCommit": "246c0e126b6ef09654af058a9f0cb966ad78c18d",
+    "referenceUnmodified": true,
+    "codexCoreAppServerRolloutTraceUnmodified": true
+  },
+  "paidInference": {
+    "calls": 0,
+    "costCny": "0.00",
+    "cumulativeCapCny": "1.00",
+    "capReset": false
+  },
+  "artifacts": {
+    "electronReportSha256": "f5dced08a80d381a91d985eefea91737a98298270a0cb3041dbbbe0eacee05fe",
+    "uiScreenshotSha256": "de7eb5c15373af712f1743400ad76b305306e4af66bdb6d7750577b623684fe4"
+  }
+}

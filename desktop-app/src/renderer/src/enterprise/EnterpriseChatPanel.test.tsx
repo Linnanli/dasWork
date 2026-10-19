@@ -53,6 +53,7 @@ beforeEach(() => {
     stop: null
   }
   api = {
+    selectWorkspace: vi.fn().mockResolvedValue({ ok: true, selection: null }),
     list: vi.fn().mockResolvedValue({ ok: true, snapshots: [] }),
     history: vi.fn(async () => ({ ok: true as const, clientTaskId: task, snapshots: [state] })),
     continue: vi.fn(async () => ({ ok: false as const, code: 'NATIVE_UNAVAILABLE' as const })),
@@ -486,4 +487,39 @@ it('keeps an explicit task selection while history is pending and the list refre
   expect(container.textContent).toContain('selected original')
   expect(api.continue).not.toHaveBeenCalled()
   expect(api.start).not.toHaveBeenCalled()
+})
+
+it('submits only the original Main workspace selection id and locks workspace after admission', async () => {
+  const selection = { id, root: '/chosen/workspace', mode: 'READ_ONLY' as const }
+  vi.mocked(api.selectWorkspace).mockResolvedValue({ ok: true, selection })
+  await mount()
+  await click('选择只读工作区')
+  expect(api.selectWorkspace).toHaveBeenCalledWith({ mode: 'READ_ONLY' })
+  expect(container.textContent).toContain('/chosen/workspace')
+  await fill('hello')
+  await click('开始调用')
+  expect(api.start).toHaveBeenCalledWith(
+    expect.objectContaining({ text: 'hello', workspaceSelectionId: id })
+  )
+  expect(container.textContent).not.toContain('选择可写工作区')
+})
+it('workspace cancellation preserves text input and does not start a call', async () => {
+  await mount()
+  await fill('keep my draft')
+  await click('选择可写工作区')
+  expect(container.querySelector('textarea')!.value).toBe('keep my draft')
+  expect(api.start).not.toHaveBeenCalled()
+  expect(api.selectWorkspace).toHaveBeenCalledWith({ mode: 'READ_WRITE' })
+})
+
+it('clearing a chosen workspace revokes its pending Main selection', async () => {
+  vi.mocked(api.selectWorkspace).mockResolvedValueOnce({
+    ok: true,
+    selection: { id, root: '/chosen', mode: 'READ_ONLY' }
+  })
+  await mount()
+  await click('选择只读工作区')
+  await click('取消工作区选择')
+  expect(api.selectWorkspace).toHaveBeenLastCalledWith({ mode: null })
+  expect(container.textContent).not.toContain('/chosen')
 })
