@@ -120,18 +120,6 @@ export default function ProviderDetail({
             <Button disabled={value.state === 'ARCHIVED'} onClick={() => onEdit('CONFIG', value)}>
               编辑配置
             </Button>
-            <Button
-              disabled={value.state === 'ARCHIVED' || !capabilities.readiness.credentialReady}
-              onClick={() => onEdit('REPLACE', value)}
-            >
-              替换凭据
-            </Button>
-            <Button
-              disabled={!value.credentialSummary.credentialVersion || value.state === 'ARCHIVED'}
-              onClick={() => onEdit('DELETE_CREDENTIAL', value)}
-            >
-              删除凭据
-            </Button>
             <Button disabled title="在线资格尚未接入">
               启用 Provider
             </Button>
@@ -182,7 +170,7 @@ export default function ProviderDetail({
               },
               {
                 key: 'credentials',
-                label: '凭据版本和引用',
+                label: '历史凭据与引用',
                 children: tab === 'credentials' && (
                   <>
                     {credentials.error && <Alert type="error" title={credentials.error} />}

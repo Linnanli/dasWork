@@ -174,13 +174,24 @@ public class AiOperationService {
     }
     /** Short transactional claim. Expired claims always become observation work, never blind retries. */
     public Optional<Work> claim(UUID workerId) {
+        // Historical operations remain queryable and keep their original leases/results.
+        // Only claim work whose exact backend and kind still have an installed executor.
+        var supported = new StringJoiner(" or ");
+        var parameters = new ArrayList<Object>();
+        for (var handler : handlers) for (var kind : handler.kinds()) {
+            supported.add("(o.execution_backend=? and o.kind=?)");
+            parameters.add(handler.executionBackend().name());
+            parameters.add(kind.name());
+        }
+        if (parameters.isEmpty()) return Optional.empty();
         return store.tx(() -> {
             store.lockInstance();
             var rows = store.jdbc().queryForList("""
-                select * from enterprise_ai_integration_outbox where
-                  (state='PENDING' and next_attempt_at<=now()) or (state='CLAIMED' and lease_until<=now())
-                order by created_at,id for update skip locked limit 1
-                """);
+                select e.* from enterprise_ai_integration_outbox e join enterprise_ai_operation o on o.id=e.operation_id
+                where ((e.state='PENDING' and e.next_attempt_at<=now()) or (e.state='CLAIMED' and e.lease_until<=now()))
+                  and (%s)
+                order by e.created_at,e.id for update of e skip locked limit 1
+                """.formatted(supported), parameters.toArray());
             if (rows.isEmpty()) return Optional.empty();
             var event = rows.getFirst(); String eventId = event.get("id").toString(); Snapshot operation = lock(event.get("operation_id").toString());
             boolean expired = "CLAIMED".equals(event.get("state"));

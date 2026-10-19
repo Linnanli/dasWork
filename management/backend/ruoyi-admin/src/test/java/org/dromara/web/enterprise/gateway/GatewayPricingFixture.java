@@ -7,7 +7,6 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import java.nio.charset.StandardCharsets;
 import java.time.Instant;
 import java.util.*;
-import static org.dromara.web.enterprise.gateway.GatewayAccountingService.*;
 
 /** Explicit complete synthetic tariff/mapping. No secrets, active model, qualification or real upstream is supplied. */
 final class GatewayPricingFixture {
@@ -33,10 +32,6 @@ final class GatewayPricingFixture {
         jdbc.update("insert into enterprise_ai_price_revision(id,model_id,revision,model_revision,currency,effective_at,snapshot) values(?,200,?,1,'CNY',?,?::jsonb)",9+revision,revision,java.sql.Timestamp.from(RECEIVED),json.write(price));
         for(var item:items)jdbc.update("insert into enterprise_ai_price_item(model_id,price_revision,code,applicability,unit,unit_size,unit_price) values(200,?,?,'APPLICABLE','TOKEN',1000000,?)",revision,item.code(),new java.math.BigDecimal(item.unitPrice()));
         jdbc.update("insert into enterprise_ai_price_source_ref(model_id,price_revision,source_id,ordinal) values(200,?,20,0)",revision);
-    }
-    static GatewayPricedAccountingService.PricedRequest request(String binding,String gateway,String exchange,GatewayPricedAccountingService.WireProfile wire,long priceRevision){
-        byte[] body="{\"input\":\"你好\"}".getBytes(StandardCharsets.UTF_8);
-        return new GatewayPricedAccountingService.PricedRequest(gateway,exchange,binding,priceRevision,wire,RECEIVED,body,hash(body),1900,1,Map.of(),List.of(new Scope(ScopeType.ENTERPRISE,"1"),new Scope(ScopeType.USER,"1")));
     }
     static String uuid(){return UUID.randomUUID().toString();}
 }

@@ -36,26 +36,18 @@ public class GatewayServiceConfiguration {
         // Absence denies admission; multiple authorities are a configuration error, never arbitrarily selected.
         return new GatewayRequestHoldStore(store,json,identities,authority.getIfAvailable());
     }
-    @Bean GatewayAccountingService gatewayAccountingService(EnterpriseStore store,AiJson json,@Value("${enterprise.ai.settlement-currency:}") String currency,
-        @Value("${enterprise.ai.gateway.accounting-timezone:}") String timezone,@Value("${enterprise.ai.gateway.acceptance.required:false}") boolean acceptanceRequired){return new GatewayAccountingService(store,json,currency,timezone,acceptanceRequired);}
-    @Bean GatewayAcceptanceEnvelope gatewayAcceptanceEnvelope(EnterpriseStore store,@Value("${enterprise.ai.settlement-currency:}") String currency){return new GatewayAcceptanceEnvelope(store,currency);}
-    @Bean GatewayPricedAccountingService gatewayPricedAccountingService(EnterpriseStore store,AiJson json,GatewayAccountingService accounting,@Value("${enterprise.ai.settlement-currency:}") String currency){return new GatewayPricedAccountingService(store,json,accounting,currency);}
-    @Bean GatewayExchangeService gatewayExchangeService(EnterpriseStore store,GatewayServiceIdentity identities,GatewayAccountingService accounting,GatewayPricedAccountingService priced){return new GatewayExchangeService(store,identities,accounting,priced);}
     @Bean FilterRegistrationBean<GatewayServiceFilter> gatewayServiceFilter(GatewayTlsTransport transport,GatewayServiceIdentity identities){
         var result=new FilterRegistrationBean<>(new GatewayServiceFilter(transport,identities));result.setName("gatewayServiceGate");result.addUrlPatterns("/*");
         result.setOrder(Ordered.HIGHEST_PRECEDENCE);result.setAsyncSupported(true);result.setDispatcherTypes(EnumSet.allOf(DispatcherType.class));return result;
     }
-    @Bean ApplicationRunner gatewayIdentityProvisioning(EnterpriseStore store,GatewayServiceIdentity identities,GatewayAcceptanceEnvelope acceptance,
-        @Value("${enterprise.ai.gateway.service-identities:}") String services,@Value("${enterprise.ai.gateway.acceptance.required:false}") boolean acceptanceRequired,
-        @Value("${enterprise.ai.gateway.acceptance.id:}") String envelopeId,@Value("${enterprise.ai.gateway.acceptance.authorization-scope:}") String scope,
-        @Value("${enterprise.ai.gateway.acceptance.limit:}") String limit){
+    @Bean ApplicationRunner gatewayIdentityProvisioning(EnterpriseStore store,GatewayServiceIdentity identities,
+        @Value("${enterprise.ai.gateway.service-identities:}") String services){
         return args->{try{store.tx(()-> {
             store.lockInstance();
             var registrations=new ArrayList<GatewayServiceIdentity.Registration>();
             for(String entry:services.split(",",-1)){String[] parts=entry.split(":",-1);if(parts.length!=3)throw new IllegalArgumentException();registrations.add(new GatewayServiceIdentity.Registration(parts[0],parts[1],parts[2]));}
             registrations.stream().sorted(Comparator.comparing(GatewayServiceIdentity.Registration::id)).forEach(identities::register);
-            if(acceptanceRequired)acceptance.configure(envelopeId,scope,limit,registrations.stream().map(GatewayServiceIdentity.Registration::gatewayId).toList());
-            else if(!envelopeId.isEmpty() || !scope.isEmpty() || !limit.isEmpty())throw new IllegalArgumentException();return null;
+            return null;
         });}catch(Exception failure){throw new EnterpriseException("GATEWAY_SERVICE_CONFIGURATION_UNAVAILABLE",503,"独立网关服务身份配置尚不可用");}};
     }
 }

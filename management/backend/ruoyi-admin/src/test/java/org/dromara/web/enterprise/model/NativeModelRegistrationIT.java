@@ -79,7 +79,7 @@ class NativeModelRegistrationIT {
         credential=credentialIntents.get(receipt.operationId()).reference();drain();candidate(1);sends.set(0);lookups.set(0);
         var control=new AiControlService(jdbc);var policy=new AiCatalogPolicy("offline-contract.invalid","CNY");
         catalog=new NativeModelCatalogService(store,sessions,JSON,policy,digest,control,models,new NativeModelCredentialReferences(store));
-        legacyCatalog=new ModelCatalogService(store,JSON,policy,digest,List.of(),List.of(),control);
+        legacyCatalog=new ModelCatalogService(store,JSON,List.of(),control);
         store.tx(()->{store.lockInstance();jdbc.update("insert into enterprise_ai_model(id,alias,display_name) values(902,'public-native-model','原生公共入口测试')");return null;});
     }
     @AfterEach void stop(){worker.close();}
@@ -111,7 +111,17 @@ class NativeModelRegistrationIT {
         assertThrows(IllegalStateException.class,()->store.tx(()->deletionRecovery(true).reconcile(work.operation().id(),1)));verify(modelApi,never()).observeDeletion(any());assertTrue(deletions().get(work.operation().id(),1).observations().isEmpty());verify(modelApi,never()).delete(any());
     }
     private NativeModelDeletionRepository deletions(){return new NativeModelDeletionRepository(store,sessions,retirementReservations());}
-    private AiOperationService.Work deletionWork(){register(request());drain();var reserved=reserveRetirement();enqueue(reserved.operationId());return next();}
+    /** Repository-level deletion tests explicitly install a lease-only executor; production retirement stays gated. */
+    private AiOperationService.Work nextDeletion(){
+        var leaseOnly=new AiOperationHandler(){
+            public NativeV1Contracts.ExecutionBackend executionBackend(){return NativeV1Contracts.ExecutionBackend.LITELLM_DB_API;}
+            public Set<Kind> kinds(){return Set.of(Kind.REVISION_RETIRE);}
+            public Set<String> allowedActions(AiOperationService.Snapshot operation){return Set.of();}
+            public Transition perform(AiOperationService.Work work,LeaseControl lease){throw new AssertionError("fixture only grants repository test leases");}
+        };
+        return new AiOperationService(store,sessions,JSON,List.of(leaseOnly)).claim(UUID.randomUUID()).orElseThrow(()->new AssertionError("No pending deletion test work"));
+    }
+    private AiOperationService.Work deletionWork(){register(request());drain();var reserved=reserveRetirement();enqueue(reserved.operationId());return nextDeletion();}
     private NativeModelDeletionRepository.Claim deletionClaim(AiOperationService.Work work,long price){return deletions().claim(work,price,lease(work)).orElseThrow();}
     private NativeModelApiAdapter.DeleteAcknowledgement deletionAck(NativeModelDeletionRepository.Claim claim){return new NativeModelApiAdapter.DeleteAcknowledgement(claim.specification().identity(),claim.specification().cost().effectiveDigest(),Instant.now());}
     private NativeModelApiAdapter.DeletionObservation deletionObservation(NativeModelDeletionRepository.Claim claim,String visibility){return new NativeModelApiAdapter.DeletionObservation(claim.specification().identity(),claim.specification().cost().effectiveDigest(),visibility,Instant.now());}
@@ -123,14 +133,14 @@ class NativeModelRegistrationIT {
         rejects(()->jdbc.update("update enterprise_ai_model_revision set retired_at=clock_timestamp() where model_id=901"));verify(modelApi,never()).delete(any());
     }
     @Test void deletionClaimsAreSeparateForEveryOriginalPriceDeployment(){
-        register(request());candidate(2);models.register(admin,origin,"901","1","2",request());drain();var reserved=reserveRetirement();enqueue(reserved.operationId());var work=next();
+        register(request());candidate(2);models.register(admin,origin,"901","1","2",request());drain();var reserved=reserveRetirement();enqueue(reserved.operationId());var work=nextDeletion();
         var first=deletionClaim(work,1);var second=deletionClaim(work,2);assertNotEquals(first.token(),second.token());
         assertNotEquals(first.specification().identity().deploymentId(),second.specification().identity().deploymentId());
         deletions().acknowledge(first,deletionAck(first));assertNull(deletions().get(work.operation().id(),2).acknowledgedAt());
         assertEquals(2,jdbc.queryForObject("select count(*) from enterprise_ai_native_model_delete_claim",Integer.class));
     }
     @Test void deletionClaimSurvivesCrashBeforePostAndLeaseReclaimCannotReturnItAgain(){
-        var first=deletionWork();var claim=deletionClaim(first,1);expire(first);var reclaimed=next();assertEquals(first.operation().id(),reclaimed.operation().id());assertTrue(reclaimed.fence()>first.fence());
+        var first=deletionWork();var claim=deletionClaim(first,1);expire(first);var reclaimed=nextDeletion();assertEquals(first.operation().id(),reclaimed.operation().id());assertTrue(reclaimed.fence()>first.fence());
         assertTrue(deletions().claim(reclaimed,1,lease(reclaimed)).isEmpty());assertNotNull(deletions().get(first.operation().id(),1).claimedAt());assertNull(deletions().get(first.operation().id(),1).acknowledgedAt());
         assertEquals(claim.token(),jdbc.queryForObject("select send_claim::text from enterprise_ai_native_model_delete_claim",String.class));verify(modelApi,never()).delete(any());
     }
@@ -144,14 +154,14 @@ class NativeModelRegistrationIT {
         assertTrue(deletions().claim(work,1,lease(work)).isEmpty());
     }
     @Test void deletionCancelledUnsentCreatorNeverObtainsADeleteClaimOrAbsenceFact(){
-        var created=register(request());cancel(created.operationId());drain();var reserved=reserveRetirement();enqueue(reserved.operationId());var work=next();
+        var created=register(request());cancel(created.operationId());drain();var reserved=reserveRetirement();enqueue(reserved.operationId());var work=nextDeletion();
         assertCode("NATIVE_MODEL_DELETE_NOT_ALLOWED",()->deletionClaim(work,1));
         rejects(()->deletions().observeUnknown(work.operation().id(),1));var target=deletions().get(work.operation().id(),1);
         assertNull(target.claimedAt());assertNull(target.acknowledgedAt());assertTrue(target.observations().isEmpty());verify(modelApi,never()).delete(any());
     }
     @Test void deletionUnreservedOrWrongTargetCannotObtainAnyClaim(){
         var created=register(request());var work=next();assertCode("NATIVE_RETIREMENT_SOURCE_UNAVAILABLE",()->deletionClaim(work,1));
-        worker.process(work);var reserved=reserveRetirement();enqueue(reserved.operationId());var retire=next();assertCode("NATIVE_MODEL_DELETE_NOT_ALLOWED",()->deletionClaim(retire,2));
+        worker.process(work);var reserved=reserveRetirement();enqueue(reserved.operationId());var retire=nextDeletion();assertCode("NATIVE_MODEL_DELETE_NOT_ALLOWED",()->deletionClaim(retire,2));
         assertEquals(0,jdbc.queryForObject("select count(*) from enterprise_ai_native_model_delete_claim",Integer.class));
     }
     @Test void deletionClaimRechecksCurrentOriginAndModelVersion(){
@@ -175,7 +185,7 @@ class NativeModelRegistrationIT {
                 select ?::uuid,id,version,?,2,'fixture.recovery',1,?::uuid,'RECONCILE' from enterprise_ai_operation where id=?::uuid
                 """,UUID.randomUUID().toString(),command,recoveryOrigin,operation);enqueue(operation);return Map.of("operationId",operation);
         });
-        var work=next();assertEquals(2,work.authorization().actorId());var claim=deletionClaim(work,1);assertEquals(1,retirementReservations().get(operation).actorId());
+        var work=nextDeletion();assertEquals(2,work.authorization().actorId());var claim=deletionClaim(work,1);assertEquals(1,retirementReservations().get(operation).actorId());
         assertEquals(2,jdbc.queryForObject("select sender_actor_id from enterprise_ai_native_model_delete_claim",Long.class));
         assertEquals(command,jdbc.queryForObject("select sender_command_id from enterprise_ai_native_model_delete_claim",String.class));
         assertNotEquals(command,claim.specification().identity().originCommandId());assertTrue(deletions().claim(work,1,lease(work)).isEmpty());

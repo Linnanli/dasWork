@@ -35,11 +35,9 @@ public class EnterpriseGateFilter extends OncePerRequestFilter {
             if ("/actuator/health".equals(path) || "/error".equals(path)) { chain.doFilter(request, response); return; }
             if (path.equals("/internal/ai/deployment") || path.startsWith("/internal/ai/deployment/")
                 || path.equals("/enterprise/internal/ai") || path.startsWith("/enterprise/internal/ai/")) {
-                if ((path.equals("/internal/ai/deployment") || path.startsWith("/internal/ai/deployment/"))
-                    && org.dromara.web.enterprise.deployment.DeploymentServiceIdentity.authenticated(request)) {chain.doFilter(request,response);return;}
                 if ((path.equals("/enterprise/internal/ai") || path.startsWith("/enterprise/internal/ai/"))
                     && org.dromara.web.enterprise.gateway.GatewayServiceIdentity.authenticated(request)) {chain.doFilter(request,response);return;}
-                // T08/X01 install mutually exclusive service-authenticated chains before opening these routes.
+                // Retired deployment routes stay closed; current gateway routes require their own service identity.
                 throw new EnterpriseException("SERVICE_AUTHENTICATION_UNAVAILABLE", 503, "内部服务入口尚未接入");
             }
             if (path.equals("/desktop") || path.startsWith("/desktop/")) {

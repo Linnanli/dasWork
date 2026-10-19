@@ -91,7 +91,7 @@ class GatewayNativeCredentialIT {
         assertTrue(adapter(origin()).lookup(spec(value)).isEmpty());assertEquals(value,credentials.prepare(value.id(),value.deliveryId(),binding,lease.id(),Protocol.RESPONSES));
         var active=credentials.execute(value.id());assertEquals("ACTIVE",active.state());assertEquals("ACTIVE",jdbc.queryForObject("select state from enterprise_ai_binding",String.class));
         String encrypted=cache.<String>getBucket(GatewayCredentialDeliveryStore.name(value.deliveryId()),StringCodec.INSTANCE).get();assertNotNull(encrypted);assertFalse(encrypted.contains("sk-"));
-        AtomicReference<String> hash=new AtomicReference<>();credentials.claim(value.deliveryId(),lease.sessionRef(),lease.executionInstanceId(),(metadata,key)->{hash.set(GatewayAccountingService.hash(new String(key).getBytes(java.nio.charset.StandardCharsets.US_ASCII)));assertFalse(active.toString().contains(new String(key)));});
+        AtomicReference<String> hash=new AtomicReference<>();credentials.claim(value.deliveryId(),lease.sessionRef(),lease.executionInstanceId(),(metadata,key)->{hash.set(org.dromara.web.enterprise.integration.AiContentHash.sha256(new String(key).getBytes(java.nio.charset.StandardCharsets.US_ASCII)));assertFalse(active.toString().contains(new String(key)));});
         assertEquals(active.fingerprint(),hash.get());assertFalse(cache.getBucket(GatewayCredentialDeliveryStore.name(value.deliveryId())).isExists());assertEquals("CLAIMED",deliveryState(value));
         code("NATIVE_DELIVERY_UNAVAILABLE",()->credentials.claim(value.deliveryId(),lease.sessionRef(),lease.executionInstanceId(),(metadata,key)->fail()));assertEquals(active,credentials.execute(value.id()));
     }
@@ -122,7 +122,7 @@ class GatewayNativeCredentialIT {
         var first=prepare();var second=prepare();credentials.execute(first.id());credentials.execute(second.id());code("NATIVE_DELIVERY_UNAVAILABLE",()->credentials.claim(first.deliveryId(),uuid(),lease.executionInstanceId(),(metadata,key)->fail()));assertEquals("AVAILABLE",deliveryState(first));
         String other=cache.<String>getBucket(GatewayCredentialDeliveryStore.name(second.deliveryId()),StringCodec.INSTANCE).get();cache.<String>getBucket(GatewayCredentialDeliveryStore.name(first.deliveryId()),StringCodec.INSTANCE).set(other);
         // Even a substituted database ciphertext digest cannot bypass the authenticated recipient/credential context.
-        assertThrows(org.springframework.dao.DataAccessException.class,()->jdbc.update("update enterprise_ai_native_delivery set ciphertext_hash=?,version=version+1 where id=?::uuid",GatewayAccountingService.hash(other.getBytes(java.nio.charset.StandardCharsets.US_ASCII)),first.deliveryId()));
+        assertThrows(org.springframework.dao.DataAccessException.class,()->jdbc.update("update enterprise_ai_native_delivery set ciphertext_hash=?,version=version+1 where id=?::uuid",org.dromara.web.enterprise.integration.AiContentHash.sha256(other.getBytes(java.nio.charset.StandardCharsets.US_ASCII)),first.deliveryId()));
         code("NATIVE_DELIVERY_UNAVAILABLE",()->credentials.claim(first.deliveryId(),lease.sessionRef(),lease.executionInstanceId(),(metadata,key)->fail()));assertEquals("REVOKED",credentials.get(first.id()).state());assertEquals("ACTIVE",credentials.get(second.id()).state());
         credentials.claim(second.deliveryId(),lease.sessionRef(),lease.executionInstanceId(),(metadata,key)->assertEquals(credentials.get(second.id()).fingerprint(),metadata.fingerprint()));
     }
@@ -185,7 +185,7 @@ class GatewayNativeCredentialIT {
         assertEquals("PREPARED",jdbc.queryForObject("select state from enterprise_ai_generation where task_id=?::uuid",String.class,owner.task()));
         AtomicReference<char[]> temporary=new AtomicReference<>();
         credentials.claim(owner.delivery(),owner.session(),owner.instance(),(metadata,key)->{
-            assertEquals(active.fingerprint(),GatewayAccountingService.hash(new String(key).getBytes(java.nio.charset.StandardCharsets.US_ASCII)));temporary.set(key);
+            assertEquals(active.fingerprint(),org.dromara.web.enterprise.integration.AiContentHash.sha256(new String(key).getBytes(java.nio.charset.StandardCharsets.US_ASCII)));temporary.set(key);
         });assertNotNull(temporary.get());for(char value:temporary.get())assertEquals('\0',value);
         assertEquals("CLAIMED",jdbc.queryForObject("select state from enterprise_ai_native_delivery where id=?::uuid",String.class,owner.delivery()));
         assertEquals("PENDING",jdbc.queryForObject("select state from enterprise_ai_binding where id=?::uuid",String.class,binding));
@@ -282,7 +282,7 @@ class GatewayNativeCredentialIT {
             assertFalse(cache.getBucket(GatewayCredentialDeliveryStore.name(owner.delivery())).isExists());
             AtomicReference<char[]> temporary=new AtomicReference<>();
             credentials.claim(owner.delivery(),owner.session(),owner.instance(),(metadata,material)->{
-                assertEquals(active.fingerprint(),GatewayAccountingService.hash(new String(material).getBytes(java.nio.charset.StandardCharsets.US_ASCII)));temporary.set(material);
+                assertEquals(active.fingerprint(),org.dromara.web.enterprise.integration.AiContentHash.sha256(new String(material).getBytes(java.nio.charset.StandardCharsets.US_ASCII)));temporary.set(material);
             });assertNotNull(temporary.get());for(char value:temporary.get())assertEquals('\0',value);
             assertEquals("CLAIMED",jdbc.queryForObject("select state from enterprise_ai_native_delivery where id=?::uuid",String.class,owner.delivery()));
             assertEquals("PENDING",jdbc.queryForObject("select state from enterprise_ai_binding where id=?::uuid",String.class,binding));

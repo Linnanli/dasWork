@@ -5,7 +5,6 @@ import jakarta.annotation.PreDestroy;
 import org.dromara.web.enterprise.EnterpriseException;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Component;
-import org.springframework.context.annotation.Profile;
 
 import java.util.UUID;
 import java.util.concurrent.*;
@@ -13,7 +12,6 @@ import static org.dromara.web.enterprise.integration.AiContracts.*;
 
 /** Persistent outbox driver. A dedicated daemon isolates integration failures from ordinary chat/admin traffic. */
 @Component
-@Profile("!secret-maintenance")
 @ConditionalOnProperty(name = "enterprise.enabled", havingValue = "true")
 public class AiOperationWorker implements AutoCloseable {
     private final AiOperationService operations;

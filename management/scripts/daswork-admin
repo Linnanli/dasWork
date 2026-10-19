@@ -18,13 +18,8 @@ if len(arguments) == 3 and arguments[:2] == ["recover-admin", "--account"]:
         fail("Invalid account format.")
     entrypoint = "org.dromara.web.enterprise.EnterpriseRecoveryCli"
     java_arguments = arguments[1:]
-elif arguments and arguments[0] in {"secrets-status", "secrets-pause", "secrets-resume", "secrets-inventory", "secrets-backup", "secrets-backup-info", "secrets-restore", "secrets-reconcile"}:
-    if len(arguments) % 2 != 1 or any(key not in {"--maintenance", "--volume", "--file", "--backup", "--cursor", "--limit", "--reconciliation"} for key in arguments[1::2]):
-        fail("Invalid secret maintenance arguments.")
-    entrypoint = "org.dromara.web.enterprise.EnterpriseSecretCli"
-    java_arguments = arguments
 else:
-    fail("Usage: daswork-admin recover-admin --account LOGIN | secrets-{status,pause,resume,inventory,backup,backup-info,restore,reconcile} OPTIONS")
+    fail("Usage: daswork-admin recover-admin --account LOGIN")
 if os.geteuid() != 0:
     fail("Recovery requires the deployed host's restricted sudo authorization.")
 if not sys.stdin.isatty() or not sys.stdout.isatty():
@@ -84,11 +79,6 @@ environment.update({
     "ENTERPRISE_COMMAND_KEYS": values.get("ENTERPRISE_COMMAND_KEYS", ""),
     "ENTERPRISE_AI_ALLOWED_PROVIDER_HOSTS": values.get("ENTERPRISE_AI_ALLOWED_PROVIDER_HOSTS", ""),
     "ENTERPRISE_AI_SETTLEMENT_CURRENCY": values.get("ENTERPRISE_AI_SETTLEMENT_CURRENCY", ""),
-    "ENTERPRISE_AI_SECRET_ROOT": values.get("ENTERPRISE_AI_SECRET_ROOT", ""),
-    "ENTERPRISE_AI_SECRET_ENCRYPTION_KEY_ID": values.get("ENTERPRISE_AI_SECRET_ENCRYPTION_KEY_ID", ""),
-    "ENTERPRISE_AI_SECRET_ENCRYPTION_KEYS": values.get("ENTERPRISE_AI_SECRET_ENCRYPTION_KEYS", ""),
-    "ENTERPRISE_AI_SECRET_FINGERPRINT_KEY_ID": values.get("ENTERPRISE_AI_SECRET_FINGERPRINT_KEY_ID", ""),
-    "ENTERPRISE_AI_SECRET_FINGERPRINT_KEYS": values.get("ENTERPRISE_AI_SECRET_FINGERPRINT_KEYS", ""),
     "ENTERPRISE_IMPORT_VALIDATED": "false",
 })
 os.execve(java, [java, "-Dloader.main=" + entrypoint,

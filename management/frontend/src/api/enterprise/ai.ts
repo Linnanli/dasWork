@@ -10,7 +10,6 @@ import type {
   CreateNativeRevision,
   CredentialVersionView,
   DefaultModelView,
-  DeleteCredentials,
   GrantFields,
   GrantPreview,
   GrantView,
@@ -30,17 +29,14 @@ import type {
   OperationKind,
   OperationState,
   OperationView,
-  PriceFields,
   PriceView,
   ProviderConfigView,
   ProviderFields,
   ProviderState,
   ProviderView,
   RecoveryMode,
-  ReplaceCredentials,
   ReplaceNativeCredentials,
   ResubmitNativeCredentials,
-  RevisionFields,
   RevisionView,
   SubjectType
 } from './aiTypes';
@@ -85,14 +81,6 @@ export const listAiNativeCredentialVersions = (providerId: string, params: AiPag
     params,
     headers: { 'X-Daswork-AI-Contract': 'LITELLM_NATIVE_V1' }
   });
-/** Secret values are submitted only here and are never cached by this module. */
-export const replaceAiCredentials = (providerId: string, data: ReplaceCredentials) =>
-  write<AiAccepted | { changed: false; provider: ProviderView }>(
-    `/providers/${id(providerId)}/credentials:replace`,
-    data
-  );
-export const deleteAiCredentials = (providerId: string, data: DeleteCredentials) =>
-  write<AiAccepted>(`/providers/${id(providerId)}/credentials:delete`, data);
 export const listAiModels = (
   params: AiPagination & {
     search?: string;
@@ -119,16 +107,10 @@ export const getAiRevision = (modelId: string, revision: string) =>
   get<RevisionView>(`/models/${id(modelId)}/revisions/${id(revision)}`);
 export const retireAiRevision = (modelId: string, revision: string, data: AiConfirmedCommand) =>
   write<AiAccepted>(`/models/${id(modelId)}/revisions/${id(revision)}/retire`, data);
-export const createAiRevision = (
-  modelId: string,
-  data: AiVersionCommand & RevisionFields & { baseRevision?: string }
-) => write<{ model: ModelView; revision: RevisionView }>(`/models/${id(modelId)}/revisions`, data);
 export const listAiPrices = (modelId: string, params: AiPagination & { modelRevision?: string }) =>
   get<AiPage<PriceView>>(`/models/${id(modelId)}/prices`, params);
 export const getAiPrice = (modelId: string, revision: string) =>
   get<PriceView>(`/models/${id(modelId)}/prices/${id(revision)}`);
-export const createAiPrice = (modelId: string, data: AiVersionCommand & PriceFields) =>
-  write<{ model: ModelView; price: PriceView }>(`/models/${id(modelId)}/prices`, data);
 export const previewAiImpact = (data: ImpactRequest) => write<ImpactPreview>('/impacts:preview', data);
 export const listAiImpactItems = (previewId: string, params: AiPagination & { type?: string }) =>
   get<AiPage<ImpactItem>>(`/impact-previews/${id(previewId)}/items`, params);

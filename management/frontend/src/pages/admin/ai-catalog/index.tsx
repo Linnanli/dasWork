@@ -43,7 +43,6 @@ import ModelDetail from './ModelDetail';
 import ModelEditor, { type ModelEditMode } from './ModelEditor';
 import NativeFleetStatus from './NativeFleetStatus';
 import OperationDetail from './OperationDetail';
-import PriceEditor from './PriceEditor';
 import ProviderDetail from './ProviderDetail';
 import ProviderEditor, { type ProviderEditMode } from './ProviderEditor';
 import RetirementEditor from './RetirementEditor';
@@ -251,9 +250,7 @@ function AiModelsContent() {
     routeKey: string;
     mode: ModelEditMode;
     model?: ModelView;
-    revision?: RevisionView;
   }>();
-  const [priceEdit, setPriceEditState] = useState<{ routeKey: string; model: ModelView; revision?: string }>();
   const [retirementEdit, setRetirementEdit] = useState<{
     routeKey: string;
     model: ModelView;
@@ -262,10 +259,8 @@ function AiModelsContent() {
   const [defaultEdit, setDefaultEditState] = useState<string>();
   const setProviderEdit = (value?: { mode: ProviderEditMode; provider?: ProviderView }) =>
     setProviderEditState(value ? { ...value, routeKey: location.key } : undefined);
-  const setModelEdit = (value?: { mode: ModelEditMode; model?: ModelView; revision?: RevisionView }) =>
+  const setModelEdit = (value?: { mode: ModelEditMode; model?: ModelView }) =>
     setModelEditState(value ? { ...value, routeKey: location.key } : undefined);
-  const setPriceEdit = (value?: { model: ModelView; revision?: string }) =>
-    setPriceEditState(value ? { ...value, routeKey: location.key } : undefined);
   const setDefaultEdit = (open: boolean) => setDefaultEditState(open ? location.key : undefined);
   const [detailGeneration, setDetailGeneration] = useState(0);
   const [filterForm] = Form.useForm<{ search: string }>();
@@ -326,8 +321,8 @@ function AiModelsContent() {
   const accepted = (value: AiAccepted) => navigate({ operationId: value.operationId });
   const capabilities = header.data?.capabilities;
   const unavailable = !capabilities;
-  const modelAction = (mode: ModelEditMode, model: ModelView, revision?: RevisionView) =>
-    setModelEdit({ mode, model, revision });
+  const modelAction = (mode: ModelEditMode, model: ModelView) =>
+    setModelEdit({ mode, model });
   const onPage = (value: number, pageSize: number) =>
     navigate({ page: String(pageSize === size ? value : 1), pageSize: String(pageSize) });
   return (
@@ -377,7 +372,6 @@ function AiModelsContent() {
           subjectId={subjectId}
           onBack={() => navigate({ modelId: undefined })}
           onEdit={modelAction}
-          onPrice={(model, revision) => setPriceEdit({ model, revision })}
           onRetire={(model, revision) => setRetirementEdit({ model, revision, routeKey: location.key })}
           onOperation={id => navigate({ operationId: id })}
         />
@@ -624,17 +618,7 @@ function AiModelsContent() {
         <ModelEditor
           key={modelEdit.mode + (modelEdit.model?.id ?? 'new')}
           {...modelEdit}
-          capabilities={capabilities}
           onClose={() => setModelEdit(undefined)}
-          onSaved={refresh}
-        />
-      )}
-      {capabilities && priceEdit && priceEdit.routeKey === location.key && (
-        <PriceEditor
-          model={priceEdit.model}
-          modelRevision={priceEdit.revision}
-          capabilities={capabilities}
-          onClose={() => setPriceEdit(undefined)}
           onSaved={refresh}
         />
       )}

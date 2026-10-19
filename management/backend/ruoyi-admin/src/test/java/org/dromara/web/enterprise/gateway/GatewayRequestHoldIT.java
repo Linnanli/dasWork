@@ -219,18 +219,18 @@ class GatewayRequestHoldIT {
         sqlDenied("TASK_ACTIVE_TIME_LIMIT_EXCEEDED",()->holds.claim(principal,original.id()));assertEquals("CONFIRMED",holds.get(principal,original.id()).state());
         logicalRequest(uuid());sqlDenied("TASK_ACTIVE_TIME_LIMIT_EXCEEDED",this::observe);assertEquals(0,limits().snapshot(source.get().taskId()).consumedCalls());
     }
-    @Test void nativeAndLegacyCallsCompeteForTheSameTaskSlotsInBothDirections() throws Exception {
-        fixture("1","120","10");Hold nativeHold=observe();var accounting=legacyAccounting();code("TASK_CALL_LIMIT_EXCEEDED",()->accounting.recordReservation(legacyInput()));
-        holds.cancel(principal,nativeHold.id());var legacy=accounting.recordReservation(legacyInput());logicalRequest(uuid());sqlDenied("TASK_CALL_LIMIT_EXCEEDED",this::observe);
-        assertEquals(1,limits().snapshot(source.get().taskId()).heldCalls());assertEquals(1,limits().snapshot(source.get().taskId()).releasedCalls());
-        accounting.rejectBeforeDispatch(legacy.attemptId(),uuid(),"fixture:unsent");Hold next=observe();assertEquals("HELD",next.state());assertEquals(2,limits().snapshot(source.get().taskId()).releasedCalls());
+    @Test void historicalCallsStillOccupyNativeTaskSlots() throws Exception {
+        fixture("1","120","10");String attempt=historicalAttempt();
+        sqlDenied("TASK_CALL_LIMIT_EXCEEDED",this::observe);
+        jdbc.update("update enterprise_ai_attempt set dispatch_state='REJECTED',accounting_state='RELEASED',version=version+1 where id=?::uuid",attempt);
+        assertEquals("HELD",observe().state());assertEquals(1,limits().snapshot(source.get().taskId()).releasedCalls());
     }
-    @Test void laterLegacySuccessCannotEraseEarlierNativeUnknownFromFailureRoom() throws Exception {
+    @Test void historicalSuccessCannotEraseEarlierNativeUnknownFromFailureRoom() throws Exception {
         fixture("5","120","2");Hold original=confirmed();assertTrue(holds.claim(principal,original.id()).maySend());holds.finish(principal,original.id(),false);
-        var accounting=legacyAccounting();var success=accounting.recordReservation(legacyInput());
-        store.tx(()->{limits().requireDispatchCommit(success.attemptId());jdbc.update("update enterprise_ai_attempt set dispatch_state='DISPATCHED',version=version+1 where id=?::uuid",success.attemptId());return null;});
-        jdbc.update("update enterprise_ai_attempt set dispatch_state='SUCCEEDED',version=version+1 where id=?::uuid",success.attemptId());
-        var after=limits().snapshot(source.get().taskId());assertEquals(2,after.consumedCalls());assertEquals(1,after.unresolvedConsumedCalls());assertEquals(0,after.knownFailuresAfterLastSuccess());
+        String attempt=historicalAttempt();
+        jdbc.update("update enterprise_ai_attempt set dispatch_state='DISPATCHED',version=version+1 where id=?::uuid",attempt);
+        jdbc.update("update enterprise_ai_attempt set dispatch_state='SUCCEEDED',version=version+1 where id=?::uuid",attempt);
+        var after=limits().snapshot(source.get().taskId());assertEquals(2,after.consumedCalls());assertEquals(1,after.unresolvedConsumedCalls());
         logicalRequest(uuid());observe();logicalRequest(uuid());sqlDenied("TASK_FAILURE_LIMIT_EXCEEDED",this::observe);
     }
     @Test void nativeClaimRequiresRunningGenerationAndOriginalCurrentTask() {
@@ -288,8 +288,14 @@ class GatewayRequestHoldIT {
         try{scoped.observe(principal,owner.credentialId(),owner.logicalRequestId(),owner.nativeThreadId(),"turn-fixture","b".repeat(64));return "OK";}
         catch(RuntimeException failure){if(messages(failure).contains("TASK_CALL_LIMIT_EXCEEDED"))return "TASK_CALL_LIMIT_EXCEEDED";throw failure;}
     }
-    private GatewayAccountingService legacyAccounting(){var accounting=new GatewayAccountingService(store,JSON,"CNY","Asia/Shanghai");accounting.configureCapacity(new GatewayAccountingService.Capacity(10000,1000,2000,60,30));accounting.configureAccount(new GatewayAccountingService.Scope(GatewayAccountingService.ScopeType.ENTERPRISE,"1"),"2026-10","10.00",0);return accounting;}
-    private GatewayAccountingService.RecordedRequest legacyInput(){byte[] body="{}".getBytes(java.nio.charset.StandardCharsets.UTF_8);return new GatewayAccountingService.RecordedRequest(principal.gatewayId(),uuid(),source.get().bindingId(),1,"0.1",GatewayPricingFixture.RECEIVED,body,GatewayAccountingService.hash(body),100,1,Map.of(),List.of(new GatewayAccountingService.Scope(GatewayAccountingService.ScopeType.ENTERPRISE,"1"),new GatewayAccountingService.Scope(GatewayAccountingService.ScopeType.USER,"1")));}
+    /** Synthetic retained rows only; this fixture does not reimplement the retired accounting service. */
+    private String historicalAttempt(){return store.tx(()->{
+        String request=uuid(),attempt=uuid();var owner=source.get();
+        jdbc.update("insert into enterprise_ai_request(id,gateway_id,exchange_id,task_id,generation,binding_id,purpose,model_id,model_revision,received_at,payload_hash,admission_hash,organization_snapshot) values(?::uuid,?,?::uuid,?::uuid,1,?::uuid,'BUSINESS',200,1,clock_timestamp(),?,?,'{}')",request,principal.gatewayId(),uuid(),owner.taskId(),owner.bindingId(),"a".repeat(64),"b".repeat(64));
+        jdbc.update("insert into enterprise_ai_attempt(id,request_id,ordinal,model_id,model_revision,price_revision,period,currency,upper_bound) values(?::uuid,?::uuid,1,200,1,1,'2026-10','CNY',0)",attempt,request);
+        return attempt;
+    });}
+
     private static String messages(Throwable failure){var messages=new StringBuilder();for(Throwable cause=failure;cause!=null;cause=cause.getCause())messages.append(cause.getMessage()).append('\n');return messages.toString();}
     private static void sqlDenied(String expected,Runnable action){assertTrue(messages(assertThrows(RuntimeException.class,action::run)).contains(expected),expected);}
     private void logicalRequest(String id){var values=new LinkedHashMap<>(EnterpriseStore.jsonMap(JSON.write(source.get())));values.put("logicalRequestId",id);source.set(JSON.read(JSON.write(values),Owner.class));}

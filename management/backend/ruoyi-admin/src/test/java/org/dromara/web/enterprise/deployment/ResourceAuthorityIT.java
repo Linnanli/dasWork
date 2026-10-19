@@ -178,13 +178,11 @@ class ResourceAuthorityIT {
     }
 
     @Test void fixedSecretVersionStaysProtectedUntilExactPhysicalResourceIsConfirmedAbsent() throws Exception {
-        var vault=new EncryptedVolumeSecretStore(JSON,temporary.toRealPath().resolve("vault").toString(),"a","a:"+key(1),"f","f:"+key(2));
         store.tx(()-> {jdbc.update("insert into enterprise_ai_provider(id,name,current_config_version) values(20,'fixture',1)");
             jdbc.update("insert into enterprise_ai_provider_config_revision(provider_id,revision,protocol_profile_id,endpoint) values(20,1,'OPENAI_CHAT_COMPLETIONS_V1','https://provider.test/v1')"); return null;});
-        String command=UUID.randomUUID().toString(),secret="synthetic-resource-secret";
-        var staged=vault.stage(new SecretVersionStore.Request(1,1,command,20,null,1,SecretVersionStore.Mutation.REPLACE,
-            List.of(new SecretVersionStore.Field("apiKey",SecretVersionStore.Action.REPLACE,secret))));
-        store.tx(()-> {metadata.register(staged); metadata.bind(command,operation); metadata.available(staged.secretRef(),operation); return null;});
+        String secret="synthetic-resource-secret";
+        var staged=historicalCredential();
+        store.tx(()-> {metadata.register(staged); metadata.bind(staged.commandId(),operation); metadata.available(staged.secretRef(),operation); return null;});
         Resource resource=resource("route-with-secret");
         store.tx(()-> {resources.register(resource,Kind.ROUTE,List.of(new SecretBinding(20,1))); return null;});
         assertEquals(1,metadata.references(20,1,null).deployments());
@@ -198,14 +196,11 @@ class ResourceAuthorityIT {
     }
 
     @Test void retirementKeepsMappingSecretOwnershipUntilItsExactRegisteredResourceIsDeleted() throws Exception {
-        var vault=new EncryptedVolumeSecretStore(JSON,temporary.toRealPath().resolve("retirement-vault").toString(),"a","a:"+key(1),"f","f:"+key(2));
         store.tx(()->{jdbc.update("insert into enterprise_ai_provider(id,name,current_config_version) values(20,'retirement-resource',1)");
             jdbc.update("insert into enterprise_ai_provider_config_revision(provider_id,revision,protocol_profile_id,endpoint) values(20,1,'OPENAI_CHAT_COMPLETIONS_V1','https://provider.test/v1')");return null;});
-        String command=UUID.randomUUID().toString();
-        var staged=vault.stage(new SecretVersionStore.Request(1,1,command,20,null,1,SecretVersionStore.Mutation.REPLACE,
-            List.of(new SecretVersionStore.Field("apiKey",SecretVersionStore.Action.REPLACE,"synthetic-retirement-resource-secret"))));
+        var staged=historicalCredential();
         Resource resource=resource("retirement-route");
-        store.tx(()->{metadata.register(staged);metadata.bind(command,operation);metadata.available(staged.secretRef(),operation);
+        store.tx(()->{metadata.register(staged);metadata.bind(staged.commandId(),operation);metadata.available(staged.secretRef(),operation);
             jdbc.update("insert into enterprise_ai_model(id,alias,display_name) values(100,'retirement-resource','Retirement')");
             jdbc.update("insert into enterprise_ai_model_revision(model_id,revision,provider_id,provider_config_version,credential_version,config_digest,snapshot) values(100,1,20,1,1,repeat('a',64),'{}')");
             resources.register(resource,Kind.ROUTE,List.of(new SecretBinding(20,1)));
@@ -221,6 +216,12 @@ class ResourceAuthorityIT {
         assertEquals(1,metadata.references(20,1,null).mappings());assertEquals(0,metadata.references(20,1,null).deployments());
         jdbc.update("update enterprise_ai_model_revision set retired_at=now() where model_id=100");assertEquals(0,metadata.references(20,1,null).mappings());
         assertEquals(1L,jdbc.queryForObject("select count(*) from enterprise_ai_resource_route where model_id=100",Long.class));
+    }
+    private HistoricalCredentialMetadata.Metadata historicalCredential() {
+        String command=UUID.randomUUID().toString();
+        return new HistoricalCredentialMetadata.Metadata(1,1,command,20,null,1,"sv1.1."+command,
+            new HistoricalCredentialMetadata.Fingerprint("a".repeat(64),"fixture","HMAC_SHA256","SECRET_FIELDS_V1"),List.of("apiKey"),
+            HistoricalCredentialMetadata.State.STAGED,java.time.Instant.now().toString(),null,null);
     }
     private Resource resource(String id) {return new Resource("isolated",id,UUID.randomUUID().toString());}
     private void register(Resource resource) {store.tx(()-> {resources.register(resource,Kind.ROUTE,List.of()); return null;});}

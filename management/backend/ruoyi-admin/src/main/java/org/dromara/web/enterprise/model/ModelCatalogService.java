@@ -1,28 +1,25 @@
 package org.dromara.web.enterprise.model;
 
 import org.dromara.web.enterprise.*;
-import org.dromara.web.enterprise.command.CommandDigest;
 import org.dromara.web.enterprise.integration.AiJson;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Service;
-import java.security.MessageDigest;
 import java.time.Instant;
 import java.util.*;
 import java.util.function.Supplier;
 import static org.dromara.web.enterprise.model.AiCatalogContracts.*;
 import static org.dromara.web.enterprise.integration.AiContracts.Page;
 
-/** Immutable mapping/price drafts. Saving snapshots never checks, activates or changes permissions. */
+/** Shared model identity/display fields and read-only legacy mapping/price history. */
 @Service
 @ConditionalOnProperty(name="enterprise.enabled",havingValue="true")
 public class ModelCatalogService {
-    private final EnterpriseStore store; private final AiJson json; private final AiCatalogPolicy policy;
-    private final CommandDigest digest; private final List<AiCredentialReferences> credentials; private final List<AiModelAuthorization> authorization;
+    private final EnterpriseStore store;
+    private final AiJson json;
+    private final List<AiModelAuthorization> authorization;
     private final AiControlService control;
-    public ModelCatalogService(EnterpriseStore store,AiJson json,AiCatalogPolicy policy,CommandDigest digest,
-        List<AiCredentialReferences> credentials,List<AiModelAuthorization> authorization,AiControlService control){
-        this.store=store;this.json=json;this.policy=policy;this.digest=digest;this.credentials=List.copyOf(credentials);this.authorization=List.copyOf(authorization);
-        this.control=control;
+    public ModelCatalogService(EnterpriseStore store,AiJson json,List<AiModelAuthorization> authorization,AiControlService control){
+        this.store=store;this.json=json;this.authorization=List.copyOf(authorization);this.control=control;
     }
     public ModelView create(EnterpriseActor actor,CreateModel request){
         return command(actor,request.commandId(),"AI_MODEL_CREATE","new",request,ModelView.class,()->{
@@ -41,80 +38,6 @@ public class ModelCatalogService {
             store.jdbc().update("update enterprise_ai_model set display_name=?,description=?,version=version+1,updated_at=now() where id=?",
                 AiCatalogPolicy.text(request.displayName(),1,80),AiCatalogPolicy.description(request.description()),target);
             changed();ModelView result=view(actor,target,null,null);store.audit(actor,"AI_MODEL_UPDATE","AI_MODEL",id,json.map(before),json.map(result),request.reason());return result;
-        });
-    }
-    public RevisionResult addRevision(EnterpriseActor actor,String id,CreateRevision request){
-        long target=AiJson.version(id,false);
-        return command(actor,request.commandId(),"AI_MODEL_REVISION_CREATE",id,request,RevisionResult.class,()->{
-            Map<String,Object> model=row(target);ProviderConfigurationService.version(model.get("version").toString(),request.expectedVersion());
-            if(request.baseRevision()!=null)revision(target,AiJson.version(request.baseRevision(),false));
-            long provider=AiJson.version(request.providerId(),false),config=AiJson.version(request.providerConfigVersion(),false);
-            var rows=store.jdbc().queryForList("select p.state,c.protocol_profile_id,c.endpoint from enterprise_ai_provider p join enterprise_ai_provider_config_revision c on c.provider_id=p.id where p.id=? and c.revision=?",provider,config);
-            if(rows.isEmpty())throw new EnterpriseException("NOT_FOUND",404,"Provider 配置版本不存在");
-            var providerConfig=rows.getFirst();if("ARCHIVED".equals(providerConfig.get("state")))throw new EnterpriseException("OBJECT_ARCHIVED",409,"Provider 已归档");
-            ProtocolProfile profile=policy.profile(providerConfig.get("protocol_profile_id").toString());
-            Long credential=request.credentialVersion()==null?null:AiJson.version(request.credentialVersion(),false);
-            if(credential!=null){if(credentials.size()!=1)throw new EnterpriseException("SECRET_STORE_NOT_CONNECTED",503,"凭据引用验证尚未接入");
-                credentials.getFirst().requireMappingReference(provider,credential);}
-            String upstream=request.upstreamModel()==null?null:AiCatalogPolicy.text(request.upstreamModel(),1,256);
-            String upstreamVersion=request.upstreamVersionOrAlias()==null?null:AiCatalogPolicy.text(request.upstreamVersionOrAlias(),1,256);
-            List<String> inputs=AiCatalogPolicy.selections(request.inputTypes(),profile.inputTypes());
-            List<String> capabilities=AiCatalogPolicy.selections(request.requiredCapabilities(),profile.capabilities());
-            Long context=request.contextTokens(),output=request.maxOutputTokens();
-            if((context!=null&&(context<=0||context>profile.maxContextTokens()))||(output!=null&&(output<=0||output>profile.maxOutputTokens()))
-                ||(context!=null&&output!=null&&output>context))throw AiJson.invalid();
-            List<String> missing=new ArrayList<>();if(credential==null)missing.add("credentialVersion");if(upstream==null)missing.add("upstreamModel");
-            if(upstreamVersion==null)missing.add("upstreamVersionOrAlias");if(inputs.isEmpty())missing.add("inputTypes");
-            if(context==null)missing.add("contextTokens");if(output==null)missing.add("maxOutputTokens");
-            long revision=EnterpriseStore.number(model.get("next_revision"));
-            Map<String,Object> inference=new LinkedHashMap<>();inference.put("alias",model.get("alias"));inference.put("providerId",request.providerId());
-            inference.put("providerConfigVersion",request.providerConfigVersion());inference.put("protocolProfileId",profile.id());inference.put("endpoint",providerConfig.get("endpoint"));
-            inference.put("credentialVersion",request.credentialVersion());inference.put("upstreamModel",upstream);inference.put("upstreamVersionOrAlias",upstreamVersion);
-            inference.put("inputTypes",inputs);inference.put("contextTokens",context);inference.put("maxOutputTokens",output);inference.put("requiredCapabilities",capabilities);
-            String configDigest=hash("AI_INFERENCE_CONFIG",id,inference);
-            RevisionView result=new RevisionView(id,String.valueOf(revision),request.providerId(),request.providerConfigVersion(),request.credentialVersion(),
-                upstream,upstreamVersion,inputs,context,output,capabilities,configDigest,List.copyOf(missing),null);
-            store.jdbc().update("insert into enterprise_ai_model_revision(model_id,revision,provider_id,provider_config_version,credential_version,config_digest,snapshot) values (?,?,?,?,?,?,?::jsonb)",
-                target,revision,provider,config,credential,configDigest,json.write(result));
-            store.jdbc().update("update enterprise_ai_model set next_revision=next_revision+1,version=version+1,updated_at=now() where id=?",target);
-            changed();store.audit(actor,"AI_MODEL_REVISION_CREATE","AI_MODEL",id,Map.of(),json.map(result),request.reason());
-            return new RevisionResult(view(actor,target,null,null),result);
-        });
-    }
-    public PriceResult addPrice(EnterpriseActor actor,String id,CreatePrice request){
-        long target=AiJson.version(id,false);
-        return command(actor,request.commandId(),"AI_MODEL_PRICE_CREATE",id,request,PriceResult.class,()->{
-            Map<String,Object> model=row(target);ProviderConfigurationService.version(model.get("version").toString(),request.expectedVersion());
-            RevisionView mapping=revision(target,AiJson.version(request.modelRevision(),false));
-            if(mapping.retiredAt()!=null)throw new EnterpriseException("REFERENCE_IN_USE",409,"映射已退役");
-            List<String> missing=policy.priceMissing(request);List<SourceView> sources=new ArrayList<>();Set<String> sourceIds=new HashSet<>();
-            for(SourceInput input:request.sourceRefs()){
-                if(input==null)throw AiJson.invalid();SourceView source;
-                if(input.sourceId()!=null){
-                    if(input.title()!=null||input.text()!=null||input.sourceUrl()!=null||input.capturedAt()!=null)throw AiJson.invalid();
-                    source=source(target,AiJson.version(input.sourceId(),false));
-                }else{
-                    String title=AiCatalogPolicy.text(input.title(),1,80),text=AiCatalogPolicy.sourceText(input.text());
-                    String url=AiCatalogPolicy.sourceUrl(input.sourceUrl()),captured=AiCatalogPolicy.utc(input.capturedAt());long sourceId=store.nextId();
-                    var evidence=new LinkedHashMap<String,Object>();evidence.put("title",title);evidence.put("text",text);evidence.put("sourceUrl",url);evidence.put("capturedAt",captured);
-                    String sourceDigest=hash("AI_PRICE_SOURCE",id,evidence);
-                    store.jdbc().update("insert into enterprise_ai_price_source(id,model_id,title,source_text,source_url,captured_at,digest) values (?,?,?,?,?,?,?)",
-                        sourceId,target,title,text,url,java.sql.Timestamp.from(Instant.parse(captured)),sourceDigest);
-                    source=new SourceView(String.valueOf(sourceId),title,text,url,captured,sourceDigest);
-                }
-                if(!sourceIds.add(source.sourceId()))throw AiJson.invalid();sources.add(source);
-            }
-            long priceId=store.nextId(),revision=EnterpriseStore.number(model.get("next_price_revision"));String effective=AiCatalogPolicy.utc(request.effectiveAt());
-            PriceView result=new PriceView(String.valueOf(priceId),String.valueOf(revision),request.modelRevision(),request.currency(),List.copyOf(request.items()),
-                List.copyOf(sources),effective,request.upperBoundProfileId(),request.upperBoundProfileVersion(),request.roundingProfile(),missing);
-            store.jdbc().update("insert into enterprise_ai_price_revision(id,model_id,revision,model_revision,currency,effective_at,snapshot) values (?,?,?,?,?,?,?::jsonb)",
-                priceId,target,revision,AiJson.version(request.modelRevision(),false),request.currency(),java.sql.Timestamp.from(Instant.parse(effective)),json.write(result));
-            for(PriceItem item:request.items())store.jdbc().update("insert into enterprise_ai_price_item(model_id,price_revision,code,applicability,unit,unit_size,unit_price,not_applicable_reason) values (?,?,?,?,?,?,?,?)",
-                target,revision,item.code(),item.applicability().name(),item.unit(),item.unitSize(),item.unitPrice()==null?null:new java.math.BigDecimal(item.unitPrice()),item.notApplicableReason());
-            for(int i=0;i<sources.size();i++)store.jdbc().update("insert into enterprise_ai_price_source_ref(model_id,price_revision,source_id,ordinal) values (?,?,?,?)",
-                target,revision,AiJson.version(sources.get(i).sourceId(),false),i);
-            store.jdbc().update("update enterprise_ai_model set next_price_revision=next_price_revision+1,version=version+1,updated_at=now() where id=?",target);
-            changed();store.audit(actor,"AI_MODEL_PRICE_CREATE","AI_MODEL",id,Map.of(),json.map(result),request.reason());return new PriceResult(view(actor,target,null,null),result);
         });
     }
     public ModelView get(EnterpriseActor actor,String id,String subjectType,String subjectId){
@@ -188,11 +111,6 @@ public class ModelCatalogService {
         return row.get("retired_at")==null?value:new RevisionView(value.modelId(),value.revision(),value.providerId(),value.providerConfigVersion(),value.credentialVersion(),value.upstreamModel(),
             value.upstreamVersionOrAlias(),value.inputTypes(),value.contextTokens(),value.maxOutputTokens(),value.requiredCapabilities(),value.configDigest(),value.missingFields(),EnterpriseStore.instant(row.get("retired_at")).toString());
     }
-    private SourceView source(long model,long id){
-        var rows=store.jdbc().queryForList("select * from enterprise_ai_price_source where model_id=? and id=?",model,id);
-        if(rows.isEmpty())throw new EnterpriseException("NOT_FOUND",404,"价格依据不存在");var row=rows.getFirst();return new SourceView(String.valueOf(id),row.get("title").toString(),row.get("source_text").toString(),
-            row.get("source_url")==null?null:row.get("source_url").toString(),EnterpriseStore.instant(row.get("captured_at")).toString(),row.get("digest").toString());
-    }
     private Map<String,Object> row(long id){var rows=store.jdbc().queryForList("select * from enterprise_ai_model where id=?",id);
         if(rows.isEmpty())throw new EnterpriseException("NOT_FOUND",404,"模型不存在");return rows.getFirst();}
     private <T>T read(EnterpriseActor actor,Supplier<T> work){return store.tx(()->{store.lockInstance();actor.requireAiAdmin();store.requireCurrentActor(actor);return work.get();});}
@@ -201,8 +119,4 @@ public class ModelCatalogService {
     }
     private static EnterpriseException nativeContractRequired(){return new EnterpriseException("NATIVE_CONTRACT_REQUIRED",409,"请使用显式原生模型合同读取或修改此版本");}
     private void changed(){control.catalogChanged();}
-    private String hash(String type,String target,Map<String,Object> fields){
-        try{return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(digest.canonicalBytes(type,target,fields,CommandDigest.CURRENT)));}
-        catch(java.security.NoSuchAlgorithmException impossible){throw new IllegalStateException(impossible);}
-    }
 }

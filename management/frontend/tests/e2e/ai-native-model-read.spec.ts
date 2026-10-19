@@ -30,7 +30,7 @@ test('LiteLLM 模型和价格页使用真实独立空查询，切换历史合同
   const legacy = page.waitForResponse(
     r => r.url().includes('/models/' + model.id + '/prices') && !r.request().headers()['x-daswork-ai-contract']
   );
-  await page.getByRole('tab', { name: '价格版本', exact: true }).click();
+  await page.getByRole('tab', { name: '历史价格版本', exact: true }).click();
   expect((await legacy).status()).toBe(200);
   expect(await deployment.sql('select count(*) from enterprise_ai_operation')).toBe('0');
   expect(

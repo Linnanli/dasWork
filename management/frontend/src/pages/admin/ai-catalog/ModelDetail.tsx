@@ -19,14 +19,10 @@ import { useAiRead } from './useAiRead';
 function RevisionDetail({
   modelId,
   revision,
-  onContinue,
-  onPrice,
   onRetire
 }: {
   modelId: string;
   revision: string;
-  onContinue: (value: RevisionView) => void;
-  onPrice: (revision: string) => void;
   onRetire: (revision: RevisionView) => void;
 }) {
   const result = useAiRead(`mapping:${modelId}:${revision}`, () => getAiRevision(modelId, revision));
@@ -56,10 +52,6 @@ function RevisionDetail({
             待补字段：{value.missingFields.join('、') || '无'}。摘要：{value.configDigest}
           </Typography.Paragraph>
           <Space>
-            <Button onClick={() => onContinue(value)}>继续编辑为新映射</Button>
-            <Button disabled={!!value.retiredAt} onClick={() => onPrice(value.revision)}>
-              为此映射追加价格
-            </Button>
             <Button danger disabled={!!value.retiredAt} onClick={() => onRetire(value)}>
               退役此映射
             </Button>
@@ -81,7 +73,7 @@ function PriceDetail({ modelId, revision }: { modelId: string; revision: string 
             column={{ xs: 1, sm: 2 }}
             size="small"
             items={[
-              { key: 'mapping', label: '映射版本', children: value.modelRevision },
+              { key: 'mapping', label: '历史映射版本', children: value.modelRevision },
               { key: 'currency', label: '币种', children: value.currency },
               { key: 'effective', label: '最早可激活时间', children: value.effectiveAt },
               {
@@ -128,7 +120,6 @@ export default function ModelDetail({
   subjectId = '1',
   onBack,
   onEdit,
-  onPrice,
   onRetire,
   onOperation
 }: {
@@ -137,8 +128,7 @@ export default function ModelDetail({
   subjectType?: SubjectType;
   subjectId?: string;
   onBack: () => void;
-  onEdit: (mode: ModelEditMode, model: ModelView, revision?: RevisionView) => void;
-  onPrice: (model: ModelView, revision?: string) => void;
+  onEdit: (mode: ModelEditMode, model: ModelView) => void;
   onRetire: (model: ModelView, revision: RevisionView) => void;
   onOperation: (id: string) => void;
 }) {
@@ -184,8 +174,6 @@ export default function ModelDetail({
           </Typography.Paragraph>
           <Space wrap style={{ marginBottom: 16 }}>
             <Button onClick={() => onEdit('DISPLAY', value)}>编辑展示信息</Button>
-            <Button onClick={() => onEdit('REVISION', value)}>新建映射</Button>
-            <Button onClick={() => onPrice(value)}>追加价格</Button>
             <Button onClick={() => onEdit('DISABLE', value)}>停用模型</Button>
             <Button disabled title={joinedReasons(capabilities.readiness.blockedReasons)}>
               执行检查
@@ -270,7 +258,7 @@ export default function ModelDetail({
               },
               {
                 key: 'revisions',
-                label: '映射版本',
+                label: '历史映射版本',
                 children: tab === 'revisions' && (
                   <>
                     {mappings.error && <Alert type="error" title={mappings.error} />}
@@ -302,8 +290,6 @@ export default function ModelDetail({
                         key={revision}
                         modelId={modelId}
                         revision={revision}
-                        onContinue={item => onEdit('REVISION', value, item)}
-                        onPrice={item => onPrice(value, item)}
                         onRetire={item => onRetire(value, item)}
                       />
                     )}
@@ -312,7 +298,7 @@ export default function ModelDetail({
               },
               {
                 key: 'prices',
-                label: '价格版本',
+                label: '历史价格版本',
                 children: tab === 'prices' && (
                   <>
                     {prices.error && <Alert type="error" title={prices.error} />}

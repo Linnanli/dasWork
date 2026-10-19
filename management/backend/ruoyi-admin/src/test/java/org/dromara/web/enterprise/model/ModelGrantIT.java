@@ -51,7 +51,7 @@ class ModelGrantIT {
         policy=new ModelGrantPolicy(store,json,List.of(binding->List.of()));source=new ModelControlImpactSource(store,json,policy);impacts=new AiImpactService(store,json,digest,List.of(source,new ProviderImpactSource(store,json,new AiCatalogPolicy("api.provider.test","USD"))));
         grants=new ModelGrantService(store,json,policy,impacts,control,source);operations=new AiOperationService(store,new EnterpriseSessions(store),json,List.of());
         var providers=new ProviderConfigurationService(store,json,new AiCatalogPolicy("api.provider.test","USD"),impacts,List.of(),control);
-        var models=new ModelCatalogService(store,json,new AiCatalogPolicy("api.provider.test","USD"),digest,List.of(),List.of(grants),control);
+        var models=new ModelCatalogService(store,json,List.of(grants),control);
         disable=new ModelControlService(store,json,control,impacts,operations,source,policy,providers,models);
     }
     @Test void missingGrantsAreExplicitOrInheritedAndUnconnectedQualificationNeverPermitsAccess() {
@@ -120,7 +120,14 @@ class ModelGrantIT {
         store.tx(()->{jdbc.update("insert into enterprise_ai_provider(id,name,current_config_version) values (20,'provider',1)");jdbc.update("insert into enterprise_ai_provider_config_revision(provider_id,revision,protocol_profile_id,endpoint) values (20,1,'OPENAI_CHAT_COMPLETIONS_V1','https://api.provider.test/v1')");return null;});
         String origin=command();jdbc.update("insert into enterprise_ai_origin_session(ref,token_fingerprint,actor_id,auth_version,expires_at,last_activity) values (?::uuid,repeat('a',64),1,1,now()+interval '8 hours',now())",origin);
         String check=command(),publish=command();seedOperation(check,origin,"MODEL_CHECK","CHECKING");seedOperation(publish,origin,"MODEL_ACTIVATE","VALIDATING");
-        var lease=operations.claim(UUID.randomUUID()).orElseThrow();operations.requireLease(lease);
+        // Grant fencing is tested against a historical running lease, without reinstalling its retired executor.
+        var leaseOnly=new AiOperationHandler() {
+            public Set<Kind> kinds(){return Set.of(Kind.MODEL_CHECK,Kind.MODEL_ACTIVATE);}
+            public Set<String> allowedActions(AiOperationService.Snapshot operation){return Set.of();}
+            public Transition perform(AiOperationService.Work work,LeaseControl lease){throw new AssertionError("fixture only grants historical test leases");}
+        };
+        var testLeases=new AiOperationService(store,new EnterpriseSessions(store),json,List.of(leaseOnly));
+        var lease=testLeases.claim(UUID.randomUUID()).orElseThrow();operations.requireLease(lease);
         var preview=impacts.preview(actor,ModelGrantService.disablePreview("PROVIDER","20","1"));disable.provider(actor,"20",new Disable(command(),"停用","1",preview.previewId()));
         assertEquals(2L,jdbc.queryForObject("select count(*) from enterprise_ai_operation where cancel_requested and version>=2 and state='RUNNING'",Long.class));
         assertEquals(lease.operationVersion()+1,jdbc.queryForObject("select version from enterprise_ai_operation where id=?::uuid",Long.class,lease.operation().id()));

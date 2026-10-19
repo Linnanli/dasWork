@@ -2,7 +2,9 @@
 
 测试由 JUnit 5、Maven Surefire/Failsafe、Testcontainers 和 Playwright Test 管理。`verification/` 保存验收说明及 PRD I02 取证兼容入口；`scripts/` 继续负责部署、迁移、导出和管理员恢复操作。
 
-2026-10-14 LiteLLM 接入目标已调整为开源原生模型/凭据、费用与预算，见 [ADR](../../docs/adr/2026-10-14-litellm-oss-native-capabilities.md)、[新任务顺序](../../docs/specs/litellm-a04-implementation-plan.md)和 [合同夹具](../../docs/specs/litellm-a04-t01-contract-checklist.md#7-验收夹具和交付核对)。下方现有测试命令与批次结果保留原实现含义，旧 Java 账本/秘密卷/配置包通过不能代替新原生方案验收。新证据必须覆盖无 Enterprise license 的固定镜像、真实 DB/Redis/API、预算/费用故障与当前真实 Electron/app-server；产品差异逐项记录。仅本次文档更新不运行应用测试、不调用 Provider，不重置累计 CNY 1.00 上限。
+当前 LiteLLM 接入目标采用企业版原生模型/凭据、费用与预算，固定参考 core 1.106.0 + enterprise 0.1.76，以[管理项目边界](../AGENTS.md)、[接入架构](../../docs/specs/litellm-integration-architecture.md)和[实施计划](../../docs/specs/litellm-a04-implementation-plan.md)为准。[2026-10-14 OSS ADR](../../docs/adr/2026-10-14-litellm-oss-native-capabilities.md)及下方旧批次结果保留历史含义；旧 Java 账本/秘密卷/配置包通过不能代替当前原生方案验收。正式验收仍需对应企业版环境、真实 DB/Redis/API、预算/费用故障与当前 Electron/app-server 证据，不把本地夹具作为生产能力。不调用 Provider，不重置累计 CNY 1.00 上限。
+
+当前 `codex/litellm-native-integration` 分支已删除旧账本、凭据卷、部署包和延期正文的专属实现及测试；下方对应批次是历史记录。当前框架不创建 Provider 凭据卷，不再运行 `credential-rotation.spec.ts`、`secret-maintenance.spec.ts` 或旧部署执行器测试。保留数据库升级、历史元数据/引用与操作隔离测试；具体变更和本轮验证见[分支拆分记录](../../docs/specs/litellm-native-branch-extraction.md)。
 
 ## 运行
 
@@ -103,7 +105,7 @@ V028 的 `gateway/GatewayNativeCredentialIT` 使用独立真实 PG、隔离加�
 
 网关 HTTP 夹具显式要求累计验收策略，以真实 Spring 启动 runner 验证宿主身份/额度登记、同配置重放保留历史及缺少必需配置拒绝；金额仍为合成夹具，不据此声明已接实际收费出口。
 
-Playwright worker fixture 为每次运行生成独立 Compose 项目、随机本机端口和测试专用凭据。PostgreSQL、两套 Redis 和独立 Provider 凭据卷均由框架创建；加密/指纹/命令密钥独立随机生成。业务测试前重置这些专属服务；Compose 显式使用空环境文件，不读取开发/生产 `.env`，不使用固定 8003 端口或 `/private/tmp` 登录交接文件。测试退出时删除容器、数据卷和临时镜像，额外的全局 teardown 按本次运行标签清理中断 worker 的资源。
+Playwright worker fixture 为每次运行生成独立 Compose 项目、随机本机端口和测试专用凭据。PostgreSQL 和两套 Redis 由框架创建；会话、交付和命令密钥独立随机生成。业务测试前重置这些专属服务；Compose 显式使用空环境文件，不读取开发/生产 `.env`，不使用固定 8003 端口或 `/private/tmp` 登录交接文件。测试退出时删除容器、数据卷和临时镜像，额外的全局 teardown 按本次运行标签清理中断 worker 的资源。
 
 后端重建后在原 frontend 容器内重载 Nginx 上游地址，保持浏览器随机端口不变。PG 中断用例恢复原数据库和连接，不额外重建 Java；浏览器真实 503 或客户端连接超时均属于待确认。全局 teardown 复用夹具完整的 Compose 解析配置，仅按本次标签清理中断 worker 遗留的项目，不启动服务。宿主启动用例另外暴露隔离服务随机端口，只终止自己启动的 Java PID，并删除自己生成的临时配置和凭据目录；目录解析为真实绝对路径，保留拒绝符号链接的生产边界。
 

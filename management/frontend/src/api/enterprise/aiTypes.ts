@@ -401,15 +401,6 @@ export interface DefaultModelView {
   policyEpoch: string;
   asOf: string;
 }
-export interface ReplaceCredentials extends AiConfirmedCommand {
-  baseCredentialVersion?: string | null;
-  fields: Array<{ field: string; action: 'KEEP' | 'REPLACE'; value?: string }>;
-}
-export type DeleteCredentials = AiConfirmedCommand & { credentialVersion: string } & (
-    | { scope: 'ALL'; fieldNames?: never }
-    | { scope?: never; fieldNames: string[] }
-  );
-
 export interface NativeCredentialInput extends AiCommand {
   contractVersion: 'LITELLM_NATIVE_V1';
   executionBackend: 'LITELLM_DB_API';

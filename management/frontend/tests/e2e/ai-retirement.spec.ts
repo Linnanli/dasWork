@@ -1,11 +1,12 @@
 import type { Page } from '@playwright/test';
 import { randomUUID } from 'node:crypto';
-import { test, expect, loginPage, command, type Enterprise } from '../fixtures/enterprise.js';
+import { test, expect, loginPage, command, type Enterprise, type Deployment } from '../fixtures/enterprise.js';
 
-async function draft(admin: Enterprise) {
+async function draft(admin: Enterprise, deployment: Deployment) {
   const provider = await admin.post(
     '/enterprise/ai/providers',
     command({
+      expectedVersion: undefined,
       name: '退役页面供应商',
       protocolProfileId: 'OPENAI_CHAT_COMPLETIONS_V1',
       endpoint: 'https://api.provider.test/v1'
@@ -14,22 +15,23 @@ async function draft(admin: Enterprise) {
   const model = await admin.post(
     '/enterprise/ai/models',
     command({
+      expectedVersion: undefined,
       alias: 'retirement-' + randomUUID().slice(0, 8),
       displayName: '待退役草稿'
     })
   );
-  return (
-    await admin.post(
-      `/enterprise/ai/models/${model.id}/revisions`,
-      command({
-        expectedVersion: model.version,
-        providerId: provider.id,
-        providerConfigVersion: provider.providerConfigVersion,
-        inputTypes: [],
-        requiredCapabilities: []
-      })
-    )
-  ).model;
+  const snapshot = {
+    modelId: model.id, revision: '1', providerId: provider.id, providerConfigVersion: '1',
+    credentialVersion: null, upstreamModel: null, upstreamVersionOrAlias: null,
+    inputTypes: [], contextTokens: null, maxOutputTokens: null, requiredCapabilities: [],
+    configDigest: 'a'.repeat(64), missingFields: ['credentialVersion'], retiredAt: null
+  };
+  const literal = JSON.stringify(snapshot).replaceAll("'", "''");
+  await deployment.sql(`begin;
+    insert into enterprise_ai_model_revision(model_id,revision,provider_id,provider_config_version,config_digest,snapshot)
+    values(${model.id},1,${provider.id},1,'${snapshot.configDigest}','${literal}'::jsonb);
+    update enterprise_ai_model set version=2,next_revision=2 where id=${model.id}; commit;`);
+  return admin.get(`/enterprise/ai/models/${model.id}`);
 }
 async function open(page: Page, modelId: string) {
   await page.goto('/admin/models?tab=models&modelId=' + modelId);
@@ -49,7 +51,7 @@ async function completed(admin: Enterprise, operationId: string) {
 }
 
 test('真实页面预览后返回 202 原操作，刷新仍能查进度并保留已退役历史', async ({ page, admin, deployment }) => {
-  const model = await draft(admin);
+  const model = await draft(admin, deployment);
   await loginPage(page, 'test.admin');
   const dialog = await open(page, model.id);
   await expect(dialog.getByRole('button', { name: '确认退役', exact: true })).toBeEnabled();
@@ -77,7 +79,7 @@ test('真实页面预览后返回 202 原操作，刷新仍能查进度并保留
 });
 
 test('预览后真实并发修改返回冲突；读取当前版本后必须重新预览同一映射', async ({ page, admin, deployment }) => {
-  const model = await draft(admin);
+  const model = await draft(admin, deployment);
   await loginPage(page, 'test.admin');
   const dialog = await open(page, model.id);
   await admin.api(
@@ -105,7 +107,7 @@ test('预览后真实并发修改返回冲突；读取当前版本后必须重�
 });
 
 test('真实提交成功后丢失响应，浏览器只查询原编号而不重复退役', async ({ page, admin, deployment }) => {
-  const model = await draft(admin);
+  const model = await draft(admin, deployment);
   await loginPage(page, 'test.admin');
   const dialog = await open(page, model.id);
   const writes: string[] = [];
@@ -132,7 +134,7 @@ test('真实提交成功后丢失响应，浏览器只查询原编号而不重�
 });
 
 test('原退役审计失败保留 UNKNOWN；页面阻止另建操作并显式恢复原操作', async ({ page, admin, deployment }) => {
-  const model = await draft(admin);
+  const model = await draft(admin, deployment);
   let operationId = '';
   await deployment.sql(`create function retirement_browser_audit_failure() returns trigger language plpgsql as $$ begin
     if new.action='AI_REVISION_RETIRED' then raise exception 'test retirement audit failure'; end if; return new; end; $$;
@@ -160,7 +162,7 @@ test('原退役审计失败保留 UNKNOWN；页面阻止另建操作并显式恢
       .toBe('UNKNOWN');
     await loginPage(page, 'test.admin');
     const dialog = await open(page, model.id);
-    await expect(dialog.getByText('原退役操作仍在进行', { exact: false })).toBeVisible();
+    await expect(dialog.getByText('原退役操作仍在进行', { exact: true })).toBeVisible();
     await expect(dialog.getByRole('button', { name: '确认退役', exact: true })).toBeDisabled();
     expect((await admin.get(`/enterprise/ai/models/${model.id}/revisions/1`)).retiredAt).toBeNull();
     expect(await deployment.sql("select count(*) from enterprise_ai_operation where kind='REVISION_RETIRE'")).toBe('1');

@@ -83,7 +83,7 @@ class NativeExecutionCredentialIT {
         service=coordinator();
         doAnswer(call->{assertFalse(TransactionSynchronizationManager.isActualTransactionActive());sends.incrementAndGet();KeySpecification spec=call.getArgument(0);sent.set(spec);
             assertEquals("ISSUE_UNKNOWN",service.get(spec.credentialId()).state());
-            var observed=new LiteLlmAdminAdapter.NativeKey(GatewayAccountingService.hash(("sk-synthetic-temporary-"+spec.credentialId()).getBytes(java.nio.charset.StandardCharsets.US_ASCII)),spec.alias(),Instant.now().plusSeconds(240));
+            var observed=new LiteLlmAdminAdapter.NativeKey(org.dromara.web.enterprise.integration.AiContentHash.sha256(("sk-synthetic-temporary-"+spec.credentialId()).getBytes(java.nio.charset.StandardCharsets.US_ASCII)),spec.alias(),Instant.now().plusSeconds(240));
             nativeKeys.put(spec.alias(),observed);var hook=duringGenerate.get();if(hook!=null)hook.run();
             char[] material=("sk-synthetic-temporary-"+spec.credentialId()).toCharArray();
             try{((LiteLlmAdminAdapter.KeyConsumer)call.getArgument(1)).accept(observed,material);}finally{Arrays.fill(material,'\0');}return null;
@@ -125,7 +125,7 @@ class NativeExecutionCredentialIT {
         assertEquals(NativeExecutionKeyContext.LEGACY,row(oldId).get("contract_version"));
         doAnswer(call->{assertFalse(TransactionSynchronizationManager.isActualTransactionActive());LiteLlmAdminAdapter.Specification spec=call.getArgument(0);
             assertEquals("m-200-r-1",spec.route());char[] material=("sk-legacy-synthetic-"+spec.credentialId()).toCharArray();
-            try{((LiteLlmAdminAdapter.KeyConsumer)call.getArgument(1)).accept(new LiteLlmAdminAdapter.NativeKey(GatewayAccountingService.hash(new String(material).getBytes(java.nio.charset.StandardCharsets.US_ASCII)),spec.alias(),Instant.now().plusSeconds(240)),material);}
+            try{((LiteLlmAdminAdapter.KeyConsumer)call.getArgument(1)).accept(new LiteLlmAdminAdapter.NativeKey(org.dromara.web.enterprise.integration.AiContentHash.sha256(new String(material).getBytes(java.nio.charset.StandardCharsets.US_ASCII)),spec.alias(),Instant.now().plusSeconds(240)),material);}
             finally{Arrays.fill(material,'\0');}return null;
         }).when(legacy).generate(any(),any());
         assertEquals("ACTIVE",service.execute(oldId).state());verify(api,never()).generate(any(),any());verify(legacy,times(1)).generate(any(),any());

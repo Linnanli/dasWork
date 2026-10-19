@@ -15,9 +15,9 @@ import org.springframework.transaction.support.TransactionSynchronizationManager
 import java.sql.Timestamp;
 import java.time.Instant;
 import java.util.*;
-import static org.dromara.web.enterprise.credential.SecretVersionStore.*;
+import static org.dromara.web.enterprise.credential.HistoricalCredentialMetadata.*;
 
-/** Local PG metadata only. Callers own the instance/control lock; no secret-volume I/O runs under those locks. */
+/** Local PG metadata only. Callers own the instance/control lock; historical compatibility only, with no secret-volume I/O. */
 @Repository
 @ConditionalOnProperty(name="enterprise.enabled",havingValue="true")
 public class CredentialMetadataRepository implements AiCredentialReferences {

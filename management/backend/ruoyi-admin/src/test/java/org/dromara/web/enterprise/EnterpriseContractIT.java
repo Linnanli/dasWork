@@ -44,7 +44,6 @@ class EnterpriseContractIT {
     private static final String PASSWORD = "测试 密码 8Q!mZn7#rT4-Star";
     private static final String SERVICE_PASSWORD = UUID.randomUUID().toString();
     private static final Path DATABASE = Path.of("../../database/enterprise").toAbsolutePath().normalize();
-    @TempDir static Path credentialDirectory;
 
     @Container
     static final GenericContainer<?> postgres = new GenericContainer<>("postgres:17-alpine")
@@ -89,14 +88,6 @@ class EnterpriseContractIT {
         properties.add("enterprise.ai.tasks.max-calls", () -> "3");
         properties.add("enterprise.ai.tasks.max-active-seconds", () -> "120");
         properties.add("enterprise.ai.tasks.max-consecutive-failures", () -> "2");
-        properties.add("enterprise.ai.secrets.root", () -> {
-            try { return credentialDirectory.toRealPath().resolve("volume").toString(); }
-            catch(java.io.IOException failure) { throw new IllegalStateException("Test volume cannot be initialized",failure); }
-        });
-        properties.add("enterprise.ai.secrets.encryption-key-id", () -> "http-aes");
-        properties.add("enterprise.ai.secrets.encryption-keys", () -> "http-aes:"+testKey(1));
-        properties.add("enterprise.ai.secrets.fingerprint-key-id", () -> "http-inner");
-        properties.add("enterprise.ai.secrets.fingerprint-keys", () -> "http-inner:"+testKey(2));
         properties.add("logging.file.path", () -> "target/integration-logs");
     }
 
@@ -109,7 +100,7 @@ class EnterpriseContractIT {
 
     @BeforeEach
     void reset() throws Exception {
-        assertEquals(java.util.stream.IntStream.rangeClosed(1,55).mapToObj(i->"V%03d".formatted(i)).collect(java.util.stream.Collectors.joining(",")), jdbc.queryForObject("select string_agg(version, ',' order by version) from enterprise_schema_history", String.class));
+        assertEquals("V001,V002,V003,V004,V005,V006,V007,V008,V009,V010,V011,V012,V013,V014,V015,V016,V017,V018,V019,V020,V021,V022,V023,V024,V025,V026,V027,V028,V029,V030,V031,V032,V033,V034,V035,V036,V037,V038,V039,V040,V041,V042,V043,V044,V045,V046,V047,V048,V049,V050,V051,V052,V053,V054,V055,V056,V057,V058,V059,V060,V061,V062,V065,V066,V067,V068,V069,V070,V071,V072,V073,V074,V075,V076,V077,V078,V079,V080", jdbc.queryForObject("select string_agg(version, ',' order by version) from enterprise_schema_history", String.class));
         jdbc.execute("""
             truncate enterprise_ai_task,enterprise_ai_control_outbox,enterprise_ai_model_grant_item,enterprise_ai_model_grant,enterprise_ai_integration_outbox,enterprise_ai_operation,enterprise_ai_impact_item,enterprise_ai_impact_preview,enterprise_ai_origin_session,enterprise_ai_session_revocation,
               enterprise_ai_price_source_ref,enterprise_ai_price_item,enterprise_ai_price_revision,enterprise_ai_price_source,
@@ -523,22 +514,19 @@ class EnterpriseContractIT {
         var model=data("POST","/enterprise/ai/models",admin,aiMutation(Map.of("alias","http-draft","displayName","草稿模型")));
         assertEquals("UNKNOWN",map(model.get("availability")).get("state"));assertEquals(true,map(model.get("availability")).get("stale"));
         assertNull(map(model.get("availability")).get("observedAt"));
-        var revision=data("POST","/enterprise/ai/models/"+model.get("id")+"/revisions",admin,aiMutation(Map.of("expectedVersion",model.get("version"),
-            "providerId",provider.get("id"),"providerConfigVersion","1","inputTypes",List.of(),"requiredCapabilities",List.of())));
-        var mapping=map(revision.get("revision"));assertEquals("1",mapping.get("revision"));assertNull(mapping.get("upstreamModel"));
-        assertTrue(((List<?>)mapping.get("missingFields")).contains("credentialVersion"));
-        var price=data("POST","/enterprise/ai/models/"+model.get("id")+"/prices",admin,aiMutation(Map.of("expectedVersion",map(revision.get("model")).get("version"),
-            "modelRevision","1","currency","USD","items",List.of(Map.of("code","INPUT_TOKENS","applicability","APPLICABLE","unit","TOKEN","unitSize",1000000,"unitPrice","0.000000000000000001")),
-            "sourceRefs",List.of(Map.of("title","报价说明","text","依据摘录","capturedAt","2026-10-11T00:00:00Z")),"effectiveAt","2099-01-01T00:00:00Z","roundingProfile","PRICE_V1")));
-        assertNull(map(price.get("model")).get("active"));assertEquals(false,map(price.get("model")).get("enabled"));
-        assertEquals("0.000000000000000001",list(map(price.get("price")).get("items")).getFirst().get("unitPrice"));
+        // The shared model identity is writable; superseded mapping/price writers are absent.
+        for(String suffix:List.of("/revisions","/prices")){
+            var removed=request("POST","/enterprise/ai/models/"+model.get("id")+suffix,admin,aiMutation(Map.of()));
+            assertEquals(404,removed.body().get("code"));
+            assertEquals(0,((Number)data("GET","/enterprise/ai/models/"+model.get("id")+suffix,admin,null).get("total")).intValue());
+        }
         var malformed=aiMutation(Map.of("expectedVersion",3,"displayName","错误版本"));
         assertEquals(400,request("PUT","/enterprise/ai/models/"+model.get("id"),admin,malformed).status());
         assertEquals(503,request("POST","/enterprise/ai/models/"+model.get("id")+"/checks",admin,Map.of()).status());
         assertEquals(503,request("POST","/enterprise/ai/models/"+model.get("id")+"/activate",admin,Map.of()).status());
         var status=data("GET","/enterprise/ai/integration-status",admin,null);
         assertEquals(Set.of("state","qualificationGates","coordinator","servingSet","unresolvedOperations","asOf"),status.keySet());
-        assertEquals("NOT_CONNECTED",map(status.get("coordinator")).get("state"));
+        assertEquals("RETIRED",map(status.get("coordinator")).get("state"));
         assertEquals(true,map(status.get("coordinator")).get("stale"));
         assertEquals(404,request("GET","/enterprise/ai/providers/42/operations",admin,null).status());
         assertEquals(404,request("GET","/enterprise/ai/models/42/operations",admin,null).status());
@@ -653,7 +641,7 @@ class EnterpriseContractIT {
         String path="/enterprise/ai/providers/"+provider.get("id")+"/credentials:replace";
         var input=aiMutation(Map.of("contractVersion","LITELLM_NATIVE_V1","executionBackend","LITELLM_DB_API","expectedVersion","1",
             "previewId",UUID.randomUUID().toString(),"fields",List.of(Map.of("name","apiKey","action","REPLACE","value",secret))));
-        assertEquals(400,request("POST",path,admin,input).status());
+        assertEquals(404,request("POST",path,admin,input).body().get("code"));
         var nativeRequest=HttpRequest.newBuilder(URI.create("http://127.0.0.1:"+port+path)).timeout(Duration.ofSeconds(30))
             .header("Authorization","Bearer "+admin).header("Content-Type","application/json").header("X-Daswork-AI-Contract","LITELLM_NATIVE_V1")
             .POST(HttpRequest.BodyPublishers.ofString(json.writeValueAsString(input))).build();
@@ -685,110 +673,6 @@ class EnterpriseContractIT {
         assertEquals(0L,jdbc.queryForObject("select count(*) from enterprise_ai_operation",Long.class));
         assertEquals(0L,jdbc.queryForObject("select count(*) from enterprise_command where command_type like 'AI_NATIVE_CREDENTIAL_%'",Long.class));
     }
-    @Test
-    void aiCredentialsHttpUsesRealDurableStorageAndKeepsMaterialOutOfResponsesPgAndLogs() throws Exception {
-        String admin=initialize(),secret="http-provider-material-"+UUID.randomUUID();
-        var readiness=map(data("GET","/enterprise/ai/capabilities",admin,null).get("readiness"));
-        assertEquals(true,readiness.get("credentialReady"));assertEquals(false,readiness.get("checkReady"));assertEquals(false,readiness.get("activationReady"));
-        var provider=data("POST","/enterprise/ai/providers",admin,aiMutation(Map.of("name","HTTP secret Provider","protocolProfileId","OPENAI_CHAT_COMPLETIONS_V1","endpoint","https://api.provider.test/v1")));
-        String id=provider.get("id").toString(),path="/enterprise/ai/providers/"+id;
-        var preview=data("POST","/enterprise/ai/impacts:preview",admin,Map.of("action","CREDENTIAL_REPLACE","targetId",id,"expectedVersion","1",
-            "proposed",Map.of("fields",List.of(Map.of("name","apiKey","action","REPLACE")))));
-        var input=aiMutation(Map.of("expectedVersion","1","fields",List.of(Map.of("field","apiKey","action","REPLACE","value",secret)),"previewId",preview.get("previewId")));
-        Response response=request("POST",path+"/credentials:replace",admin,input);assertEquals(202,response.status());
-        var accepted=map(response.body().get("data"));String operation=accepted.get("operationId").toString();
-        var applied=awaitOperation(admin,operation);assertEquals("SUCCEEDED",applied.get("state"));
-        assertEquals(response,request("POST",path+"/credentials:replace",admin,input));
-        var current=data("GET",path,admin,null);var summary=map(current.get("credentialSummary"));assertEquals(true,summary.get("configured"));
-        var versions=data("GET",path+"/credential-versions?page=1&pageSize=20",admin,null);assertEquals(1,versions.get("total"));
-        var row=list(versions.get("items")).getFirst();assertFalse(row.containsKey("secretRef"));assertFalse(row.containsKey("fingerprint"));
-        var nativeVersions=map(nativeRead(path+"/credential-versions",admin).body().get("data"));assertEquals(0,nativeVersions.get("total"));assertTrue(list(nativeVersions.get("items")).isEmpty());
-        var deletionPreview=data("POST","/enterprise/ai/impacts:preview",admin,Map.of("action","CREDENTIAL_DELETE","targetId",id,"expectedVersion",current.get("version"),
-            "proposed",Map.of("credentialVersion",summary.get("credentialVersion"),"scope","ALL")));
-        var deletion=aiMutation(Map.of("expectedVersion",current.get("version"),"credentialVersion",summary.get("credentialVersion"),"scope","ALL","previewId",deletionPreview.get("previewId")));
-        Response deleted=request("POST",path+"/credentials:delete",admin,deletion);assertEquals(202,deleted.status());
-        assertEquals("SUCCEEDED",awaitOperation(admin,map(deleted.body().get("data")).get("operationId").toString()).get("state"));
-        assertNull(map(data("GET",path,admin,null).get("credentialSummary")).get("credentialVersion"));
-        for(Object value:List.of(response.body(),current,versions,data("GET","/enterprise/commands/"+input.get("commandId"),admin,null))) {
-            String text=json.writeValueAsString(value);assertFalse(text.contains(secret));assertFalse(text.contains("sv1."));
-        }
-        for(String table:List.of("enterprise_command","enterprise_command_claim","enterprise_ai_operation","enterprise_ai_integration_outbox","enterprise_ai_impact_preview","enterprise_ai_secret_staging_claim","enterprise_ai_provider_secret_version","enterprise_audit","sys_oper_log"))
-            assertFalse(jdbc.queryForObject("select coalesce(json_agg(t)::text,'[]') from "+table+" t",String.class).contains(secret),table+" must not contain material");
-        // Production logback-plus.xml fixes log.path to ./logs; inspect the actual appenders, not an unused Boot property.
-        assertTrue(Files.isRegularFile(Path.of("logs/sys-console.log")));
-        try(var files=Files.walk(Path.of("logs"))) {
-            for(Path file:files.filter(Files::isRegularFile).filter(p->p.getFileName().toString().endsWith(".log")).toList())
-                assertFalse(Files.readString(file).contains(secret),"Request material must not appear in application logs");
-        }
-    }
-    @Test
-    void aiCredentialsHttpRejectsUndeclaredFieldsMasksAndUnprivilegedSessions() throws Exception {
-        String admin=initialize();var department=department(admin,"credential-users");String employee=activate(admin,person(admin,"credential.employee",department));
-        var provider=data("POST","/enterprise/ai/providers",admin,aiMutation(Map.of("name","Strict secret Provider","protocolProfileId","OPENAI_CHAT_COMPLETIONS_V1","endpoint","https://api.provider.test/v1")));
-        String id=provider.get("id").toString(),path="/enterprise/ai/providers/"+id;
-        var preview=data("POST","/enterprise/ai/impacts:preview",admin,Map.of("action","CREDENTIAL_REPLACE","targetId",id,"expectedVersion","1",
-            "proposed",Map.of("fields",List.of(Map.of("name","apiKey","action","REPLACE")))));
-        for(var field:List.of(Map.of("field","Authorization","action","REPLACE","value","test"),Map.of("field","apiKey","action","REPLACE","value","***masked***"),
-            Map.of("field","apiKey","action","REPLACE","value","test","unexpected","field"))) {
-            var input=aiMutation(Map.of("expectedVersion","1","previewId",preview.get("previewId"),"fields",List.of(field)));
-            assertEquals(400,request("POST",path+"/credentials:replace",admin,input).status());
-            assertEquals(403,request("POST",path+"/credentials:replace",employee,input).status());
-        }
-        assertEquals(403,request("GET",path+"/credential-versions",employee,null).status());
-        assertEquals(400,request("GET",path+"/credential-versions?secretRef=internal",admin,null).status());
-        var unchanged=request("POST",path+"/credentials:replace",admin,aiMutation(Map.of("expectedVersion","1","previewId",preview.get("previewId"),
-            "fields",List.of(Map.of("field","apiKey","action","REPLACE","value","")))));
-        assertEquals(200,unchanged.status());assertEquals(false,map(unchanged.body().get("data")).get("changed"));
-        assertEquals(0L,jdbc.queryForObject("select count(*) from enterprise_ai_provider_secret_version",Long.class));
-        assertEquals(0L,jdbc.queryForObject("select count(*) from enterprise_ai_operation",Long.class));
-    }
-    @Test
-    void aiCredentialRecoveryUsesTheNewRealWebSessionAndPreservesTheOriginalAcceptance() throws Exception {
-        String originalAdmin=initialize();
-        var provider=data("POST","/enterprise/ai/providers",originalAdmin,aiMutation(Map.of("name","Recoverable Provider",
-            "protocolProfileId","OPENAI_CHAT_COMPLETIONS_V1","endpoint","https://api.provider.test/v1")));
-        String id=provider.get("id").toString(),path="/enterprise/ai/providers/"+id;
-        var preview=data("POST","/enterprise/ai/impacts:preview",originalAdmin,Map.of("action","CREDENTIAL_REPLACE","targetId",id,"expectedVersion","1",
-            "proposed",Map.of("fields",List.of(Map.of("name","apiKey","action","REPLACE")))));
-        jdbc.execute("create function recovery_commit_fault() returns trigger language plpgsql as $$ begin if new.current_credential_version is not null then raise exception 'injected'; end if; return new; end; $$");
-        jdbc.execute("create trigger recovery_commit_fault before update on enterprise_ai_provider for each row execute function recovery_commit_fault()");
-        String operation;
-        try {
-            var input=aiMutation(Map.of("expectedVersion","1","previewId",preview.get("previewId"),
-                "fields",List.of(Map.of("field","apiKey","action","REPLACE","value","recovery-test-material-"+UUID.randomUUID()))));
-            var accepted=request("POST",path+"/credentials:replace",originalAdmin,input);assertEquals(202,accepted.status());
-            operation=map(accepted.body().get("data")).get("operationId").toString();
-            assertEquals("UNKNOWN",awaitOperation(originalAdmin,operation).get("state"));
-        } finally { jdbc.execute("drop trigger recovery_commit_fault on enterprise_ai_provider;drop function recovery_commit_fault()"); }
-        String originalOrigin=jdbc.queryForObject("select origin_session_ref::text from enterprise_ai_operation where id=?::uuid",String.class,operation);
-        assertEquals(200,request("POST","/enterprise/auth/logout",originalAdmin,Map.of()).status());
-        String freshAdmin=login("it.admin",PASSWORD),recoverPath="/enterprise/ai/operations/"+operation+"/recover";
-        var input=aiMutation(Map.of("expectedVersion",data("GET","/enterprise/ai/operations/"+operation,freshAdmin,null).get("version"),"mode","RECONCILE"));
-        assertEquals(401,request("POST",recoverPath,originalAdmin,input).status());
-        var recovered=request("POST","/enterprise/ai/operations/"+operation.toUpperCase(Locale.ROOT)+"/recover",freshAdmin,input);assertEquals(202,recovered.status());
-        assertEquals(recovered,request("POST",recoverPath,freshAdmin,input));
-        long completedRecoveryVersion=Long.parseLong(input.get("expectedVersion").toString())+3;
-        assertEquals("SUCCEEDED",awaitOperation(freshAdmin,operation,completedRecoveryVersion).get("state"));
-        assertEquals(true,map(data("GET",path,freshAdmin,null).get("credentialSummary")).get("configured"));
-        assertEquals(1L,jdbc.queryForObject("select count(*) from enterprise_ai_operation_authorization where operation_id=?::uuid",Long.class,operation));
-        assertNotEquals(originalOrigin,jdbc.queryForObject("select origin_session_ref::text from enterprise_ai_operation_authorization where operation_id=?::uuid",String.class,operation));
-        assertEquals(originalOrigin,jdbc.queryForObject("select origin_session_ref::text from enterprise_ai_operation where id=?::uuid",String.class,operation));
-        assertNotNull(jdbc.queryForObject("select revoked_at from enterprise_ai_origin_session where ref=?::uuid",java.sql.Timestamp.class,originalOrigin));
-    }
-    private Map<String,Object> awaitOperation(String token,String id) throws Exception {
-        return awaitOperation(token,id,0);
-    }
-    private Map<String,Object> awaitOperation(String token,String id,long minimumVersion) throws Exception {
-        long deadline=System.nanoTime()+Duration.ofSeconds(25).toNanos();Map<String,Object> operation;
-        do {
-            operation=data("GET","/enterprise/ai/operations/"+id,token,null);
-            if(!Set.of("ACCEPTED","RUNNING").contains(operation.get("state"))
-                && Long.parseLong(operation.get("version").toString())>=minimumVersion)return operation;
-            Thread.sleep(250);
-        } while(System.nanoTime()<deadline);
-        fail("Credential operation did not converge within the test deadline");return operation;
-    }
-    private static String testKey(int value){byte[] key=new byte[32];Arrays.fill(key,(byte)value);return Base64.getEncoder().encodeToString(key);}
 
     @Test
     void desktopLoginRegistersDistinctOriginsAndStableEnterpriseIdentityWithoutTemplateAuthority() throws Exception {
@@ -1544,9 +1428,9 @@ class EnterpriseContractIT {
         String admin=initialize();var model=retirementDraft(admin,"retire-disabled");String id=model.get("id").toString();long target=Long.parseLong(id);
         // Explicit catalog-only fixture. This does not establish an actually deployed or qualified active release.
         String release=UUID.randomUUID().toString();
-        data("POST","/enterprise/ai/models/"+id+"/prices",admin,aiMutation(Map.of("expectedVersion","2","modelRevision","1","currency","USD",
-            "items",List.of(Map.of("code","INPUT_TOKENS","applicability","APPLICABLE","unit","TOKEN","unitSize",1000000,"unitPrice","1")),
-            "sourceRefs",List.of(Map.of("title","隔离测试价格记录","text","未用于 Provider 调用","capturedAt","2026-10-14T00:00:00Z")),"effectiveAt","2099-01-01T00:00:00Z","roundingProfile","PRICE_V1")));
+        var price=new org.dromara.web.enterprise.model.AiCatalogContracts.PriceView("99001","1","1","USD",List.of(),List.of(),"2099-01-01T00:00:00Z",null,null,"PRICE_V1",List.of());
+        jdbc.update("insert into enterprise_ai_price_revision(id,model_id,revision,model_revision,currency,effective_at,snapshot) values(99001,?,1,1,'USD','2099-01-01T00:00:00Z',?::jsonb)",target,json.writeValueAsString(price));
+        jdbc.update("update enterprise_ai_model set version=3,next_price_revision=2 where id=?",target);
         jdbc.update("update enterprise_ai_model set active_revision=1,active_price_revision=1,active_release_id=?::uuid,enabled=true where id=?",release,target);
         var blocked=retirementPreview(admin,id,"1","3");assertTrue(((List<?>)blocked.get("blockedReasons")).contains("ENABLED_ACTIVE_REVISION"));
         assertEquals(409,request("POST","/enterprise/ai/models/"+id+"/revisions/1/retire",admin,aiMutation(Map.of("expectedVersion","3","previewId",blocked.get("previewId")))).status());
@@ -1616,7 +1500,12 @@ class EnterpriseContractIT {
     private Map<String,Object> retirementDraft(String admin,String alias) throws Exception {
         var provider=data("POST","/enterprise/ai/providers",admin,aiMutation(Map.of("name",alias,"protocolProfileId","OPENAI_CHAT_COMPLETIONS_V1","endpoint","https://api.provider.test/v1")));
         var model=data("POST","/enterprise/ai/models",admin,aiMutation(Map.of("alias",alias,"displayName",alias)));
-        return map(data("POST","/enterprise/ai/models/"+model.get("id")+"/revisions",admin,aiMutation(Map.of("expectedVersion","1","providerId",provider.get("id"),"providerConfigVersion","1","inputTypes",List.of(),"requiredCapabilities",List.of()))).get("model"));
+        var mapping=new org.dromara.web.enterprise.model.AiCatalogContracts.RevisionView(model.get("id").toString(),"1",provider.get("id").toString(),"1",null,null,null,List.of(),null,null,List.of(),"a".repeat(64),List.of("credentialVersion"),null);
+        enterpriseStore.tx(()->{
+            jdbc.update("insert into enterprise_ai_model_revision(model_id,revision,provider_id,provider_config_version,config_digest,snapshot) values(?,1,?,1,?,?::jsonb)",Long.parseLong(model.get("id").toString()),Long.parseLong(provider.get("id").toString()),mapping.configDigest(),json.writeValueAsString(mapping));
+            jdbc.update("update enterprise_ai_model set version=2,next_revision=2 where id=?",Long.parseLong(model.get("id").toString()));return null;
+        });
+        return data("GET","/enterprise/ai/models/"+model.get("id"),admin,null);
     }
     private Map<String,Object> retirementPreview(String admin,String id,String revision,String version) throws Exception {
         return data("POST","/enterprise/ai/impacts:preview",admin,Map.of("action","REVISION_RETIRE","targetId",id,"expectedVersion",version,"proposed",Map.of("revision",revision)));
@@ -1726,12 +1615,12 @@ class EnterpriseContractIT {
         var provider=data("POST","/enterprise/ai/providers",admin,aiMutation(Map.of("name","原生目录来源","protocolProfileId","OPENAI_CHAT_COMPLETIONS_V1","endpoint","https://api.provider.test/v1")));
         String path="/enterprise/ai/models/"+model.get("id");
         var mapping=aiMutation(Map.of("contractVersion","LITELLM_NATIVE_V1","executionBackend","LITELLM_DB_API","expectedVersion","1","providerId",provider.get("id"),"providerConfigVersion","1","credentialVersion","1","inputTypes",List.of("TEXT"),"requiredCapabilities",List.of()));
-        assertEquals(400,request("POST",path+"/revisions",admin,mapping).status());
+        assertEquals(404,request("POST",path+"/revisions",admin,mapping).body().get("code"));
         var invalid=new LinkedHashMap<>(mapping);invalid.put("credentialName","internal");assertEquals(400,nativePost(path+"/revisions",admin,invalid).status());
         invalid=new LinkedHashMap<>(mapping);invalid.put("executionBackend","LEGACY_JAVA");assertEquals(400,nativePost(path+"/revisions",admin,invalid).status());
         var source=nativePost(path+"/revisions",admin,mapping);assertEquals(409,source.status());assertEquals("NATIVE_CREDENTIAL_SOURCE_UNAVAILABLE",source.body().get("errorCode"));
         var price=aiMutation(Map.of("contractVersion","LITELLM_NATIVE_V1","executionBackend","LITELLM_DB_API","expectedVersion","1","modelRevision","1","currency","CNY","fields",List.of(),"sourceRefs",List.of()));
-        assertEquals(400,request("POST",path+"/prices",admin,price).status());
+        assertEquals(404,request("POST",path+"/prices",admin,price).body().get("code"));
         var old=new LinkedHashMap<>(price);old.put("pricingMode","PRICE_V1");assertEquals(400,nativePost(path+"/prices",admin,old).status());
         assertEquals(404,nativePost(path+"/prices",admin,price).status());
         assertEquals(0L,jdbc.queryForObject("select count(*) from enterprise_ai_native_model_mapping",Long.class));assertEquals(0L,jdbc.queryForObject("select count(*) from enterprise_ai_native_model_intent",Long.class));

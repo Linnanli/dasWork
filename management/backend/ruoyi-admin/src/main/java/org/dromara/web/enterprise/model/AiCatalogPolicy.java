@@ -95,41 +95,15 @@ public class AiCatalogPolicy {
             || new HashSet<>(values).size() != values.size() || !allowed.containsAll(values)) throw AiJson.invalid();
         return values.stream().sorted().toList();
     }
-    public List<String> priceMissing(CreatePrice request) {
-        if (request.currency() == null || !Set.of("CNY", "USD", "EUR", "GBP", "JPY").contains(request.currency())
-            || request.items() == null || request.items().size() > PRICE_CODES.size() || request.sourceRefs() == null
-            || request.sourceRefs().isEmpty() || request.sourceRefs().size() > 20 || !"PRICE_V1".equals(request.roundingProfile())) throw AiJson.invalid();
-        Set<String> codes = new HashSet<>();
-        for (PriceItem item : request.items()) {
-            if (item == null || !PRICE_CODES.contains(item.code()) || !codes.add(item.code()) || item.applicability() == null
-                || !"TOKEN".equals(item.unit()) || item.unitSize() == null || item.unitSize() != 1_000_000L) throw AiJson.invalid();
-            if (item.applicability() == Applicability.APPLICABLE) {
-                price(item.unitPrice()); if (item.notApplicableReason() != null) throw AiJson.invalid();
-            } else if (item.unitPrice() != null) throw AiJson.invalid();
-            else text(item.notApplicableReason(), 1, 8000);
-        }
-        List<String> missing = new ArrayList<>();
-        for (String code : PRICE_CODES) if (!codes.contains(code)) missing.add("items." + code);
-        if (settlementCurrency.isEmpty()) missing.add("settlementCurrency");
-        else if (!settlementCurrency.equals(request.currency())) missing.add("settlementCurrencyPrice");
-        if (request.upperBoundProfileId() == null && request.upperBoundProfileVersion() == null) missing.add("upperBoundProfileId");
-        else if (!PRICING.equals(request.upperBoundProfileId()) || !"1".equals(request.upperBoundProfileVersion())) throw AiJson.invalid();
-        utc(request.effectiveAt());
-        return List.copyOf(missing);
-    }
     public Capabilities capabilities() {
-        return capabilities(false);
-    }
-    /** Storage readiness is probed outside PG transactions by the integration surface. */
-    public Capabilities capabilities(boolean credentialReady) {
-        List<String> blocked = new ArrayList<>(List.of("CHECK_EXECUTOR_NOT_CONNECTED", "DEPLOYMENT_COORDINATOR_NOT_CONNECTED"));
-        if (!credentialReady) blocked.add("SECRET_STORE_UNAVAILABLE");
+        // This is the historical draft contract; native input readiness is reported separately.
+        List<String> blocked = new ArrayList<>(List.of("LEGACY_EXECUTION_RETIRED"));
         if (hosts.isEmpty()) blocked.add("PROVIDER_EGRESS_NOT_CONFIGURED");
         if (settlementCurrency.isEmpty()) blocked.add("SETTLEMENT_CURRENCY_NOT_CONFIGURED");
         return new Capabilities(List.of(profile(PROTOCOL)), List.of(new CredentialField("apiKey", true)), profile(PROTOCOL).capabilities(),
             List.of(new PricingProfile(PRICING, "1", PRICE_CODES, "TOKEN", 1_000_000L,
-                "INPUT_EXCLUDES_CACHE_READ_V1", "PRICE_V1", "DRAFT_ONLY")), List.of(),
+                "INPUT_EXCLUDES_CACHE_READ_V1", "PRICE_V1", "HISTORY_ONLY")), List.of(),
             new Limits(80, 500, 2048, 64, 80, 256, 8000, 3, 20, List.of(20, 50, 100)),
-            new Readiness("CONFIGURATION_ONLY", !hosts.isEmpty(), credentialReady, false, false, List.copyOf(blocked)));
+            new Readiness("CONFIGURATION_ONLY", !hosts.isEmpty(), false, false, false, List.copyOf(blocked)));
     }
 }

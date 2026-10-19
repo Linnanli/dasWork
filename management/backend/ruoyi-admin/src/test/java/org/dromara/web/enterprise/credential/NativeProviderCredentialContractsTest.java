@@ -14,8 +14,8 @@ class NativeProviderCredentialContractsTest {
         try(var secret=NativeProviderCredentialContracts.secrets(request.fields())){secret.useValue("apiKey",value->assertEquals(' ',value[0]));}
         request.close();for(char c:request.fields().getFirst().value())assertEquals('\0',c);
     }
-    @Test void legacyDtoCannotSilentlyAcceptNativeFieldsAndUnknownSecretFieldsFailClosed(){
-        assertThrows(EnterpriseException.class,()->json.read("{\"contractVersion\":\"LITELLM_NATIVE_V1\"}",ProviderCredentialContracts.Replace.class));
+    @Test void legacyAndUnknownSecretFieldsCannotEnterTheNativeContract(){
+        assertThrows(EnterpriseException.class,()->json.read("{\"fields\":[{\"field\":\"apiKey\",\"action\":\"REPLACE\",\"value\":\"x\"}]}",NativeProviderCredentialContracts.Replace.class));
         assertThrows(EnterpriseException.class,()->json.read("{\"fields\":[{\"name\":\"apiKey\",\"action\":\"REPLACE\",\"value\":\"x\",\"savedValue\":\"x\"}]}",NativeProviderCredentialContracts.Replace.class));
         assertThrows(EnterpriseException.class,()->json.read("{\"commandId\":\"x\",\"commandId\":\"y\"}",NativeProviderCredentialContracts.Replace.class));
     }

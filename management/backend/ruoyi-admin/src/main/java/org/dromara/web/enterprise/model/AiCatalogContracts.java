@@ -18,9 +18,6 @@ public final class AiCatalogContracts {
     public record DeleteProvider(String commandId, String reason, String expectedVersion, String previewId) { }
     public record CreateModel(String commandId, String reason, String alias, String displayName, String description) { }
     public record UpdateModel(String commandId, String reason, String expectedVersion, String displayName, String description) { }
-    public record CreateRevision(String commandId, String reason, String expectedVersion, String baseRevision, String providerId,
-        String providerConfigVersion, String credentialVersion, String upstreamModel, String upstreamVersionOrAlias,
-        List<String> inputTypes, Long contextTokens, Long maxOutputTokens, List<String> requiredCapabilities) { }
     public record RevisionView(String modelId, String revision, String providerId, String providerConfigVersion, String credentialVersion,
         String upstreamModel, String upstreamVersionOrAlias, List<String> inputTypes, Long contextTokens, Long maxOutputTokens,
         List<String> requiredCapabilities, String configDigest, List<String> missingFields, String retiredAt) { }
@@ -32,19 +29,14 @@ public final class AiCatalogContracts {
     public record ModelView(String id, String alias, String displayName, String description, boolean enabled, String version,
         boolean isDefault, Active active, Candidate candidate, Configuration configuration, Availability availability,
         Authorization authorization, String updatedAt) { }
-    public record RevisionResult(ModelView model, RevisionView revision) { }
     public record RetireRevision(String commandId, String reason, String expectedVersion, String previewId) { }
     public record PriceItem(String code, Applicability applicability, String unit, Long unitSize, String unitPrice, String notApplicableReason) { }
     /** A new source is title/text/url/time; an existing source is sourceId alone. */
     public record SourceInput(String sourceId, String title, String text, String sourceUrl, String capturedAt) { }
     public record SourceView(String sourceId, String title, String text, String sourceUrl, String capturedAt, String digest) { }
-    public record CreatePrice(String commandId, String reason, String expectedVersion, String modelRevision, String currency,
-        List<PriceItem> items, List<SourceInput> sourceRefs, String effectiveAt, String upperBoundProfileId,
-        String upperBoundProfileVersion, String roundingProfile) { }
     public record PriceView(String id, String revision, String modelRevision, String currency, List<PriceItem> items,
         List<SourceView> sourceRefs, String effectiveAt, String upperBoundProfileId, String upperBoundProfileVersion,
         String roundingProfile, List<String> missingFields) { }
-    public record PriceResult(ModelView model, PriceView price) { }
     public record CredentialField(String name, boolean required) { }
     public record ProtocolProfile(String id, String version, String label, String supportState, List<CredentialField> credentialFields,
         List<String> inputTypes, List<String> capabilities, long maxContextTokens, long maxOutputTokens) { }

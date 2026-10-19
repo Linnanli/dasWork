@@ -39,7 +39,7 @@ class NativeModelCheckReadControllerTest {
             new NativeModelCheckReadController(sessions, checks),
             new NativeModelCheckKeyRefreshController(sessions, refresh),
             new NativeModelCheckSpendLogReadController(sessions, spend),
-            new IntegrationStatusController(null, sessions, null, null, null))
+            new IntegrationStatusController(null, sessions, null, null))
             .setControllerAdvice(new Faults()).build();
 
         assertEquals(200, mvc.perform(get("/enterprise/ai/native-model-checks/by-model/100").header(HEADER, VERSION))

@@ -5,7 +5,6 @@ import org.dromara.web.enterprise.*;
 import org.dromara.web.enterprise.command.CommandDigest;
 import org.dromara.web.enterprise.integration.AiJson;
 import org.junit.jupiter.api.*;
-import org.junit.jupiter.api.io.TempDir;
 import org.springframework.beans.factory.support.DefaultListableBeanFactory;
 import org.springframework.dao.DataAccessException;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -21,17 +20,16 @@ import tools.jackson.databind.json.JsonMapper;
 import java.nio.file.*;
 import java.util.*;
 import java.util.concurrent.*;
-import static org.dromara.web.enterprise.credential.SecretVersionStore.*;
+import static org.dromara.web.enterprise.credential.HistoricalCredentialMetadata.*;
 import static org.junit.jupiter.api.Assertions.*;
 
-/** Real PG plus encrypted files; acceptance fixtures exercise metadata invariants, not yet the P08/P09 handler. */
+/** Real PG historical metadata/reference invariants; no retired secret storage is instantiated. */
 @Tag("integration")
 @Testcontainers
 class CredentialMetadataIT {
-    private static final String PASSWORD=UUID.randomUUID().toString(),AES=key(1),FP=key(2),OUTER=key(3),SECRET="provider-secret-sensitive";
+    private static final String PASSWORD=UUID.randomUUID().toString(),OUTER=key(3),SECRET="provider-secret-sensitive";
     private static final JsonMapper JSON=JsonMapper.builder().build();
-    @TempDir Path temporary;
-    private JdbcTemplate jdbc; private EnterpriseStore store; private CredentialMetadataRepository metadata; private EncryptedVolumeSecretStore vault;
+    private JdbcTemplate jdbc; private EnterpriseStore store; private CredentialMetadataRepository metadata;
     private final EnterpriseActor actor=new EnterpriseActor(1,"fixture.admin",EnterpriseActor.ADMIN,EnterpriseActor.NORMAL,1,EnterpriseActor.WEB);
     @Container static final GenericContainer<?> postgres=new GenericContainer<>("postgres:17-alpine")
         .withEnv("POSTGRES_DB","secret_test").withEnv("POSTGRES_USER","secret_test").withEnv("POSTGRES_PASSWORD",PASSWORD).withExposedPorts(5432)
@@ -46,7 +44,7 @@ class CredentialMetadataIT {
         jdbc.update("insert into sys_user(user_id,user_name,nick_name,account_status) values (1,'fixture.admin','管理员','ACTIVE')");
         jdbc.update("insert into sys_user_role(user_id,role_id) select 1,role_id from sys_role where role_key='ENTERPRISE_ADMIN'");
         store=new EnterpriseStore(jdbc,new DataSourceTransactionManager(source),new CommandDigest(JSON,"outer","outer:"+OUTER));
-        metadata=new CredentialMetadataRepository(jdbc,new AiJson(JSON)); vault=volume("vault");
+        metadata=new CredentialMetadataRepository(jdbc,new AiJson(JSON));
         store.tx(()-> {
             jdbc.update("insert into enterprise_ai_provider(id,name,current_config_version) values (20,'provider',1)");
             jdbc.update("insert into enterprise_ai_provider_config_revision(provider_id,revision,protocol_profile_id,endpoint) values (20,1,'OPENAI_CHAT_COMPLETIONS_V1','https://api.provider.test/v1')"); return null;
@@ -56,7 +54,7 @@ class CredentialMetadataIT {
     @Test void stagingRollbackLeavesRecoverableOrphanAndNoPlaintextInPg() {
         Metadata staged=stage(1); assertThrows(IllegalStateException.class,()->store.tx(()-> {store.lockInstance();metadata.register(staged);throw new IllegalStateException("injected rollback");}));
         assertEquals(0L,count("enterprise_ai_secret_staging_claim")); assertEquals(0L,count("enterprise_ai_provider_secret_version"));
-        assertTrue(vault.confirm(staged.secretRef(),20,1));
+
         store.tx(()-> {store.lockInstance();metadata.register(staged);metadata.register(staged);return null;});
         assertEquals(1L,count("enterprise_ai_secret_staging_claim")); assertEquals(1L,count("enterprise_ai_provider_secret_version"));
         var original=store.tx(()->metadata.stagingClaim(staged.commandId()).orElseThrow());assertEquals(staged.fingerprint(),original.metadata().fingerprint());
@@ -72,7 +70,6 @@ class CredentialMetadataIT {
             jdbc.update("update enterprise_ai_provider set current_credential_version=1 where id=20");return null;});
         var bound=store.tx(()->metadata.stagingClaim(staged.commandId()).orElseThrow());assertTrue(bound.receiptExists());
         assertCode("CREDENTIAL_CLAIM_NOT_UNBOUND",bound::requireUnbound);
-        Files.delete(temporary.toRealPath().resolve("vault").resolve(staged.secretRef()+".secret"));
         var summary=metadata.summary(20,1L); assertTrue(summary.configured()); assertEquals("凭据版本1已配置",summary.maskedLabel());
         assertFalse(JSON.writeValueAsString(summary).contains(staged.secretRef())); assertFalse(JSON.writeValueAsString(summary).contains(SECRET));
         store.tx(()-> {metadata.requireMappingReference(20,1);return null;});
@@ -126,20 +123,18 @@ class CredentialMetadataIT {
             assertThrows(TimeoutException.class,()->newReference.get(200,TimeUnit.MILLISECONDS));release.countDown();destroy.get(10,TimeUnit.SECONDS);
             var failure=assertThrows(ExecutionException.class,()->newReference.get(10,TimeUnit.SECONDS));assertInstanceOf(DataAccessException.class,failure.getCause());
         } finally {release.countDown();}
-        assertTrue(vault.confirm(staged.secretRef(),20,1)); // Reservation blocks references before material destruction.
+         // Reservation blocks references before material destruction.
         assertCode("CREDENTIAL_VERSION_UNAVAILABLE",()->store.tx(()-> {metadata.requireMappingReference(20,1);return null;}));
         assertFalse(metadata.summary(20,1L).configured());
     }
 
-    @Test void externalDestroyLostResponseReconcilesOriginalPermitAndKeepsTombstone() {
+    @Test void originalDestructionPermitReconcilesMetadataIdempotentlyAndKeepsTombstone() {
         Metadata staged=stage(1); String operation=accept(staged); available(staged,operation);
         DestroyPermit permit=store.tx(()-> {store.lockInstance();return metadata.reserveDestruction(staged.secretRef(),operation);});
-        Metadata destroyed=vault.destroy(permit); // Simulated process boundary: external commit happened, PG confirmation did not.
         assertEquals(CredentialMetadataRepository.VersionState.DESTROYING,metadata.version(20,1).state());
-        assertEquals(State.DESTROYED,vault.inspect(staged.secretRef()).state());assertEquals(destroyed,vault.destroy(permit));
         store.tx(()-> {store.lockInstance();metadata.destroyed(permit);metadata.destroyed(permit);return null;});
         assertEquals(CredentialMetadataRepository.VersionState.DESTROYED,metadata.version(20,1).state());
-        assertFalse(vault.confirm(staged.secretRef(),20,1));assertTrue(metadata.destroyedReferences().contains(staged.secretRef()));
+        assertTrue(metadata.destroyedReferences().contains(staged.secretRef()));
         assertThrows(DataAccessException.class,()->jdbc.update("update enterprise_ai_provider_secret_version set state='AVAILABLE',destruction_id=null,destroyed_at=null where secret_ref=?",staged.secretRef()));
     }
 
@@ -154,7 +149,7 @@ class CredentialMetadataIT {
         Metadata base=stage(99);String baseOperation=accept(base);available(base,baseOperation);
         jdbc.update("update enterprise_ai_operation set state='SUCCEEDED' where id=?::uuid",baseOperation);
         assertFalse(metadata.references(20,99,null).inUse());
-        Metadata dependent=vault.stage(new Request(1,1,UUID.randomUUID().toString(),20,new Base(base.secretRef(),99),100,Mutation.REPLACE,List.of(new Field("apiKey",Action.REPLACE,"replacement"))));
+        Metadata dependent=stage(100,99L);
         store.tx(()-> {metadata.register(dependent);return null;});
         store.reserveCommand(actor,dependent.commandId(),"AI_CREDENTIAL_REPLACE","20",Map.of("secretRef",dependent.secretRef()));
         assertEquals(1,metadata.references(20,99,null).commands());
@@ -167,15 +162,13 @@ class CredentialMetadataIT {
         assertNotNull(operation);
     }
 
-    @Test void restoreUsesPgPendingDestructionCensusAndNeverExposesTheOldBackupValue() throws Exception {
-        Metadata staged=stage(1); String operation=accept(staged); available(staged,operation);
-        Path backup=temporary.toRealPath().resolve("backup.sealed"); String id=vault.backup(backup);
-        store.tx(()-> {store.lockInstance();metadata.reserveDestruction(staged.secretRef(),operation);return null;});
-        var restored=volume("restored"); restored.restore(backup,new RestoreAuthority(id,metadata.destroyedReferences()));
-        assertFalse(restored.confirm(staged.secretRef(),20,1)); assertEquals(State.DESTROYED,restored.inspect(staged.secretRef()).state());
+    private Metadata stage(long version) { return stage(version,null); }
+    private Metadata stage(long version,Long base) {
+        String command=UUID.randomUUID().toString();
+        return new Metadata(1,1,command,20,base,version,"sv1.1."+command,
+            new Fingerprint("a".repeat(64),"fixture","HMAC_SHA256","SECRET_FIELDS_V1"),List.of("apiKey"),
+            State.STAGED,java.time.Instant.now().toString(),null,null);
     }
-
-    private Metadata stage(long version) {return vault.stage(new Request(1,1,UUID.randomUUID().toString(),20,null,version,Mutation.REPLACE,List.of(new Field("apiKey",Action.REPLACE,SECRET))));}
     private String accept(Metadata staged) {
         String operation=UUID.randomUUID().toString(),origin=UUID.randomUUID().toString();
         store.command(actor,staged.commandId(),"AI_CREDENTIAL_REPLACE","20",Map.of("secretRef",staged.secretRef()),()-> {
@@ -187,7 +180,6 @@ class CredentialMetadataIT {
         });return operation;
     }
     private void available(Metadata staged,String operation) {store.tx(()-> {store.lockInstance();metadata.available(staged.secretRef(),operation);return null;});}
-    private EncryptedVolumeSecretStore volume(String name) throws Exception {return new EncryptedVolumeSecretStore(JSON,temporary.toRealPath().resolve(name).toString(),"a","a:"+AES,"f","f:"+FP);}
     private long count(String table) {return Objects.requireNonNull(jdbc.queryForObject("select count(*) from "+table,Long.class));}
     private static String key(int value) {byte[] bytes=new byte[32];Arrays.fill(bytes,(byte)value);return Base64.getEncoder().encodeToString(bytes);}
     private static void assertCode(String code,org.junit.jupiter.api.function.Executable action) {assertEquals(code,assertThrows(EnterpriseException.class,action).code());}

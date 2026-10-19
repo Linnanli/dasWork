@@ -33,10 +33,6 @@ export async function execute(args: string[], env: NodeJS.ProcessEnv, input?: st
         env.TEST_DELIVERY_KEY,
         env.TEST_COMMAND_KEY,
         env.TEST_COMMAND_KEYS,
-        env.TEST_SECRET_ENCRYPTION_KEY,
-        env.TEST_SECRET_ENCRYPTION_KEYS,
-        env.TEST_SECRET_FINGERPRINT_KEY,
-        env.TEST_SECRET_FINGERPRINT_KEYS,
         env.TEST_NATIVE_MASTER_KEY,
         env.TEST_NATIVE_SALT_KEY,
         env.TEST_NATIVE_TLS_PASSWORD,
@@ -74,17 +70,10 @@ export class Deployment {
     TEST_DELIVERY_KEY: randomBytes(32).toString('base64'),
     TEST_COMMAND_KEY: randomBytes(32).toString('base64'),
     TEST_COMMAND_KEY_ID: 'test-command-v1',
-    TEST_COMMAND_KEYS: '',
-    TEST_SECRET_ENCRYPTION_KEY: randomBytes(32).toString('base64'),
-    TEST_SECRET_ENCRYPTION_KEYS: '',
-    TEST_SECRET_FINGERPRINT_KEY: randomBytes(32).toString('base64'),
-    TEST_SECRET_FINGERPRINT_KEY_ID: 'test-secret-fingerprint-v1',
-    TEST_SECRET_FINGERPRINT_KEYS: ''
+    TEST_COMMAND_KEYS: ''
   };
   constructor() {
     this.env.TEST_COMMAND_KEYS = `test-command-v1:${this.env.TEST_COMMAND_KEY}`;
-    this.env.TEST_SECRET_ENCRYPTION_KEYS = `test-secret-encryption-v1:${this.env.TEST_SECRET_ENCRYPTION_KEY}`;
-    this.env.TEST_SECRET_FINGERPRINT_KEYS = `test-secret-fingerprint-v1:${this.env.TEST_SECRET_FINGERPRINT_KEY}`;
   }
   baseURL = '';
   backendURL = '';
@@ -107,7 +96,7 @@ export class Deployment {
     this.backendURL = 'http://' + (await this.compose(['port', 'backend', '8080']));
     await this.waitReady();
     expect(await this.sql("select string_agg(version, ',' order by version) from enterprise_schema_history")).toBe(
-      'V001,V002,V003,V004,V005,V006,V007,V008,V009,V010,V011,V012,V013,V014,V015,V016,V017,V018,V019,V020,V021,V022,V023,V024,V025,V026,V027,V028,V029,V030,V031,V032,V033,V034,V035,V036,V037,V038,V039,V040,V041,V042,V043,V044,V045,V046,V047,V048'
+      'V001,V002,V003,V004,V005,V006,V007,V008,V009,V010,V011,V012,V013,V014,V015,V016,V017,V018,V019,V020,V021,V022,V023,V024,V025,V026,V027,V028,V029,V030,V031,V032,V033,V034,V035,V036,V037,V038,V039,V040,V041,V042,V043,V044,V045,V046,V047,V048,V049,V050,V051,V052,V053,V054,V055,V056,V057,V058,V059,V060,V061,V062,V065,V066,V067,V068,V069,V070,V071,V072,V073,V074,V075,V076,V077,V078,V079,V080'
     );
   }
   async restartBackend() {
@@ -166,15 +155,6 @@ export class Deployment {
       update enterprise_instance set state='NOT_INITIALIZED',first_admin_id=null,root_dept_id=null,organization_version=1,version=1,initialized_at=null where id=1;
       insert into enterprise_ai_model_default(instance_id) values (1) on conflict(instance_id) do update set model_id=null,version=1;
       update enterprise_ai_control_state set version=1,policy_epoch=1,catalog_version=1,organization_version=1 where instance_id=1;`);
-    // These paths belong only to this fixture's unique, labelled test volume; never read or reset a deployed volume.
-    await this.compose([
-      'exec',
-      '-T',
-      'backend',
-      'sh',
-      '-c',
-      'rm -rf /var/lib/daswork/provider-secrets/store /var/lib/daswork/provider-secrets/lost-store /var/lib/daswork/provider-secrets/verified.sealed'
-    ]);
     for (const service of ['redis', 'delivery-redis']) {
       await this.compose(['exec', '-T', service, 'sh', '-c', 'REDISCLI_AUTH="$REDIS_PASSWORD" redis-cli FLUSHDB']);
     }

@@ -23,14 +23,13 @@ async function unusedPort() {
   return String(address.port);
 }
 
-test('真实宿主启动器加载独立命令和凭据密钥，连接隔离 PG/Redis 并保留原回执', async () => {
+test('真实宿主启动器加载独立命令密钥，连接隔离 PG/Redis 并保留原回执', async () => {
   test.setTimeout(300_000);
   const deployment = new Deployment();
   const directory = await realpath(await mkdtemp(join(tmpdir(), 'daswork-host-test-')));
   const override = join(directory, 'ports.yml');
   const envFile = join(directory, 'private.env');
   const logFile = join(directory, 'backend.log');
-  const secretRoot = join(directory, 'provider-secrets');
   let pid: number | undefined;
   try {
     await writeFile(
@@ -63,12 +62,7 @@ test('真实宿主启动器加载独立命令和凭据密钥，连接隔离 PG/R
       ENTERPRISE_COMMAND_KEY_ID: deployment.env.TEST_COMMAND_KEY_ID,
       ENTERPRISE_COMMAND_KEYS: deployment.env.TEST_COMMAND_KEYS,
       ENTERPRISE_AI_ALLOWED_PROVIDER_HOSTS: 'api.provider.test',
-      ENTERPRISE_AI_SETTLEMENT_CURRENCY: 'USD',
-      ENTERPRISE_AI_SECRET_ROOT: secretRoot,
-      ENTERPRISE_AI_SECRET_ENCRYPTION_KEY_ID: 'test-secret-encryption-v1',
-      ENTERPRISE_AI_SECRET_ENCRYPTION_KEYS: deployment.env.TEST_SECRET_ENCRYPTION_KEYS,
-      ENTERPRISE_AI_SECRET_FINGERPRINT_KEY_ID: deployment.env.TEST_SECRET_FINGERPRINT_KEY_ID,
-      ENTERPRISE_AI_SECRET_FINGERPRINT_KEYS: deployment.env.TEST_SECRET_FINGERPRINT_KEYS
+      ENTERPRISE_AI_SETTLEMENT_CURRENCY: 'USD'
     };
     await writeFile(
       envFile,
@@ -122,7 +116,7 @@ test('真实宿主启动器加载独立命令和凭据密钥，连接隔离 PG/R
       commandId: randomUUID()
     });
     token = (await api('POST', '/auth/login', { login: 'host.admin', password })).token;
-    expect((await api('GET', '/ai/capabilities')).readiness.credentialReady).toBe(true);
+    expect((await api('GET', '/ai/capabilities')).readiness.credentialReady).toBe(false);
     const commandId = randomUUID();
     const input = {
       commandId,
@@ -138,39 +132,18 @@ test('真实宿主启动器加载独立命令和凭据密钥，连接隔离 PG/R
       `select command_hash_key_id from enterprise_command where command_id='${commandId}'`
     );
     expect(stamp).toBe(deployment.env.TEST_COMMAND_KEY_ID);
-    const secret = '  宿主凭据 ' + randomUUID() + '  ';
-    const preview = await api('POST', '/ai/impacts:preview', {
-      targetId: provider.id,
-      expectedVersion: provider.version,
-      action: 'CREDENTIAL_REPLACE',
-      proposed: { fields: [{ name: 'apiKey', action: 'REPLACE' }] }
-    });
-    const accepted = await api(
-      'POST',
-      `/ai/providers/${provider.id}/credentials:replace`,
-      {
-        commandId: randomUUID(),
-        expectedVersion: provider.version,
-        reason: '验证独立卷接线',
-        previewId: preview.previewId,
-        fields: [{ field: 'apiKey', action: 'REPLACE', value: secret }]
-      },
-      202
-    );
-    await expect
-      .poll(async () => (await api('GET', '/ai/operations/' + accepted.operationId)).state, { timeout: 30_000 })
-      .toBe('SUCCEEDED');
+    expect((await api('GET', '/ai/capabilities')).readiness.credentialReady).toBe(false);
+    expect((await api('GET', `/ai/providers/${provider.id}/credential-versions`)).total).toBe(0);
     const log = await readFile(logFile, 'utf8');
     expect(
       [
-        secret,
         password,
         ...Object.values(values).filter(
           value => value === deployment.env.TEST_SERVICE_PASSWORD || value.includes(deployment.env.TEST_JWT_SECRET)
         )
       ].some(value => log.includes(value))
     ).toBe(false);
-    expect(await deployment.sql('select count(*) from enterprise_ai_secret_volume')).toBe('1');
+    expect(await deployment.sql('select count(*) from enterprise_ai_secret_volume')).toBe('0');
   } finally {
     if (pid) {
       try {

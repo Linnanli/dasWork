@@ -61,8 +61,6 @@ public class AiCatalogController {
     }
     @GetMapping(value="/models/{id}/revisions/{revision}",headers="!X-Daswork-AI-Contract")
     public R<RevisionView> revision(@PathVariable String id,@PathVariable String revision){AiJson.query(Set.of());return R.ok(models.getRevision(sessions.requireAiAdmin(),id,revision));}
-    @PostMapping(value="/models/{id}/revisions",headers="!X-Daswork-AI-Contract")
-    public R<RevisionResult> addRevision(@PathVariable String id,@RequestBody String body){AiJson.query(Set.of());return R.ok(models.addRevision(sessions.requireAiAdmin(),id,json.read(body,CreateRevision.class)));}
     @PostMapping("/models/{id}/revisions/{revision}/retire")
     public ResponseEntity<R<org.dromara.web.enterprise.integration.AiContracts.Accepted>> retire(@PathVariable String id,@PathVariable String revision,@RequestBody String body){
         AiJson.query(Set.of());var actor=sessions.requireAiAdmin();
@@ -75,6 +73,4 @@ public class AiCatalogController {
     }
     @GetMapping(value="/models/{id}/prices/{priceRevision}",headers="!X-Daswork-AI-Contract")
     public R<PriceView> price(@PathVariable String id,@PathVariable String priceRevision){AiJson.query(Set.of());return R.ok(models.getPrice(sessions.requireAiAdmin(),id,priceRevision));}
-    @PostMapping(value="/models/{id}/prices",headers="!X-Daswork-AI-Contract")
-    public R<PriceResult> addPrice(@PathVariable String id,@RequestBody String body){AiJson.query(Set.of());return R.ok(models.addPrice(sessions.requireAiAdmin(),id,json.read(body,CreatePrice.class)));}
 }

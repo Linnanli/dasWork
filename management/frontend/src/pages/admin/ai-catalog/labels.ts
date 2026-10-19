@@ -15,7 +15,7 @@ export const reasons: Record<string, string> = {
   NATIVE_PRICE_SOURCE_UNRECONCILED: '原生价格依据尚未核对',
   NATIVE_MODEL_CNY_SOURCE_UNVERIFIED: '原生人民币费用来源尚未核验',
   CHECK_EXECUTOR_NOT_CONNECTED: '检查执行器尚未接入',
-  DEPLOYMENT_COORDINATOR_NOT_CONNECTED: '部署协调器尚未接入',
+  LEGACY_EXECUTION_RETIRED: '历史执行实现已退役，请使用 LiteLLM 原生功能',
   ONLINE_QUALIFICATION_NOT_CONNECTED: '在线资格尚未接入',
   SECRET_STORE_UNAVAILABLE: '凭据存储暂不可用',
   PROVIDER_EGRESS_NOT_CONFIGURED: '尚未配置 Provider 出口白名单',

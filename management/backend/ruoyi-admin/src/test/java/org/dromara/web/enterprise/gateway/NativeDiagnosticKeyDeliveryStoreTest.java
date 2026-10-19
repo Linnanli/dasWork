@@ -39,7 +39,7 @@ class NativeDiagnosticKeyDeliveryStoreTest {
     private record Fixture(NativeDiagnosticKeyDeliveryStore store, AtomicReference<String> held) { }
 
     private static NativeDiagnosticKeyDeliveryStore.Context context(char[] material) {
-        String fingerprint = GatewayAccountingService.hash(new String(material).getBytes(StandardCharsets.US_ASCII));
+        String fingerprint = org.dromara.web.enterprise.integration.AiContentHash.sha256(new String(material).getBytes(StandardCharsets.US_ASCII));
         return new NativeDiagnosticKeyDeliveryStore.Context(UUID.randomUUID().toString(),
             UUID.randomUUID().toString(), fingerprint, Instant.now().plusSeconds(25));
     }

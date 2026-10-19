@@ -89,7 +89,7 @@ V001 注释记录上游原始 SQL 的 SHA-256；上游文件保持原样。数�
 
 `ENTERPRISE_AI_ALLOWED_PROVIDER_HOSTS` 是逗号分隔的完整域名白名单，不支持通配符、IP 或任意端口。Provider 保存只接受 HTTPS，拒绝 userinfo/query/fragment；实际联网前的 DNS、目标地址及重定向核对仍归后续受控执行链。`ENTERPRISE_AI_SETTLEMENT_CURRENCY` 指定当前实例结算币种（CNY/USD/EUR/GBP/JPY）。新环境将两项留空，由部署方显式配置；已有私有环境文件不自动修改。白名单为空时不能保存 Provider，币种为空或价格币种不同时返回明确的价格缺项。
 
-当前协议矩阵 `OPENAI_CHAT_COMPLETIONS_V1` 和计价矩阵 `TOKEN_LIMIT_V1` 只实现草稿字段与校验，均为 `DRAFT_ONLY`。声明 TEXT、STREAMING、TOOLS 或 token 限制不代表某个上游模型已通过检查；计价矩阵的输入与缓存读取量互斥，上界/账本及在线资格由后续 X01/T09 验证。`PRICE_V1` 保存精确金额，拒绝超精度，不把未来生效时间当作自动激活计划。T06 的独立加密持久卷、固定版本、维护、密封备份恢复、孤儿核对及完整两层 HTTP/CLI 矩阵已通过；当前交付 Redis 不承担版本化 Provider 秘密。
+协议矩阵 `OPENAI_CHAT_COMPLETIONS_V1` 继续用于共享 Provider 配置校验；历史计价矩阵 `TOKEN_LIMIT_V1` 标记为 `HISTORY_ONLY`，不再开放 `PRICE_V1` 写入。声明 TEXT、STREAMING、TOOLS 或 token 限制不代表某个上游模型已通过检查。历史价格快照及来源元数据保留，Java 上界计算和预算账本执行器已退役；原生成本和在线资格使用 LiteLLM 原生链路。历史生效时间不触发自动激活。T06 的独立加密卷及 CLI 已从本分支移除，历史元数据、销毁标记和引用保护继续保留；当前交付 Redis 不承担版本化 Provider 秘密。
 
 T05 使用现有 `sys_dept`/`sys_user` 计算授权：企业未配置为空集，部门/用户未配置为继承；每层显式允许取交集，任意层拒绝优先。只对新增允许项校验当前上层范围，后来失效的既有允许项保留。默认配置不授予权限；停用模型或其活动 Provider 会清除对应默认，不自动替换。未接入 T10 的真实资格证据时模型均不可新增允许或设为默认，草稿与空授权/拒绝配置仍可保存。
 

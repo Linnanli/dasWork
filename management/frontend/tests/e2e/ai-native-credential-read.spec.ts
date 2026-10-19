@@ -34,7 +34,7 @@ test('LiteLLM 凭据页使用真实独立查询，刷新和切换历史凭据均
   const legacy = page.waitForResponse(
     r => r.url().includes('/credential-versions') && !r.request().headers()['x-daswork-ai-contract']
   );
-  await page.getByRole('tab', { name: '凭据版本和引用', exact: true }).click();
+  await page.getByRole('tab', { name: '历史凭据与引用', exact: true }).click();
   expect((await legacy).status()).toBe(200);
   expect(await deployment.sql('select count(*) from enterprise_ai_operation')).toBe('0');
   expect(

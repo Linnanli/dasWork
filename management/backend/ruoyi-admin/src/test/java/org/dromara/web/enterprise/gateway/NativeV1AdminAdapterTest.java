@@ -278,7 +278,7 @@ class NativeV1AdminAdapterTest {
         new KeyBinding("dw-org","dw-diagnostic-user","dw-diagnostic-team",List.of("dw-root","dw-parent","dw-leaf"),7,8),
         "main-suite","1",3,NOW.plusSeconds(120),new BigDecimal("1.00"));}
     private static Map<String,Object> diagnosticRow(NativeDiagnosticKeyContract.Specification spec,String key){
-        var row=new LinkedHashMap<String,Object>();row.put("token",GatewayAccountingService.hash(key.getBytes(StandardCharsets.UTF_8)));
+        var row=new LinkedHashMap<String,Object>();row.put("token",org.dromara.web.enterprise.integration.AiContentHash.sha256(key.getBytes(StandardCharsets.UTF_8)));
         row.put("key_alias",spec.alias());row.put("models",List.of(spec.route()));row.put("allowed_routes",spec.endpoints());
         row.put("metadata",spec.metadata());row.put("org_id",spec.diagnosticSubject().organizationId());
         row.put("user_id",spec.diagnosticSubject().userId());row.put("team_id",spec.diagnosticSubject().teamId());
@@ -286,7 +286,7 @@ class NativeV1AdminAdapterTest {
     }
     private static KeySpecification spec(){return new KeySpecification(UUID.randomUUID().toString(),UUID.randomUUID().toString(),"dw-model-42-r3-p2",LiteLlmAdminAdapter.Protocol.RESPONSES,
         new KeyBinding("dw-org","dw-user","dw-team",List.of("dw-root","dw-parent","dw-leaf"),7,8));}
-    private static Map<String,Object> keyRow(KeySpecification spec,String key){var row=new LinkedHashMap<String,Object>();row.put("token",GatewayAccountingService.hash(key.getBytes(StandardCharsets.UTF_8)));
+    private static Map<String,Object> keyRow(KeySpecification spec,String key){var row=new LinkedHashMap<String,Object>();row.put("token",org.dromara.web.enterprise.integration.AiContentHash.sha256(key.getBytes(StandardCharsets.UTF_8)));
         row.put("key_alias",spec.alias());row.put("models",List.of(spec.route()));row.put("allowed_routes",spec.endpoints());row.put("metadata",spec.metadata());row.put("org_id",spec.binding().organizationId());
         row.put("user_id",spec.binding().userId());row.put("team_id",spec.binding().teamId());row.put("expires",NOW.plusSeconds(300).toString());return row;}
     @Test void tagManagementPreflightRequiresRouterInfoAndPerformsNoWrites() throws Exception {

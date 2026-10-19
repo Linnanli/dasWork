@@ -184,6 +184,43 @@ class AiOperationIT {
         assertEquals(State.UNKNOWN, operations.get(actor, work.operation().id()).state());
         assertTrue(operations.claim(UUID.randomUUID()).isEmpty());
     }
+    @org.junit.jupiter.params.ParameterizedTest
+    @org.junit.jupiter.params.provider.ValueSource(booleans={false,true})
+    void unsupportedWorkKeepsOriginalPendingOrExpiredStateAndCannotBlockSupportedWork(boolean expired) {
+        String legacy=accept(UUID.randomUUID().toString()).get("operationId").toString();
+        if(expired) {
+            operations.claim(UUID.randomUUID()).orElseThrow();
+            jdbc.update("update enterprise_ai_integration_outbox set lease_until=now()-interval '1 second' where operation_id=?::uuid",legacy);
+        }
+        var original=jdbc.queryForMap("select * from enterprise_ai_operation where id=?::uuid",legacy);
+        var event=jdbc.queryForMap("select * from enterprise_ai_integration_outbox where operation_id=?::uuid",legacy);
+        var empty=new AiOperationService(store,sessions,json,List.of());
+        assertTrue(empty.claim(UUID.randomUUID()).isEmpty());
+        AiOperationHandler nativeHandler=new AiOperationHandler(){
+            public org.dromara.web.enterprise.gateway.NativeV1Contracts.ExecutionBackend executionBackend(){return org.dromara.web.enterprise.gateway.NativeV1Contracts.ExecutionBackend.LITELLM_DB_API;}
+            public Set<Kind> kinds(){return Set.of(Kind.CREDENTIAL_REPLACE);}
+            public Set<String> allowedActions(AiOperationService.Snapshot op){return Set.of();}
+            public Transition perform(AiOperationService.Work work,LeaseControl lease){throw new AssertionError("not executed by claim");}
+        };
+        var nativeOnly=new AiOperationService(store,sessions,json,List.of(nativeHandler));
+        // Matching kind on a different backend must leave the historical row untouched.
+        assertTrue(nativeOnly.claim(UUID.randomUUID()).isEmpty());
+        AiOperationHandler retainedHandler=new AiOperationHandler(){
+            public Set<Kind> kinds(){return Set.of(Kind.CREDENTIAL_DELETE);}
+            public Set<String> allowedActions(AiOperationService.Snapshot op){return Set.of();}
+            public Transition perform(AiOperationService.Work work,LeaseControl lease){throw new AssertionError("not executed by claim");}
+        };
+        var supported=new AiOperationService(store,sessions,json,List.of(nativeHandler,retainedHandler));
+        String command=UUID.randomUUID().toString();
+        var receipt=store.command(actor,command,"AI_CREDENTIAL_DELETE","43",Map.of("reason","测试"),()->json.map(operations.accept(
+            actor,origin,command,Kind.CREDENTIAL_DELETE,TargetType.PROVIDER,"43",Phase.VERIFYING_SECRET,
+            new AiOperationService.Intent("43",null,null,null,"1","1",null,List.of("apiKey"),null,null,null),null,"测试")));
+        assertEquals(receipt.get("operationId"),supported.claim(UUID.randomUUID()).orElseThrow().operation().id());
+        assertTrue(supported.claim(UUID.randomUUID()).isEmpty());
+        assertEquals(original,jdbc.queryForMap("select * from enterprise_ai_operation where id=?::uuid",legacy));
+        assertEquals(event,jdbc.queryForMap("select * from enterprise_ai_integration_outbox where operation_id=?::uuid",legacy));
+        assertTrue(nativeOnly.get(actor,legacy).allowedActions().isEmpty());
+    }
     private Map<String, Object> accept(String commandId) {
         return store.command(actor, commandId, "AI_CREDENTIAL_REPLACE", "42", Map.of("reason", "测试"), () -> json.map(operations.accept(actor, origin,
             commandId, Kind.CREDENTIAL_REPLACE, TargetType.PROVIDER, "42", Phase.VERIFYING_SECRET,

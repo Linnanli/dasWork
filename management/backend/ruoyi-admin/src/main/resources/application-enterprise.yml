@@ -9,13 +9,7 @@ enterprise:
     settlement-currency: ${ENTERPRISE_AI_SETTLEMENT_CURRENCY:}
     gateway:
       enabled: ${ENTERPRISE_AI_GATEWAY_SERVICE_ENABLED:false}
-      accounting-timezone: ${ENTERPRISE_AI_ACCOUNTING_TIMEZONE:}
       service-identities: ${ENTERPRISE_AI_GATEWAY_SERVICE_IDENTITIES:}
-      acceptance:
-        required: ${ENTERPRISE_AI_ACCEPTANCE_REQUIRED:false}
-        id: ${ENTERPRISE_AI_ACCEPTANCE_ENVELOPE_ID:}
-        authorization-scope: ${ENTERPRISE_AI_ACCEPTANCE_SCOPE:}
-        limit: ${ENTERPRISE_AI_ACCEPTANCE_LIMIT:}
       tls:
         host: ${ENTERPRISE_AI_GATEWAY_TLS_HOST:127.0.0.1}
         port: ${ENTERPRISE_AI_GATEWAY_TLS_PORT:-1}
@@ -23,12 +17,6 @@ enterprise:
         key-store-password: ${ENTERPRISE_AI_GATEWAY_TLS_KEY_STORE_PASSWORD:}
         trust-store: ${ENTERPRISE_AI_GATEWAY_TLS_TRUST_STORE:}
         trust-store-password: ${ENTERPRISE_AI_GATEWAY_TLS_TRUST_STORE_PASSWORD:}
-    secrets:
-      root: ${ENTERPRISE_AI_SECRET_ROOT:}
-      encryption-key-id: ${ENTERPRISE_AI_SECRET_ENCRYPTION_KEY_ID:}
-      encryption-keys: ${ENTERPRISE_AI_SECRET_ENCRYPTION_KEYS:}
-      fingerprint-key-id: ${ENTERPRISE_AI_SECRET_FINGERPRINT_KEY_ID:}
-      fingerprint-keys: ${ENTERPRISE_AI_SECRET_FINGERPRINT_KEYS:}
   command:
     current-key-id: ${ENTERPRISE_COMMAND_KEY_ID:}
     keys: ${ENTERPRISE_COMMAND_KEYS:}
