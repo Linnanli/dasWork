@@ -39,7 +39,7 @@ class AiOperationIT {
     private AiImpactService impacts;
     private final AtomicInteger performs = new AtomicInteger();
     private final AiOperationHandler handler = new AiOperationHandler() {
-        public Set<Kind> kinds() { return Set.of(Kind.CREDENTIAL_REPLACE, Kind.CREDENTIAL_DELETE); }
+        public Set<Kind> kinds() { return Set.of(Kind.CREDENTIAL_REPLACE); }
         public Set<String> allowedActions(AiOperationService.Snapshot op) { return Set.of("RECONCILE", "RETRY", "CLEANUP", "CANCEL"); }
         public Transition perform(AiOperationService.Work work, LeaseControl lease) {
             assertFalse(org.springframework.transaction.support.TransactionSynchronizationManager.isActualTransactionActive());
@@ -206,14 +206,14 @@ class AiOperationIT {
         // Matching kind on a different backend must leave the historical row untouched.
         assertTrue(nativeOnly.claim(UUID.randomUUID()).isEmpty());
         AiOperationHandler retainedHandler=new AiOperationHandler(){
-            public Set<Kind> kinds(){return Set.of(Kind.CREDENTIAL_DELETE);}
+            public Set<Kind> kinds(){return Set.of(Kind.MODEL_CHECK);}
             public Set<String> allowedActions(AiOperationService.Snapshot op){return Set.of();}
             public Transition perform(AiOperationService.Work work,LeaseControl lease){throw new AssertionError("not executed by claim");}
         };
         var supported=new AiOperationService(store,sessions,json,List.of(nativeHandler,retainedHandler));
         String command=UUID.randomUUID().toString();
-        var receipt=store.command(actor,command,"AI_CREDENTIAL_DELETE","43",Map.of("reason","测试"),()->json.map(operations.accept(
-            actor,origin,command,Kind.CREDENTIAL_DELETE,TargetType.PROVIDER,"43",Phase.VERIFYING_SECRET,
+        var receipt=store.command(actor,command,"AI_MODEL_CHECK","43",Map.of("reason","测试"),()->json.map(supported.accept(
+            actor,origin,command,Kind.MODEL_CHECK,TargetType.MODEL,"43",Phase.CHECK_DEPLOYING,
             new AiOperationService.Intent("43",null,null,null,"1","1",null,List.of("apiKey"),null,null,null),null,"测试")));
         assertEquals(receipt.get("operationId"),supported.claim(UUID.randomUUID()).orElseThrow().operation().id());
         assertTrue(supported.claim(UUID.randomUUID()).isEmpty());
@@ -226,7 +226,7 @@ class AiOperationIT {
             commandId, Kind.CREDENTIAL_REPLACE, TargetType.PROVIDER, "42", Phase.VERIFYING_SECRET,
             new AiOperationService.Intent("42", null, null, null, "2", "1", "opaque-reference", List.of("apiKey"), null, "1", null), "1", "测试")));
     }
-    private static Proposed emptyProposed() { return new Proposed(null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null); }
+    private static Proposed emptyProposed() { return new Proposed(null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null); }
     private static AiOperationHandler.Transition outcome(State state, boolean applies) { return new AiOperationHandler.Transition(state, Phase.COMMITTING, CleanupState.NOT_REQUIRED, null, null, applies); }
     private void assertCount(int count, String table) { assertEquals(count, jdbc.queryForObject("select count(*) from " + table, Integer.class)); }
     private static void assertCode(String code, Runnable work) { assertEquals(code, assertThrows(EnterpriseException.class, work::run).code()); }

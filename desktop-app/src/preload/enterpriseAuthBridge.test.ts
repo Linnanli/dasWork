@@ -5,7 +5,7 @@ import { enterpriseAuthChannels, enterpriseMessages } from '../shared/enterprise
 
 const signedOut = {
   ok: true,
-  state: { mode: 'enterprise', status: 'signed-out', user: null, expiresAt: null, errorCode: null }
+  state: { status: 'signed-out', user: null, expiresAt: null, errorCode: null }
 }
 describe('enterprise preload whitelist', () => {
   it('relays plain request correlation and cancel across the context bridge', async () => {

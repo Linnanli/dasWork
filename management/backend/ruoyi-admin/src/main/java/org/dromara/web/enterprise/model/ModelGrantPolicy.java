@@ -66,11 +66,11 @@ public class ModelGrantPolicy {
                 Object credential=nativePrice?row.get("native_credential_version"):row.get("credential_version");
                 if(nativePrice?!Boolean.TRUE.equals(row.get("native_credential_current")):credential==null||!Objects.equals(credential,row.get("current_credential_version")))
                     reasons.add(reason("CREDENTIAL_NOT_CURRENT","PROVIDER",provider));
-                if(!json.read(row.get("mapping").toString(),AiCatalogContracts.RevisionView.class).missingFields().isEmpty())reasons.add(reason("MAPPING_INCOMPLETE","MODEL",id));
+                if(!json.read(row.get("mapping").toString(),AiCatalogContracts.ModelRevisionSnapshot.class).missingFields().isEmpty())reasons.add(reason("MAPPING_INCOMPLETE","MODEL",id));
                 if(row.get("price")==null)reasons.add(reason("PRICE_INCOMPLETE","MODEL",id));
                 else {
-                    var missing=nativePrice?json.read(row.get("price").toString(),NativeModelCatalogContracts.PriceView.class).missingFields():json.read(row.get("price").toString(),AiCatalogContracts.PriceView.class).missingFields();
-                    if(missing==null||!missing.isEmpty())reasons.add(reason("PRICE_INCOMPLETE","MODEL",id));
+                    Object missing=EnterpriseStore.jsonMap(row.get("price").toString()).get("missingFields");
+                    if(!(missing instanceof List<?> fields)||!fields.isEmpty())reasons.add(reason("PRICE_INCOMPLETE","MODEL",id));
                 }
                 if(row.get("effective_at")==null||EnterpriseStore.instant(row.get("effective_at")).isAfter(Instant.now()))reasons.add(reason("PRICE_NOT_EFFECTIVE","MODEL",id));
                 if(qualification.size()==1) {

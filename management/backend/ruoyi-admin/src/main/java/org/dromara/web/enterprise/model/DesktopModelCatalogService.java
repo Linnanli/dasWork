@@ -39,7 +39,7 @@ public final class DesktopModelCatalogService {
                     from enterprise_ai_model m join enterprise_ai_model_revision r on r.model_id=m.id and r.revision=m.active_revision where m.id=?
                     """,Long.valueOf(id));
                 if(rows.size()!=1)throw unavailable();
-                var row=rows.getFirst();var revision=json.read(row.get("snapshot").toString(),AiCatalogContracts.RevisionView.class);
+                var row=rows.getFirst();var revision=json.read(row.get("snapshot").toString(),AiCatalogContracts.ModelRevisionSnapshot.class);
                 if(!revision.missingFields().isEmpty()||revision.contextTokens()==null||revision.maxOutputTokens()==null
                     ||revision.contextTokens()<=0||revision.maxOutputTokens()<=0||row.get("active_price_revision")==null)throw unavailable();
                 var capabilities=new Capabilities(revision.inputTypes(),revision.requiredCapabilities(),revision.contextTokens(),revision.maxOutputTokens());

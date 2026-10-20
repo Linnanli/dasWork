@@ -43,7 +43,7 @@ class NativeModelRegistrationIT {
     private final String origin=UUID.randomUUID().toString(),recoveryOrigin=UUID.randomUUID().toString();
     private JdbcTemplate jdbc;private EnterpriseStore store;private EnterpriseSessions sessions;private AiOperationService operations;
     private NativeModelIntentRepository intents;private NativeModelRegistrationService models;private NativeModelApiAdapter modelApi;private AiOperationWorker worker;
-    private NativeModelCatalogService catalog;private ModelCatalogService legacyCatalog;
+    private NativeModelCatalogService catalog;
     private NativeCredentialApiAdapter.Reference credential;private final AtomicInteger sends=new AtomicInteger(),lookups=new AtomicInteger();
     private final AtomicBoolean loseReply=new AtomicBoolean(),matched=new AtomicBoolean(true);private final AtomicReference<Runnable> duringCreate=new AtomicReference<>();
     private final AtomicReference<Runnable> duringCost=new AtomicReference<>();private final AtomicBoolean costUnavailable=new AtomicBoolean();private final AtomicReference<Map<String,Object>> actualCost=new AtomicReference<>();
@@ -79,7 +79,6 @@ class NativeModelRegistrationIT {
         credential=credentialIntents.get(receipt.operationId()).reference();drain();candidate(1);sends.set(0);lookups.set(0);
         var control=new AiControlService(jdbc);var policy=new AiCatalogPolicy("offline-contract.invalid","CNY");
         catalog=new NativeModelCatalogService(store,sessions,JSON,policy,digest,control,models,new NativeModelCredentialReferences(store));
-        legacyCatalog=new ModelCatalogService(store,JSON,List.of(),control);
         store.tx(()->{store.lockInstance();jdbc.update("insert into enterprise_ai_model(id,alias,display_name) values(902,'public-native-model','原生公共入口测试')");return null;});
     }
     @AfterEach void stop(){worker.close();}
@@ -616,8 +615,7 @@ class NativeModelRegistrationIT {
     }
     @Test void nativePublicMetadataNeverFallsBackToLegacyPricesOrCredentialVolumes(){
         catalog.addRevision(admin,origin,"902",nativeRevision("902","1"));catalog.addPrice(admin,origin,"902",nativePrice("2"));
-        assertCode("NATIVE_CONTRACT_REQUIRED",()->legacyCatalog.getRevision(admin,"902","1"));assertCode("NATIVE_CONTRACT_REQUIRED",()->legacyCatalog.getPrice(admin,"902","1"));
-        assertEquals(0L,legacyCatalog.revisions(admin,"902",1,20).total());assertEquals(0L,legacyCatalog.prices(admin,"902",null,1,20).total());assertEquals(0,jdbc.queryForObject("select count(*) from enterprise_ai_provider_secret_version",Integer.class));
+        assertEquals(0,jdbc.queryForObject("select count(*) from enterprise_ai_provider_secret_version",Integer.class));
         assertEquals("UNRECONCILED",catalog.getRevision(admin,"901","1").credentialSourceState());assertEquals("UNKNOWN",catalog.getPrice(admin,"901","1").evidenceStatus());
     }
     private NativeModelCostApiAdapter.Sample sample(NativeModelApiAdapter.Specification spec){return new NativeModelCostApiAdapter.Sample(spec,new NativeModelCostApiAdapter.Catalog(NativeCostSchema.CATALOG_VERSION,Instant.parse("2026-10-15T00:00:00Z")),actualCost.get()==null?new HashMap<>(spec.cost().fields()):actualCost.get(),Instant.now());}
@@ -655,7 +653,7 @@ class NativeModelRegistrationIT {
         new NativeModelCatalogContracts.CostField("input_cost_per_token","CNY_PER_TOKEN","0.000001",0,null),new NativeModelCatalogContracts.CostField("output_cost_per_token","CNY_PER_TOKEN","0.000002",0,null),new NativeModelCatalogContracts.CostField("cache_read_input_token_cost","CNY_PER_TOKEN","0.0000001",0,null)),List.of(new AiCatalogContracts.SourceInput(null,"合成价格依据","仅用于隔离合同测试，不证明实际人民币结算。","https://offline-contract.invalid/pricing","2026-10-01T00:00:00Z")),"2026-10-16T00:00:00Z");}
     private void candidate(long price){
         store.tx(()->{store.lockInstance();jdbc.update("insert into enterprise_ai_model(id,alias,display_name) values(901,'native-model','原生模型测试') on conflict(id) do nothing");
-            var mapping=new AiCatalogContracts.RevisionView("901","1","20","1",null,"offline-contract-fixture","fixture-1",List.of("TEXT"),32768L,4096L,List.of(),"a".repeat(64),List.of(),null);
+            var mapping=new AiCatalogContracts.ModelRevisionSnapshot("901","1","20","1",null,"offline-contract-fixture","fixture-1",List.of("TEXT"),32768L,4096L,List.of(),"a".repeat(64),List.of(),null);
             jdbc.update("insert into enterprise_ai_model_revision(model_id,revision,provider_id,provider_config_version,config_digest,snapshot) values(901,1,20,1,repeat('a',64),?::jsonb) on conflict(model_id,revision) do nothing",JSON.write(mapping));
             jdbc.update("insert into enterprise_ai_price_revision(id,model_id,revision,model_revision,currency,effective_at,snapshot,cost_source) values(?,901,?,1,'CNY',clock_timestamp(),'{}'::jsonb,'LITELLM_NATIVE')",9000+price,price);
             var cost=new NativeModelApiAdapter.CostConfiguration("synthetic-fixture","1","c".repeat(64),"CNY",Map.of("input_cost_per_token",new BigDecimal("0.000001"),"output_cost_per_token",new BigDecimal("0.000002"),"cache_read_input_token_cost",new BigDecimal("0.0000001")));

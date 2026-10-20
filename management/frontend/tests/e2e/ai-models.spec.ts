@@ -90,7 +90,7 @@ test('冲突保留非秘密输入，重读版本后重新预览而不覆盖其�
   expect((await admin.get('/enterprise/ai/providers/' + value.id)).name).toBe('本窗口保留输入');
 });
 
-test('新增模型保留独立状态，旧映射与价格编辑入口已移除', async ({ page, admin }) => {
+test('新增模型保留独立状态，旧映射与价格编辑入口已移除', async ({ page, admin, deployment }) => {
   await loginPage(page, 'test.admin');
   await page.goto('/admin/models');
   await page.getByRole('button', { name: '新增模型', exact: true }).click();
@@ -109,8 +109,12 @@ test('新增模型保留独立状态，旧映射与价格编辑入口已移除',
   const current = (await admin.get('/enterprise/ai/models')).items[0];
   expect(current.enabled).toBe(false);
   expect(current.active).toBeNull();
-  expect((await admin.get(`/enterprise/ai/models/${current.id}/revisions`)).total).toBe(0);
-  expect((await admin.get(`/enterprise/ai/models/${current.id}/prices`)).total).toBe(0);
+  for (const suffix of ['revisions', 'prices']) {
+    const response = await page.request.get(`${deployment.baseURL}/api/enterprise/ai/models/${current.id}/${suffix}`, {
+      headers: { Authorization: `Bearer ${admin.token}`, clientid: 'enterprise-web' }
+    });
+    expect((await response.json()).code).toBe(404);
+  }
 });
 
 test('企业空集、部门继承、独立拒绝和失权预览使用现有组织', async ({ page, admin }) => {

@@ -105,6 +105,34 @@ describe('useCodexIpcAssistantRuntime approvals', () => {
     expect(entry.context.projectSelection).toEqual({ projectKind: 'projectless' })
   })
 
+  it('keeps authorized choices available when a catalog update requires reselection', async () => {
+    vi.mocked(window.desktopApp.codex.listModels).mockResolvedValue({
+      models: [{ id: '42', displayName: '获准模型', inputModalities: ['text'], isDefault: false }],
+      unavailableReason: '模型配置已变化，请重新选择。'
+    })
+    await renderProbe()
+
+    expect(state!.models).toEqual([
+      expect.objectContaining({ id: '42', name: '获准模型', disabled: false })
+    ])
+    expect(state!.selectedModelId).toBeUndefined()
+    expect(state!.modelSelectionError).toContain('请重新选择')
+
+    await act(async () => state!.setSelectedModelId('42'))
+
+    expect(state!.selectedModelId).toBe('42')
+    expect(state!.modelSelectionError).toBeUndefined()
+  })
+
+  it('shows a catalog failure without retaining an inferred model', async () => {
+    vi.mocked(window.desktopApp.codex.listModels).mockRejectedValue(new Error('transport failed'))
+    await renderProbe()
+
+    expect(state!.models).toEqual([])
+    expect(state!.selectedModelId).toBeUndefined()
+    expect(state!.modelSelectionError).toContain('模型目录暂时无法核验')
+  })
+
   async function renderProbe(): Promise<void> {
     await act(async () => {
       root.render(createElement(Probe, { onState: (nextState) => (state = nextState) }))

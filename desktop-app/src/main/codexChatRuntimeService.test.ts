@@ -327,6 +327,43 @@ describe('CodexChatRuntimeService', () => {
     nativeDriverState.shutdown.mockReset()
   })
 
+  it('uses only authorized models and requires a business execution driver', async () => {
+    const authorizedModels = {
+      listModels: vi.fn().mockResolvedValue({ models: [], unavailableReason: '模型目录不可用' }),
+      setSelectedModel: vi.fn().mockResolvedValue({ selectedModelId: '42' }),
+      requireSelectedModel: vi.fn().mockRejectedValue(new Error('当前模型授权已失效'))
+    }
+    expect(() => new CodexChatRuntimeService({ authorizedModels })).toThrow('business task')
+    const driver = runDriverWithStartedThread()
+    const localModels = { listModels: vi.fn(), resolveClientModel: vi.fn(), addModel: vi.fn() }
+    const service = new CodexChatRuntimeService({
+      authorizedModels,
+      localModels,
+      runDriver: driver
+    })
+    expect(await service.listModels()).toEqual({
+      models: [],
+      unavailableReason: '模型目录不可用'
+    })
+    expect(await service.setSelectedModel('42')).toEqual({ selectedModelId: '42' })
+    const port = new FakePort()
+    await service.startChatStream(
+      {
+        chatId: 'authorized-chat',
+        trigger: 'submit-message',
+        modelId: 'unmanaged',
+        messages: [{ id: 'user-1', role: 'user', parts: [{ type: 'text', text: 'Hello' }] }]
+      },
+      port
+    )
+    expect(authorizedModels.requireSelectedModel).toHaveBeenCalledWith('unmanaged')
+    expect(driver).not.toHaveBeenCalled()
+    expect(nativeDriverState.listModels).not.toHaveBeenCalled()
+    expect(localModels.listModels).not.toHaveBeenCalled()
+    expect(localModels.resolveClientModel).not.toHaveBeenCalled()
+    expect(port.messages).toContainEqual({ type: 'error', error: '当前模型授权已失效' })
+  })
+
   it('generates an isolated native commit subject in the trusted local cwd', async () => {
     const streamText = vi.fn(async () => ({
       toUIMessageStream: () =>

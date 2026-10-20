@@ -168,7 +168,8 @@ export function useModelSelectorEfforts(): {
 
 export type ModelSelectorRootProps = {
   models: readonly ModelOption[];
-  value?: string;
+  /** null is an explicitly unselected controlled value. */
+  value?: string | null;
   defaultValue?: string;
   onValueChange?: (value: string) => void;
   effort?: string;
@@ -193,11 +194,14 @@ function ModelSelectorRoot({
   onOpenChange,
   children,
 }: ModelSelectorRootProps) {
-  const [value, setValue] = useControllableState({
+  const [selection, setValue] = useControllableState({
     prop: valueProp,
-    defaultProp: defaultValue ?? models[0]?.id,
-    onChange: onValueChange,
+    defaultProp: defaultValue,
+    onChange: (next) => {
+      if (next != null) onValueChange?.(next);
+    },
   });
+  const value = selection ?? undefined;
   const [effort, setEffort] = useControllableState({
     prop: effortProp,
     defaultProp: defaultEffort,

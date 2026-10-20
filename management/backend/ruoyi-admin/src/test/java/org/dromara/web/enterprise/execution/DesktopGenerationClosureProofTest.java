@@ -25,4 +25,14 @@ class DesktopGenerationClosureProofTest {
         var i=intent("3","FAILED",2,"a".repeat(64));assertThrows(EnterpriseException.class,()->DesktopGenerationClosureProof.normalize(new DesktopGenerationClosureProof.Intent(1,id,id,"1","3",id,id,id,"thread","turn","COMPLETED",i.activityEvidence())));
         assertThrows(EnterpriseException.class,()->DesktopGenerationClosureProof.normalize(new DesktopGenerationClosureProof.Intent(1,id,id,"1","3",id,id,id,"thread","turn","COMPLETED",null)));
     }
+    @Test void workbenchProfileHasItsOwnCanonicalHashAndRejectsMixedVersions(){
+        var old=intent("3","COMPLETED",2,"a".repeat(64));
+        var activity=new DesktopGenerationClosureProof.Activity(2,"MAIN_NATIVE_WORKBENCH_ACTIVITY_V2","thread","turn","COMPLETED",2,1,"a".repeat(64));
+        var input=new DesktopGenerationClosureProof.Intent(1,id,id,"1","3",id,id,id,"thread","turn","COMPLETED",activity);
+        assertEquals("dcfc39665aafd8280dbade42df36724a5f5ffa71da2377a05b028a706e534032",DesktopGenerationClosureProof.bodyHash(input));
+        assertNotEquals(DesktopGenerationClosureProof.bodyHash(old),DesktopGenerationClosureProof.bodyHash(input));
+        var mixed=new DesktopGenerationClosureProof.Intent(1,id,id,"1","3",id,id,id,"thread","turn","COMPLETED",
+            new DesktopGenerationClosureProof.Activity(1,activity.profile(),"thread","turn","COMPLETED",2,1,"a".repeat(64)));
+        assertThrows(EnterpriseException.class,()->DesktopGenerationClosureProof.normalize(mixed));
+    }
 }

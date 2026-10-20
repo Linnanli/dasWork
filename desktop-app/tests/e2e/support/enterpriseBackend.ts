@@ -1,5 +1,6 @@
 import { spawn } from 'node:child_process'
-import { randomBytes, randomUUID } from 'node:crypto'
+import { createHash, randomBytes, randomUUID } from 'node:crypto'
+import { readFile, readdir } from 'node:fs/promises'
 import { createServer, type Server } from 'node:http'
 import { resolve } from 'node:path'
 import { expect } from '@playwright/test'
@@ -116,7 +117,38 @@ export class EnterpriseBackend {
         { timeout: 120_000, message: 'Real isolated Java enterprise service becomes ready' }
       )
       .toBe(200)
-    expect(await this.sql('select count(*) from enterprise_schema_history')).toBe('40')
+      .catch(async (error: unknown) => {
+        let logs = await this.compose(['logs', '--no-color', '--tail', '120', 'backend']).catch(
+          () => 'Isolated backend logs unavailable'
+        )
+        for (const [key, value] of Object.entries(this.env))
+          if (key.startsWith('TEST_') && !key.startsWith('TEST_TASK_') && value)
+            logs = logs.replaceAll(value, '[REDACTED]')
+        throw new Error(`Isolated backend did not become ready:\n${logs.slice(-12_000)}`, {
+          cause: error
+        })
+      })
+    const migrationRoot = resolve(
+      __dirname,
+      '../../../../management/database/enterprise/migrations'
+    )
+    const migrations = (await readdir(migrationRoot))
+      .filter((name) => /^V[0-9]+__[a-z0-9_]+\.sql$/.test(name))
+      .sort()
+    expect(migrations.length).toBeGreaterThan(0)
+    const expected = await Promise.all(
+      migrations.map(async (name) => {
+        const checksum = createHash('sha256')
+          .update(await readFile(resolve(migrationRoot, name)))
+          .digest('hex')
+        return `${name.split('__')[0]}:${checksum}`
+      })
+    )
+    expect(
+      await this.sql(
+        "select version||':'||checksum from enterprise_schema_history order by version"
+      )
+    ).toBe(expected.join('\n'))
   }
   sql(statement: string): Promise<string> {
     return this.compose(

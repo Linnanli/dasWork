@@ -92,7 +92,7 @@ test('真实宿主启动器加载独立命令密钥，连接隔离 PG/Redis 并�
       )
       .toBe(200);
     let token = '';
-    const api = async (method: string, path: string, body?: object, status = 200) => {
+    const api = async (method: string, path: string, body?: object, status = 200, code = 200) => {
       const response = await fetch(origin + '/enterprise' + path, {
         method,
         headers: {
@@ -105,6 +105,7 @@ test('真实宿主启动器加载独立命令密钥，连接隔离 PG/Redis 并�
       });
       const result = await response.json();
       expect(response.status, `${method} ${path}: ${result.errorCode ?? result.code}`).toBe(status);
+      expect(result.code).toBe(code);
       return result.data;
     };
     await api('POST', '/setup', {
@@ -133,7 +134,7 @@ test('真实宿主启动器加载独立命令密钥，连接隔离 PG/Redis 并�
     );
     expect(stamp).toBe(deployment.env.TEST_COMMAND_KEY_ID);
     expect((await api('GET', '/ai/capabilities')).readiness.credentialReady).toBe(false);
-    expect((await api('GET', `/ai/providers/${provider.id}/credential-versions`)).total).toBe(0);
+    await api('GET', `/ai/providers/${provider.id}/credential-versions`, undefined, 200, 404);
     const log = await readFile(logFile, 'utf8');
     expect(
       [

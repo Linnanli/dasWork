@@ -1,3 +1,4 @@
+import { mainModuleSource } from './main-module-source.mjs'
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
 import { createHash, createPublicKey, randomUUID, verify } from 'node:crypto'
@@ -86,19 +87,18 @@ export async function verifyEnterpriseNativeBootstrapHost({ exerciseTurn = false
     const entry = join(scratch, 'entry.mjs'),
       bundle = join(scratch, 'production.mjs')
     const exports = {
-      EnterpriseTaskService: 'EnterpriseTaskService',
-      EnterpriseNativeThreadHost: 'EnterpriseNativeThreadHost',
-      EnterpriseThreadOwnerStore: 'EnterpriseThreadOwnerStore',
-      'EnterpriseExecutionIdentity,executionProofPayload,executionRegistrationBodyHash':
-        'EnterpriseExecutionIdentity',
-      'desktopTaskBodyHash,desktopTaskPayload': 'EnterpriseDesktopTaskProof'
+      TaskService: 'TaskService',
+      NativeThreadHost: 'NativeThreadHost',
+      ThreadOwnerStore: 'ThreadOwnerStore',
+      'ExecutionIdentity,executionProofPayload,executionRegistrationBodyHash': 'ExecutionIdentity',
+      'desktopTaskBodyHash,desktopTaskPayload': 'DesktopTaskProof'
     }
     writeFileSync(
       entry,
       Object.entries(exports)
         .map(
           ([names, file]) =>
-            `export {${names}} from ${JSON.stringify(join(desktopRoot, 'src/main/enterprise', file + '.ts'))};`
+            `export {${names}} from ${JSON.stringify(mainModuleSource(desktopRoot, file))};`
         )
         .join('\n')
     )
@@ -139,7 +139,7 @@ export async function verifyEnterpriseNativeBootstrapHost({ exerciseTurn = false
       encryptString: (value) => Buffer.from(value),
       decryptString: (value) => value.toString()
     }
-    const store = new production.EnterpriseThreadOwnerStore(root, codec)
+    const store = new production.ThreadOwnerStore(root, codec)
     const enterpriseId = randomUUID(),
       sessionRef = randomUUID(),
       expiresAt = new Date(Date.now() + 180_000).toISOString()
@@ -361,9 +361,9 @@ export async function verifyEnterpriseNativeBootstrapHost({ exerciseTurn = false
       purpose: 'NORMAL',
       expiresAt
     }
-    identity = new production.EnterpriseExecutionIdentity({ allowLoopback: true })
-    native = new production.EnterpriseNativeThreadHost(root, environment, { helperPath: helper })
-    service = new production.EnterpriseTaskService(store, native, identity, async () => true)
+    identity = new production.ExecutionIdentity({ allowLoopback: true })
+    native = new production.NativeThreadHost(root, environment, { helperPath: helper })
+    service = new production.TaskService(store, native, identity, async () => true)
     identity.updateSession(session)
     service.updateSession(session)
     for (let ordinal = 0; ordinal < 2; ordinal++) {

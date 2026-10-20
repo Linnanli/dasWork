@@ -24,21 +24,6 @@ export interface CredentialSummary {
   credentialVersion: string | null;
   fieldNames: string[];
 }
-export interface CredentialVersionView {
-  credentialVersion: string;
-  fieldNames: string[];
-  state: string;
-  createdAt: string;
-  references: {
-    mappings: number;
-    operations: number;
-    deployments: number;
-    checks: number;
-    tasks: number;
-    unknown: number;
-    commands: number;
-  };
-}
 export interface NativeCredentialVersionView {
   contractVersion: 'LITELLM_NATIVE_V1';
   executionBackend: 'LITELLM_DB_API';
@@ -147,20 +132,12 @@ export interface RevisionFields {
   maxOutputTokens?: number | null;
   requiredCapabilities?: string[];
 }
-export interface RevisionView extends RevisionFields {
+export interface ModelRevisionSnapshot extends RevisionFields {
   modelId: string;
   revision: string;
   configDigest: string;
   missingFields: string[];
   retiredAt: string | null;
-}
-export interface PriceItem {
-  code: string;
-  applicability: 'APPLICABLE' | 'NOT_APPLICABLE';
-  unit: string;
-  unitSize: number;
-  unitPrice?: string | null;
-  notApplicableReason?: string | null;
 }
 export interface SourceFields {
   title: string;
@@ -172,22 +149,6 @@ export type SourceInput = SourceFields | { sourceId: string };
 export interface SourceView extends SourceFields {
   sourceId: string;
   digest: string;
-}
-export interface PriceFields {
-  modelRevision: string;
-  currency: string;
-  items: PriceItem[];
-  sourceRefs: SourceInput[];
-  effectiveAt: string;
-  upperBoundProfileId?: string | null;
-  upperBoundProfileVersion?: string | null;
-  roundingProfile: string;
-}
-export interface PriceView extends Omit<PriceFields, 'sourceRefs'> {
-  id: string;
-  revision: string;
-  sourceRefs: SourceView[];
-  missingFields: string[];
 }
 export interface CredentialField {
   name: string;
@@ -203,16 +164,6 @@ export interface ProtocolProfile {
   capabilities: string[];
   maxContextTokens: number;
   maxOutputTokens: number;
-}
-export interface PricingProfile {
-  id: string;
-  version: string;
-  itemCodes: string[];
-  unit: string;
-  unitSize: number;
-  quantityProfile: string;
-  roundingProfile: string;
-  supportState: string;
 }
 export interface NativeCredentialCapabilities {
   contractVersion: 'LITELLM_NATIVE_V1';
@@ -230,7 +181,6 @@ export interface AiCapabilities {
   protocolProfiles: ProtocolProfile[];
   credentialFields: CredentialField[];
   modelCapabilities: string[];
-  pricingProfiles: PricingProfile[];
   checkSuites: string[];
   limits: {
     providerName: number;
@@ -264,11 +214,9 @@ export interface AiIntegrationStatus {
 export type OperationKind =
   | 'BUDGET_ADJUST'
   | 'CREDENTIAL_REPLACE'
-  | 'CREDENTIAL_DELETE'
   | 'MODEL_CHECK'
   | 'MODEL_ACTIVATE'
   | 'MODEL_REGISTER'
-  | 'REVISION_RETIRE'
   | 'RESOURCE_CLEANUP';
 export type OperationState =
   | 'ACCEPTED'
@@ -310,22 +258,18 @@ export interface OperationView {
 export type ImpactAction =
   | 'PROVIDER_CONFIG'
   | 'CREDENTIAL_REPLACE'
-  | 'CREDENTIAL_DELETE'
   | 'PROVIDER_ENABLE'
   | 'PROVIDER_DISABLE'
   | 'PROVIDER_DELETE'
   | 'MODEL_CHECK'
   | 'MODEL_ACTIVATE'
   | 'MODEL_DISABLE'
-  | 'REVISION_RETIRE'
   | 'DEFAULT_SET';
 export interface ImpactProposed {
   protocolProfileId?: string;
   endpoint?: string;
   credentialVersion?: string;
-  fields?: Array<{ name: string; action: 'KEEP' | 'REPLACE' | 'DELETE' }>;
-  fieldNames?: string[];
-  scope?: 'ALL';
+  fields?: Array<{ name: string; action: 'KEEP' | 'REPLACE' }>;
   revision?: string;
   priceRevision?: string;
   checkId?: string;
@@ -429,7 +373,7 @@ export interface NativeRevisionFields extends Omit<RevisionFields, 'providerId' 
 export interface CreateNativeRevision extends AiVersionCommand, NativeCatalogContract, NativeRevisionFields {
   baseRevision?: string | null;
 }
-export interface NativeRevisionView extends NativeCatalogContract, RevisionView {
+export interface NativeRevisionView extends NativeCatalogContract, ModelRevisionSnapshot {
   credentialSourceState: 'UNRECONCILED' | 'CLOSED' | 'ACKNOWLEDGED_ADOPTION_UNVERIFIED';
 }
 export interface NativeRevisionResult extends NativeCatalogContract {

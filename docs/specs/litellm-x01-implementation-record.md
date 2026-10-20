@@ -11,8 +11,8 @@
 | 文件 | 本批职责 |
 | --- | --- |
 | [V023](../../management/database/enterprise/migrations/V023__ai_gateway_accounting.sql) | 共同业务关系和严格 FK；每个实际 exchange 的请求事实、每个 attempt 的冻结周期/价格/币种/范围；预算、预留、只追加账本与事件；二进制正文、序号/偏移/摘要、容量；不可改写关联与提交时汇总核对 |
-| [GatewayAccountingService](../../management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/gateway/GatewayAccountingService.java) | 受控内部账本原语；企业必配、服务有限预算、可选部门/用户预算的整月回填；同事务保存请求/范围、预留全部适用预算/正文容量并保存请求字节；UNKNOWN 保留、可信核定费用结算、防重复及冲突留痕；可靠正文确认 |
-| [GatewayAccountingIT](../../management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/gateway/GatewayAccountingIT.java) | 真实 PG 并发、1 元月预算不超预留、可选层回填、迟到结算、冻结归属、重复/冲突、UNKNOWN、上界失效、跨月缺配置、UTF-8 跨字节片段、超限和重启；其他 SQL writer 不能伪造汇总或改写身份 |
+| GatewayAccountingService（旧实现已删除） | 受控内部账本原语；企业必配、服务有限预算、可选部门/用户预算的整月回填；同事务保存请求/范围、预留全部适用预算/正文容量并保存请求字节；UNKNOWN 保留、可信核定费用结算、防重复及冲突留痕；可靠正文确认 |
+| GatewayAccountingIT（旧实现已删除） | 真实 PG 并发、1 元月预算不超预留、可选层回填、迟到结算、冻结归属、重复/冲突、UNKNOWN、上界失效、跨月缺配置、UTF-8 跨字节片段、超限和重启；其他 SQL writer 不能伪造汇总或改写身份 |
 | [GatewayAccountingMigrationIT](../../management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/gateway/GatewayAccountingMigrationIT.java) | 真实 V022→V023 升级、重复校验、晚期 DDL 冲突导致整份回滚后恢复；保留旧用户/checksum，不自动登记预算、绑定、服务或调用许可 |
 
 `GatewayAccountingService` 是供准入/用量拥有者复用的内部事务原语，当前未绑定 HTTP，也不返回 Provider dispatch permit。`recordReservation` 的调用者仍必须先建立独立网关服务身份、原生 Key/binding、当前业务或诊断授权、运行资格、冻结价格/保守上界及物理空间/WAL 可用性；`settleVerified` 只接受拥有者已核定的金额及证据引用，不能直接接客户端金额字段。测试使用显式可信元数据及核定费用夹具，实际 PG 事务有效，不表示真实身份、计价或 dispatch 验收。
@@ -37,7 +37,7 @@ XAPI06 已绑定真实 HTTP：`GET /enterprise/internal/ai/attempts/{id}/recover
 
 ## 累计验收费用与计价计算
 
-新增 [V025](../../management/database/enterprise/migrations/V025__ai_acceptance_envelope_and_money_precision.sql)、[GatewayAcceptanceEnvelope](../../management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/gateway/GatewayAcceptanceEnvelope.java) 和 [GatewayPricing](../../management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/gateway/GatewayPricing.java)。累计额度是原 attempt 的只读费用投影及固定归属引用，费用结算仍沿原 reservation/ledger/accounting event；没有第二套业务收费账本或按月重置入口。宿主将同一隔离验收环境全部 gatewayId 登记到一个固定授权；首次登记回填其全部保留 attempt，已有归属、币种、范围和金额不可更换。启动重放、新月及 Java 对象重建不重置占用；新的副本必须加入原授权。UNKNOWN/REVIEW_REQUIRED 继续占用原上界，只有原 attempt 可靠结算或确实未派发的释放才改变占用。
+新增 [V025](../../management/database/enterprise/migrations/V025__ai_acceptance_envelope_and_money_precision.sql)、GatewayAcceptanceEnvelope（旧实现已删除） 和 GatewayPricing（旧实现已删除）。累计额度是原 attempt 的只读费用投影及固定归属引用，费用结算仍沿原 reservation/ledger/accounting event；没有第二套业务收费账本或按月重置入口。宿主将同一隔离验收环境全部 gatewayId 登记到一个固定授权；首次登记回填其全部保留 attempt，已有归属、币种、范围和金额不可更换。启动重放、新月及 Java 对象重建不重置占用；新的副本必须加入原授权。UNKNOWN/REVIEW_REQUIRED 继续占用原上界，只有原 attempt 可靠结算或确实未派发的释放才改变占用。
 
 `recordReservation` 在共同控制锁下先检查累计剩余额度，再与月预算、原请求、attempt、固定范围和正文容量一起提交。迟到/重复/冲突结算复用原事件幂等规则，在同一事务重新投影；数据库延迟约束拒绝遗漏已登记网关 attempt、伪造汇总、错误所有者或币种。只有宿主可配置授权，没有员工/Web/网关请求自报额度或选择“跳过累计限制”的字段。`ENTERPRISE_AI_ACCEPTANCE_REQUIRED=true` 时，未配置授权拒绝新预留；Spring 启动按受控身份清单登记全部网关，缺配置或与既有授权冲突则启动失败。
 
@@ -49,7 +49,7 @@ V023 原账本用了 18 位小数，与既有设计的 PRICE_V1 金额 12 位不
 
 ## 原价格、终态用量与超界暂停
 
-新增 [V026](../../management/database/enterprise/migrations/V026__ai_attempt_pricing_evidence.sql)、[GatewayPricedAccountingService](../../management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/gateway/GatewayPricedAccountingService.java) 和 [GatewayProviderUsage](../../management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/gateway/GatewayProviderUsage.java)。内部预留入口从 binding 所属模型和所引用的不可变价格读取原 snapshot，核对价格明细、来源引用及固定映射，按完整声明的输入/输出边界计算预留；不接受金额或更小的 prompt 估计。原 attempt 固定价格 snapshot SHA-256、configDigest、wire/usage/quantity/rounding profile 和原模型边界，新价不追改旧费用。该入口仍需准入拥有者提供实际运行资格、完整边界证据、正式适用时段价格和可信主体范围，不授 dispatch。
+新增 [V026](../../management/database/enterprise/migrations/V026__ai_attempt_pricing_evidence.sql)、GatewayPricedAccountingService（旧实现已删除） 和 GatewayProviderUsage（旧实现已删除）。内部预留入口从 binding 所属模型和所引用的不可变价格读取原 snapshot，核对价格明细、来源引用及固定映射，按完整声明的输入/输出边界计算预留；不接受金额或更小的 prompt 估计。原 attempt 固定价格 snapshot SHA-256、configDigest、wire/usage/quantity/rounding profile 和原模型边界，新价不追改旧费用。该入口仍需准入拥有者提供实际运行资格、完整边界证据、正式适用时段价格和可信主体范围，不授 dispatch。
 
 XAPI04 终态取证部分已绑定独立网关 mTLS：`POST /enterprise/internal/ai/attempts/{id}/usage-events`。严格信封仅有 `schemaVersion:1,eventId,providerRequestId,source:{responseHash,terminalSequence,capturedThrough}`，最多 8 KiB，包括 chunked 输入；金额、独立 usage 和自报 gatewayId 不能进入。事务重验当前服务身份及所属 attempt，读取已提交且未到期的完整 RESPONSE，按原序号拼接字节并核对整体摘要和水位。数据库也核对原会计事件、terminal/COMPLETE 水位及实际字节摘要；价格/用量证据只追加且不可改写。
 
@@ -65,7 +65,7 @@ V025→V026 对旧 REVIEW_REQUIRED 只登记所属模型暂停及控制事件，
 
 定位轮 `/private/tmp/dascowork-x01-accounting-recovery-20261012.log`：3 项单元、14 项真实 PG 集成全部通过，无失败、错误或跳过。随后追加 SQL 自验正文摘要/连续字节及容量明细约束，以及真实升级/回滚用例。
 
-最终冻结回归 `/private/tmp/dascowork-x01-accounting-final-20261012.log` 于 2026-10-12 18:05:49 +08:00 完成：**3 项单元、65 项集成全部通过，无失败、错误或跳过，构建成功**。包括新账本/正文 14 项、V022→V023 升级/回滚 2 项，以及资源权威 17 项、原 T08 逐项迁移 16 项、目录 8 项、操作 8 项。账本测试中的“重启”实际为 Java 对象重建后复用同一 PG 记录，尚非 JVM/主机崩溃恢复。历史证据见 [X01 账本正文基础报告](../../management/testing/results/x01-accounting-foundation-20261012.json)，保存冻结代码、脱敏 JUnit 和成功/失败轮次，不声明实际网关身份或 Provider 调用验收。
+最终冻结回归 `/private/tmp/dascowork-x01-accounting-final-20261012.log` 于 2026-10-12 18:05:49 +08:00 完成：**3 项单元、65 项集成全部通过，无失败、错误或跳过，构建成功**。包括新账本/正文 14 项、V022→V023 升级/回滚 2 项，以及资源权威 17 项、原 T08 逐项迁移 16 项、目录 8 项、操作 8 项。账本测试中的“重启”实际为 Java 对象重建后复用同一 PG 记录，尚非 JVM/主机崩溃恢复。历史证据见 旧方案验证记录（已随旧实现删除，可从 Git 历史恢复），保存冻结代码、脱敏 JUnit 和成功/失败轮次，不声明实际网关身份或 Provider 调用验收。
 
 本轮测试容器已回收，既有部署 JAR SHA-256 仍为 `4fb891895831245c6e14bbfa223a05578048c7a9c0cf49c661ec17df6a8fb25a`；既有数据库/后端未升级。普通 Desktop/client 未修改，本批不运行其检查。历史 T08 报告保留当时源码/文档哈希，本批文档变化不改写其历史证据。
 
@@ -73,11 +73,11 @@ V025→V026 对旧 REVIEW_REQUIRED 只登记所属模型暂停及控制事件，
 
 扩展回归 `/private/tmp/dascowork-x01-gateway-service-final-20261012.log`：6 项单元通过；46 项集成中 43 项通过、3 项失败，整轮构建失败，未记作全部通过。新网关 HTTP/账本/两组迁移和原部署协调 10 项均通过，实际部署执行 5 项中 4 项通过；其中一项原用例的节点在 45 秒等待内未 READY，已清理的该实例未保留启动日志，原因尚未确定。两项 Web 用例在初始化即失败，原因是测试仍断言迁移停在 V020；已将其基线补到 V024，生产服务实现不变。保存原整轮九份 JUnit 和第一次冻结哈希，再只重验这三项；不改写首次失败或将未执行的 Web 权限断言称为通过。
 
-定向复验 `/private/tmp/dascowork-x01-gateway-service-final-repair-20261012.log`：3 项集成全部通过、构建成功，无失败/错误/跳过；包含原物理节点/工作者恢复用例，以及已补迁移基线的两项 Web audience/内部拒绝测试。未更改节点等待时限、生产服务或部署实现。去重后覆盖 **6 项单元、46 项不同集成用例均通过**，是整轮失败后定向复验所得，不宣称一轮整体全绿。初次节点未 READY 的根因未确认，不能凭重跑成功将其写成已定位/修复。当时的 [独立网关服务与正文恢复报告](../../management/testing/results/x01-gateway-service-20261012.json) 保留全部成功/失败轮次、两次冻结快照、原整轮 9 份及复验 2 份 JUnit 的脱敏元数据。第二次冻结只更改 Web 测试基线，其余 43 个代码/配置/迁移/测试源保持原哈希；最新报告另核对 95 个相关源码/文档。历史基础报告继续保留原证据并标记历史快照。
+定向复验 `/private/tmp/dascowork-x01-gateway-service-final-repair-20261012.log`：3 项集成全部通过、构建成功，无失败/错误/跳过；包含原物理节点/工作者恢复用例，以及已补迁移基线的两项 Web audience/内部拒绝测试。未更改节点等待时限、生产服务或部署实现。去重后覆盖 **6 项单元、46 项不同集成用例均通过**，是整轮失败后定向复验所得，不宣称一轮整体全绿。初次节点未 READY 的根因未确认，不能凭重跑成功将其写成已定位/修复。当时的 旧方案验证记录（已随旧实现删除，可从 Git 历史恢复） 保留全部成功/失败轮次、两次冻结快照、原整轮 9 份及复验 2 份 JUnit 的脱敏元数据。第二次冻结只更改 Web 测试基线，其余 43 个代码/配置/迁移/测试源保持原哈希；最新报告另核对 95 个相关源码/文档。历史基础报告继续保留原证据并标记历史快照。
 
 累计费用首轮 `/private/tmp/dascowork-x01-pricing-envelope-first-20261012.log`：8 项计价单元通过，3 项迁移通过；22 项账本中 20 项通过，1 项断言失败、1 项夹具错误，整轮构建失败。并发测试的第二身份登记遗漏既有服务要求的短事务，尚未进入并发额度断言；另一个 SQL 绕过测试实际在 COMMIT 被延迟约束拒绝，Spring 返回 TransactionSystemException，原断言错误地要求 DataAccessException。修正这两项测试，业务实现与限制不变，并保存首轮三份原 JUnit 及 42 个源码快照。定位轮 `/private/tmp/dascowork-x01-pricing-envelope-recovery-20261012.log`：8 项单元、25 项真实 PG 集成全部通过，无失败/错误/跳过。
 
-补充真实 Spring 宿主累计策略启用/重放及缺配置拒绝测试后，冻结 48 个源码/配置/迁移/测试文件。最终 `/private/tmp/dascowork-x01-pricing-envelope-final-20261012.log`：**17 项单元、59 项集成全部通过，无失败、错误或跳过，整轮构建成功**。集成包括账本/累计费用 22、V024→V025 迁移 3、真实网关 HTTP 12、原 V022→V023 与 V023→V024 迁移各 2、目录 8、操作 8、Web 权限 2。测试后 48 个冻结哈希匹配，既有部署 JAR 仍为原 SHA；验证报告见 [X01 计价与累计费用报告](../../management/testing/results/x01-pricing-envelope-20261012.json)。旧网关报告保留原 95 个哈希与全部失败/通过证据，标为历史，不改写为当前源码通过。没有实际网关 JVM/主机崩溃、正式计价来源、native Key 采用、派发或付费调用验收。
+补充真实 Spring 宿主累计策略启用/重放及缺配置拒绝测试后，冻结 48 个源码/配置/迁移/测试文件。最终 `/private/tmp/dascowork-x01-pricing-envelope-final-20261012.log`：**17 项单元、59 项集成全部通过，无失败、错误或跳过，整轮构建成功**。集成包括账本/累计费用 22、V024→V025 迁移 3、真实网关 HTTP 12、原 V022→V023 与 V023→V024 迁移各 2、目录 8、操作 8、Web 权限 2。测试后 48 个冻结哈希匹配，既有部署 JAR 仍为原 SHA；验证报告见 旧方案验证记录（已随旧实现删除，可从 Git 历史恢复）。旧网关报告保留原 95 个哈希与全部失败/通过证据，标为历史，不改写为当前源码通过。没有实际网关 JVM/主机崩溃、正式计价来源、native Key 采用、派发或付费调用验收。
 
 此前一个执行轮次因模型服务返回 `Selected model is at capacity. Please try a different model.` 中断，Goal 曾被标 blocked，随后已恢复 active。该次中断不是人民币上限触发，也不是等待真实 Key 配置；当时已可继续实施，不要求用户补交凭据。后续再次出现的容量中断见 V028 终态记录。
 
@@ -87,7 +87,7 @@ V025→V026 对旧 REVIEW_REQUIRED 只登记所属模型暂停及控制事件，
 
 第二修复轮 `/private/tmp/dascowork-x01-usage-evidence-repair-2-20261012.log`：24 项单元通过，82 项集成中 81 项通过、1 项新观测断言失败，无错误/跳过，完整构建仍失败。网关 HTTP 19 项全部通过，未再出现容量/实例死锁。新并发测试在同一事务反复读取 pg_stat_activity 的首次快照，未刷新当前等锁状态；按 [PostgreSQL 17 统计快照说明](https://www.postgresql.org/docs/17/monitoring-stats.html)在每次观察前调用 pg_stat_clear_snapshot，仅修改测试。该轮 16 份原 JUnit 和 102 个冻结哈希保留，后续只复验受影响六项集成及相关单元；业务代码哈希保持，不反复扩大检查范围。
 
-定向复验 `/private/tmp/dascowork-x01-usage-evidence-observation-20261012.log`：**24 项单元、6 项原价格/用量/锁顺序集成全部通过，构建成功，无失败、错误或跳过**。较前一轮只改变观测测试，其他 101 个冻结文件保持原哈希；复验后 102 个哈希均匹配。去重后 24 项单元、82 项不同集成全部覆盖通过，来自完整轮失败后的定向修复，不宣称一轮整体全绿。报告见 [X01 用量证据与暂停验证](../../management/testing/results/x01-usage-evidence-20261012.json)，保存全部轮次、冻结哈希和原 JUnit；V025 报告标为历史并保留原数据。
+定向复验 `/private/tmp/dascowork-x01-usage-evidence-observation-20261012.log`：**24 项单元、6 项原价格/用量/锁顺序集成全部通过，构建成功，无失败、错误或跳过**。较前一轮只改变观测测试，其他 101 个冻结文件保持原哈希；复验后 102 个哈希均匹配。去重后 24 项单元、82 项不同集成全部覆盖通过，来自完整轮失败后的定向修复，不宣称一轮整体全绿。报告见 旧方案验证记录（已随旧实现删除，可从 Git 历史恢复），保存全部轮次、冻结哈希和原 JUnit；V025 报告标为历史并保留原数据。
 
 前端仅添加费用暂停的中文原因文案。pnpm test:typecheck 因 fetch failed 未运行，pnpm lint 在同一下载停滞后中止；改用仓库现有 node_modules 工具，测试 TypeScript、页面源码 TypeScript 和 oxlint 均通过，不宣称 pnpm 完整脚本、生产构建或浏览器回归已执行。既有部署 JAR 保持原 SHA，既有数据库/服务未升级；Desktop/client/app-server 未改，未进行真实 Provider 付费调用或最终账单验收。
 
@@ -105,7 +105,7 @@ V025→V026 对旧 REVIEW_REQUIRED 只登记所属模型暂停及控制事件，
 
 原生终态轮 `/private/tmp/dascowork-x01-native-key-lease-cli-20261012.log`：24 项单元、`LiteLlmNativeKeyIT` 6 项集成全部通过，构建成功，无失败/错误/跳过。实际固定镜像生成、精确查询和删除均执行；有限 Key 调用管理路由得到 403，真实五分钟后同 Key 得到 401。五分钟用例耗时 301.165 秒，没有倒填测试时钟；同一 PG 租约已过期且不能续期或重建。真实 native create 已提交后丢失响应，精确 alias 查询找回原 Key，管理发送计数仍为一次。
 
-新增直接 SQL writer 并发回归后，`/private/tmp/dascowork-x01-native-key-lease-regression-20261012.log`：24 项单元、92 项 PG/HTTP/迁移/目录/授权/操作/Web 集成全部通过，构建成功，无失败/错误/跳过；其中租约 8、租约迁移 2、账本 22、网关 HTTP 19。相较原生成功轮仅增加租约测试，生产代码及原生 Key 测试哈希保持，最新 110 个冻结源哈希全部匹配。两轮去重为 **24 项单元、98 项不同集成全部通过**，不宣称由一条命令覆盖；38 份原始 JUnit 和五轮冻结记录保存。验证报告见 [X01 原生 Key 与租约](../../management/testing/results/x01-native-key-lease-20261012.json)，V026 报告标为历史并保留原记录。41 个日志中确认归属本批的容器已查无残留；既有部署 JAR 不变，未升级生产数据库或服务，真实 Provider 费用 CNY 0.00。
+新增直接 SQL writer 并发回归后，`/private/tmp/dascowork-x01-native-key-lease-regression-20261012.log`：24 项单元、92 项 PG/HTTP/迁移/目录/授权/操作/Web 集成全部通过，构建成功，无失败/错误/跳过；其中租约 8、租约迁移 2、账本 22、网关 HTTP 19。相较原生成功轮仅增加租约测试，生产代码及原生 Key 测试哈希保持，最新 110 个冻结源哈希全部匹配。两轮去重为 **24 项单元、98 项不同集成全部通过**，不宣称由一条命令覆盖；38 份原始 JUnit 和五轮冻结记录保存。验证报告见 旧方案验证记录（已随旧实现删除，可从 Git 历史恢复），V026 报告标为历史并保留原记录。41 个日志中确认归属本批的容器已查无残留；既有部署 JAR 不变，未升级生产数据库或服务，真实 Provider 费用 CNY 0.00。
 
 ## 持久签发与一次性交付
 
@@ -121,7 +121,7 @@ V025→V026 对旧 REVIEW_REQUIRED 只登记所属模型暂停及控制事件，
 
 最终 `/private/tmp/dascowork-x01-native-credential-final-20261012.log` 构建成功：**24 项单元、100 项集成全部通过，无失败/错误/跳过**。其中完整凭据链 15、V028 迁移 2、网关 HTTP 19、账本 22、原价格 6，另含目录/授权/操作/Web 和历史迁移回归。新的慢响应测试逐字节延迟真实 HTTPS 响应，验证一次管理请求的 10 秒绝对期限，不因每次收到字节重新计时，发送计数始终为一次；用例含故障代理退出共 13.061 秒。首轮原生到期用例实际耗时 301.435 秒。
 
-两轮去重为 **24 项单元、117 项不同集成用例通过**，不是一条命令覆盖全部。修订后的两个凭据服务已由最终完整 15 项重验；租约、V027/V028 迁移和原生管理生产适配器哈希与首轮相同。去掉新增慢响应方法后，原生测试源完整复原首轮 SHA-256，原六项验收行为未改。29 份原始 JUnit、两次 115 文件冻结及全部终态日志元数据已保存；当前 [X01 凭据交付验证报告](../../management/testing/results/x01-native-credential-delivery-20261012.json) 接续 V027 历史报告。47 个日志中确认归属本批的测试容器均查无残留；既有部署 JAR 原 SHA 保持，未升级既有服务/数据库，未读取真实 Provider Key，付费调用 0，费用 CNY 0.00、上限 CNY 1.00。
+两轮去重为 **24 项单元、117 项不同集成用例通过**，不是一条命令覆盖全部。修订后的两个凭据服务已由最终完整 15 项重验；租约、V027/V028 迁移和原生管理生产适配器哈希与首轮相同。去掉新增慢响应方法后，原生测试源完整复原首轮 SHA-256，原六项验收行为未改。29 份原始 JUnit、两次 115 文件冻结及全部终态日志元数据已保存；当前 旧方案验证记录（已随旧实现删除，可从 Git 历史恢复） 接续 V027 历史报告。47 个日志中确认归属本批的测试容器均查无残留；既有部署 JAR 原 SHA 保持，未升级既有服务/数据库，未读取真实 Provider Key，付费调用 0，费用 CNY 0.00、上限 CNY 1.00。
 
 截至 2026-10-12 22:14:19 +08:00，不依赖用户补交凭据或提高预算，也没有正在卡住的测试进程。原任务最近连续三轮均因 `Selected model is at capacity. Please try a different model.` 失败，Goal 当时为 blocked；这次自动推进中断来自模型服务容量，与已独立跑完的本地验收、人民币上限和 Provider 凭据无关。原中断记录保留在 V028 报告；2026-10-13 已核对 Goal 恢复 active 并继续实施。此前锁顺序死锁和容器启动问题的历史证据仍保留，实际期限等待不等同于执行停滞。仍需持续清理调度、当前 lease/task 撤销联动、真正主体及实例证明、Main 采用与完整准入；这些范围未验收，X01/T08 和整体目标尚未完成。
 
@@ -193,7 +193,7 @@ V031 和 `DesktopTaskProof/Service/Controller` 已写入工作区：原 NORMAL D
 
 本批 90 项 Main 定向单元和 4 项 Java 签名单元通过。51 项真实集成中 47 项通过、4 项失败，无跳过；两组迁移各 2 项通过。失败均为 `EnterpriseContractIT` 的任务表总行数断言；并发 HTTP 已实际返回 200/409。当前怀疑夹具 `reset()` 通过用户级 CASCADE 清掉新 owner，却没有显式清理无 user FK 的 V023 task 父记录，造成跨用例遗留；尚未修复复跑，不能认定本批已验收。下一会话先定位该隔离问题，再保留原断言修复并复验。
 
-新 `enterprise-task.e2e.ts` 尚未运行，它是生产 Main 类在 Node 中与真实 Java 的控制请求互操作测试，不能当作真实 Electron 原生 thread 资格；新代码的类型检查、lint、生产构建、全量 Desktop 和 V031 Electron 回归也尚未完成。完整交接与失败 XML/日志位置见 [任务交接报告](../../management/testing/results/x03-desktop-task-handoff-20261013.json)。本批 8 个明确归属的测试容器已独立确认全部不存在，旧部署 JAR 未变，未读取 Provider 配置或进行付费调用，累计费用 CNY 0.00，上限 CNY 1.00。T08/X01/X03/T13 和总体 Goal 仍未完成。
+新 `enterprise-task.e2e.ts` 尚未运行，它是生产 Main 类在 Node 中与真实 Java 的控制请求互操作测试，不能当作真实 Electron 原生 thread 资格；新代码的类型检查、lint、生产构建、全量 Desktop 和 V031 Electron 回归也尚未完成。完整交接与失败 XML/日志位置见 旧方案验证记录（已随旧实现删除，可从 Git 历史恢复）。本批 8 个明确归属的测试容器已独立确认全部不存在，旧部署 JAR 未变，未读取 Provider 配置或进行付费调用，累计费用 CNY 0.00，上限 CNY 1.00。T08/X01/X03/T13 和总体 Goal 仍未完成。
 
 ## 2026-10-13 任务失败修复与真实 native 本地归属
 
@@ -205,7 +205,7 @@ Main 增加系统加密的永久本地 owner 索引及独立企业 native 目录
 
 本阶段 123 项定向单元通过；类型、严格 E2E 类型、构建和 scoped lint 通过。最新全量 Vitest 单独运行：275 文件、2799 项通过，另有 3 文件/3 项原跳过，270.75 秒；全量 lint 为 0 错误、584 项既有警告。此前并行 lint 的整轮保留一项历史回放 5000ms 超时；整个 App 文件单独复验 125/125 通过，随后不并行重型检查的完整复验通过，未改断言或超时，不据此宣称所有历史超时的根因均已证明。发布合同 44、参考分析 10、原生 verifier 23 项通过；发布合同初轮有一项沙箱本机监听 EPERM，允许隔离 HTTPS 监听后原用例通过，原日志保留。各组分阶段执行。当前构建真实 Electron 身份/磁盘故障/SIGKILL 恢复回归另有 1 项通过。源码与构建 251 项在开始下一阶段前保持哈希匹配，现有部署 JAR 未变。结果见 [真实本地归属报告](../../management/testing/results/x03-native-thread-owner-20261013.json)。
 
-用户已恢复真实 Provider 配置，开发验收读取配置模型但不输出凭据。已查 DeepSeek 官方高峰价格与 Responses 输出上限含推理 token 的合同；完整输入的可强制费用上界仍未合格。官方最大上下文 1048576 token 的输入费用单独为 CNY 2.097152，超过累计 CNY 1.00 上限；公开离线 tokenizer 配置的 16384 不能当作服务端强制限制。详见 [输入上界调查](../../management/testing/results/x03-provider-input-bound-investigation-20261013.json)。累计付费调用 0、费用 CNY 0.00，上限不重置。
+用户已恢复真实 Provider 配置，开发验收读取配置模型但不输出凭据。已查 DeepSeek 官方高峰价格与 Responses 输出上限含推理 token 的合同；完整输入的可强制费用上界仍未合格。官方最大上下文 1048576 token 的输入费用单独为 CNY 2.097152，超过累计 CNY 1.00 上限；公开离线 tokenizer 配置的 16384 不能当作服务端强制限制。详见 旧方案验证记录（已随旧实现删除，可从 Git 历史恢复）。累计付费调用 0、费用 CNY 0.00，上限不重置。
 
 用户确认仓库外暂无独立执行端资格签发或可信证据。V030 仍只证明进程私钥持有，runtimeQualified=false；不签发 generation/binding/lease/Key 或 dispatch。其他不依赖放行的实现继续推进。T08–T13、X01–X03、原生恢复及总体 Goal 仍未完成，本阶段属于 progress。
 
@@ -225,7 +225,7 @@ Main 增加系统加密的永久本地 owner 索引及独立企业 native 目录
 
 费用与执行分开判断：SETTLED 但仍 DISPATCHED/UNKNOWN 的请求保留引用，终态执行但费用未核清也保留；UNKNOWN/REVIEW_REQUIRED 保持资源占用。首轮真实 PG 发现原费用 UNKNOWN 会覆盖已知 CANCELLED 执行状态，保留原断言修复为不覆盖 SUCCEEDED/FAILED/CANCELLED，并补明确终态断言。首次编译的两处 AiJson 夹具接线错误也已修复，失败日志/XML 均保留。
 
-最终后台全量单元 164 项通过、1 项原有跳过；分批去重的 169 项真实集成全部通过，覆盖资源/构包 39、账本/价格 28、租约 9、V031→V032 升级/重复/缺归属拒绝/回滚 3、企业 HTTP 49、mTLS 网关 19、凭据协调 15、固定 LiteLLM Key 7。后者实际等待原生 300 秒期限，不改测试时钟。当前 V032/JAR 的真实 Electron 目录和 native 本地归属各 1 项通过。native 首次启动命令漏传固定 binary 参数，在前置检查处失败；补参单独复跑，原断言及失败日志保留。268 项源码与构建哈希一致；38 个 Java 容器和两个 Electron 隔离项目独立确认清理，部署 JAR 未变。详见 [资源依赖阶段报告](../../management/testing/results/x01-resource-dependency-20261013.json)。
+最终后台全量单元 164 项通过、1 项原有跳过；分批去重的 169 项真实集成全部通过，覆盖资源/构包 39、账本/价格 28、租约 9、V031→V032 升级/重复/缺归属拒绝/回滚 3、企业 HTTP 49、mTLS 网关 19、凭据协调 15、固定 LiteLLM Key 7。后者实际等待原生 300 秒期限，不改测试时钟。当前 V032/JAR 的真实 Electron 目录和 native 本地归属各 1 项通过。native 首次启动命令漏传固定 binary 参数，在前置检查处失败；补参单独复跑，原断言及失败日志保留。268 项源码与构建哈希一致；38 个 Java 容器和两个 Electron 隔离项目独立确认清理，部署 JAR 未变。详见 旧方案验证记录（已随旧实现删除，可从 Git 历史恢复）。
 
 此阶段是已知映射资源的真实 PG/管理协议验收，执行身份、代次和用量的测试夹具仍不能替代真实 Provider/受管原生全链资格。原接收代理的精确依赖/退役、ResourceDependencySnapshot、原生权威停止/关闭、XAPI01/02/05 仍待接续；不关闭 T08 或 X01。桌面生产源码/构建沿用已验证目录阶段基线，未因只改 E2E 迁移计数而重复 2819 项全量单元；严格 E2E 类型通过。运行资格与完整费用上界继续缺失，累计付费调用 0、费用 CNY 0.00，CNY 1.00 上限不重置；整体 Goal 未完成。
 
@@ -235,7 +235,7 @@ Main 增加系统加密的永久本地 owner 索引及独立企业 native 目录
 
 `GatewayCheckAccountingSnapshotService` 仅沿已登记的 SERVICE/DIAGNOSTIC binding 查询原 check。返回 request/attempt 关联、各币种费用与占用、原预留及账本分录、正文水位/完整性、独立执行/计费未决计数、PG asOf 和内容版本。费用按 attempt 汇总一次，原冻结预算维度逐项交叉核对；正文在 PG 核对摘要、序号、偏移和终态，不回传字节、会话材料或秘密。Provider 最终账单仍 UNVERIFIED。未知 check、缺服务绑定、来源故障或水位不足均不可核对；此端口不创建检查、不计算 QUALIFIED，尚须由 C/R 的真实持久检查流程采用。
 
-资源查询首轮 28 项有 1 项新并发夹具缺派发前置事实，补齐后原约束下复跑通过。扩大回归 124 项有 2 项错误：原 PG 约束已拒绝错误水位提交；另一次物理服务入口请求超时，并伴随线程停顿/时钟跳变警告，未确认因果。原日志/XML/源码均保留。最终源码 15 项相关单元和 77 项真实 PG/HTTP 检查全部通过，无跳过；270 项源码/构建哈希一致，22 个明确归属的容器独立确认无残留，部署 JAR 未变。详见 [内部快照端口报告](../../management/testing/results/x01-dependency-snapshot-ports-20261013.json)。未重复本阶段无改动的 Desktop 全量检查或 Electron/native 验收，既有证据不替代本批完整全链资格。
+资源查询首轮 28 项有 1 项新并发夹具缺派发前置事实，补齐后原约束下复跑通过。扩大回归 124 项有 2 项错误：原 PG 约束已拒绝错误水位提交；另一次物理服务入口请求超时，并伴随线程停顿/时钟跳变警告，未确认因果。原日志/XML/源码均保留。最终源码 15 项相关单元和 77 项真实 PG/HTTP 检查全部通过，无跳过；270 项源码/构建哈希一致，22 个明确归属的容器独立确认无残留，部署 JAR 未变。详见 旧方案验证记录（已随旧实现删除，可从 Git 历史恢复）。未重复本阶段无改动的 Desktop 全量检查或 Electron/native 验收，既有证据不替代本批完整全链资格。
 
 两项内部端口没有新增公开 HTTP 权限。原接收代理精确依赖、原生权威停止/关闭、Main 真实凭据采用、XAPI01/02/05、X02/T09 及后续发布/退役/页面仍未完成。可信运行资格与完整费用上界缺失，付费调用 0、费用 CNY 0.00，CNY 1.00 上限不重置；整体 Goal 保持 active。
 
@@ -305,7 +305,7 @@ V037 将原 V028 内部协调器连接到 V036 的 PREPARED 来源：单次真�
 
 真实 PG/Redis/固定 HTTPS LiteLLM 组件覆盖准备领取、回调清零、错接收者、并发只交付一次、退出、原资格/活动上界到期、账号与目录变化，以及晚期来源丢失。最后一项实际改变账号版本，让延迟约束回滚整个发行意图事务，实际创建 Key 请求为 0。首次最终回执过早要求和旧 NORMAL 夹具账号默认 PENDING 的失败已保留，修复阶段来源检查及夹具显式 ACTIVE 后复跑，不降低原 V036 完整提交约束或断言。原 15 项凭据用例继续通过；准备凭据 10 项及迁移 2 项新增。
 
-本批 13 项不同 Java 单元、分批去重 216 项真实集成通过，无跳过。24 项凭据用例和 177 项扩大回归完成后，仅追加并单独运行晚期来源用例；生产代码及原用例未变，未宣称一次最终 25 项全量执行。严格 E2E 类型及修改 fixture lint 通过，当前 V037/JAR 的真实 Electron/native/系统 safeStorage 与生产 Main/真实后台 Node 用例各 1 项通过，仅验收当前默认资格拒绝、原归属/限额、退出和重启；后者不替代 native。Desktop 生产代码/构建哈希未变，完整单元/构建引用上一批覆盖，不计为本批执行。298 项源码/构建一致，49 个明确测试容器和两个隔离项目无残留，详见 [准备凭据报告](../../management/testing/results/x01-prepared-credential-delivery-20261014.json)。
+本批 13 项不同 Java 单元、分批去重 216 项真实集成通过，无跳过。24 项凭据用例和 177 项扩大回归完成后，仅追加并单独运行晚期来源用例；生产代码及原用例未变，未宣称一次最终 25 项全量执行。严格 E2E 类型及修改 fixture lint 通过，当前 V037/JAR 的真实 Electron/native/系统 safeStorage 与生产 Main/真实后台 Node 用例各 1 项通过，仅验收当前默认资格拒绝、原归属/限额、退出和重启；后者不替代 native。Desktop 生产代码/构建哈希未变，完整单元/构建引用上一批覆盖，不计为本批执行。298 项源码/构建一致，49 个明确测试容器和两个隔离项目无残留，详见 旧方案验证记录（已随旧实现删除，可从 Git 历史恢复）。
 
 公开签名凭据拥有者、真实 Main 原生采用、权威 turn/binding、一次性 Provider dispatch、未启动/停止及区间关闭/恢复尚未验收；检查、激活、退役、页面和全链继续按原依赖推进。独立可信资格来源仍暂无、可靠完整费用上界仍未合格；付费调用 0、费用 CNY 0.00、原 CNY 1.00 上限不重置，既有部署未升级、不自动提交暂存，T08–T13、X01–X03/Goal 未完成。
 
@@ -361,7 +361,7 @@ Main 持久保存原清理意图，响应丢失与原请求重试仅查询原结
 
 新增仅测试用的子 JVM，运行生产 DockerPackageLoader、真实 PG 权威及 Docker。实际 create/start 已成功但 CLI 回执被扣留时终止宿主 JVM；较高 fence 从原容器收敛，原 start 时间保持，实际动作各只有一次。另一场景在 CLI 尚未转发 create 时终止宿主，等待真实 PG 时钟使租约过期；原未决意图拒绝缺失证明和另一副本新增动作，保留资源及引用，迟到的原 CLI 实际创建后按原 ID 收敛。该场景不证明 daemon 内部已受理但未决的写入。
 
-当前冻结代码定向验证 4 项单元、3 项真实集成通过；随后完整相关回归 10 项单元、17 项真实集成全部通过，无失败、错误或跳过，保留原九项物理加载断言。14 个当批测试容器及两类测试网络均已确认无遗留。仅两份 Java 测试源码新增/修改，生产源码、当前构建 JAR 和旧部署 JAR 哈希未变，测试子 JVM 类不进入生产 JAR。报告见 [T08 宿主执行端崩溃恢复](../../management/testing/results/a04-t08-host-executor-crash-20261014.json)。
+当前冻结代码定向验证 4 项单元、3 项真实集成通过；随后完整相关回归 10 项单元、17 项真实集成全部通过，无失败、错误或跳过，保留原九项物理加载断言。14 个当批测试容器及两类测试网络均已确认无遗留。仅两份 Java 测试源码新增/修改，生产源码、当前构建 JAR 和旧部署 JAR 哈希未变，测试子 JVM 类不进入生产 JAR。报告见 旧方案验证记录（已随旧实现删除，可从 Git 历史恢复）。
 
 完整 T08 仍未验收：观察器崩溃、daemon 内部未决写入、工作者续租/长期过期、旧代理业务退役、实际在途排空及最终引用释放仍待补齐。内部测试证书不代替独立可信运行资格；该来源仍暂无，原 native 创建前的可信 bootstrap、采用与一次性 dispatch 及 T09–T13/X01–X03 全链仍未完成。累计付费调用 0、费用 CNY 0.00、原上限 CNY 1.00 不重置；完整在线费用上界尚未合格，本轮未读取 Provider 配置。未升级部署、未暂存或提交，Goal 保持 active。
 
@@ -369,7 +369,7 @@ Main 持久保存原清理意图，响应丢失与原请求重试仅查询原结
 
 D10 现支持有不可变历史登记及执行器归属的非当前、无模型秘密绑定代理。授权和副作用前重验当前租约、原资源与非当前身份；全部 LIVE/UNKNOWN 引用须由所属权威另行结清，删除入口不自动释放候选引用。当前代理继续受 V022 PG 约束保护。主机沿用同环境互斥与 create/start 未决核对，核对精确原 containerId、固定脚本/image/env/mount/network 后仅删除已停止的容器，不 stop/kill/force。原删除意图和缺失事实持久化后才清理该代理控制材料并确认资源；回执未知时保留材料和原步骤，较高 fence 只核对原 ID。节点删除行为保留。
 
-首轮 4 项单元、2 项真实集成中 1 项失败，修复新增用例对 Spring 延迟提交异常的错误预期；第二轮 4 项单元、1 项集成失败，修复新增用例对现有执行器冲突错误码的错误预期，补充原容器仍已停止的断言。第三轮完整相关回归的 HTTP 套件发现跨用例 PG reset 与宿主目录不一致：前一用例已将宿主 fence 提高，后一用例重置 PG 却复用该目录，生产按较低 fence 正确拒绝。修复只同步重置测试所属目录，并先确认无所属容器残留，用例内 fence 及生产规则不改。三轮失败日志/XML/冻结源码保留；随后第四轮全部 7 项 HTTP 用例通过。最终当前代码相关验证为 10 项单元、55 项真实集成无失败、错误或跳过：单元、物理加载、资源权威及接收集合取本轮第三轮的通过结果，HTTP 取第四轮完整复跑；对应未修改代码哈希重新核对，不以第三轮失败构建冒充通过。实际旧代理 rm、回执丢失/原步骤高 fence 恢复、当前代理保护、UNKNOWN 引用阻断、错误执行器、未登记历史和脚本篡改拒绝、运行中替代代理保留均已核对。证据见 [T08 历史旧代理条件删除报告](../../management/testing/results/a04-t08-retired-proxy-delete-20261014.json)。
+首轮 4 项单元、2 项真实集成中 1 项失败，修复新增用例对 Spring 延迟提交异常的错误预期；第二轮 4 项单元、1 项集成失败，修复新增用例对现有执行器冲突错误码的错误预期，补充原容器仍已停止的断言。第三轮完整相关回归的 HTTP 套件发现跨用例 PG reset 与宿主目录不一致：前一用例已将宿主 fence 提高，后一用例重置 PG 却复用该目录，生产按较低 fence 正确拒绝。修复只同步重置测试所属目录，并先确认无所属容器残留，用例内 fence 及生产规则不改。三轮失败日志/XML/冻结源码保留；随后第四轮全部 7 项 HTTP 用例通过。最终当前代码相关验证为 10 项单元、55 项真实集成无失败、错误或跳过：单元、物理加载、资源权威及接收集合取本轮第三轮的通过结果，HTTP 取第四轮完整复跑；对应未修改代码哈希重新核对，不以第三轮失败构建冒充通过。实际旧代理 rm、回执丢失/原步骤高 fence 恢复、当前代理保护、UNKNOWN 引用阻断、错误执行器、未登记历史和脚本篡改拒绝、运行中替代代理保留均已核对。证据见 旧方案验证记录（已随旧实现删除，可从 Git 历史恢复）。
 
 候选引用由明确标注的内部夹具结清，停止旧代理也是本轮物理删除前置条件；这不证明 T11 真实请求/代次/UNKNOWN 业务排空或旧代理完整退役。测试资源逐项确认已回收，旧部署 JAR 未改，未升级部署、未暂存或提交；Desktop/client 无代码改动，本轮未重复其检查。独立可信资格仍暂无，原 native bootstrap/采用、一次性 dispatch、诊断/激活/恢复/页面及 T08–T13/X01–X03 全链仍未完成。新增付费调用 0，累计 0、CNY 0.00，原累计上限 CNY 1.00 不重置，完整在线费用上界尚未合格，Goal 保持 active。
 

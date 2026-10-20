@@ -1,7 +1,8 @@
+import { mainModuleSource } from './main-module-source.mjs'
 import assert from 'node:assert/strict'
 import { createHash, randomUUID } from 'node:crypto'
 import { execFileSync } from 'node:child_process'
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { createRequire } from 'node:module'
 import { dirname, join, resolve } from 'node:path'
@@ -13,11 +14,15 @@ import protocolManifest from '../vendors/codex-app-server-client/protocol-manife
 
 /* eslint-disable @typescript-eslint/explicit-function-return-type -- Opt-in real native/Main verifier with explicit local business authority. */
 const desktop = resolve(dirname(fileURLToPath(import.meta.url)), '..'),
-  scratch = mkdtempSync(join(tmpdir(), 'daswork-main-native-continuation-')),
+  workbench = process.argv.includes('--workbench'),
+  steer = process.argv.includes('--steer'),
+  scratch = realpathSync(mkdtempSync(join(tmpdir(), 'daswork-main-native-continuation-'))),
   report = {
     schemaVersion: 1,
     generatedAt: new Date().toISOString(),
-    scope: 'production-main-taskservice-identity-journal-native-three-workflow-local-authority',
+    scope: workbench
+      ? 'production-main-single-workbench-context-v2-native-three-turn-local-authority'
+      : 'production-main-taskservice-identity-journal-native-three-workflow-local-authority',
     completedTurns: 0,
     checks: [],
     failures: [],
@@ -44,32 +49,30 @@ const alive = (pid) => {
   }
 }
 try {
+  assert(!steer || workbench, 'STEER_REQUIRES_WORKBENCH')
   const binary = binaryPath()
   report.runtimeVersion = execFileSync(binary, ['--version'], { encoding: 'utf8' }).trim()
   assert.equal(report.runtimeVersion, `codex-cli ${protocolManifest.schemaGenerator.version}`)
   report.nativeBinarySha256 = createHash('sha256').update(readFileSync(binary)).digest('hex')
   const names = [
-    'EnterpriseTaskService',
-    'EnterpriseThreadOwnerStore',
-    'EnterpriseNativeThreadHost',
-    'EnterpriseExecutionIdentity',
-    'EnterpriseCatalogService',
-    'EnterpriseDesktopTaskProof',
-    'EnterpriseDesktopGenerationProof',
-    'EnterpriseDesktopCredentialProof',
-    'EnterpriseNativeRequestHoldProof',
-    'EnterpriseGenerationLifecycle',
-    'EnterpriseGenerationClosure'
+    'TaskService',
+    'ThreadOwnerStore',
+    'NativeThreadHost',
+    'ExecutionIdentity',
+    'ModelCatalogService',
+    'DesktopTaskProof',
+    'DesktopGenerationProof',
+    'DesktopCredentialProof',
+    'NativeRequestHoldProof',
+    'GenerationLifecycle',
+    'GenerationClosure'
   ]
   const entry = join(scratch, 'production.ts'),
     output = join(scratch, 'production.cjs')
   writeFileSync(
     entry,
     names
-      .map(
-        (name) =>
-          `export * from ${JSON.stringify(join(desktop, 'src/main/enterprise', name + '.ts'))};`
-      )
+      .map((name) => `export * from ${JSON.stringify(mainModuleSource(desktop, name))};`)
       .join('\n')
   )
   await build({
@@ -92,7 +95,8 @@ try {
       encryptString: (value) => Buffer.from(value),
       decryptString: (value) => value.toString()
     },
-    multiTurn: true
+    multiTurn: true,
+    steerProbe: steer
   })
   const catalog = await fixture.catalog.execute('refresh', { requestId: randomUUID() })
   assert(catalog.ok)
@@ -104,6 +108,12 @@ try {
     capabilityDigest: catalog.catalog.models[0].capabilityDigest
   })
   assert(selected.ok && selected.selection === 'SELECTED')
+  const cwd = join(scratch, 'workspace'),
+    sharedRoot = join(scratch, 'shared')
+  if (workbench) {
+    mkdirSync(cwd)
+    mkdirSync(sharedRoot)
+  }
   const first = { requestId: randomUUID(), text: '联调第一行\n\n第二行' },
     requests = [first]
   let permanent
@@ -117,13 +127,93 @@ try {
             text: 'explicit follow-up ' + round
           }
     if (round > 1) requests.push(request)
-    const result = await bounded(
+    const chunks = [],
+      started = []
+    let activeThreadId
+    const options = workbench
+      ? {
+          context: {
+            cwd,
+            runtimeWorkspaceRoots: [cwd, sharedRoot],
+            clientUserMessageId: request.requestId,
+            developerInstructions: 'Main-owned workbench context in isolated verification.',
+            approvalSettings: {
+              approvalPolicy: 'on-request',
+              approvalsReviewer: 'user',
+              sandbox: 'workspace-write',
+              sandboxPolicy: {
+                type: 'workspaceWrite',
+                writableRoots: [cwd, sharedRoot],
+                networkAccess: false,
+                excludeTmpdirEnvVar: false,
+                excludeSlashTmp: false
+              }
+            },
+            dynamicTools: [
+              {
+                type: 'function',
+                name: 'fixture_tool',
+                description: 'Main fixture',
+                inputSchema: { type: 'object' }
+              }
+            ],
+            threadConfig: { mcp_servers: {} },
+            onTurnStarted: async (id) => {
+              started.push(id)
+            }
+          },
+          requireModelCurrent: async () => {
+            await fixture.catalog.requireSelectedModel('42')
+          },
+          onThreadStarted: async ({ threadId }) => {
+            activeThreadId = threadId
+            await fixture.service.withWorkbenchHistory(threadId, async (client) => {
+              assert.equal((await client.readThread(threadId)).cwd, cwd)
+            })
+          }
+        }
+      : undefined
+    const operation =
       round === 1
-        ? fixture.service.startNativeChat(request)
-        : fixture.service.continueNativeChat(request),
-      'MAIN_CONTINUATION_TIMEOUT',
-      45_000
-    )
+        ? fixture.service.startNativeChat(
+            request,
+            (chunk) => chunks.push(chunk),
+            undefined,
+            options
+          )
+        : fixture.service.continueNativeChat(
+            request,
+            (chunk) => chunks.push(chunk),
+            undefined,
+            options
+          )
+    if (steer && round === 1) {
+      try {
+        const deadline = Date.now() + 20_000
+        let observed
+        do {
+          observed = await fixture.observe()
+          if (started.length && observed.stats.upstreamCalls === 1) break
+          await new Promise((done) => setTimeout(done, 20))
+        } while (Date.now() < deadline)
+        assert.equal(observed.stats.upstreamCalls, 1, 'STEER_ORIGINAL_REQUEST_NOT_ACTIVE')
+        const addition = {
+          expectedTurnId: started[0],
+          clientUserMessageId: randomUUID(),
+          input: [{ type: 'text', text: 'Main native steer addition', text_elements: [] }]
+        }
+        assert.deepEqual(await fixture.service.steerWorkbench(activeThreadId, addition), {
+          turnId: started[0]
+        })
+        await assert.rejects(fixture.service.steerWorkbench(activeThreadId, addition), {
+          code: 'steer_result_unknown'
+        })
+        report.checks.push({ originalTurnSteerAccepted: true, duplicateSteerNotResent: true })
+      } finally {
+        fixture.releaseSteerResponse()
+      }
+    }
+    const result = await bounded(operation, 'MAIN_CONTINUATION_TIMEOUT', 45_000)
     assert.equal(result.phase, 'COMPLETED', 'ORIGINAL_ACTUAL_TURN_NOT_COMPLETED')
     let observed
     const deadline = Date.now() + 15_000
@@ -143,15 +233,24 @@ try {
     assert.equal(observed.ownerCount, 1)
     assert.equal(observed.workflowCount, round)
     assert.equal(observed.distinctFixtureKeys, round)
-    assert.equal(observed.stats.upstreamCalls, round)
-    assert.equal(observed.stats.nativePosts, round)
+    assert.equal(observed.stats.upstreamCalls, round + Number(steer))
+    assert.equal(observed.stats.nativePosts, round + Number(steer))
     assert.equal(observed.stats.preparationPosts, round)
     assert.equal(observed.stats.issuePosts, round)
     assert.equal(observed.stats.claimPosts, round)
-    assert.equal(observed.stats.confirmationPosts, round)
+    assert.equal(observed.stats.confirmationPosts, round + Number(steer))
     assert.equal(observed.stats.taskPosts, 1)
     assert.equal(observed.journalContainsKey, false)
     assert.equal(observed.activitySnapshot.activity.nativeTurnId, result.nativeTurnId)
+    if (workbench) {
+      assert.equal(observed.activityEvidence.profile, 'MAIN_NATIVE_WORKBENCH_ACTIVITY_V2')
+      assert.equal(observed.activitySnapshot.profile, 'MAIN_NATIVE_WORKBENCH_SNAPSHOT_V2')
+      assert.deepEqual(started, [result.nativeTurnId])
+      assert(
+        chunks.some((chunk) => chunk.type === 'text-delta'),
+        'ORIGINAL_WORKBENCH_TEXT_STREAM_MISSING'
+      )
+    }
     assert.equal(observed.runtimeQualified, false)
     assert.equal(observed.processGeneration, null)
     const identity = {
@@ -169,6 +268,7 @@ try {
       round,
       samePermanentTaskAndThread: true,
       acceptedClosure: true,
+      workbenchContext: workbench,
       distinctKeys: round,
       oldProcessesClosed: true
     })

@@ -296,6 +296,30 @@ class NativeV1AdminAdapterTest {
         adapter.requireDepartmentManagementReady();malformed.set(true);
         assertEquals("NATIVE_MANAGEMENT_NOT_READY",assertThrows(EnterpriseException.class,adapter::requireDepartmentManagementReady).code());assertEquals(2,calls.get());
     }
+    @Test void wrongCertificatePinRejectsBeforeAnyNativeCreate() throws Exception {
+        start(exchange->{posts.incrementAndGet();reply(exchange,Map.of());});
+        try(var wrong=new LiteLlmAdminAdapter(URI.create("https://localhost:"+server.getAddress().getPort()),tls.client(null).sslContext(),"0".repeat(64),("sk-"+"m".repeat(32)).toCharArray(),APPLICATION_JSON)){
+            var api=new NativeV1AdminAdapter(wrong,APPLICATION_JSON,Clock.fixed(NOW,ZoneOffset.UTC));
+            assertThrows(EnterpriseException.class,()->api.generate(spec(),(a,b)->fail()));assertEquals(0,posts.get());
+        }
+    }
+    @Test void nativeCreateRedirectAndLostResponseNeverRepeatPost() throws Exception {
+        var redirect=new AtomicBoolean(true);
+        start(exchange->{posts.incrementAndGet();body(exchange);
+            if(redirect.get()){exchange.getResponseHeaders().set("Location","https://localhost:"+server.getAddress().getPort()+"/key/generate");exchange.sendResponseHeaders(307,-1);}
+            exchange.close();});
+        assertThrows(EnterpriseException.class,()->adapter.generate(spec(),(a,b)->fail()));assertEquals(1,posts.get());
+        redirect.set(false);assertThrows(EnterpriseException.class,()->adapter.generate(spec(),(a,b)->fail()));assertEquals(2,posts.get());
+    }
+    @Test void slowNativeCreateCannotExtendAbsoluteDeadlineOrRetry() throws Exception {
+        var firstByte=new java.util.concurrent.CountDownLatch(1);
+        start(exchange->{posts.incrementAndGet();body(exchange);exchange.getResponseHeaders().set("Content-Type","application/json");exchange.sendResponseHeaders(200,20);
+            try{for(int i=0;i<8;i++){exchange.getResponseBody().write(' ');exchange.getResponseBody().flush();firstByte.countDown();Thread.sleep(2500);}}
+            catch(InterruptedException interrupted){Thread.currentThread().interrupt();}catch(java.io.IOException closed){/* Client enforces its absolute deadline. */}
+            finally{exchange.close();}});
+        long before=System.nanoTime();assertThrows(EnterpriseException.class,()->adapter.generate(spec(),(a,b)->fail()));
+        double elapsed=(System.nanoTime()-before)/1_000_000_000.0;assertEquals(0,firstByte.getCount());assertTrue(elapsed>=8&&elapsed<15,"Absolute deadline: "+elapsed);assertEquals(1,posts.get());
+    }
     private void start(HttpHandler handler) throws Exception {
         KeyStore keys=KeyStore.getInstance("PKCS12");try(var input=Files.newInputStream(tls.server)){keys.load(input,tls.password.toCharArray());}
         var managers=KeyManagerFactory.getInstance(KeyManagerFactory.getDefaultAlgorithm());managers.init(keys,tls.password.toCharArray());var ssl=SSLContext.getInstance("TLS");ssl.init(managers.getKeyManagers(),null,null);

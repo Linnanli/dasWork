@@ -10,6 +10,9 @@ import java.util.*;
 
 /** Explicit complete synthetic tariff/mapping. No secrets, active model, qualification or real upstream is supplied. */
 final class GatewayPricingFixture {
+    private enum Applicability { APPLICABLE }
+    private record PriceItem(String code,Applicability applicability,String unit,Long unitSize,String unitPrice,String notApplicableReason) { }
+    private record PriceView(String id,String revision,String modelRevision,String currency,List<PriceItem> items,List<SourceView> sources,String effectiveAt,String usageProfileId,String usageProfileVersion,String pricingSchemaVersion,List<String> missingFields) { }
     static final Instant RECEIVED=Instant.parse("2026-10-12T09:00:00Z");
     static final String CHAT_USAGE="{\"prompt_tokens\":10,\"prompt_cache_hit_tokens\":3,\"prompt_cache_miss_tokens\":7,\"completion_tokens\":2,\"total_tokens\":12}";
     static String setup(EnterpriseStore store,AiJson json){return setup(store,json,null);}
@@ -17,7 +20,7 @@ final class GatewayPricingFixture {
         jdbc.update("insert into enterprise_ai_provider(id,name,current_config_version) values(30,'synthetic-pricing',1)");
         jdbc.update("insert into enterprise_ai_provider_config_revision(provider_id,revision,protocol_profile_id,endpoint) values(30,1,'OPENAI_CHAT_COMPLETIONS_V1','https://api.deepseek.com')");
         jdbc.update("insert into enterprise_ai_model(id,alias,display_name) values(200,'synthetic-pricing','测试费用')");
-        var mapping=new RevisionView("200","1","30","1",null,"deepseek-flash","fixture-version",List.of("TEXT"),1000L,100L,List.of(),"c".repeat(64),List.of(),null);
+        var mapping=new ModelRevisionSnapshot("200","1","30","1",null,"deepseek-flash","fixture-version",List.of("TEXT"),1000L,100L,List.of(),"c".repeat(64),List.of(),null);
         jdbc.update("insert into enterprise_ai_model_revision(model_id,revision,provider_id,provider_config_version,config_digest,snapshot) values(200,1,30,1,?,?::jsonb)",mapping.configDigest(),json.write(mapping));
         jdbc.update("insert into enterprise_ai_price_source(id,model_id,title,source_text,source_url,captured_at,digest) values(20,200,'Synthetic frozen tariff','Explicit fixture, no Provider billing proof','https://api-docs.deepseek.com/zh-cn/quick_start/pricing/',?,?)",java.sql.Timestamp.from(RECEIVED),"d".repeat(64));
         price(jdbc,json,1,"2","8");String task=uuid(),binding=uuid();

@@ -133,7 +133,7 @@ S1–S13 为旧 B 的源码证据；C 企业预算与周期/广播的补充如�
 | S12 | Team 更新本地缓存、User 预算更新广播、原生鉴权失效通道 | [team_endpoints.py](https://github.com/BerriAI/litellm/blob/fc3920bf403124ad075bc04990f999f7e0612e12/litellm/proxy/management_endpoints/team_endpoints.py) · [internal_user_endpoints.py](https://github.com/BerriAI/litellm/blob/fc3920bf403124ad075bc04990f999f7e0612e12/litellm/proxy/management_endpoints/internal_user_endpoints.py) · [auth_cache_invalidation_pubsub.py](https://github.com/BerriAI/litellm/blob/fc3920bf403124ad075bc04990f999f7e0612e12/litellm/proxy/common_utils/auth_cache_invalidation_pubsub.py) |
 | S13 | 原生前端 Team 保存调用更新并重读页面数据，不补网关跨 worker 失效 | [TeamInfo.tsx](https://github.com/BerriAI/litellm/blob/fc3920bf403124ad075bc04990f999f7e0612e12/ui/litellm-dashboard/src/components/team/TeamInfo.tsx) · [networking.tsx](https://github.com/BerriAI/litellm/blob/fc3920bf403124ad075bc04990f999f7e0612e12/ui/litellm-dashboard/src/components/networking.tsx) |
 
-当前官方说明作辅助，不把新版本字段直接发送到 B：[OSS/Enterprise 对照](https://docs.litellm.ai/docs/enterprise)、[模型管理](https://docs.litellm.ai/docs/proxy/model_management)、[预算](https://docs.litellm.ai/docs/proxy/users)、[费用记录](https://docs.litellm.ai/docs/proxy/cost_tracking)、[hooks](https://docs.litellm.ai/docs/proxy/call_hooks)。固定源码 hash 与静态审计范围见 [复用审计](../../management/testing/results/a04-litellm-reuse-audit-20261014.json)。
+当前官方说明作辅助，不把新版本字段直接发送到 B：[OSS/Enterprise 对照](https://docs.litellm.ai/docs/enterprise)、[模型管理](https://docs.litellm.ai/docs/proxy/model_management)、[预算](https://docs.litellm.ai/docs/proxy/users)、[费用记录](https://docs.litellm.ai/docs/proxy/cost_tracking)、[hooks](https://docs.litellm.ai/docs/proxy/call_hooks)。固定源码 hash 与静态审计范围见 旧方案验证记录（已随旧实现删除，可从 Git 历史恢复）。
 
 ### 8.1 目标 C 的预算源码
 

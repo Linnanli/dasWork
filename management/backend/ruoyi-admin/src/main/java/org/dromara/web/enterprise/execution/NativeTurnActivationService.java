@@ -38,6 +38,12 @@ public final class NativeTurnActivationService {
             if(store.jdbc().update("update enterprise_ai_binding set state='ACTIVE' where id=?::uuid and state='PENDING'",confirmed.owner().bindingId())!=1)throw denied("NATIVE_TURN_ACTIVATION_CONFLICT");
             if(store.jdbc().update("update enterprise_ai_task set state='RUNNING',version=version+1 where id=?::uuid and version=? and state='READY'",confirmed.owner().taskId(),version)!=1)throw denied("TASK_VERSION_CONFLICT");
         }
+        else if(!Objects.equals(prior.getFirst().get("native_turn_id"),confirmed.nativeTurnId())&&goalRows(confirmed).isEmpty()){
+            store.jdbc().update("""
+                insert into enterprise_ai_goal_turn_activation(task_id,generation,native_thread_id,native_turn_id,hold_id,confirmation_hash)
+                values(?::uuid,?,?,?,?,?)
+                """,confirmed.owner().taskId(),AiJson.version(confirmed.owner().generation(),false),confirmed.owner().nativeThreadId(),confirmed.nativeTurnId(),UUID.fromString(confirmed.id()),confirmed.confirmationHash());
+        }
         current(confirmed,true);limits.requireNativeDispatchCommit(confirmed.id());recheckBeforeCommit(confirmed);
         return receipt(receiptRows(confirmed).getFirst());
     }
@@ -58,7 +64,9 @@ public final class NativeTurnActivationService {
             ||!EnterpriseStore.instant(h.get("issued_at")).equals(original.issuedAt())||!EnterpriseStore.instant(h.get("expires_at")).equals(original.expiresAt()))throw denied("NATIVE_TURN_ACTIVATION_CONFLICT");
         var preparations=store.jdbc().queryForList("select p.*,g.model_id,g.model_revision from enterprise_ai_generation_preparation p join enterprise_ai_generation g using(task_id,generation) where p.task_id=?::uuid and p.generation=? for update of g",original.owner().taskId(),AiJson.version(original.owner().generation(),false));
         if(preparations.size()!=1)throw denied("NATIVE_TURN_ACTIVATION_SOURCE_UNAVAILABLE");var p=preparations.getFirst();
-        boolean active=!receiptRows(original).isEmpty();if(requireActive&&!active)throw denied("NATIVE_TURN_ACTIVATION_UNAVAILABLE");
+        var first=receiptRows(original);
+        boolean active=!first.isEmpty()&&(Objects.equals(first.getFirst().get("native_turn_id"),original.nativeTurnId())||!goalRows(original).isEmpty());
+        if(requireActive&&!active)throw denied("NATIVE_TURN_ACTIVATION_UNAVAILABLE");
         if(!Boolean.TRUE.equals(store.jdbc().queryForObject("select enterprise_ai_native_turn_hold_source_is_current(?::uuid,?)",Boolean.class,original.id(),active)))throw denied("NATIVE_TURN_ACTIVATION_SOURCE_UNAVAILABLE");
         long actor=EnterpriseStore.number(p.get("runtime_actor_id")),auth=EnterpriseStore.number(p.get("runtime_auth_version"));
         var origin=sessions.requireDesktopOriginCommit(actor,auth,p.get("runtime_session_ref").toString());
@@ -75,6 +83,7 @@ public final class NativeTurnActivationService {
         @Override public void beforeCommit(boolean readOnly){current(original,true);}
     });}
     private List<Map<String,Object>> receiptRows(Hold hold){return store.jdbc().queryForList("select * from enterprise_ai_native_turn_activation where task_id=?::uuid and generation=?",hold.owner().taskId(),AiJson.version(hold.owner().generation(),false));}
+    private List<Map<String,Object>> goalRows(Hold hold){return store.jdbc().queryForList("select * from enterprise_ai_goal_turn_activation where task_id=?::uuid and generation=? and native_turn_id=?",hold.owner().taskId(),AiJson.version(hold.owner().generation(),false),hold.nativeTurnId());}
     private static Receipt receipt(Map<String,Object> row){return new Receipt(row.get("task_id").toString(),row.get("generation").toString(),row.get("preparation_operation_id").toString(),row.get("hold_id").toString(),row.get("task_version_before").toString(),row.get("task_version_after").toString(),row.get("native_thread_id").toString(),row.get("native_turn_id").toString(),row.get("confirmation_hash").toString(),EnterpriseStore.instant(row.get("activated_at")));}
     private static void transaction(){if(!TransactionSynchronizationManager.isActualTransactionActive()||!TransactionSynchronizationManager.isSynchronizationActive())throw new IllegalStateException("Native turn activation requires the signed hold owner's short transaction");}
     private static EnterpriseException denied(String code){return new EnterpriseException(code,409,"真实 turn、原准备来源或当前授权无法核对");}

@@ -1,118 +1,17 @@
 import { Alert, Button, Card, Descriptions, Space, Tabs, Typography } from 'antd';
 import { useState } from 'react';
-import type { AiCapabilities, ModelView, RevisionView, SubjectType } from '@/api/enterprise/aiTypes';
+import type { AiCapabilities, ModelView, SubjectType } from '@/api/enterprise/aiTypes';
 import {
   getAiModel,
-  getAiPrice,
-  getAiRevision,
   listAiNativeModelChecks,
-  listAiOperations,
-  listAiPrices,
-  listAiRevisions
+  listAiOperations
 } from '@/api/enterprise/ai';
 import type { ModelEditMode } from './ModelEditor';
 import AiTable from './AiTable';
-import { joinedReasons, priceCodes, reasonText } from './labels';
+import { joinedReasons, reasonText } from './labels';
 import { NativeModelPrices, NativeModelRevisions } from './NativeModelCatalog';
 import { useAiRead } from './useAiRead';
 
-function RevisionDetail({
-  modelId,
-  revision,
-  onRetire
-}: {
-  modelId: string;
-  revision: string;
-  onRetire: (revision: RevisionView) => void;
-}) {
-  const result = useAiRead(`mapping:${modelId}:${revision}`, () => getAiRevision(modelId, revision));
-  const value = result.data;
-  return (
-    <Card size="small" title={`不可变映射 ${revision}`} style={{ marginTop: 16 }}>
-      {result.error && <Alert type="error" title={result.error} />}
-      {value && (
-        <>
-          <Descriptions
-            size="small"
-            column={{ xs: 1, sm: 2 }}
-            items={[
-              { key: 'provider', label: 'Provider ID', children: value.providerId },
-              { key: 'config', label: '固定配置版本', children: value.providerConfigVersion },
-              { key: 'secret', label: '固定凭据版本', children: value.credentialVersion ?? '缺失' },
-              { key: 'upstream', label: '上游模型', children: value.upstreamModel ?? '缺失' },
-              { key: 'upstreamVersion', label: '上游版本或别名', children: value.upstreamVersionOrAlias ?? '缺失' },
-              { key: 'inputs', label: '输入类型', children: value.inputTypes?.join('、') || '缺失' },
-              { key: 'context', label: '上下文 token', children: value.contextTokens ?? '缺失' },
-              { key: 'output', label: '最大输出 token', children: value.maxOutputTokens ?? '缺失' },
-              { key: 'caps', label: '能力', children: value.requiredCapabilities?.join('、') || '无' },
-              { key: 'retired', label: '退役时间', children: value.retiredAt ?? '尚未退役' }
-            ]}
-          />
-          <Typography.Paragraph>
-            待补字段：{value.missingFields.join('、') || '无'}。摘要：{value.configDigest}
-          </Typography.Paragraph>
-          <Space>
-            <Button danger disabled={!!value.retiredAt} onClick={() => onRetire(value)}>
-              退役此映射
-            </Button>
-          </Space>
-        </>
-      )}
-    </Card>
-  );
-}
-function PriceDetail({ modelId, revision }: { modelId: string; revision: string }) {
-  const result = useAiRead(`price:${modelId}:${revision}`, () => getAiPrice(modelId, revision));
-  const value = result.data;
-  return (
-    <Card size="small" title={`不可变价格 ${revision}`} style={{ marginTop: 16 }}>
-      {result.error && <Alert type="error" title={result.error} />}
-      {value && (
-        <>
-          <Descriptions
-            column={{ xs: 1, sm: 2 }}
-            size="small"
-            items={[
-              { key: 'mapping', label: '历史映射版本', children: value.modelRevision },
-              { key: 'currency', label: '币种', children: value.currency },
-              { key: 'effective', label: '最早可激活时间', children: value.effectiveAt },
-              {
-                key: 'upper',
-                label: '计费上界规则',
-                children: value.upperBoundProfileId
-                  ? `${value.upperBoundProfileId} v${value.upperBoundProfileVersion}`
-                  : '缺失'
-              },
-              { key: 'round', label: '舍入规则', children: value.roundingProfile },
-              { key: 'missing', label: '待补字段', children: value.missingFields.join('、') || '无' }
-            ]}
-          />
-          {value.items.map(item => (
-            <Typography.Paragraph key={item.code}>
-              {priceCodes[item.code] ?? item.code}：
-              {item.applicability === 'APPLICABLE'
-                ? `${item.unitPrice} ${value.currency} / ${item.unitSize.toLocaleString()} token`
-                : `不适用；依据：${item.notApplicableReason}`}
-            </Typography.Paragraph>
-          ))}
-          {value.sourceRefs.map(source => (
-            <Card size="small" key={source.sourceId} title={source.title} style={{ marginTop: 8 }}>
-              <Typography.Paragraph style={{ whiteSpace: 'pre-wrap' }}>{source.text}</Typography.Paragraph>
-              {source.sourceUrl && (
-                <Typography.Link href={source.sourceUrl} target="_blank" rel="noreferrer">
-                  查看来源
-                </Typography.Link>
-              )}
-              <Typography.Paragraph>
-                采集时间 {source.capturedAt} · 来源 ID {source.sourceId}
-              </Typography.Paragraph>
-            </Card>
-          ))}
-        </>
-      )}
-    </Card>
-  );
-}
 export default function ModelDetail({
   modelId,
   capabilities,
@@ -120,7 +19,6 @@ export default function ModelDetail({
   subjectId = '1',
   onBack,
   onEdit,
-  onRetire,
   onOperation
 }: {
   modelId: string;
@@ -129,22 +27,13 @@ export default function ModelDetail({
   subjectId?: string;
   onBack: () => void;
   onEdit: (mode: ModelEditMode, model: ModelView) => void;
-  onRetire: (model: ModelView, revision: RevisionView) => void;
   onOperation: (id: string) => void;
 }) {
-  const [tab, setTab] = useState('revisions');
+  const [tab, setTab] = useState('native-revisions');
   const [page, setPage] = useState(1);
   const [size, setSize] = useState(20);
-  const [revision, setRevision] = useState<string>();
-  const [price, setPrice] = useState<string>();
   const model = useAiRead(`model:${modelId}:${subjectType}:${subjectId}`, () =>
     getAiModel(modelId, { subjectType, subjectId })
-  );
-  const mappings = useAiRead(`mappings:${modelId}:${tab}:${page}:${size}`, async () =>
-    tab === 'revisions' ? listAiRevisions(modelId, { page, pageSize: size as 20 | 50 | 100 }) : undefined
-  );
-  const prices = useAiRead(`prices:${modelId}:${tab}:${page}:${size}`, async () =>
-    tab === 'prices' ? listAiPrices(modelId, { page, pageSize: size as 20 | 50 | 100 }) : undefined
   );
   const operations = useAiRead(`model-operations:${modelId}:${tab}:${page}:${size}`, async () =>
     tab === 'operations' ? listAiOperations('models', modelId, { page, pageSize: size as 20 | 50 | 100 }) : undefined
@@ -156,8 +45,6 @@ export default function ModelDetail({
   const onPage = (next: number, pageSize: number) => {
     setPage(next);
     setSize(pageSize);
-    setRevision(undefined);
-    setPrice(undefined);
   };
   return (
     <Card title="模型详情" extra={<Button onClick={onBack}>返回列表</Button>} loading={model.loading}>
@@ -233,8 +120,6 @@ export default function ModelDetail({
               setTab(next);
               setPage(1);
               setSize(20);
-              setRevision(undefined);
-              setPrice(undefined);
             }}
             items={[
               {
@@ -254,78 +139,6 @@ export default function ModelDetail({
                 label: 'LiteLLM 价格',
                 children: tab === 'native-prices' && (
                   <NativeModelPrices key={modelId} model={value} onOperation={onOperation} />
-                )
-              },
-              {
-                key: 'revisions',
-                label: '历史映射版本',
-                children: tab === 'revisions' && (
-                  <>
-                    {mappings.error && <Alert type="error" title={mappings.error} />}
-                    <AiTable
-                      data={mappings.data}
-                      rowKey="revision"
-                      page={page}
-                      pageSize={size}
-                      onPage={onPage}
-                      columns={[
-                        {
-                          title: '映射版本',
-                          key: 'revision',
-                          render: (_, row) => (
-                            <Button type="link" onClick={() => setRevision(row.revision)}>
-                              {row.revision}
-                            </Button>
-                          )
-                        },
-                        { title: 'Provider ID', dataIndex: 'providerId' },
-                        { title: '配置版本', dataIndex: 'providerConfigVersion' },
-                        { title: '凭据版本', dataIndex: 'credentialVersion', render: version => version ?? '缺失' },
-                        { title: '上游模型', dataIndex: 'upstreamModel', render: upstream => upstream ?? '缺失' },
-                        { title: '待补字段', dataIndex: 'missingFields', render: fields => fields.join('、') || '无' }
-                      ]}
-                    />
-                    {revision && (
-                      <RevisionDetail
-                        key={revision}
-                        modelId={modelId}
-                        revision={revision}
-                        onRetire={item => onRetire(value, item)}
-                      />
-                    )}
-                  </>
-                )
-              },
-              {
-                key: 'prices',
-                label: '历史价格版本',
-                children: tab === 'prices' && (
-                  <>
-                    {prices.error && <Alert type="error" title={prices.error} />}
-                    <AiTable
-                      data={prices.data}
-                      rowKey="revision"
-                      page={page}
-                      pageSize={size}
-                      onPage={onPage}
-                      columns={[
-                        {
-                          title: '价格版本',
-                          key: 'revision',
-                          render: (_, row) => (
-                            <Button type="link" onClick={() => setPrice(row.revision)}>
-                              {row.revision}
-                            </Button>
-                          )
-                        },
-                        { title: '映射版本', dataIndex: 'modelRevision' },
-                        { title: '币种', dataIndex: 'currency' },
-                        { title: '最早可激活时间', dataIndex: 'effectiveAt' },
-                        { title: '待补字段', dataIndex: 'missingFields', render: fields => fields.join('、') || '无' }
-                      ]}
-                    />
-                    {price && <PriceDetail key={price} modelId={modelId} revision={price} />}
-                  </>
                 )
               },
               {

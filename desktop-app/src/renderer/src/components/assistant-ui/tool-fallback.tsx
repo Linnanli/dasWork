@@ -1,8 +1,6 @@
 /* eslint-disable @typescript-eslint/explicit-function-return-type, react/prop-types */
 'use client'
 
-import { useConversationReadOnly } from '@/components/render-units/conversationPresentationContext'
-
 import { memo, useCallback, useRef, useState } from 'react'
 import { AlertCircleIcon, ChevronDownIcon, XCircleIcon } from 'lucide-react'
 import {
@@ -476,7 +474,6 @@ const ToolFallbackImpl = ({
   approval,
   ...partRest
 }) => {
-  const readOnly = useConversationReadOnly()
   const isCancelled = status?.type === 'incomplete' && status.reason === 'cancelled'
   const isRequiresAction = status?.type === 'requires-action'
 
@@ -523,19 +520,14 @@ const ToolFallbackImpl = ({
             className={cn(isCancelled && 'opacity-60')}
           />
         )}
-        {isRequiresAction &&
-          (readOnly ? (
-            <p role="status" className="text-sm text-muted-foreground">
-              此调用需要确认，企业操作确认入口尚未接入。
-            </p>
-          ) : (
-            <ToolFallbackApproval
-              addResult={addResult}
-              resume={resume}
-              interrupt={interrupt}
-              approval={fallbackApproval}
-            />
-          ))}
+        {isRequiresAction && (
+          <ToolFallbackApproval
+            addResult={addResult}
+            resume={resume}
+            interrupt={interrupt}
+            approval={fallbackApproval}
+          />
+        )}
         {!fileChangeDetails && !isCancelled && (!shellDetails || showShellResult) && (
           <ToolFallbackResult result={fallbackResult} />
         )}

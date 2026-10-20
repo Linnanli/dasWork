@@ -12,15 +12,9 @@ import java.security.cert.X509Certificate;
 import java.time.*;
 import java.util.*;
 
-/** Pinned private TLS transport and explicit legacy Key contract. Native V1 uses NativeV1AdminAdapter. */
+/** Pinned private TLS transport for the LiteLLM native management adapters. */
 public final class LiteLlmAdminAdapter implements AutoCloseable {
     public enum Protocol { RESPONSES, CHAT }
-    public record Specification(String credentialId,String bindingId,String route,Protocol protocol) {
-        public Specification {AiJson.uuid(credentialId);AiJson.uuid(bindingId);if(route==null || !route.matches("m-[1-9][0-9]*-r-[1-9][0-9]*") || protocol==null)throw AiJson.invalid();}
-        String alias(){return "dw-credential-"+credentialId;}
-        List<String> endpoints(){return protocol==Protocol.RESPONSES?List.of("/responses","/v1/responses"):List.of("/chat/completions","/v1/chat/completions");}
-        Map<String,String> metadata(){return Map.of("dw_credential_id",credentialId,"dw_binding_id",bindingId,"dw_contract","CREDENTIAL_V1");}
-    }
     public record NativeKey(String fingerprint,String alias,Instant expiresAt) { }
     @FunctionalInterface public interface KeyConsumer {void accept(NativeKey metadata,char[] key);}
     private final URI origin;private final SSLContext tls;private final String certificatePin;private final AiJson json;private final char[] master;private volatile boolean closed;
@@ -31,41 +25,6 @@ public final class LiteLlmAdminAdapter implements AutoCloseable {
             || tls==null || certificatePin==null || !certificatePin.matches("[0-9a-f]{64}") || master==null || master.length<16 || master.length>256)throw AiJson.invalid();
         for(char c:master)if(c<33 || c>126)throw AiJson.invalid();
         this.origin=origin;this.tls=tls;this.certificatePin=certificatePin;this.master=master.clone();this.json=json;
-    }
-    /** Caller persists ISSUE_UNKNOWN before this single side effect. Only this bounded callback receives a temporary plaintext copy. */
-    public void generate(Specification specification,KeyConsumer consumer) {
-        external();if(specification==null || consumer==null)throw AiJson.invalid();
-        var result=exchange("POST","/key/generate",json.write(Map.of("duration","300s","key_alias",specification.alias(),"models",List.of(specification.route()),
-            "allowed_routes",specification.endpoints(),"metadata",specification.metadata(),"auto_rotate",false,"send_invite_email",false)));
-        if(result.status()!=200)throw unknown();
-        var body=decode(result.body());Object keyValue=body.get("key");if(!(keyValue instanceof String key) || !key.matches("sk-[A-Za-z0-9_-]{16,256}"))throw unknown();
-        char[] material=key.toCharArray();
-        try {String fingerprint=org.dromara.web.enterprise.integration.AiContentHash.sha256(key.getBytes(StandardCharsets.UTF_8));var observed=lookup(specification).orElseThrow(LiteLlmAdminAdapter::unknown);
-            if(!fingerprint.equals(observed.fingerprint()))throw unknown();consumer.accept(observed,material);
-        }finally{Arrays.fill(material,'\0');Arrays.fill(result.body(),(byte)0);}
-    }
-    /** Exact alias lookup returns metadata only. A missing key never authorizes repeating its original create request. */
-    public Optional<NativeKey> lookup(Specification specification) {
-        external();if(specification==null)throw AiJson.invalid();
-        var response=exchange("GET","/key/list?key_alias="+specification.alias()+"&substring_matching=false&return_full_object=true&page=1&size=2",null);
-        if(response.status()!=200)throw unknown();var body=decode(response.body());long count=number(body.get("total_count"));
-        if(!(body.get("keys") instanceof List<?> keys) || keys.size()!=count || count>1 || number(body.get("current_page"))!=1)throw unknown();
-        if(count==0)return Optional.empty();if(!(keys.getFirst() instanceof Map<?,?> row))throw unknown();
-        String fingerprint=text(row.get("token"));if(!fingerprint.matches("[0-9a-f]{64}") || !specification.alias().equals(row.get("key_alias"))
-            || !List.of(specification.route()).equals(row.get("models")) || !(row.get("allowed_routes") instanceof List<?> routes)
-            || routes.size()!=specification.endpoints().size() || !new HashSet<>(routes).equals(new HashSet<>(specification.endpoints()))
-            || !specification.metadata().equals(row.get("metadata")) || Boolean.TRUE.equals(row.get("auto_rotate")) || Boolean.TRUE.equals(row.get("blocked"))
-            || row.get("user_id")!=null || row.get("team_id")!=null || row.get("organization_id")!=null || row.get("project_id")!=null
-            || !empty(row.get("aliases")) || !empty(row.get("config")) || !empty(row.get("permissions")) || !empty(row.get("router_settings")))throw unknown();
-        return Optional.of(new NativeKey(fingerprint,specification.alias(),timestamp(row.get("expires"))));
-    }
-    /** Delete only the exact previously verified hash, and query again. A timeout leaves cleanup pending. */
-    public boolean delete(Specification specification,String fingerprint) {
-        external();if(fingerprint==null || !fingerprint.matches("[0-9a-f]{64}"))throw AiJson.invalid();
-        var previous=lookup(specification);if(previous.isEmpty())return true;if(!fingerprint.equals(previous.get().fingerprint()))throw unknown();
-        var response=exchange("POST","/key/delete",json.write(Map.of("keys",List.of(fingerprint))));
-        if(response.status()!=200)throw unknown();if(!List.of(fingerprint).equals(decode(response.body()).get("deleted_keys")))throw unknown();
-        return lookup(specification).isEmpty();
     }
     record Response(int status,byte[] body) { }
     /** Non-secret identity of the configured pinned endpoint. It is not a fleet or process identity. */
@@ -131,10 +90,6 @@ public final class LiteLlmAdminAdapter implements AutoCloseable {
         catch(Exception ignored){throw unknown();}
     }
     @Override public void close(){closed=true;Arrays.fill(master,'\0');}
-    private static boolean empty(Object value){return value==null || value instanceof Map<?,?> map && map.isEmpty();}
-    private static String text(Object value){if(value instanceof String text)return text;throw unknown();}
-    private static long number(Object value){if(value instanceof Integer || value instanceof Long){long n=((Number)value).longValue();if(n>=0)return n;}throw unknown();}
-    private static Instant timestamp(Object value){try{return OffsetDateTime.parse(text(value)).toInstant();}catch(Exception ignored){throw unknown();}}
     private static void external(){if(TransactionSynchronizationManager.isActualTransactionActive())throw new IllegalStateException("Native key management must run outside PG transactions");}
     private static EnterpriseException unknown(){return new EnterpriseException("NATIVE_CREDENTIAL_RESULT_UNKNOWN",503,"网关凭据结果待核对");}
 }

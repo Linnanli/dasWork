@@ -30,7 +30,7 @@ import static org.junit.jupiter.api.Assertions.*;
 /** Real PG storage/CAS and certificate pins. All positive business/runtime/turn authority is an explicit internal fixture, with no bean or inference. */
 @Tag("integration") @Testcontainers
 class GatewayRequestHoldIT {
-    private static final String PASSWORD=UUID.randomUUID().toString();private static final JsonMapper MAPPER=JsonMapper.builder().build();private static final AiJson JSON=new AiJson(MAPPER);
+    private static final String PASSWORD=UUID.randomUUID().toString();private static final JsonMapper MAPPER=JsonMapper.builder().addModule(new org.dromara.common.json.config.JacksonConfig().registerJavaTimeModule()).build();private static final AiJson JSON=new AiJson(MAPPER);
     @Container static final GenericContainer<?> postgres=new GenericContainer<>("postgres:17-alpine")
         .withEnv("POSTGRES_DB","request_hold").withEnv("POSTGRES_USER","request_hold").withEnv("POSTGRES_PASSWORD",PASSWORD).withExposedPorts(5432)
         .withCopyToContainer(MountableFile.forHostPath(Path.of("../../database/enterprise").toAbsolutePath().normalize()),"/opt/enterprise-database")
@@ -46,17 +46,21 @@ class GatewayRequestHoldIT {
     @BeforeEach void setup() throws Exception {fixture("100","120","100");}
     private void fixture(String calls,String seconds,String failures) throws Exception {
         var data=new DriverManagerDataSource("jdbc:postgresql://"+postgres.getHost()+":"+postgres.getMappedPort(5432)+"/request_hold","request_hold",PASSWORD);jdbc=new JdbcTemplate(data);
-        jdbc.execute("truncate enterprise_ai_task,enterprise_ai_provider,enterprise_ai_budget_account,enterprise_ai_body_capacity,enterprise_ai_acceptance_envelope,enterprise_ai_gateway_service_identity restart identity cascade");
+        jdbc.execute("truncate enterprise_ai_task,enterprise_ai_provider,enterprise_ai_budget_account,enterprise_ai_body_capacity,enterprise_ai_acceptance_envelope,enterprise_ai_gateway_service_identity,enterprise_ai_native_subject,enterprise_ai_operation,enterprise_ai_origin_session restart identity cascade");
         store=new EnterpriseStore(jdbc,new DataSourceTransactionManager(data),new CommandDigest(MAPPER,"fixture","fixture:"+Base64.getEncoder().encodeToString(new byte[32])));
         identities=new GatewayServiceIdentity(store);
         store.tx(()->{identities.register(new GatewayServiceIdentity.Registration("hold-fixture","gateway-fixture",certificatePin("worker")));identities.register(new GatewayServiceIdentity.Registration("other-fixture","other-gateway",certificatePin("outsider")));return null;});
         principal=identities.authenticate(tls.certificate("worker"));other=identities.authenticate(tls.certificate("outsider"));
         String binding=GatewayPricingFixture.setup(store,JSON,new TaskExecutionLimitService(store,calls,seconds,failures));var leases=new GatewayBindingLeaseService(store,JSON);var lease=leases.issue(binding,uuid());String credential=uuid();
-        new GatewayCredentialIntentService(store,leases).prepare(credential,uuid(),binding,lease.id(),LiteLlmAdminAdapter.Protocol.RESPONSES);
+        NativeRequestHoldCredentialFixture.setup(store);
+        credentialFixture(credential,binding,lease.id());
         signingKey=KeyPairGenerator.getInstance("Ed25519").generateKeyPair();String key=Base64.getEncoder().encodeToString(signingKey.getPublic().getEncoded());
         Instant deadline=jdbc.queryForObject("select clock_timestamp()+interval '60 seconds'",Timestamp.class).toInstant();
         source=new AtomicReference<>(new Owner(uuid(),credential,uuid(),lease.taskId(),"1","1","1","1",binding,lease.id(),"1",lease.sessionRef(),lease.executionInstanceId(),"1","native-thread-fixture","a".repeat(64),ExecutionProof.fingerprint(key),key,deadline.toString()));
         holds=restarted();
+    }
+    private void credentialFixture(String id,String binding,String lease){
+        NativeRequestHoldCredentialFixture.prepare(store,id,binding,lease);
     }
     private GatewayRequestHoldStore restarted(){return new GatewayRequestHoldStore(store,JSON,identities,new Authority(){
         @Override public Owner currentCommit(String credentialId,String logicalRequestId,Phase phase){return source.get();}
@@ -132,7 +136,7 @@ class GatewayRequestHoldIT {
         assertTrue(holds.claim(principal,original.id()).maySend());assertFalse(restarted().claim(principal,original.id()).maySend());
     }
     @Test void gatewayOwnerAndCertificateRevocationAreRecheckedBeforeEveryOperation(){
-        Hold original=observe();code("NOT_FOUND",()->holds.get(other,original.id()));code("NOT_FOUND",()->holds.cancel(other,original.id()));code("NOT_FOUND",()->holds.observe(other,source.get().credentialId(),source.get().logicalRequestId(),source.get().nativeThreadId(),original.nativeTurnId(),original.requestDigest()));
+        Hold original=observe();code("NOT_FOUND",()->holds.get(other,original.id()));code("NOT_FOUND",()->holds.cancel(other,original.id()));code("NATIVE_CREDENTIAL_GATEWAY_UNAVAILABLE",()->holds.observe(other,source.get().credentialId(),source.get().logicalRequestId(),source.get().nativeThreadId(),original.nativeTurnId(),original.requestDigest()));
         store.tx(()->{identities.revoke(principal.id());return null;});code("SERVICE_IDENTITY_UNTRUSTED",()->holds.get(principal,original.id()));assertEquals(1L,count("enterprise_ai_native_request_hold"));
     }
     @Test void cancellationBeforeSendAndAfterClaimNeverReopensSlot(){
@@ -169,7 +173,7 @@ class GatewayRequestHoldIT {
     }
     @Test void differentCredentialOnSameBindingCannotCreateASecondAttemptForTheSameRequest(){
         Hold original=confirmed();assertTrue(holds.claim(principal,original.id()).maySend());Owner first=source.get();String replacement=uuid();
-        var leases=new GatewayBindingLeaseService(store,JSON);new GatewayCredentialIntentService(store,leases).prepare(replacement,uuid(),first.bindingId(),first.leaseId(),LiteLlmAdminAdapter.Protocol.RESPONSES);
+        var leases=new GatewayBindingLeaseService(store,JSON);credentialFixture(replacement,first.bindingId(),first.leaseId());
         var values=new LinkedHashMap<>(EnterpriseStore.jsonMap(JSON.write(first)));values.put("credentialId",replacement);values.put("nativeKeyFingerprint","f".repeat(64));source.set(JSON.read(JSON.write(values),Owner.class));
         Hold repeated=observe();assertEquals(original.id(),repeated.id());assertEquals(first.credentialId(),repeated.owner().credentialId());assertFalse(holds.claim(principal,original.id()).maySend());assertEquals(1L,count("enterprise_ai_native_request_hold"));assertEquals(1,dispatchChecks.get());
     }
@@ -214,7 +218,8 @@ class GatewayRequestHoldIT {
         code("TASK_FAILURE_LIMIT_EXCEEDED",()->store.tx(()->{limits().requireNativeHoldCommit(source.get().taskId(),1);return null;}));
     }
     @Test void originalPgActiveTimeBlocksNativeObservationAndConfirmedClaimWithoutReset() throws Exception {
-        fixture("3","2","3");Hold original=confirmed();jdbc.execute("select pg_sleep(2.1)");
+        // Leave room for native source provisioning, then exceed the original PG clock while the 10s hold remains live.
+        fixture("3","8","3");Hold original=confirmed();jdbc.execute("select pg_sleep(8.1)");
         code("TASK_ACTIVE_TIME_LIMIT_EXCEEDED",()->store.tx(()->{limits().requireNativeDispatchCommit(original.id());return null;}));
         sqlDenied("TASK_ACTIVE_TIME_LIMIT_EXCEEDED",()->holds.claim(principal,original.id()));assertEquals("CONFIRMED",holds.get(principal,original.id()).state());
         logicalRequest(uuid());sqlDenied("TASK_ACTIVE_TIME_LIMIT_EXCEEDED",this::observe);assertEquals(0,limits().snapshot(source.get().taskId()).consumedCalls());
@@ -262,7 +267,7 @@ class GatewayRequestHoldIT {
             jdbc.update("insert into enterprise_ai_generation(task_id,generation,session_ref,execution_instance_id,model_id,model_revision,policy_epoch,state,thread_id) values(?::uuid,1,?::uuid,?::uuid,200,1,1,'RUNNING','legacy-unbounded')",oldTask,uuid(),uuid());
             jdbc.update("insert into enterprise_ai_binding(id,task_id,generation,model_id,model_revision,purpose,state) values(?::uuid,?::uuid,1,200,1,'BUSINESS','ACTIVE')",oldBinding,oldTask);return null;
         });
-        var lease=new GatewayBindingLeaseService(store,JSON).issue(oldBinding,uuid());String credential=uuid();new GatewayCredentialIntentService(store,new GatewayBindingLeaseService(store,JSON)).prepare(credential,uuid(),oldBinding,lease.id(),LiteLlmAdminAdapter.Protocol.RESPONSES);
+        var lease=new GatewayBindingLeaseService(store,JSON).issue(oldBinding,uuid());String credential=uuid();credentialFixture(credential,oldBinding,lease.id());
         var values=new LinkedHashMap<>(EnterpriseStore.jsonMap(JSON.write(source.get())));values.put("taskId",oldTask);values.put("bindingId",oldBinding);values.put("leaseId",lease.id());values.put("credentialId",credential);values.put("nativeThreadId","legacy-unbounded");values.put("sessionRef",lease.sessionRef());values.put("executionInstanceId",lease.executionInstanceId());source.set(JSON.read(JSON.write(values),Owner.class));
         sqlDenied("TASK_LIMITS_NOT_CONFIGURED",this::observe);code("TASK_EXECUTION_HISTORY_UNAVAILABLE",()->store.tx(()->{new TaskExecutionLimitService(store,"3","120","2").freezeConfigured(oldTask);return null;}));
         assertEquals(0L,count("enterprise_ai_native_request_hold"));

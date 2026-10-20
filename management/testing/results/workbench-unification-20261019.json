@@ -1,0 +1,173 @@
+{
+  "schemaVersion": 1,
+  "generatedAt": "2026-10-19T15:13:20.228Z",
+  "scope": "Requested unified-client workbench migration plus Goal generation rules; local development verification only",
+  "completeForRequestedMigration": true,
+  "criteria": [
+    {
+      "requirement": "登录门禁与改密、退出、会话过期",
+      "implementation": "LoginGate → AuthenticatedWorkspace → 原 App；Main 账号接口撤销与隔离",
+      "evidence": [
+        "LoginGate.test.tsx",
+        "AuthService.test.ts",
+        "AccountIpcScope.test.ts",
+        "registerAuthIpc.test.ts",
+        "management/testing/results/workbench-native-goal-capabilities-ui-20261019.json"
+      ],
+      "status": "complete_for_requested_migration"
+    },
+    {
+      "requirement": "删除个人／企业模式分支，后台必需",
+      "implementation": "缺配置显示配置错误；没有个人模式回退",
+      "evidence": [
+        "AuthService.test.ts",
+        "LoginGate.test.tsx"
+      ],
+      "status": "complete_for_requested_migration"
+    },
+    {
+      "requirement": "原 App 是唯一工作台",
+      "implementation": "认证成功直接渲染原 App，原侧栏、输入器、模型选择和聊天流保留",
+      "evidence": [
+        "management/testing/results/workbench-native-plugins-ui-20261019.png"
+      ],
+      "status": "complete_for_requested_migration"
+    },
+    {
+      "requirement": "迁移必要任务／聊天业务并删除第二套界面",
+      "implementation": "WorkbenchTaskRunDriver 连接任务工作流，原生线程归属、历史、steer、停止和闭合由 Main 编排",
+      "removedFiles": [
+        "desktop-app/src/renderer/src/enterprise/EnterpriseEntry.tsx",
+        "desktop-app/src/renderer/src/enterprise/EnterpriseWorkspace.tsx",
+        "desktop-app/src/renderer/src/enterprise/EnterpriseChatPanel.tsx",
+        "desktop-app/src/renderer/src/enterprise/EnterpriseComposerInput.tsx",
+        "desktop-app/src/renderer/src/enterprise/EnterpriseCatalogPanel.tsx"
+      ],
+      "evidence": [
+        "management/testing/results/workbench-native-chat-20261019.json",
+        "management/testing/results/workbench-native-steer-ui-20261019.json"
+      ],
+      "status": "complete_for_requested_migration"
+    },
+    {
+      "requirement": "后台授权模型接入原选择器并删除独立面板",
+      "implementation": "原模型选择器读取当前账户后台目录和选择状态",
+      "evidence": [
+        "management/testing/results/workbench-native-goal-capabilities-ui-20261019.json"
+      ],
+      "status": "complete_for_requested_migration"
+    },
+    {
+      "requirement": "移除企业身份统一只读，接通目录和审批",
+      "implementation": "原 Main 审批路由、工作区及文件／补丁目标校验；命令允许一次、真实补丁撤销与重做已联验",
+      "evidence": [
+        "management/testing/results/workbench-native-tools-ui-20261019.json"
+      ],
+      "status": "complete_for_requested_migration"
+    },
+    {
+      "requirement": "保留公共 Lexical、Markdown 和渲染组件",
+      "implementation": "共享输入／渲染重构保留，删除独立企业呈现限制",
+      "evidence": [
+        "Desktop 生产构建、类型检查及原 App 界面联验"
+      ],
+      "status": "complete_for_requested_migration"
+    }
+  ],
+  "currentVerification": {
+    "mainUnitTestsPassed": 99,
+    "authAndLoginUnitTestsPassed": 66,
+    "codexBoundaryTestsPassed": 35,
+    "typecheck": "passed",
+    "productionBuild": "passed",
+    "lint": {
+      "errors": 0,
+      "existingWarnings": 582
+    },
+    "fullDesktopSuiteRerun": false,
+    "previousFullSuite": {
+      "passed": 3621,
+      "failed": 1,
+      "skipped": 3,
+      "failure": "Unmodified LocalPushService.test.ts fixture git push origin HEAD:master rejected before product assertion",
+      "report": "management/testing/results/litellm-goal-generation-20261019.json"
+    }
+  },
+  "pluginsAndMcp": {
+    "report": "management/testing/results/workbench-native-plugins-ui-20261019.json",
+    "completedBusinessExecutions": 3,
+    "requests": 5,
+    "confirmations": 5,
+    "closures": 3,
+    "pluginAndAccountMcpActuallyReturnedResults": true,
+    "enableDisableReenable": true,
+    "refreshCreatesNoModelEffects": true
+  },
+  "goalRegression": {
+    "report": "management/testing/results/workbench-native-goal-capabilities-ui-20261019.json",
+    "goal": {
+      "oneGoalGeneration": true,
+      "generation": 1,
+      "actualAutomaticTurns": 2,
+      "credentialIssues": 1,
+      "credentialClaims": 1,
+      "modelRequests": 3
+    },
+    "businessExecutions": 3,
+    "actualNativeTurns": 4,
+    "modelRequests": 5,
+    "closures": 3,
+    "ordinaryNextExecutionCreatesNewGeneration": true,
+    "steerPriorUiEvidence": "management/testing/results/workbench-native-steer-ui-20261019.json"
+  },
+  "initialFailures": [
+    {
+      "report": "management/testing/results/workbench-native-plugins-ui-initial-20261019.json",
+      "cause": "Product projection sent absent MCP tool_timeout_sec as JSON null into TOML thread config; fixed by omitting null options"
+    },
+    {
+      "report": "management/testing/results/workbench-native-plugins-ui-result-shape-20261019.json",
+      "cause": "Fixture treated a namespace as a function; follow-up structured-output check alone was insufficient. Fixed by emitting actual function name plus namespace. Corrected run verifies both actual MCP result markers."
+    }
+  ],
+  "limitations": [
+    "Business authority, gateway and Provider are explicit local network fixtures, not a real Java/LiteLLM production positive chain or licensed CNY budget verification.",
+    "Verified installed local plugin packages and stdio MCP; remote plugin installation services, MCP OAuth storage and Windows/Linux directory bindings are not verified.",
+    "Goal uses current credential and authorization deadlines; execution stops at expiry. Transparent in-run renewal or key rotation is not implemented.",
+    "Other ephemeral auxiliary task execution contexts remain guarded as unsupported; they are outside the listed workbench page migration.",
+    "Prior complete Desktop unit suite has one known unmodified Git fixture failure; do not report full-suite green."
+  ],
+  "sourceSha256": {
+    "desktop-app/src/main/index.ts": "c74cc98384f8b4dcab0eadee01ecfcc667c17d98342eb365a6b0119929bcf162",
+    "desktop-app/src/main/auth/workbenchProfile.ts": "46b3e4dd5fa277112db2c1d98038a9feea6ba0893c3ef8fe51a3ec2d92baa80e",
+    "desktop-app/src/main/auth/AccountIpcScope.ts": "26494f3761a0570c79f039ff5397b7f3b0dfc0b2d24b8a1bdfef1f2435f5bb73",
+    "desktop-app/src/main/taskExecution/WorkbenchCapabilities.ts": "e7f67746886a1943e6dda1eb62f1d17b47ee209d4a8451f08e2d001b62f8060a",
+    "desktop-app/src/main/taskExecution/WorkbenchCapabilities.test.ts": "b936c71de59a39c88636b9d2aa7b6dcf77f8aa341b97e326fbeb804d59158c06",
+    "desktop-app/src/main/taskExecution/WorkbenchSkills.ts": "32a2fa736dcd9f950cbba17cb6f20498dfd8656810da09ee95810d4e531c4db1",
+    "desktop-app/src/main/taskExecution/WorkbenchTaskRunDriver.ts": "482e88c7e9feb5020c8fc63b9f731562769bd10031e332a46837ce1f1ce2a26e",
+    "desktop-app/src/main/taskExecution/WorkbenchTaskRunDriver.test.ts": "0ea458a352797d03ca01d026b011062efe73d686638c642fddda6af69e24e950",
+    "desktop-app/src/main/taskExecution/NativeCreation.ts": "62cd08b0d9ff112ce377bf2630c55da79b4f522749e1c1e077a4a6830d2ee523",
+    "desktop-app/src/main/taskExecution/NativeCreation.test.ts": "02ba8743e32c8ad00335de5dbbefba643963eb63c7bdff0dae1aa4a775c02020",
+    "desktop-app/src/renderer/src/auth/LoginGate.tsx": "bf60e144a684f0a7a3d19c79a8f49ea2d05d6eed402ddda283b71300d01d0235",
+    "desktop-app/src/renderer/src/auth/AuthenticatedWorkspace.tsx": "1ebe0024ff2ad6b094a766a33db82f88b2b601cfa031727a4dc080a4916cf433",
+    "desktop-app/src/renderer/src/components/assistant-ui/model-selector.tsx": "98864e285e6c696ae3e546291281b7aff512d11120ba2afc6142c478f8159652",
+    "desktop-app/scripts/verify-workbench-native-chat.mjs": "717296c4a5048d85f66012581013f10b8937ac611c642dae79bd102650a6b4dd",
+    "desktop-app/scripts/fixtures/enterprise-native-chat-fixture.mjs": "9caf7f5b395e442111c6596213a6aac85a5e5e50d41cc6ba058bee1b8a930686",
+    "desktop-app/out/main/index.js": "c2b62267b6b1368f767c0fab453855fb05b8f99c1cf42b4efb8bc56827c9dab7",
+    "desktop-app/out/preload/index.js": "cefa03234682da2c673ca4f024abd62034f032dca36d2ccb14ffd2f351dfe8c1",
+    "desktop-app/vendors/codex-app-server-client/protocol-manifest.json": "67520e247164dbc908bf347251e2b1ae5350f53e24ff4dd7424564c496154462",
+    "docs/specs/litellm-integration-architecture.md": "9f6cacdd66c86e7c0eb16dad3c0c6e86fca288f7d38f03d8aa063c01a20eed95",
+    "docs/agent-development-guide.md": "48b680ed61c5b30af2e6e9b05801dcb038ef397ca4d53f0b47c3062ca4ebaf1d",
+    "management/testing/README.md": "aad71f7efbba91c7b670f452ae954cba3d42265996028564d158735bd3681b1b",
+    "management/testing/results/workbench-native-plugins-ui-20261019.json": "4d55b94a86096eb468b4c1ad81692af98664b6e495e2e65c557036c92bbaabc6",
+    "management/testing/results/workbench-native-plugins-ui-20261019.png": "3670c358bf3309b0daa62bca7f27b45800e7d659983e0eb6d20f58d4e6bf60ac",
+    "management/testing/results/workbench-native-goal-capabilities-ui-20261019.json": "dd12e8a39e9b94ec860849b32a963043df85dbc8afcd263182700a2108c110eb",
+    "management/testing/results/workbench-native-goal-capabilities-ui-20261019.png": "12fdc91b0ef3828a6e1e8129c86377b112e9d4dc13c21b3b44f0e57af9e02f9c"
+  },
+  "appServerSourceModified": false,
+  "paidCalls": 0,
+  "costCny": "0.00",
+  "resourcesClosed": true,
+  "deployed": false,
+  "committed": false
+}

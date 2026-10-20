@@ -88,6 +88,7 @@ export function useCodexIpcAssistantRuntime(
   const [serverRequests, setServerRequests] = useState<CodexApprovalRequest[]>([])
   const [models, setModels] = useState<ModelOption[]>([])
   const [selectedModelId, setSelectedModelIdState] = useState<string | undefined>()
+  const [modelCatalogError, setModelCatalogError] = useState<string | undefined>()
 
   const [registry] = useState(
     () =>
@@ -134,12 +135,21 @@ export function useCodexIpcAssistantRuntime(
 
   useEffect(() => {
     let cancelled = false
-    void window.desktopApp.codex.listModels().then((list) => {
-      if (cancelled) return
-      setModels(toModelOptions(list))
-      setSelectedModelIdState(list.selectedModelId)
-      registry.applyDefaultModel(list.selectedModelId)
-    })
+    void window.desktopApp.codex.listModels().then(
+      (list) => {
+        if (cancelled) return
+        setModels(toModelOptions(list))
+        setModelCatalogError(list.unavailableReason)
+        setSelectedModelIdState(list.selectedModelId)
+        registry.applyDefaultModel(list.selectedModelId)
+      },
+      () => {
+        if (cancelled) return
+        setModels([])
+        setSelectedModelIdState(undefined)
+        setModelCatalogError('模型目录暂时无法核验，请稍后重试。')
+      }
+    )
     const removeApproval = window.desktopApp.codex.onApprovalRequest((request) => {
       registry.markUnreadByThread(request.context?.threadId)
       setServerRequests((current) => {
@@ -229,6 +239,7 @@ export function useCodexIpcAssistantRuntime(
       const targetEntry = activeEntry
       try {
         const response = await window.desktopApp.codex.setSelectedModel(modelId)
+        setModelCatalogError(undefined)
         setSelectedModelIdState(response.selectedModelId)
         registry.applyDefaultModel(response.selectedModelId)
         registry.setSelectedModel(targetEntry, response.selectedModelId)
@@ -355,7 +366,7 @@ export function useCodexIpcAssistantRuntime(
     serverRequests,
     models,
     selectedModelId: activeEntry.selectedModelId ?? selectedModelId,
-    modelSelectionError: activeEntry.modelSelectionError,
+    modelSelectionError: activeEntry.modelSelectionError ?? modelCatalogError,
     startNewConversation,
     startNewConversationWithDraft,
     prepareNewConversation,
@@ -388,7 +399,7 @@ function errorMessage(error: unknown): string {
 }
 
 function toModelOptions(list: CodexModelList): ModelOption[] {
-  if (list.unavailableReason) {
+  if (list.unavailableReason && list.models.length === 0) {
     return [{ id: '__unavailable__', name: list.unavailableReason, disabled: true }]
   }
   return list.models.map((model) => ({

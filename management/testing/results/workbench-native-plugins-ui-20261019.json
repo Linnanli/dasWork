@@ -1,0 +1,196 @@
+{
+  "schemaVersion": 1,
+  "generatedAt": "2026-10-19T15:06:54.479Z",
+  "scope": "complete-production-main-preload-original-app-native-local-network-authority",
+  "completedTurns": 3,
+  "steerProbe": false,
+  "goalProbe": false,
+  "toolsProbe": false,
+  "skillsProbe": false,
+  "pluginsProbe": true,
+  "checks": [
+    {
+      "installedAccountPluginThroughWhitelist": true,
+      "configuredAccountMcpThroughWhitelist": true
+    },
+    {
+      "round": 1,
+      "sameTaskAndThread": true,
+      "originalAppStreamVisible": true,
+      "acceptedClosure": true
+    },
+    {
+      "round": 2,
+      "sameTaskAndThread": true,
+      "originalAppStreamVisible": true,
+      "acceptedClosure": true
+    },
+    {
+      "round": 3,
+      "sameTaskAndThread": true,
+      "originalAppStreamVisible": true,
+      "acceptedClosure": true
+    },
+    {
+      "loginToOriginalWorkbench": true,
+      "backendModelSelectedInOriginalSelector": true,
+      "reloadCreatedNoModelEffects": true
+    }
+  ],
+  "failures": [],
+  "resourcesClosed": true,
+  "paidCalls": 0,
+  "costCny": "0.00",
+  "limitations": [
+    "Complete production Main, preload, original App, task driver, native host and pinned app-server run without replacing IPC handlers. Login, business authority and Provider responses are explicit local network fixtures.",
+    "Actual Electron safeStorage reads the Main-owned owner journal for fixture assertions. No saved key or private runtime configuration is exposed to Renderer.",
+    "This verifies login, original model selection and three UI executions; --goal and --goal-existing also verify two automatic native turns in one generation. It does not prove real Java/PG/LiteLLM grants, paid budgets or credential renewal during a long Goal."
+  ],
+  "runtimeVersion": "codex-cli 0.158.0-alpha.2.1",
+  "stats": {
+    "registrationPosts": 1,
+    "taskPosts": 1,
+    "preparationPosts": 3,
+    "issuePosts": 3,
+    "claimPosts": 3,
+    "nativePosts": 5,
+    "nativeModelDiscoveryRequests": 11,
+    "confirmationPosts": 5,
+    "lifecyclePosts": 3,
+    "lifecycleGets": 3,
+    "lifecyclePendingGets": 0,
+    "closurePosts": 3,
+    "closureGets": 3,
+    "closurePendingGets": 0,
+    "upstreamCalls": 5,
+    "signatureChecks": 22,
+    "requestPromptExact": true
+  },
+  "pluginRequests": [
+    {
+      "generation": 1,
+      "pluginTool": true,
+      "accountTool": true,
+      "toolResults": []
+    },
+    {
+      "generation": 1,
+      "pluginTool": true,
+      "accountTool": true,
+      "toolResults": [
+        {
+          "type": "function_call_output",
+          "output": [
+            {
+              "type": "input_text",
+              "text": "Wall time: 0.0398 seconds\nOutput:"
+            },
+            {
+              "type": "input_text",
+              "text": "MCP_RESULT_workbench_plugin"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "generation": 1,
+      "pluginTool": true,
+      "accountTool": true,
+      "toolResults": [
+        {
+          "type": "function_call_output",
+          "output": [
+            {
+              "type": "input_text",
+              "text": "Wall time: 0.0398 seconds\nOutput:"
+            },
+            {
+              "type": "input_text",
+              "text": "MCP_RESULT_workbench_plugin"
+            }
+          ]
+        },
+        {
+          "type": "function_call_output",
+          "output": [
+            {
+              "type": "input_text",
+              "text": "Wall time: 0.0213 seconds\nOutput:"
+            },
+            {
+              "type": "input_text",
+              "text": "MCP_RESULT_workbench_account"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "generation": 2,
+      "pluginTool": false,
+      "accountTool": false,
+      "toolResults": [
+        {
+          "type": "function_call_output",
+          "output": [
+            {
+              "type": "input_text",
+              "text": "Wall time: 0.0398 seconds\nOutput:"
+            },
+            {
+              "type": "input_text",
+              "text": "MCP_RESULT_workbench_plugin"
+            }
+          ]
+        },
+        {
+          "type": "function_call_output",
+          "output": [
+            {
+              "type": "input_text",
+              "text": "Wall time: 0.0213 seconds\nOutput:"
+            },
+            {
+              "type": "input_text",
+              "text": "MCP_RESULT_workbench_account"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "generation": 3,
+      "pluginTool": true,
+      "accountTool": true,
+      "toolResults": [
+        {
+          "type": "function_call_output",
+          "output": [
+            {
+              "type": "input_text",
+              "text": "Wall time: 0.0398 seconds\nOutput:"
+            },
+            {
+              "type": "input_text",
+              "text": "MCP_RESULT_workbench_plugin"
+            }
+          ]
+        },
+        {
+          "type": "function_call_output",
+          "output": [
+            {
+              "type": "input_text",
+              "text": "Wall time: 0.0213 seconds\nOutput:"
+            },
+            {
+              "type": "input_text",
+              "text": "MCP_RESULT_workbench_account"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

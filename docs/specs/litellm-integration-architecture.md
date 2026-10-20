@@ -10,6 +10,24 @@
 
 2026-10-16 首期准入决定：用户已确认允许按现有业务控制调用，独立设备/进程证明及客户端系统服务延期，不再作为首期正常调用前置。仍校验可信 Main 签名、当前会话/身份、受限 Key、完整组织与模型授权、任务限额、首请求真实 turn 确认及原生预算；认证异常中断，不改 Codex core。`runtimeQualified` 不因此变为 `true`；独立证明字段保持未取得。正式企业授权和 CNY 验收继续执行，历史报告不改写。具体合同见[首期准入边界](litellm-integration-architecture.md#522-首期业务控制与独立证明延期)。
 
+2026-10-19 客户端定位决定：当前客户端统一面向企业使用，不提供个人／企业模式切换。后台地址为必需配置，缺失时显示配置错误；正常登录后进入原有 `App` 工作台。登录、授权模型和任务控制应接入原聊天、工作区及审批链路，独立企业聊天页面在必要业务功能迁入后删除；不因企业身份统一禁止文件、补丁或审批。Main 源码按 `auth/`、`models/`、`taskExecution/` 分责；已有本地数据路径和后台 `enterpriseId` 等协议字段保留兼容。上述统一工作台迁移已完成本机开发验证，范围及证据见[迁移报告](../../management/testing/results/workbench-unification-20261019.json)；实际网关、授权和预算验收继续按后续门禁跟踪。下面的历史实施记录不作为双模式设计依据。
+
+当前工作台入口已改为 `LoginGate → App`。Main 在返回正常登录结果前准备原工作台的业务接口，按后台实例、组织和用户隔离项目、后续输入队列及工作台配置；退出、换号和到期撤销接口。原模型选择器读取后台授权目录，聊天驱动连接既有任务工作流，侧栏历史通过 Main 的持久归属路由到原生线程。旧 `renderer/enterprise/` 页面已删除，共享 Lexical、Markdown 和渲染组件保留。
+
+普通工作台请求现复用原输入适配器，将附件、当前目录与工作区根、审批策略、MCP 配置和新线程工具快照交给原生执行。命令、文件、用户输入、MCP elicitation 和权限请求复用 Main 审批路由；宿主工具调用仍走动态工具路由，退出或换号后不能交付旧审批结果。按企业身份统一只读的呈现层已删除，文件与补丁操作仍须有真实工作区及 Main 校验的目标。
+
+Main 对已选择可写策略的当前目录，通过原生线程配置传入相同范围的项目信任设置，避免原生 `thread/start` 将信任偏好写入要求保持不变的私有模型配置；调用方不能提交其他目录的信任覆盖。完整生产界面在临时 Git 项目中已验证命令“允许一次”、真实补丁、撤销与重新应用，以及同一任务／线程三轮续聊和刷新零新增模型调用，见[工具界面报告](../../management/testing/results/workbench-native-tools-ui-20261019.json)、[审批截图](../../management/testing/results/workbench-native-tools-ui-20261019-approval.png)和[续聊截图](../../management/testing/results/workbench-native-tools-ui-20261019.png)。账号工作台配置只在文件不存在时初始化，重新登录保留已有插件、技能和 MCP 偏好；元数据进程的关闭模型入口由 Main 启动参数固定。
+
+账号独立安装的技能现通过原生 `skills/extraRoots/set` 接入私有聊天进程；每次业务执行从当前账号的有效配置提取技能启停规则，再交给原生线程配置，不复制 Provider、凭据或完整配置。新建及恢复进程都注册当前账号技能目录；原输入适配器保留结构化技能引用，目录和正文由原生实现注入。完整生产 Main/preload/原 App 的三轮验证已覆盖技能引用、停用、重新启用和刷新零新增调用，见[技能报告](../../management/testing/results/workbench-native-skills-ui-20261019.json)与[截图](../../management/testing/results/workbench-native-skills-ui-20261019.png)。停用不删除既有对话中的目录或正文；验证核对新目录块的变化，不能宣称模型已忘记历史内容。已安装在当前账号本地缓存中的插件和手动 MCP 现已接入实际推理上下文。
+
+Main 通过 `WorkbenchCapabilities` 只提取技能设置、插件启停及工具审批策略和 MCP 配置；私有进程的 `plugins/` 指向当前账号的插件目录，由原生加载器解析插件清单、技能及 MCP，不复制模型 Provider、模型凭据或账号完整配置。MCP 已保存秘密只在 Main 与原生进程间传递，不回传 Renderer。账号 MCP 与 Main 宿主桥配置合并时，禁止覆盖 Main 拥有的同名服务；`config/read` 返回的未设置 MCP 选项可能是 `null`，传入 TOML 线程配置前省略这些空选项。插件目录无法绑定时关闭插件能力，普通原生聊天和宿主工具保留。每次新业务执行重新读取设置；一次连续 Goal 内使用本次执行的能力快照。
+
+完整生产 Main/preload/原 App 已验证本地插件技能进入模型上下文、插件 MCP 和账号手动 MCP 实际调用并回传结果、第二轮停用与第三轮重新启用，以及同一任务／线程三轮闭合和刷新零新增调用，见[插件及 MCP 报告](../../management/testing/results/workbench-native-plugins-ui-20261019.json)与[截图](../../management/testing/results/workbench-native-plugins-ui-20261019.png)。此项只验证已安装本地包与 stdio MCP；远程插件安装服务、MCP OAuth 凭据存储和跨平台目录链接未在本项联验中验收。
+
+工作台使用 `MAIN_NATIVE_WORKBENCH_ACTIVITY_V2` 保存父线程条目编号、类型及后台终端编号元数据，V081 迁移兼容原 V1 签名合同；完整历史、实际观察与已接受闭合链仍须一致。这不证明子进程或上游停止，也不证明费用结清。
+
+运行中追加输入现经原输入适配器和 Main 任务归属检查，调用原连接的 `turn/steer`，固定实际 thread/turn 和客户端消息编号；不创建另一个业务 generation。追加输入导致的后续模型请求仍须各自完成 hold 确认。RPC 回复与实际输入交付分开；队列须收到同一消息编号的原生 `userMessage` 完成事件，才确认交付，事件由 AI-free client 标准化并经 Main 转发。已结束、停止或授权变化的调用拒绝接收；回复丢失时保留未知结果，不自动重发。真实固定版本原生进程与明确本地网络夹具的三轮验证通过，见[报告](../../management/testing/results/workbench-native-steer-20261019.json)。完整生产 Main/preload/原 App 另经登录、原模型选择器、三轮聊天及原“引导”按钮验证，追加输入正常呈现和确认，刷新没有新增调用，见[界面报告](../../management/testing/results/workbench-native-steer-ui-20261019.json)与[截图](../../management/testing/results/workbench-native-steer-ui-20261019.png)。连续目标自动推进的实现与验证见 5.3.3；旧独立聊天脚本中的拒绝、丢回执和 Java 场景迁移仍未完成；本机、隔离后台及原生夹具验证不能代替实际 LiteLLM 授权与预算验收。
+
 ## 1 现状与设计前提
 
 ### 1.1 当前代码和验证证据
@@ -23,7 +41,7 @@
 | Desktop | 实际员工 Electron/Main/Codex 至 Java/PG 的签名准备与原生 Key 签发拒绝已联验；正常 hold/发送另有真实原生/Java 分段证据 | 仍须用实际受限业务 Key 完成同一次正向链，分段证据不拼成全链验收 |
 | 首期准入与在线费用 | TRUSTED_MAIN_V1 按现有业务控制准入；独立设备/进程证明延期，runtimeQualified=false；受限业务 Key 正向全链与正式企业/CNY 预算未验收 | 当前必要业务/原生授权缺失仍拒绝；累计付费 0 / CNY0.00，原 CNY1.00 上限不重置，无部署 |
 
-连续记录见 [实施计划](litellm-a04-implementation-plan.md)、[T08 历史记录](litellm-a04-t08-implementation-record.md)、[X01 历史记录](litellm-x01-implementation-record.md)及[静态复用审计](../../management/testing/results/a04-litellm-reuse-audit-20261014.json)。旧成功/失败均保留，M1 验收不自动转为新原生接口验收。
+连续记录见 [实施计划](litellm-a04-implementation-plan.md)、[T08 历史记录](litellm-a04-t08-implementation-record.md)、[X01 历史记录](litellm-x01-implementation-record.md)及旧方案验证记录（已随旧实现删除，可从 Git 历史恢复）。旧成功/失败均保留，M1 验收不自动转为新原生接口验收。
 
 ### 1.2 必须保持的产品规则
 
@@ -202,7 +220,7 @@ Main 私有 `findNativeRequestHold` 仅执行一次有界 GET，严格核对响�
 
 ### 5.2.4 Main 原领取摘要的持久保留
 
-原领取的一次性材料交给 Main 私有 recipient 前，`EnterpriseTaskService` 必须核对严格的 delivery 合同、原 CLAIM operationId 及实际 Key 字节的 SHA-256；然后将原 `fingerprint`、`expiresAt`、`operationId` 与 `executionAuthorized=false` 写入既有加密 owner 日志的该 CLAIM，并持久化 `CONSUMING`。日志沿原 intent、接受回执和 preparation 关联 task、generation、binding、lease、session、instance 与真实 thread；只有写入成功且当前权限、期限仍有效才交付材料。日志不保存 Key 字节，Renderer/preload 不返回该摘要。
+原领取的一次性材料交给 Main 私有 recipient 前，`taskExecution/TaskService` 必须核对严格的 delivery 合同、原 CLAIM operationId 及实际 Key 字节的 SHA-256；然后将原 `fingerprint`、`expiresAt`、`operationId` 与 `executionAuthorized=false` 写入既有加密 owner 日志的该 CLAIM，并持久化 `CONSUMING`。日志沿原 intent、接受回执和 preparation 关联 task、generation、binding、lease、session、instance 与真实 thread；只有写入成功且当前权限、期限仍有效才交付材料。日志不保存 Key 字节，Renderer/preload 不返回该摘要。
 
 delivery 只能随原 `UNCONFIRMED → CONSUMING` 写入一次，后续不能替换、移除或延长期限；清理与退出登录保留该原记录。Key 的实际到期时间若早于原 lease/session/proof 上界，recipient 定时失效和在途检查采用更早期限，不以领取或状态查回延长。旧版本没有 delivery 的记录可继续读取和清理，但不能补写摘要或恢复为当前可用材料。材料消费成功仍不证明原生采用，不授 turn 或上游发送；自动确认还须从原生取得真实 turn，并把完整原 hold 确认意图持久化后只发送一次签名确认。
 
@@ -254,9 +272,31 @@ Organization/Tag 通过 `/budget/new` 显式初始化 `budget_duration="1mo"` �
 
 额度写入与缓存同步状态分开；写入未知先核对，通知失败只恢复原通知，不重发推理。Pub/Sub 无全 worker ACK，页面重读、PUBLISH 返回值和固定等待均不构成全部生效证明；未确认新额度的实例由入口隔离并复测恢复。禁止用 `/cache/delete`/`flushall` 清模型响应缓存来代替预算鉴权缓存刷新。详细合同见[企业预算设计 4.3](litellm-enterprise-budget-design.md#43-缓存与生效状态)。
 
+### 5.3.3 业务执行与原生 turn 的对应关系（2026-10-19 确认）
+
+客户端只有登录后的原工作台，普通聊天和 Goal 是两种执行方式，不是个人/企业客户端模式。`generation` 是后台的业务执行单元，由 Main 和业务后台编排；LiteLLM 对每次实际模型请求核验 Key、授权和预算，不决定聊天轮次如何映射业务记录。
+
+| 操作 | generation | 原生记录与凭据 |
+| --- | --- | --- |
+| 用户发起一次普通聊天执行 | 新建一个 | 一个原生 turn；工具续接、压缩产生的模型请求仍属于此执行 |
+| 当前 turn 内追加输入（steer） | 沿用当前值 | 必须指向原 thread/turn；不重新准备或领取 Key |
+| 启动一次连续 Goal 执行 | 新建一个，整个连续执行共用 | 自动 turn 分别保留实际编号和历史；不因自动开始下一 turn 创建 generation 或换 Key |
+| Goal 已暂停、完成或终止后，由用户明确开始下一次执行 | 在原执行核清并闭合后新建 | 保留原 task/thread 与累计限制；不重开或覆盖旧 generation |
+| attach、刷新、历史读取或未知结果查询 | 不新建 | 只重连、回放或 GET 原操作，不隐式启动 Goal |
+
+准备意图增加可选、参与摘要和签名的 `executionMode: "GOAL"`；省略保持原普通聊天规范字节和单 turn 限制，不能在执行中把已签名的普通准备改成 Goal。首次请求仍原子激活原 generation/binding/task，首次 turn 与任务版本增量保持不可变。后续 Goal turn 的首个实际模型请求，经原 Main 签名确认后登记到 `enterprise_ai_goal_turn_activation`；每次请求仍检查当前账号/会话、模型与组织授权、Key/租约期限和累计调用限制。它不发行新预算、Key 或任务版本，也不解除早前 UNKNOWN。
+
+Main 在启用 Goal 前安装事件/审批监听器，并通过原生 `thread/settings/update` 写入本次已授权模型和执行策略。原生运行时负责自动推进，Main 不循环伪造 `turn/start`。中间 `turn/completed` 只记录该 turn，不关闭业务流或 generation；Goal 不再 active 且最后实际 turn 已结束后，才收集全部原生历史快照并上报一次终态、申请一次闭合。闭合可指向已登记的最后 Goal turn，首次激活记录不改写。失败、退出、撤权、到期、历史/来源不符或容量不足时停止并保留未决事实，不能通过新 generation 掩盖旧结果。
+
+自动 turn 的输入可能是原生 Goal 内部续推上下文，原生历史不一定包含 `userMessage`。Main 仅在已签名的 GOAL 执行内，为实际观察到的这类 turn 保存带 `goalContinuation: true` 的 V2 快照并纳入摘要；普通聊天仍要求原用户消息。后续历史核对只认可原已接受快照中的标记，不能把任意无用户消息的历史当成 Goal。所有实际 turn 都计入原生历史容量，容量不足时在新执行准备和凭据交付前拒绝。
+
+当前固定原生版本已在原工作台验证[新聊天启动 Goal](../../management/testing/results/workbench-native-goal-ui-20261019.json)和[已有聊天启动 Goal](../../management/testing/results/workbench-native-goal-existing-ui-20261019.json)：Goal 的两个真实 turn、三次模型请求共用一个 generation 与一次凭据交付，闭合后可继续普通聊天，刷新不新增执行。另有真实 PG 的后续 turn 激活、撤权、未决请求阻断、普通执行隔离与 V082 迁移验证；范围及全量回归中的既有 Git 测试失败见[验证汇总](../../management/testing/results/litellm-goal-generation-20261019.json)。界面的授权/网关/上游使用明确本机夹具，不代表生产 LiteLLM 全链或长任务续期验收。
+
 ### 5.4 五分钟 Key 与长任务
 
-租约续期和新 Key 申请独立。Main 在公开协议支持的路径采用新 Key，再撤旧 Key；不启用付费 auto_rotate，也不延长同一 Key。活动 turn、工具续接、压缩及并发任务采用尚未验收，G01 保留；不以短于五分钟的成功冒充长任务资格。
+凭据生命周期与 turn/generation 划分分开管理。同一次连续执行在原 Key、租约、正常会话与授权范围均有效时复用当前凭据；开始下一自动 turn 或收到 steer 不是轮换理由。普通聊天的新 generation 仍按现有准备/交付合同取得其绑定凭据，不能借用旧执行已消费的交付。
+
+租约续期和新 Key 申请独立。仅当有效期或授权策略要求时，才可在同一业务执行内走明确的续租/换 Key 流程；Main 须通过公开协议确认新 Key 实际采用后再撤旧 Key，不启用付费 auto_rotate，也不延长同一 Key。当前原生业务通道仍按原授权最短期限到期关闭，尚未实现运行中的透明续租/换 Key；到期停止，不逐 turn 重签发，不以创建新 generation 代替续期。长于当前 Key/租约期限的连续执行与并发换 Key 仍属 G01 待验收范围；短时多 turn 自动推进通过不能关闭该门禁。
 
 候选 auth.command 路径还须核对 app-server 的 bearer 缓存、刷新与 401 恢复：默认刷新间隔为 300 秒，`refresh_interval_ms=0` 只关闭主动刷新，不能当成每次请求重新取 Key。依据为[配置类型](../../codex/codex-rs/protocol/src/config_types.rs)和[命令调用/缓存实现](../../codex/codex-rs/login/src/auth/external_bearer.rs)。先建立受信 bootstrap，再分别证明首次、轮换、重启和并发上下文的真实采用；缺任一所需证据不放行长任务。
 
@@ -395,7 +435,7 @@ Main 持久保存原清理意图，响应丢失与原请求重试仅查询原结
 
 新增仅测试用的子 JVM，运行生产 DockerPackageLoader、真实 PG 权威及 Docker。实际 create/start 已成功但 CLI 回执被扣留时终止宿主 JVM；较高 fence 从原容器收敛，原 start 时间保持，实际动作各只有一次。另一场景在 CLI 尚未转发 create 时终止宿主，等待真实 PG 时钟使租约过期；原未决意图拒绝缺失证明和另一副本新增动作，保留资源及引用，迟到的原 CLI 实际创建后按原 ID 收敛。该场景不证明 daemon 内部已受理但未决的写入。
 
-当前冻结代码定向验证 4 项单元、3 项真实集成通过；随后完整相关回归 10 项单元、17 项真实集成全部通过，无失败、错误或跳过，保留原九项物理加载断言。14 个当批测试容器及两类测试网络均已确认无遗留。仅两份 Java 测试源码新增/修改，生产源码、当前构建 JAR 和旧部署 JAR 哈希未变，测试子 JVM 类不进入生产 JAR。报告见 [T08 宿主执行端崩溃恢复](../../management/testing/results/a04-t08-host-executor-crash-20261014.json)。
+当前冻结代码定向验证 4 项单元、3 项真实集成通过；随后完整相关回归 10 项单元、17 项真实集成全部通过，无失败、错误或跳过，保留原九项物理加载断言。14 个当批测试容器及两类测试网络均已确认无遗留。仅两份 Java 测试源码新增/修改，生产源码、当前构建 JAR 和旧部署 JAR 哈希未变，测试子 JVM 类不进入生产 JAR。报告见 旧方案验证记录（已随旧实现删除，可从 Git 历史恢复）。
 
 完整 T08 仍未验收：观察器崩溃、daemon 内部未决写入、工作者续租/长期过期、旧代理业务退役、实际在途排空及最终引用释放仍待补齐。内部测试证书不代替独立可信运行资格；该来源仍暂无，原 native 创建前的可信 bootstrap、采用与一次性 dispatch 及 T09–T13/X01–X03 全链仍未完成。累计付费调用 0、费用 CNY 0.00、原上限 CNY 1.00 不重置；完整在线费用上界尚未合格，本轮未读取 Provider 配置。未升级部署、未暂存或提交，Goal 保持 active。
 
@@ -403,7 +443,7 @@ Main 持久保存原清理意图，响应丢失与原请求重试仅查询原结
 
 D10 现支持有不可变历史登记及执行器归属的非当前、无模型秘密绑定代理。授权和副作用前重验当前租约、原资源与非当前身份；全部 LIVE/UNKNOWN 引用须由所属权威另行结清，删除入口不自动释放候选引用。当前代理继续受 V022 PG 约束保护。主机沿用同环境互斥与 create/start 未决核对，核对精确原 containerId、固定脚本/image/env/mount/network 后仅删除已停止的容器，不 stop/kill/force。原删除意图和缺失事实持久化后才清理该代理控制材料并确认资源；回执未知时保留材料和原步骤，较高 fence 只核对原 ID。节点删除行为保留。
 
-首轮 4 项单元、2 项真实集成中 1 项失败，修复新增用例对 Spring 延迟提交异常的错误预期；第二轮 4 项单元、1 项集成失败，修复新增用例对现有执行器冲突错误码的错误预期，补充原容器仍已停止的断言。第三轮完整相关回归的 HTTP 套件发现跨用例 PG reset 与宿主目录不一致：前一用例已将宿主 fence 提高，后一用例重置 PG 却复用该目录，生产按较低 fence 正确拒绝。修复只同步重置测试所属目录，并先确认无所属容器残留，用例内 fence 及生产规则不改。三轮失败日志/XML/冻结源码保留；随后第四轮全部 7 项 HTTP 用例通过。最终当前代码相关验证为 10 项单元、55 项真实集成无失败、错误或跳过：单元、物理加载、资源权威及接收集合取本轮第三轮的通过结果，HTTP 取第四轮完整复跑；对应未修改代码哈希重新核对，不以第三轮失败构建冒充通过。实际旧代理 rm、回执丢失/原步骤高 fence 恢复、当前代理保护、UNKNOWN 引用阻断、错误执行器、未登记历史和脚本篡改拒绝、运行中替代代理保留均已核对。证据见 [T08 历史旧代理条件删除报告](../../management/testing/results/a04-t08-retired-proxy-delete-20261014.json)。
+首轮 4 项单元、2 项真实集成中 1 项失败，修复新增用例对 Spring 延迟提交异常的错误预期；第二轮 4 项单元、1 项集成失败，修复新增用例对现有执行器冲突错误码的错误预期，补充原容器仍已停止的断言。第三轮完整相关回归的 HTTP 套件发现跨用例 PG reset 与宿主目录不一致：前一用例已将宿主 fence 提高，后一用例重置 PG 却复用该目录，生产按较低 fence 正确拒绝。修复只同步重置测试所属目录，并先确认无所属容器残留，用例内 fence 及生产规则不改。三轮失败日志/XML/冻结源码保留；随后第四轮全部 7 项 HTTP 用例通过。最终当前代码相关验证为 10 项单元、55 项真实集成无失败、错误或跳过：单元、物理加载、资源权威及接收集合取本轮第三轮的通过结果，HTTP 取第四轮完整复跑；对应未修改代码哈希重新核对，不以第三轮失败构建冒充通过。实际旧代理 rm、回执丢失/原步骤高 fence 恢复、当前代理保护、UNKNOWN 引用阻断、错误执行器、未登记历史和脚本篡改拒绝、运行中替代代理保留均已核对。证据见 旧方案验证记录（已随旧实现删除，可从 Git 历史恢复）。
 
 候选引用由明确标注的内部夹具结清，停止旧代理也是本轮物理删除前置条件；这不证明 T11 真实请求/代次/UNKNOWN 业务排空或旧代理完整退役。测试资源逐项确认已回收，旧部署 JAR 未改，未升级部署、未暂存或提交；Desktop/client 无代码改动，本轮未重复其检查。独立可信资格仍暂无，原 native bootstrap/采用、一次性 dispatch、诊断/激活/恢复/页面及 T08–T13/X01–X03 全链仍未完成。新增付费调用 0，累计 0、CNY 0.00，原累计上限 CNY 1.00 不重置，完整在线费用上界尚未合格，Goal 保持 active。
 

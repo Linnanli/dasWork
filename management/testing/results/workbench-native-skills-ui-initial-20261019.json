@@ -1,0 +1,47 @@
+{
+  "schemaVersion": 1,
+  "generatedAt": "2026-10-19T10:31:52.898Z",
+  "scope": "complete-production-main-preload-original-app-native-local-network-authority",
+  "completedTurns": 0,
+  "steerProbe": false,
+  "toolsProbe": false,
+  "skillsProbe": true,
+  "checks": [],
+  "failures": [
+    "Cannot read properties of undefined (reading 'some')"
+  ],
+  "resourcesClosed": true,
+  "paidCalls": 0,
+  "costCny": "0.00",
+  "limitations": [
+    "Complete production Main, preload, original App, task driver, native host and pinned app-server run without replacing IPC handlers. Login, business authority and Provider responses are explicit local network fixtures.",
+    "Actual Electron safeStorage reads the Main-owned owner journal for fixture assertions. No saved key or private runtime configuration is exposed to Renderer.",
+    "This verifies login, original model selection, three UI conversation turns and optional running-turn steering or local command/patch UI. It does not prove real Java/PG/LiteLLM grants, paid budgets or automatic continuous goals."
+  ],
+  "runtimeVersion": "codex-cli 0.158.0-alpha.2.1",
+  "diagnostic": {
+    "mainFailureStages": [],
+    "stats": {
+      "registrationPosts": 1,
+      "taskPosts": 0,
+      "preparationPosts": 0,
+      "issuePosts": 0,
+      "claimPosts": 0,
+      "nativePosts": 0,
+      "nativeModelDiscoveryRequests": 0,
+      "confirmationPosts": 0,
+      "lifecyclePosts": 0,
+      "lifecycleGets": 0,
+      "lifecyclePendingGets": 0,
+      "closurePosts": 0,
+      "closureGets": 0,
+      "closurePendingGets": 0,
+      "upstreamCalls": 0,
+      "signatureChecks": 1,
+      "requestPromptExact": false
+    },
+    "fixtureFailures": [],
+    "nativeState": null
+  },
+  "rendererText": "C\ndasWork\n新对话\n插件\nPROJECTS\nOpen a local project folder\nQUICK CHATS\nNo quick chats\nHow can I help you today?\n选择项目\n\n\n\n\n输入消息（@ 提及工具，/ 输入命令）\n请求批准\nSelect model\n账户"
+}

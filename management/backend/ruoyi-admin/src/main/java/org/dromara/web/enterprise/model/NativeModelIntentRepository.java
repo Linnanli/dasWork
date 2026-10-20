@@ -42,7 +42,7 @@ public final class NativeModelIntentRepository {
             where (n.model_id,n.model_revision,n.price_revision)=(?,?,?)
             """,model,revision,price);
         if(rows.size()!=1)throw sourceUnavailable();var row=rows.getFirst();
-        var mapping=json.read(row.get("model_snapshot").toString(),AiCatalogContracts.RevisionView.class);
+        var mapping=json.read(row.get("model_snapshot").toString(),AiCatalogContracts.ModelRevisionSnapshot.class);
         if(!String.valueOf(model).equals(mapping.modelId()) || !String.valueOf(revision).equals(mapping.revision())
             || !row.get("provider_id").toString().equals(mapping.providerId()) || !row.get("provider_config_version").toString().equals(mapping.providerConfigVersion())
             || !row.get("config_digest").equals(mapping.configDigest()) || mapping.credentialVersion()!=null || row.get("legacy_credential")!=null

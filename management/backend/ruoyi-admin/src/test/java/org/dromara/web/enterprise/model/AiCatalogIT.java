@@ -60,15 +60,6 @@ class AiCatalogIT {
         assertEquals("2",changed.version());assertEquals(provider,providers.create(actor,request));
         assertCode("COMMAND_CONFLICT",()->providers.create(actor,new CreateProvider(request.commandId(),"创建","另一供应商",null,AiCatalogPolicy.PROTOCOL,request.endpoint())));
     }
-    @Test void historicalMappingReadsKeepTheirOriginalProviderConfiguration(){
-        ProviderView provider=provider();ModelView model=model("stable-alias");
-        var original=historicalRevision(model,provider);
-        var preview=impacts.preview(actor,ProviderConfigurationService.configPreview(provider.id(),provider.version(),AiCatalogPolicy.PROTOCOL,"https://api.provider.test/v2"));
-        providers.update(actor,provider.id(),new UpdateProvider(command(),"地址升级",provider.version(),provider.name(),"",AiCatalogPolicy.PROTOCOL,"https://api.provider.test/v2",preview.previewId()));
-        var restarted=new ModelCatalogService(store,json,List.of(),new AiControlService(jdbc));
-        assertEquals(original,restarted.getRevision(actor,model.id(),"1"));
-        assertEquals("https://api.provider.test/v1",providers.configs(actor,provider.id(),1,20).items().stream().filter(v->v.revision().equals("1")).findFirst().orElseThrow().endpoint());
-    }
     @Test void previewRechecksCatalogAndArchivePreservesImmutableHistory(){
         ProviderView provider=provider();var preview=impacts.preview(actor,ProviderConfigurationService.deletePreview(provider.id(),provider.version()));
         model("unrelated-change");
@@ -79,9 +70,9 @@ class AiCatalogIT {
         assertCode("OBJECT_ARCHIVED",()->providers.update(actor,provider.id(),new UpdateProvider(command(),"更新",archived.version(),"新名","",AiCatalogPolicy.PROTOCOL,provider.endpoint(),null)));
     }
     @Test void metadataEditsDoNotChangeInferenceDigestAndAuthorityIsCurrent(){
-        var provider=provider();var model=model("digest-stable");var mapping=historicalRevision(model,provider);
-        var renamed=models.update(actor,model.id(),new UpdateModel(command(),"显示名","2","新的显示名","说明"));
-        assertEquals(mapping.configDigest(),models.getRevision(actor,model.id(),"1").configDigest());
+        var provider=provider();var model=model("digest-stable");
+        var renamed=models.update(actor,model.id(),new UpdateModel(command(),"显示名",model.version(),"新的显示名","说明"));
+        assertEquals(model.alias(),renamed.alias());
         assertCode("VERSION_CONFLICT",()->models.update(actor,model.id(),new UpdateModel(command(),"过期",model.version(),"名称","")));
         jdbc.update("update sys_user set auth_version=auth_version+1 where user_id=1");
         assertCode("AUTH_REVOKED",()->models.get(actor,renamed.id(),null,null));
@@ -97,13 +88,6 @@ class AiCatalogIT {
     }
     private ProviderView provider(){return providers.create(actor,new CreateProvider(command(),"创建","Provider","",AiCatalogPolicy.PROTOCOL,"https://api.provider.test/v1"));}
     private ModelView model(String alias){return models.create(actor,new CreateModel(command(),"创建",alias,alias,""));}
-    private RevisionView historicalRevision(ModelView model,ProviderView provider){
-        var snapshot=new RevisionView(model.id(),"1",provider.id(),"1",null,"historical-model","v1",List.of("TEXT"),100L,50L,List.of(),"a".repeat(64),List.of("credentialVersion"),null);
-        store.tx(()->{
-            jdbc.update("insert into enterprise_ai_model_revision(model_id,revision,provider_id,provider_config_version,config_digest,snapshot) values(?,1,?,1,?,?::jsonb)",Long.parseLong(model.id()),Long.parseLong(provider.id()),snapshot.configDigest(),json.write(snapshot));
-            jdbc.update("update enterprise_ai_model set version=2,next_revision=2 where id=?",Long.parseLong(model.id()));return null;
-        });return snapshot;
-    }
     private static String command(){return UUID.randomUUID().toString();}
     private void assertCount(long count,String table){assertEquals(count,jdbc.queryForObject("select count(*) from "+table,Long.class));}
     private static void assertCode(String code,Runnable work){assertEquals(code,assertThrows(EnterpriseException.class,work::run).code());}

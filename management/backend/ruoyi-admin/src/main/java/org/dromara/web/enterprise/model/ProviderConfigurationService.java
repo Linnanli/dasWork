@@ -118,11 +118,11 @@ public class ProviderConfigurationService {
     }
     public static PreviewRequest configPreview(String id,String version,String profile,String endpoint) {
         return new PreviewRequest(ImpactAction.PROVIDER_CONFIG,id,version,
-            new Proposed(profile,endpoint,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null));
+            new Proposed(profile,endpoint,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null));
     }
     public static PreviewRequest deletePreview(String id,String version) {
         return new PreviewRequest(ImpactAction.PROVIDER_DELETE,id,version,
-            new Proposed(null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null));
+            new Proposed(null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null));
     }
     private <T>T read(EnterpriseActor actor,Supplier<T> work){return store.tx(()->{store.lockInstance();actor.requireAiAdmin();store.requireCurrentActor(actor);return work.get();});}
     private ProviderView command(EnterpriseActor actor,String command,String type,String target,Object request,Supplier<ProviderView> work){

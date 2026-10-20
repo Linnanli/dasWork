@@ -100,7 +100,7 @@ class EnterpriseContractIT {
 
     @BeforeEach
     void reset() throws Exception {
-        assertEquals("V001,V002,V003,V004,V005,V006,V007,V008,V009,V010,V011,V012,V013,V014,V015,V016,V017,V018,V019,V020,V021,V022,V023,V024,V025,V026,V027,V028,V029,V030,V031,V032,V033,V034,V035,V036,V037,V038,V039,V040,V041,V042,V043,V044,V045,V046,V047,V048,V049,V050,V051,V052,V053,V054,V055,V056,V057,V058,V059,V060,V061,V062,V065,V066,V067,V068,V069,V070,V071,V072,V073,V074,V075,V076,V077,V078,V079,V080", jdbc.queryForObject("select string_agg(version, ',' order by version) from enterprise_schema_history", String.class));
+        assertEquals("V001,V002,V003,V004,V005,V006,V007,V008,V009,V010,V011,V012,V013,V014,V015,V016,V017,V018,V019,V020,V021,V022,V023,V024,V025,V026,V027,V028,V029,V030,V031,V032,V033,V034,V035,V036,V037,V038,V039,V040,V041,V042,V043,V044,V045,V046,V047,V048,V049,V050,V051,V052,V053,V054,V055,V056,V057,V058,V059,V060,V061,V062,V065,V066,V067,V068,V069,V070,V071,V072,V073,V074,V075,V076,V077,V078,V079,V080,V081,V082", jdbc.queryForObject("select string_agg(version, ',' order by version) from enterprise_schema_history", String.class));
         jdbc.execute("""
             truncate enterprise_ai_task,enterprise_ai_control_outbox,enterprise_ai_model_grant_item,enterprise_ai_model_grant,enterprise_ai_integration_outbox,enterprise_ai_operation,enterprise_ai_impact_item,enterprise_ai_impact_preview,enterprise_ai_origin_session,enterprise_ai_session_revocation,
               enterprise_ai_price_source_ref,enterprise_ai_price_item,enterprise_ai_price_revision,enterprise_ai_price_source,
@@ -518,7 +518,7 @@ class EnterpriseContractIT {
         for(String suffix:List.of("/revisions","/prices")){
             var removed=request("POST","/enterprise/ai/models/"+model.get("id")+suffix,admin,aiMutation(Map.of()));
             assertEquals(404,removed.body().get("code"));
-            assertEquals(0,((Number)data("GET","/enterprise/ai/models/"+model.get("id")+suffix,admin,null).get("total")).intValue());
+            assertEquals(404,request("GET","/enterprise/ai/models/"+model.get("id")+suffix,admin,null).body().get("code"));
         }
         var malformed=aiMutation(Map.of("expectedVersion",3,"displayName","错误版本"));
         assertEquals(400,request("PUT","/enterprise/ai/models/"+model.get("id"),admin,malformed).status());
@@ -1310,58 +1310,6 @@ class EnterpriseContractIT {
         assertEquals(0,jdbc.queryForObject("select count(*) from enterprise_ai_credential_cleanup_receipt",Integer.class));assertEquals(0,jdbc.queryForObject("select count(*) from enterprise_ai_credential_cleanup_challenge where consumed_at is not null",Integer.class));
         assertEquals(410,request("POST",base+"/credentials:revoke",desktop.token(),body).status());assertEquals(1,jdbc.queryForObject("select count(*) from enterprise_ai_credential_cleanup_receipt",Integer.class));assertNoTaskExecutionGrant();
     }
-    @Test
-    void signedCleanupOfUnsentInternalFixtureWorksFromFreshOwnerAfterOriginalLogoutAndLeaseRevocation() throws Exception {
-        initialize();var desktop=taskDesktop("it.admin");var task=registeredTask(desktop,"cleanup-internal-source-fixture");var source=cleanupSourceFixture(desktop,task);
-        new org.dromara.web.enterprise.gateway.GatewayBindingLeaseService(enterpriseStore,new org.dromara.web.enterprise.integration.AiJson(json)).revoke(source.get("lease_id").toString());
-        assertEquals(200,request("POST","/desktop/auth/logout",desktop.token(),Map.of()).status());var fresh=taskDesktop("it.admin");
-        var intent=cleanupIntent(fresh,task);intent.put("credentialOperationId",source.get("operationId"));String base=credentialBase(task);
-        var c=data("POST",base+"/credential-cleanup-challenges",fresh.token(),intent);var receipt=data("POST",base+"/credentials:revoke",fresh.token(),cleanupBody(fresh,intent,c));
-        assertEquals("ACCEPTED",receipt.get("state"));assertEquals(false,receipt.get("executionAuthorized"));var credential=map(receipt.get("credential"));
-        assertEquals(source.get("credential_id").toString(),credential.get("id"));assertEquals("REVOKED",credential.get("state"));assertEquals("CONFIRMED",credential.get("cleanupState"));
-        assertEquals(source.get("credential_id").toString(),jdbc.queryForObject("select after_value->>'nativeCredentialId' from enterprise_audit where action='REVOKE_DESKTOP_CREDENTIAL'",String.class));
-        assertFalse(jdbc.queryForObject("select after_value ? 'credential' from enterprise_audit where action='REVOKE_DESKTOP_CREDENTIAL'",Boolean.class));
-        assertEquals(0,jdbc.queryForObject("select count(*) from enterprise_ai_native_delivery",Integer.class));assertTrue(jdbc.queryForObject("select send_started_at is null and native_fingerprint is null from enterprise_ai_native_credential",Boolean.class));
-        assertEquals("PENDING",jdbc.queryForObject("select state from enterprise_ai_binding",String.class));assertEquals("PREPARED",jdbc.queryForObject("select state from enterprise_ai_generation",String.class));
-        assertEquals(0,jdbc.queryForObject("select count(*) from enterprise_ai_attempt",Integer.class));assertEquals(0,jdbc.queryForObject("select count(*) from enterprise_ai_task_attempt_call",Integer.class));
-        assertEquals(receipt,data("GET","/desktop/ai/credential-cleanups/"+intent.get("operationId"),fresh.token(),null));
-    }
-    @Test
-    void cleanupOwnerLossAtAuditCommitRollsBackSignatureRevocationAndReceipt() throws Exception {
-        initialize();var desktop=taskDesktop("it.admin");var task=registeredTask(desktop,"cleanup-commit-owner-fixture");var source=cleanupSourceFixture(desktop,task);
-        var intent=cleanupIntent(desktop,task);intent.put("credentialOperationId",source.get("operationId"));String base=credentialBase(task);var c=data("POST",base+"/credential-cleanup-challenges",desktop.token(),intent);var body=cleanupBody(desktop,intent,c);
-        jdbc.execute("create function cleanup_late_owner() returns trigger language plpgsql as $$begin if new.action='REVOKE_DESKTOP_CREDENTIAL' then update sys_user set auth_version=auth_version+1 where user_id=new.actor_id;end if;return new;end$$");
-        jdbc.execute("create trigger cleanup_late_owner before insert on enterprise_audit for each row execute function cleanup_late_owner()");
-        try{assertEquals(503,request("POST",base+"/credentials:revoke",desktop.token(),body).status());}finally{jdbc.execute("drop trigger cleanup_late_owner on enterprise_audit");jdbc.execute("drop function cleanup_late_owner()");}
-        assertEquals("ISSUING",jdbc.queryForObject("select state from enterprise_ai_native_credential",String.class));assertEquals(0,jdbc.queryForObject("select count(*) from enterprise_ai_credential_cleanup_receipt",Integer.class));assertEquals(0,jdbc.queryForObject("select count(*) from enterprise_ai_credential_cleanup_challenge where consumed_at is not null",Integer.class));
-        assertEquals("ACCEPTED",data("POST",base+"/credentials:revoke",desktop.token(),body).get("state"));
-    }
-    /** Internal PG preparation/control fixture only: no qualification bean, Key creation, native thread or execution acceptance. */
-    private Map<String,Object> cleanupSourceFixture(TaskDesktop desktop,Map<String,Object> task) {
-        var aiJson=new org.dromara.web.enterprise.integration.AiJson(json);
-        enterpriseStore.tx(()->{
-            jdbc.update("insert into enterprise_ai_provider(id,name,current_config_version) values(20,'cleanup-internal-fixture',1)");
-            jdbc.update("insert into enterprise_ai_provider_config_revision(provider_id,revision,protocol_profile_id,endpoint) values(20,1,'OPENAI_CHAT_COMPLETIONS_V1','https://provider.test/v1')");
-            jdbc.update("insert into enterprise_ai_model(id,alias,display_name) values(100,'cleanup-internal-fixture','Internal cleanup fixture')");
-            jdbc.update("insert into enterprise_ai_model_revision(model_id,revision,provider_id,provider_config_version,config_digest,snapshot) values(100,1,20,1,?,'{}')","a".repeat(64));
-            jdbc.update("insert into enterprise_ai_price_revision(id,model_id,revision,model_revision,currency,effective_at,snapshot) values(1,100,1,1,'CNY',clock_timestamp(),'{}')");
-            jdbc.update("update enterprise_ai_model set active_revision=1,active_price_revision=1,active_release_id=?::uuid where id=100",UUID.randomUUID().toString());return null;
-        });
-        return enterpriseStore.tx(()->{
-            String taskId=task.get("taskId").toString(),session=desktop.proof().get("sessionRef").toString(),instance=desktop.proof().get("executionInstanceId").toString(),generationOp=UUID.randomUUID().toString();
-            var control=jdbc.queryForMap("select policy_epoch,catalog_version from enterprise_ai_control_state where instance_id=1");var owner=jdbc.queryForMap("select actor_id,auth_version from enterprise_ai_desktop_session where ref=?::uuid",session);
-            var input=new org.dromara.web.enterprise.execution.DesktopGenerationProof.Intent(1,generationOp,taskId,"1",instance,task.get("nativeThreadId").toString(),"REUSE",null,new org.dromara.web.enterprise.execution.DesktopGenerationProof.Selection("100","1","1",control.get("policy_epoch").toString(),control.get("catalog_version").toString(),"c".repeat(64)));
-            jdbc.update("with moment as materialized(select clock_timestamp() now) insert into enterprise_ai_generation_challenge(id,operation_id,task_id,session_ref,execution_instance_id,actor_id,native_thread_id,expected_version,intent,body_hash,nonce,issued_at,expires_at) select ?::uuid,?::uuid,?::uuid,?::uuid,?::uuid,?,?,1,?::jsonb,?,?,now,now+interval '60 seconds' from moment",UUID.randomUUID().toString(),generationOp,taskId,session,instance,owner.get("actor_id"),input.nativeThreadId(),org.dromara.web.enterprise.execution.DesktopGenerationProof.canonical(input),org.dromara.web.enterprise.execution.DesktopGenerationProof.bodyHash(input),"a".repeat(64));
-            jdbc.update("update enterprise_ai_generation_challenge set consumed_at=clock_timestamp() where operation_id=?::uuid",generationOp);
-            var now=EnterpriseStore.instant(jdbc.queryForObject("select clock_timestamp()",java.sql.Timestamp.class));var evidence=new org.dromara.web.enterprise.execution.ExecutionRuntimeQualification.Evidence("http-cleanup-fixture:no-runtime-attestation","1",desktop.proof().get("enterpriseId").toString(),EnterpriseStore.number(owner.get("actor_id")),EnterpriseStore.number(owner.get("auth_version")),session,instance,desktop.proof().get("keyFingerprint").toString(),now,now.plusSeconds(3600));
-            org.dromara.web.enterprise.execution.DesktopCredentialCleanupFixture.prepareCommit(enterpriseStore,aiJson,input,evidence);
-            var source=jdbc.queryForMap("select * from enterprise_ai_generation_preparation where operation_id=?::uuid",generationOp);String operation=UUID.randomUUID().toString();
-            var credentialIntent=new org.dromara.web.enterprise.execution.DesktopCredentialProof.Intent(1,operation,taskId,"2",instance,generationOp,"ISSUE");
-            jdbc.update("with moment as materialized(select clock_timestamp() now) insert into enterprise_ai_credential_challenge(id,operation_id,task_id,session_ref,execution_instance_id,actor_id,preparation_operation_id,expected_version,action,intent,body_hash,nonce,issued_at,expires_at) select ?::uuid,?::uuid,?::uuid,?::uuid,?::uuid,?,?::uuid,2,'ISSUE',?::jsonb,?,?,now,now+interval '60 seconds' from moment",UUID.randomUUID().toString(),operation,taskId,session,instance,owner.get("actor_id"),generationOp,org.dromara.web.enterprise.execution.DesktopCredentialProof.canonical(credentialIntent),org.dromara.web.enterprise.execution.DesktopCredentialProof.bodyHash(credentialIntent),"b".repeat(64));
-            jdbc.update("update enterprise_ai_credential_challenge set consumed_at=clock_timestamp() where operation_id=?::uuid",operation);
-            jdbc.update("insert into enterprise_ai_credential_control_receipt(operation_id,task_id,task_version,action,state,http_status,preparation_operation_id,credential_id,delivery_id) values(?::uuid,?::uuid,2,'ISSUE','ACCEPTED',200,?::uuid,?::uuid,?::uuid)",operation,taskId,generationOp,source.get("credential_id").toString(),source.get("delivery_id").toString());source.put("operationId",operation);return source;
-        });
-    }
     private Map<String,Object> cleanupIntent(TaskDesktop desktop,Map<String,Object> task){var intent=new LinkedHashMap<String,Object>();intent.put("schemaVersion",1);intent.put("operationId",UUID.randomUUID().toString());intent.put("taskId",task.get("taskId"));intent.put("executionInstanceId",desktop.proof().get("executionInstanceId"));intent.put("credentialOperationId",UUID.randomUUID().toString());return intent;}
     private Map<String,Object> cleanupBody(TaskDesktop desktop,Map<String,Object> intent,Map<String,Object> c) throws Exception {
         var signer=java.security.Signature.getInstance("Ed25519");signer.initSign(desktop.key().getPrivate());signer.update(org.dromara.web.enterprise.execution.DesktopCredentialCleanupProof.payload(c.get("taskId").toString(),c.get("bodyHash").toString(),c.get("nonce").toString(),c.get("issuedAt").toString(),c.get("expiresAt").toString(),c.get("enterpriseId").toString(),c.get("sessionRef").toString(),c.get("executionInstanceId").toString(),c.get("keyFingerprint").toString(),c.get("challengeId").toString(),c.get("operationId").toString()));
@@ -1404,117 +1352,6 @@ class EnterpriseContractIT {
         return Base64.getEncoder().encodeToString(signature.sign());
     }
 
-    @Test void aiRetirementHttpAcceptsAnAlreadyDrainedDraftAndReplaysItsOriginalReceipt() throws Exception {
-        String admin=initialize();var model=retirementDraft(admin,"retire-draft");String id=model.get("id").toString();
-        var preview=retirementPreview(admin,id,"1",model.get("version").toString());assertTrue(((List<?>)preview.get("blockedReasons")).isEmpty());
-        var input=aiMutation(Map.of("expectedVersion",model.get("version"),"previewId",preview.get("previewId")));
-        String path="/enterprise/ai/models/"+id+"/revisions/1/retire";
-        var accepted=request("POST",path,admin,input);assertEquals(202,accepted.status());var receipt=map(accepted.body().get("data"));
-        var complete=awaitRetirement(admin,receipt.get("operationId").toString(),"SUCCEEDED");assertEquals("NOT_REQUIRED",complete.get("cleanupState"));
-        assertEquals("3",map(complete.get("result")).get("appliedVersion"));
-        assertEquals(202,request("POST",path,admin,input).status());assertEquals(receipt,map(request("POST",path,admin,input).body().get("data")));
-        assertEquals(receipt,data("GET","/enterprise/commands/"+input.get("commandId"),admin,null).get("result"));
-        var retired=data("GET","/enterprise/ai/models/"+id+"/revisions/1",admin,null);assertNotNull(retired.get("retiredAt"));
-        assertEquals(1,jdbc.queryForObject("select count(*) from enterprise_ai_model_revision where model_id=?",Integer.class,Long.parseLong(id)));
-        assertEquals(1,jdbc.queryForObject("select count(*) from enterprise_audit where action='AI_REVISION_RETIRED'",Integer.class));
-        assertEquals(false,data("GET","/enterprise/ai/models/"+id,admin,null).get("enabled"));
-        assertNull(data("GET","/enterprise/ai/default-model",admin,null).get("modelId"));
-        assertTrue(((List<?>)retirementPreview(admin,id,"1","3").get("blockedReasons")).contains("REVISION_ALREADY_RETIRED"));
-        assertEquals(400,request("POST",path+"?force=true",admin,input).status());
-        var invalid=new LinkedHashMap<>(input);invalid.put("commandId",UUID.randomUUID().toString());invalid.put("force",true);
-        assertEquals(400,request("POST",path,admin,invalid).status());
-    }
-    @Test void aiRetirementHttpRejectsEnabledActiveAndClearsOnlyADrainedDisabledPointer() throws Exception {
-        String admin=initialize();var model=retirementDraft(admin,"retire-disabled");String id=model.get("id").toString();long target=Long.parseLong(id);
-        // Explicit catalog-only fixture. This does not establish an actually deployed or qualified active release.
-        String release=UUID.randomUUID().toString();
-        var price=new org.dromara.web.enterprise.model.AiCatalogContracts.PriceView("99001","1","1","USD",List.of(),List.of(),"2099-01-01T00:00:00Z",null,null,"PRICE_V1",List.of());
-        jdbc.update("insert into enterprise_ai_price_revision(id,model_id,revision,model_revision,currency,effective_at,snapshot) values(99001,?,1,1,'USD','2099-01-01T00:00:00Z',?::jsonb)",target,json.writeValueAsString(price));
-        jdbc.update("update enterprise_ai_model set version=3,next_price_revision=2 where id=?",target);
-        jdbc.update("update enterprise_ai_model set active_revision=1,active_price_revision=1,active_release_id=?::uuid,enabled=true where id=?",release,target);
-        var blocked=retirementPreview(admin,id,"1","3");assertTrue(((List<?>)blocked.get("blockedReasons")).contains("ENABLED_ACTIVE_REVISION"));
-        assertEquals(409,request("POST","/enterprise/ai/models/"+id+"/revisions/1/retire",admin,aiMutation(Map.of("expectedVersion","3","previewId",blocked.get("previewId")))).status());
-        assertEquals(0,jdbc.queryForObject("select count(*) from enterprise_ai_operation",Integer.class));
-        var disablePreview=data("POST","/enterprise/ai/impacts:preview",admin,Map.of("action","MODEL_DISABLE","targetId",id,"expectedVersion","3","proposed",Map.of()));
-        data("POST","/enterprise/ai/models/"+id+"/disable",admin,aiMutation(Map.of("expectedVersion","3","previewId",disablePreview.get("previewId"))));
-        var ready=retirementPreview(admin,id,"1","4");var input=aiMutation(Map.of("expectedVersion","4","previewId",ready.get("previewId")));
-        var accepted=request("POST","/enterprise/ai/models/"+id+"/revisions/1/retire",admin,input);assertEquals(202,accepted.status());
-        awaitRetirement(admin,map(accepted.body().get("data")).get("operationId").toString(),"SUCCEEDED");
-        var current=data("GET","/enterprise/ai/models/"+id,admin,null);assertEquals(false,current.get("enabled"));assertNull(current.get("active"));assertEquals("5",current.get("version"));
-        assertEquals(1,jdbc.queryForObject("select count(*) from enterprise_ai_price_revision where model_id=?",Integer.class,target));
-        assertEquals("1",jdbc.queryForObject("select previous_revision::text from enterprise_ai_operation where kind='REVISION_RETIRE'",String.class));
-        assertThrows(org.springframework.dao.DataAccessException.class,()->jdbc.update("update enterprise_ai_model set active_revision=1,active_price_revision=1,active_release_id=?::uuid where id=?",release,target));
-    }
-    @Test void aiRetirementHttpReportsRealGenerationAndRequestDependenciesAndRejectsStalePreview() throws Exception {
-        String admin=initialize();var model=retirementDraft(admin,"retire-dependencies");String id=model.get("id").toString();long target=Long.parseLong(id);
-        var early=retirementPreview(admin,id,"1","2");String task=UUID.randomUUID().toString(),binding=UUID.randomUUID().toString();
-        jdbc.update("insert into enterprise_ai_task(id,instance_id,subject_type,subject_id,created_session_ref,created_instance_id) values(?::uuid,1,'SERVICE','retirement-record-fixture',?::uuid,?::uuid)",task,UUID.randomUUID().toString(),UUID.randomUUID().toString());
-        long epoch=jdbc.queryForObject("select policy_epoch from enterprise_ai_control_state where instance_id=1",Long.class);
-        jdbc.update("insert into enterprise_ai_generation(task_id,generation,session_ref,execution_instance_id,model_id,model_revision,policy_epoch,state) values(?::uuid,1,?::uuid,?::uuid,?,1,?,'READY')",task,UUID.randomUUID().toString(),UUID.randomUUID().toString(),target,epoch);
-        jdbc.update("insert into enterprise_ai_binding(id,task_id,generation,model_id,model_revision,purpose,check_id,state) values(?::uuid,?::uuid,1,?,1,'DIAGNOSTIC',?::uuid,'ACTIVE')",binding,task,target,UUID.randomUUID().toString());
-        var blocked=retirementPreview(admin,id,"1","2");assertEquals(1L,((Number)map(blocked.get("counts")).get("runningTaskCount")).longValue());
-        assertTrue(((List<?>)blocked.get("blockedReasons")).containsAll(List.of("GENERATION_NOT_CLOSED","BINDING_NOT_REVOKED")));
-        assertEquals(409,request("POST","/enterprise/ai/models/"+id+"/revisions/1/retire",admin,aiMutation(Map.of("expectedVersion","2","previewId",early.get("previewId")))).status());
-        assertNull(jdbc.queryForObject("select retired_at from enterprise_ai_model_revision where model_id=?",java.sql.Timestamp.class,target));
-        enterpriseStore.tx(()->{new org.dromara.web.enterprise.gateway.GatewayServiceIdentity(enterpriseStore).register(new org.dromara.web.enterprise.gateway.GatewayServiceIdentity.Registration("retirement-record-fixture","retirement-record-fixture","d".repeat(64)));return null;});
-        jdbc.update("insert into enterprise_ai_request(id,gateway_id,exchange_id,task_id,generation,binding_id,purpose,model_id,model_revision,received_at,payload_hash,admission_hash,organization_snapshot) values(?::uuid,'retirement-record-fixture',?::uuid,?::uuid,1,?::uuid,'DIAGNOSTIC',?,1,now(),repeat('a',64),repeat('b',64),'{}')",UUID.randomUUID().toString(),UUID.randomUUID().toString(),task,binding,target);
-        jdbc.update("update enterprise_ai_binding set state='REVOKED' where id=?::uuid",binding);jdbc.update("update enterprise_ai_generation set state='CLOSED' where task_id=?::uuid",task);
-        assertTrue(((List<?>)retirementPreview(admin,id,"1","2").get("blockedReasons")).contains("EXECUTION_OR_ACCOUNTING_UNRESOLVED"));
-        assertThrows(org.springframework.dao.DataAccessException.class,()->jdbc.update("update enterprise_ai_model_revision set retired_at=now() where model_id=?",target));
-        assertEquals(0,jdbc.queryForObject("select count(*) from enterprise_ai_operation",Integer.class));
-    }
-    @Test void aiRetirementHttpAuditFailureRollsBackAndReconcilesTheOriginalOperation() throws Exception {
-        String admin=initialize();var model=retirementDraft(admin,"retire-atomic");String id=model.get("id").toString();long target=Long.parseLong(id);
-        var preview=retirementPreview(admin,id,"1","2");var input=aiMutation(Map.of("expectedVersion","2","previewId",preview.get("previewId")));
-        jdbc.execute("create function retirement_audit_fault() returns trigger language plpgsql as $$begin if new.action='AI_REVISION_RETIRED' then raise exception 'injected retirement audit failure'; end if; return new; end$$");
-        jdbc.execute("create trigger retirement_audit_fault before insert on enterprise_audit for each row execute function retirement_audit_fault()");
-        String operation;
-        try {
-            var accepted=request("POST","/enterprise/ai/models/"+id+"/revisions/1/retire",admin,input);assertEquals(202,accepted.status());operation=map(accepted.body().get("data")).get("operationId").toString();
-            awaitRetirement(admin,operation,"UNKNOWN");assertEquals(2L,jdbc.queryForObject("select version from enterprise_ai_model where id=?",Long.class,target));
-            assertNull(jdbc.queryForObject("select retired_at from enterprise_ai_model_revision where model_id=?",java.sql.Timestamp.class,target));
-            String task=UUID.randomUUID().toString();
-            jdbc.update("insert into enterprise_ai_task(id,instance_id,subject_type,subject_id,created_session_ref,created_instance_id) values(?::uuid,1,'SERVICE','retiring-admission-fixture',?::uuid,?::uuid)",task,UUID.randomUUID().toString(),UUID.randomUUID().toString());
-            var rejected=assertThrows(org.springframework.dao.DataAccessException.class,()->jdbc.update("insert into enterprise_ai_generation(task_id,generation,session_ref,execution_instance_id,model_id,model_revision,policy_epoch,state) select ?::uuid,1,?::uuid,?::uuid,?,1,policy_epoch,'READY' from enterprise_ai_control_state where instance_id=1",task,UUID.randomUUID().toString(),UUID.randomUUID().toString(),target));
-            assertTrue(rejected.getMessage().contains("retired or retiring mapping"));
-        }finally{jdbc.execute("drop trigger retirement_audit_fault on enterprise_audit; drop function retirement_audit_fault()");}
-        var current=data("GET","/enterprise/ai/operations/"+operation,admin,null);
-        assertEquals(202,request("POST","/enterprise/ai/operations/"+operation+"/recover",admin,aiMutation(Map.of("expectedVersion",current.get("version"),"mode","RECONCILE"))).status());
-        awaitRetirement(admin,operation,"SUCCEEDED");assertEquals(3L,jdbc.queryForObject("select version from enterprise_ai_model where id=?",Long.class,target));
-        assertEquals(1,jdbc.queryForObject("select count(*) from enterprise_ai_operation where kind='REVISION_RETIRE'",Integer.class));
-        assertEquals(1,jdbc.queryForObject("select count(*) from enterprise_audit where action='AI_REVISION_RETIRED'",Integer.class));
-    }
-    @Test void aiRetirementHttpRevokedOriginRequiresFreshAuthorizationForTheSameOperation() throws Exception {
-        String admin=initialize();var model=retirementDraft(admin,"retire-origin");String id=model.get("id").toString();
-        var preview=retirementPreview(admin,id,"1","2");
-        var accepted=request("POST","/enterprise/ai/models/"+id+"/revisions/1/retire",admin,aiMutation(Map.of("expectedVersion","2","previewId",preview.get("previewId"))));assertEquals(202,accepted.status());
-        String operation=map(accepted.body().get("data")).get("operationId").toString();
-        data("POST","/enterprise/auth/logout",admin,Map.of());String fresh=login("it.admin",PASSWORD);
-        var blocked=awaitRetirement(fresh,operation,"RECOVERY_REQUIRED");assertEquals("ORIGIN_AUTHORIZATION_REVOKED",map(blocked.get("error")).get("code"));
-        assertNull(jdbc.queryForObject("select retired_at from enterprise_ai_model_revision where model_id=?",java.sql.Timestamp.class,Long.parseLong(id)));
-        assertEquals(202,request("POST","/enterprise/ai/operations/"+operation+"/recover",fresh,aiMutation(Map.of("expectedVersion",blocked.get("version"),"mode","RECONCILE"))).status());
-        awaitRetirement(fresh,operation,"SUCCEEDED");
-        assertEquals(1,jdbc.queryForObject("select count(*) from enterprise_ai_operation_authorization a join enterprise_ai_operation o on o.id=a.operation_id where o.id=?::uuid and a.origin_session_ref<>o.origin_session_ref",Integer.class,operation));
-        assertEquals(1,jdbc.queryForObject("select count(*) from enterprise_audit where action='AI_REVISION_RETIRED'",Integer.class));
-    }
-    private Map<String,Object> retirementDraft(String admin,String alias) throws Exception {
-        var provider=data("POST","/enterprise/ai/providers",admin,aiMutation(Map.of("name",alias,"protocolProfileId","OPENAI_CHAT_COMPLETIONS_V1","endpoint","https://api.provider.test/v1")));
-        var model=data("POST","/enterprise/ai/models",admin,aiMutation(Map.of("alias",alias,"displayName",alias)));
-        var mapping=new org.dromara.web.enterprise.model.AiCatalogContracts.RevisionView(model.get("id").toString(),"1",provider.get("id").toString(),"1",null,null,null,List.of(),null,null,List.of(),"a".repeat(64),List.of("credentialVersion"),null);
-        enterpriseStore.tx(()->{
-            jdbc.update("insert into enterprise_ai_model_revision(model_id,revision,provider_id,provider_config_version,config_digest,snapshot) values(?,1,?,1,?,?::jsonb)",Long.parseLong(model.get("id").toString()),Long.parseLong(provider.get("id").toString()),mapping.configDigest(),json.writeValueAsString(mapping));
-            jdbc.update("update enterprise_ai_model set version=2,next_revision=2 where id=?",Long.parseLong(model.get("id").toString()));return null;
-        });
-        return data("GET","/enterprise/ai/models/"+model.get("id"),admin,null);
-    }
-    private Map<String,Object> retirementPreview(String admin,String id,String revision,String version) throws Exception {
-        return data("POST","/enterprise/ai/impacts:preview",admin,Map.of("action","REVISION_RETIRE","targetId",id,"expectedVersion",version,"proposed",Map.of("revision",revision)));
-    }
-    private Map<String,Object> awaitRetirement(String admin,String operation,String state) throws Exception {
-        long deadline=System.nanoTime()+Duration.ofSeconds(40).toNanos();Map<String,Object> current;
-        do {current=data("GET","/enterprise/ai/operations/"+operation,admin,null);if(state.equals(current.get("state")))return current;Thread.sleep(100);}while(System.nanoTime()<deadline);
-        fail("Retirement did not reach "+state+": "+current);return current;
-    }
     private String initialize() throws Exception {
         data("POST", "/enterprise/setup", null, Map.of("enterpriseName", "集成测试企业", "login", "it.admin", "name", "集成测试管理员", "password", PASSWORD,
             "confirmPassword", PASSWORD, "commandId", UUID.randomUUID().toString()));
@@ -1602,6 +1439,7 @@ class EnterpriseContractIT {
         var model=data("POST","/enterprise/ai/models",admin,aiMutation(Map.of("alias","native-http","displayName","原生目录测试")));
         String path="/enterprise/ai/models/"+model.get("id");
         for(String suffix:List.of("/revisions","/prices")){
+            assertEquals(404,request("GET",path+suffix,admin,null).body().get("code"));
             var page=nativeRead(path+suffix+"?page=1&pageSize=20",admin);assertEquals(200,page.status());assertEquals(0,map(page.body().get("data")).get("total"));
             assertEquals(403,nativeRead(path+suffix,employee).status());assertEquals(400,nativeRead(path+suffix+"?page=0",admin).status());
             assertEquals(400,nativeRead(path+suffix+"?pageSize=1",admin).status());assertEquals(400,nativeRead(path+suffix+"?nativeId=internal",admin).status());

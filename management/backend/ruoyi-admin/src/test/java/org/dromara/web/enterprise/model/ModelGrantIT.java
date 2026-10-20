@@ -163,8 +163,8 @@ class ModelGrantIT {
             jdbc.update("update enterprise_ai_provider set current_credential_version=1 where id=20");return null;
         });
         store.tx(()->{
-            var mapping=new RevisionView(String.valueOf(id),"1","20","1","1","fixture-model","v1",List.of("TEXT"),100L,50L,List.of(),"a".repeat(64),List.of(),null);
-            var price=new PriceView(String.valueOf(id+1000),"1","1","USD",List.of(),List.of(),"2020-01-01T00:00:00Z","TOKEN_LIMIT_V1","1","PRICE_V1",List.of());
+            var mapping=new ModelRevisionSnapshot(String.valueOf(id),"1","20","1","1","fixture-model","v1",List.of("TEXT"),100L,50L,List.of(),"a".repeat(64),List.of(),null);
+            var price=Map.of("missingFields",List.of());
             jdbc.update("insert into enterprise_ai_model(id,alias,display_name) values (?,?,'model')",id,"model-"+id);
             jdbc.update("insert into enterprise_ai_model_revision(model_id,revision,provider_id,provider_config_version,credential_version,config_digest,snapshot) values (?,1,20,1,1,?,?::jsonb)",id,"a".repeat(64),json.write(mapping));
             jdbc.update("insert into enterprise_ai_price_revision(id,model_id,revision,model_revision,currency,effective_at,snapshot) values (?,?,1,1,'USD','2020-01-01',?::jsonb)",id+1000,id,json.write(price));

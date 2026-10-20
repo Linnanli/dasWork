@@ -29,7 +29,7 @@ import static org.junit.jupiter.api.Assertions.*;
 class CredentialMetadataIT {
     private static final String PASSWORD=UUID.randomUUID().toString(),OUTER=key(3),SECRET="provider-secret-sensitive";
     private static final JsonMapper JSON=JsonMapper.builder().build();
-    private JdbcTemplate jdbc; private EnterpriseStore store; private CredentialMetadataRepository metadata;
+    private JdbcTemplate jdbc; private EnterpriseStore store; private HistoricalCredentialMetadataRepository metadata;
     private final EnterpriseActor actor=new EnterpriseActor(1,"fixture.admin",EnterpriseActor.ADMIN,EnterpriseActor.NORMAL,1,EnterpriseActor.WEB);
     @Container static final GenericContainer<?> postgres=new GenericContainer<>("postgres:17-alpine")
         .withEnv("POSTGRES_DB","secret_test").withEnv("POSTGRES_USER","secret_test").withEnv("POSTGRES_PASSWORD",PASSWORD).withExposedPorts(5432)
@@ -44,7 +44,7 @@ class CredentialMetadataIT {
         jdbc.update("insert into sys_user(user_id,user_name,nick_name,account_status) values (1,'fixture.admin','管理员','ACTIVE')");
         jdbc.update("insert into sys_user_role(user_id,role_id) select 1,role_id from sys_role where role_key='ENTERPRISE_ADMIN'");
         store=new EnterpriseStore(jdbc,new DataSourceTransactionManager(source),new CommandDigest(JSON,"outer","outer:"+OUTER));
-        metadata=new CredentialMetadataRepository(jdbc,new AiJson(JSON));
+        metadata=new HistoricalCredentialMetadataRepository(jdbc,new AiJson(JSON));
         store.tx(()-> {
             jdbc.update("insert into enterprise_ai_provider(id,name,current_config_version) values (20,'provider',1)");
             jdbc.update("insert into enterprise_ai_provider_config_revision(provider_id,revision,protocol_profile_id,endpoint) values (20,1,'OPENAI_CHAT_COMPLETIONS_V1','https://api.provider.test/v1')"); return null;
@@ -73,8 +73,6 @@ class CredentialMetadataIT {
         var summary=metadata.summary(20,1L); assertTrue(summary.configured()); assertEquals("凭据版本1已配置",summary.maskedLabel());
         assertFalse(JSON.writeValueAsString(summary).contains(staged.secretRef())); assertFalse(JSON.writeValueAsString(summary).contains(SECRET));
         store.tx(()-> {metadata.requireMappingReference(20,1);return null;});
-        var page=metadata.list(20,1,20); assertEquals(1L,page.total()); assertEquals(1,page.items().size());
-        assertFalse(JSON.writeValueAsString(page).contains(staged.secretRef())); assertFalse(JSON.writeValueAsString(page).contains(staged.fingerprint().hash()));
     }
 
     @Test void immutableFieldsAndClaimBindingCannotBeRewrittenOrDeleted() {

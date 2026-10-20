@@ -1,3 +1,4 @@
+import { mainModuleSource } from './main-module-source.mjs'
 import assert from 'node:assert/strict'
 import { createHash } from 'node:crypto'
 import { execFileSync } from 'node:child_process'
@@ -46,18 +47,18 @@ const alive = (pid) => {
     throw e
   }
 }
-const source = (name) => join(desktop, 'src/main/enterprise', `${name}.ts`)
+const source = (name) => mainModuleSource(desktop, name)
 const productionExports = [
-  'EnterpriseTaskService',
-  'EnterpriseThreadOwnerStore',
-  'EnterpriseNativeThreadHost',
-  'EnterpriseExecutionIdentity',
-  'EnterpriseCatalogService',
-  'EnterpriseDesktopTaskProof',
-  'EnterpriseDesktopGenerationProof',
-  'EnterpriseDesktopCredentialProof',
-  'EnterpriseNativeRequestHoldProof',
-  'EnterpriseGenerationLifecycle'
+  'TaskService',
+  'ThreadOwnerStore',
+  'NativeThreadHost',
+  'ExecutionIdentity',
+  'ModelCatalogService',
+  'DesktopTaskProof',
+  'DesktopGenerationProof',
+  'DesktopCredentialProof',
+  'NativeRequestHoldProof',
+  'GenerationLifecycle'
 ]
 const roots = []
 let application,
@@ -95,9 +96,9 @@ import {readFileSync} from 'node:fs';
 import {join,resolve,extname} from 'node:path';
 import * as production from ${JSON.stringify(productionEntry)};
 import {createEnterpriseNativeJavaFixture} from ${JSON.stringify(join(desktop, 'scripts/fixtures/enterprise-native-java-fixture.mjs'))};
-import {registerEnterpriseAuthIpc} from ${JSON.stringify(source('registerEnterpriseAuthIpc'))};
-import {registerEnterpriseCatalogIpc} from ${JSON.stringify(source('registerEnterpriseCatalogIpc'))};
-import {registerEnterpriseChatIpc} from ${JSON.stringify(source('registerEnterpriseChatIpc'))};
+import {registerAuthIpc} from ${JSON.stringify(source('registerAuthIpc'))};
+import {registerModelCatalogIpc} from ${JSON.stringify(source('registerModelCatalogIpc'))};
+import {registerTaskChatIpc} from ${JSON.stringify(source('registerTaskChatIpc'))};
 const root=process.env.DASWORK_CHAT_FIXTURE_ROOT;
 app.setPath('userData',join(root,'electron-profile'));
 protocol.registerSchemesAsPrivileged([{scheme:'app',privileges:{standard:true,secure:true,supportFetchAPI:true}}]);
@@ -108,9 +109,9 @@ app.whenReady().then(async()=>{
  fixture=await createEnterpriseNativeJavaFixture({production,root,nativeBinary:${JSON.stringify(native)},helperPath:${JSON.stringify(join(desktop, 'resources/enterprise-native/credential-helper.mjs'))},codec:safeStorage,config:JSON.parse(readFileSync(process.env.DASWORK_NATIVE_JAVA_CONFIG,'utf8'))});
  protocol.handle('app',request=>{const path=resolve(${JSON.stringify(join(desktop, 'out/renderer'))},'.'+new URL(request.url).pathname);if(!path.startsWith(${JSON.stringify(join(desktop, 'out/renderer') + '/')}))return new Response('',{status:404});const mime={'.html':'text/html','.js':'text/javascript','.css':'text/css','.woff2':'font/woff2','.svg':'image/svg+xml'};try{return new Response(readFileSync(path),{headers:{'content-type':mime[extname(path)]??'application/octet-stream'}})}catch{return new Response('',{status:404})}});
  const windowForSender=event=>window?.webContents===event.sender?window:null;
- registrations.push(registerEnterpriseAuthIpc({ipcMain,windowForSender,service:{execute:async()=>({ok:true,state:fixture.authState}),cancel:async()=>undefined,cancelPending:()=>undefined,failure:code=>({ok:false,state:fixture.authState,error:{code,message:'fixture refusal'}})}}));
- registrations.push(registerEnterpriseCatalogIpc({ipcMain,windowForSender,service:fixture.catalog}));
- registrations.push(registerEnterpriseChatIpc({ipcMain,windowForSender,service:fixture.service}));
+ registrations.push(registerAuthIpc({ipcMain,windowForSender,service:{execute:async()=>({ok:true,state:fixture.authState}),cancel:async()=>undefined,cancelPending:()=>undefined,failure:code=>({ok:false,state:fixture.authState,error:{code,message:'fixture refusal'}})}}));
+ registrations.push(registerModelCatalogIpc({ipcMain,windowForSender,service:fixture.catalog}));
+ registrations.push(registerTaskChatIpc({ipcMain,windowForSender,service:fixture.service}));
  window=new BrowserWindow({width:1280,height:1000,show:false,webPreferences:{preload:${JSON.stringify(join(desktop, 'out/preload/index.js'))},contextIsolation:true,nodeIntegration:false,sandbox:false}});
  await window.loadURL('app://-/index.html');
 }).catch(()=>{process.stderr.write('ISOLATED_INTEGRATION_STARTUP_FAILED\\n');app.exit(1)});

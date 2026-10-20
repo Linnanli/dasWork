@@ -36,6 +36,14 @@ class DesktopGenerationProofTest {
             assertNotEquals(original,DesktopGenerationProof.bodyHash(new DesktopGenerationProof.Intent(1,ID,ID,"1",ID,"thread.1","REUSE",null,choice)));
         }
     }
+    @Test void goalModeIsSignedAndOrdinaryCanonicalBytesRemainCompatible(){
+        var ordinary=new DesktopGenerationProof.Intent(1,ID,ID,"1",ID,"thread.1","REUSE",null,CHOICE);
+        var goal=new DesktopGenerationProof.Intent(1,ID,ID,"1",ID,"thread.1","REUSE",null,CHOICE,"GOAL");
+        assertEquals("c6aef1dba9334b48463359a88373e8fe847843cd15436eafc8d0004a9f058d06",DesktopGenerationProof.bodyHash(ordinary));
+        assertNotEquals(DesktopGenerationProof.bodyHash(ordinary),DesktopGenerationProof.bodyHash(goal));
+        assertEquals("b04c56020915f823f6c0211e036b1426915c9a969c9decd5b8b11dedcdece778",DesktopGenerationProof.bodyHash(goal));
+        for(String mode:List.of("TURN","goal",""))assertThrows(EnterpriseException.class,()->DesktopGenerationProof.normalize(new DesktopGenerationProof.Intent(1,ID,ID,"1",ID,"thread.1","REUSE",null,CHOICE,mode)));
+    }
     @Test void decimalsAndThreadIdsHaveOneUnambiguousRepresentation() {
         for(String version:List.of("0","01","1.0","+1","9223372036854775807","9223372036854775808",""))assertThrows(EnterpriseException.class,()->DesktopGenerationProof.normalize(new DesktopGenerationProof.Intent(1,ID,ID,version,ID,"thread","REUSE",null,null)));
         for(String mode:List.of("reuse","UNKNOWN",""))assertThrows(EnterpriseException.class,()->DesktopGenerationProof.normalize(new DesktopGenerationProof.Intent(1,ID,ID,"1",ID,"thread",mode,null,null)));

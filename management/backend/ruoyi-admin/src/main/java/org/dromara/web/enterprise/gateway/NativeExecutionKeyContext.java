@@ -6,17 +6,15 @@ import static org.dromara.web.enterprise.gateway.NativeV1Contracts.*;
 
 /** Frozen native ownership only. Runtime qualification, model grants and dispatch remain the execution owner's responsibility. */
 public final class NativeExecutionKeyContext {
-    public static final String LEGACY="LEGACY_PACKAGE_V1";
     public record Snapshot(long userId,long modelId,long modelRevision,long priceRevision,String route,KeyBinding binding) { }
     private final EnterpriseStore store;private final NativeKeyBindingResolver resolver;
     public NativeExecutionKeyContext(EnterpriseStore store,NativeKeyBindingResolver resolver){this.store=Objects.requireNonNull(store);this.resolver=resolver;}
-    /** Native mapping or native price never falls back to the legacy route. Caller holds the enterprise/control lock. */
+    /** Requires the native price, route, credential source and subject binding. Caller holds the enterprise/control lock. */
     public Snapshot freeze(String bindingId){
         if(!org.springframework.transaction.support.TransactionSynchronizationManager.isActualTransactionActive())throw new IllegalStateException("Native Key context requires a short transaction");
         var rows=store.jdbc().queryForList("""
             select b.model_id,b.model_revision,b.purpose,t.subject_type,t.subject_id,m.active_revision,m.active_price_revision,
                 coalesce(p.price_revision,m.active_price_revision) price_revision,pr.cost_source,n.route,
-                exists(select 1 from enterprise_ai_native_model_mapping v where v.model_id=b.model_id and v.model_revision=b.model_revision) native_mapping,
                 exists(select 1 from enterprise_ai_native_model_credential c join enterprise_ai_native_provider_credential s on s.operation_id=c.credential_operation_id
                     join enterprise_ai_operation o on o.id=s.operation_id join enterprise_ai_provider provider on provider.id=s.provider_id
                     where (c.model_id,c.model_revision,c.price_revision)=(n.model_id,n.model_revision,n.price_revision)
@@ -31,7 +29,6 @@ public final class NativeExecutionKeyContext {
             where b.id=?::uuid
             """,bindingId);
         if(rows.size()!=1)throw unavailable();var row=rows.getFirst();
-        if(!Boolean.TRUE.equals(row.get("native_mapping")) && !"LITELLM_NATIVE".equals(row.get("cost_source")))return null;
         if(resolver==null || !"BUSINESS".equals(row.get("purpose")) || !"USER".equals(row.get("subject_type"))
             || !"LITELLM_NATIVE".equals(row.get("cost_source")) || row.get("route")==null || !Boolean.TRUE.equals(row.get("native_credential_available"))
             || !Objects.equals(row.get("active_revision"),row.get("model_revision"))
@@ -41,17 +38,17 @@ public final class NativeExecutionKeyContext {
     }
     /** New use requires current ownership. Cleanup always uses the original snapshot even after this check fails. */
     public void requireCurrent(Map<String,Object> row){
-        if(!isNative(row))return;
+        requireNative(row);
         var current=freeze(row.get("binding_id").toString());
-        if(current==null || current.userId()!=number(row,"native_user_id") || current.modelId()!=number(row,"native_model_id")
+        if(current.userId()!=number(row,"native_user_id") || current.modelId()!=number(row,"native_model_id")
             || current.modelRevision()!=number(row,"native_model_revision") || current.priceRevision()!=number(row,"native_price_revision")
             || !current.route().equals(row.get("route")) || !current.binding().equals(binding(row)))throw unavailable();
     }
-    public static boolean isNative(Map<String,Object> row){
-        Object version=row.get("contract_version");if(VERSION.equals(version))return true;if(LEGACY.equals(version))return false;throw unavailable();
+    public static void requireNative(Map<String,Object> row){
+        if(!VERSION.equals(row.get("contract_version")))throw unavailable();
     }
     public static KeySpecification specification(Map<String,Object> row){
-        if(!isNative(row))throw unavailable();
+        requireNative(row);
         return new KeySpecification(row.get("id").toString(),row.get("binding_id").toString(),row.get("route").toString(),
             LiteLlmAdminAdapter.Protocol.valueOf(row.get("protocol").toString()),binding(row));
     }

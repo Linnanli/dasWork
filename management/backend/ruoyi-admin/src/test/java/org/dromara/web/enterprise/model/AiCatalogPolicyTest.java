@@ -24,8 +24,6 @@ class AiCatalogPolicyTest {
         for(String bad:List.of("-1","1e-8","NaN","01.0","0.0000000000000000001","100000000000000000000"," 1 "))
             assertThrows(EnterpriseException.class,()->AiCatalogPolicy.price(bad));
         var json=new AiJson(JsonMapper.builder().build());
-        assertThrows(EnterpriseException.class,()->json.read("{\"unitPrice\":0.1}",PriceItem.class));
-        assertThrows(EnterpriseException.class,()->json.read("{\"unitSize\":\"1000000\"}",PriceItem.class));
     }
     @Test void evidenceIsLiteralAndReadinessDoesNotAssertQualification(){
         assertEquals("https://docs.provider.test/prices?locale=zh",AiCatalogPolicy.sourceUrl("https://docs.provider.test/prices?locale=zh"));

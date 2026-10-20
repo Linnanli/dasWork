@@ -47,8 +47,8 @@ class NativeExecutionCredentialIT {
     private JdbcTemplate jdbc;private EnterpriseStore store;private String database,directory;
     private GatewayBindingLeaseService leases;private GatewayBindingLeaseService.Lease lease;
     private NativeSubjectService subjects;private NativeKeyBindingResolver resolver;
-    private NativeV1AdminAdapter api;private LiteLlmAdminAdapter legacy;private GatewayCredentialDeliveryStore copies;
-    private GatewayCredentialOwnership ownership;private GatewayCredentialService service;private String binding;private String oldId,oldRow;private boolean rollbackVerified;
+    private NativeV1AdminAdapter api;private GatewayCredentialDeliveryStore copies;
+    private GatewayCredentialOwnership ownership;private GatewayCredentialService service;private String binding;private boolean rollbackVerified;
     private final Map<String,LiteLlmAdminAdapter.NativeKey> nativeKeys=new ConcurrentHashMap<>();
     private final AtomicInteger sends=new AtomicInteger();private final AtomicReference<KeySpecification> sent=new AtomicReference<>();
     private final AtomicReference<Runnable> duringGenerate=new AtomicReference<>();
@@ -73,7 +73,7 @@ class NativeExecutionCredentialIT {
         leases=new GatewayBindingLeaseService(store,JSON);binding=GatewayPricingFixture.setup(store,JSON);
         jdbc.update("update enterprise_ai_binding set state='PENDING' where id=?::uuid",binding);
         lease=leases.issue(binding,uuid());
-        api=mock(NativeV1AdminAdapter.class);legacy=mock(LiteLlmAdminAdapter.class);
+        api=mock(NativeV1AdminAdapter.class);
         when(api.observeBudget(any(),any())).thenAnswer(call->{Subject subject=call.getArgument(0);String id=call.getArgument(1);var row=jdbc.queryForMap("select * from enterprise_ai_native_subject where native_id=?",id);
             return new NativeV1AdminAdapter.BudgetObservation(subject,id,(String)row.get("budget_id"),(BigDecimal)row.get("initial_limit"),EnterpriseStore.instant(row.get("initial_reset_at")),"1mo",null,Presence.SOURCE_UNAVAILABLE,Instant.now());});
         subjects=new NativeSubjectService(store,JSON,api);resolver=new NativeKeyBindingResolver(store,subjects);
@@ -90,14 +90,6 @@ class NativeExecutionCredentialIT {
         }).when(api).generate(any(),any());
         when(api.lookup(any())).thenAnswer(call->{assertFalse(TransactionSynchronizationManager.isActualTransactionActive());KeySpecification spec=call.getArgument(0);assertEquals(sent.get(),spec);return Optional.ofNullable(nativeKeys.get(spec.alias()));});
         when(api.delete(any(),any())).thenAnswer(call->{assertFalse(TransactionSynchronizationManager.isActualTransactionActive());KeySpecification spec=call.getArgument(0);assertEquals(sent.get(),spec);assertEquals(nativeKeys.get(spec.alias()).fingerprint(),call.getArgument(1));nativeKeys.remove(spec.alias());return true;});
-        if(info.getTestMethod().orElseThrow().getName().startsWith("retainedLegacyIntent") || info.getTestMethod().orElseThrow().getName().equals("retainedUnknownLegacyIntentDoesNotBecomeNativeAfterUpgrade")){
-            store.tx(()->{oldId=uuid();jdbc.update("insert into enterprise_ai_native_credential(id,delivery_id,binding_id,lease_id,task_id,generation,session_ref,execution_instance_id,route,protocol,key_alias) values(?::uuid,?::uuid,?::uuid,?::uuid,?::uuid,1,?::uuid,?::uuid,'m-200-r-1','RESPONSES',?)",
-                oldId,uuid(),binding,lease.id(),lease.taskId(),lease.sessionRef(),lease.executionInstanceId(),"dw-credential-"+oldId);event(oldId);return null;});
-            if(info.getTestMethod().orElseThrow().getName().equals("retainedUnknownLegacyIntentDoesNotBecomeNativeAfterUpgrade"))store.tx(()->{
-                jdbc.update("update enterprise_ai_native_credential set state='ISSUE_UNKNOWN',send_started_at=clock_timestamp(),cleanup_state='PENDING',version=version+1 where id=?::uuid",oldId);event(oldId);return null;
-            });
-            oldRow=jdbc.queryForObject("select to_jsonb(c)::text from enterprise_ai_native_credential c",String.class);
-        }
         if(info.getTestMethod().orElseThrow().getName().equals("lateDdlFailureRollsBackNewContractAndOriginalGuardBeforeRetry")){
             String history=jdbc.queryForObject("select string_agg(version||':'||checksum,',' order by version) from enterprise_schema_history",String.class);
             String guard=jdbc.queryForObject("select pg_get_functiondef('enterprise_ai_native_credential_guard()'::regprocedure)",String.class);
@@ -120,27 +112,22 @@ class NativeExecutionCredentialIT {
         assertEquals(0,jdbc.queryForObject("select count(*) from enterprise_ai_native_subject",Integer.class));
         assertEquals("PENDING",jdbc.queryForObject("select state from enterprise_ai_binding",String.class));
     }
-    @Test void retainedLegacyIntentKeepsOriginalRouteAndAdapterAfterUpgrade(){
-        assertEquals(oldRow,jdbc.queryForObject("select (to_jsonb(c)-array['contract_version','native_user_id','native_model_id','native_model_revision','native_price_revision','native_binding'])::text from enterprise_ai_native_credential c",String.class));
-        assertEquals(NativeExecutionKeyContext.LEGACY,row(oldId).get("contract_version"));
-        doAnswer(call->{assertFalse(TransactionSynchronizationManager.isActualTransactionActive());LiteLlmAdminAdapter.Specification spec=call.getArgument(0);
-            assertEquals("m-200-r-1",spec.route());char[] material=("sk-legacy-synthetic-"+spec.credentialId()).toCharArray();
-            try{((LiteLlmAdminAdapter.KeyConsumer)call.getArgument(1)).accept(new LiteLlmAdminAdapter.NativeKey(org.dromara.web.enterprise.integration.AiContentHash.sha256(new String(material).getBytes(java.nio.charset.StandardCharsets.US_ASCII)),spec.alias(),Instant.now().plusSeconds(240)),material);}
-            finally{Arrays.fill(material,'\0');}return null;
-        }).when(legacy).generate(any(),any());
-        assertEquals("ACTIVE",service.execute(oldId).state());verify(api,never()).generate(any(),any());verify(legacy,times(1)).generate(any(),any());
-    }
-    @Test void retainedUnknownLegacyIntentDoesNotBecomeNativeAfterUpgrade(){
-        assertEquals(oldRow,jdbc.queryForObject("select (to_jsonb(c)-array['contract_version','native_user_id','native_model_id','native_model_revision','native_price_revision','native_binding'])::text from enterprise_ai_native_credential c",String.class));
-        assertEquals("ISSUE_UNKNOWN",service.execute(oldId).state());verify(legacy,never()).generate(any(),any());verify(api,never()).generate(any(),any());
-        service.revoke(oldId);when(legacy.lookup(any())).thenAnswer(call->{LiteLlmAdminAdapter.Specification spec=call.getArgument(0);assertEquals("m-200-r-1",spec.route());return Optional.empty();});
-        assertEquals("PENDING",service.reconcile(oldId).cleanupState());verify(legacy,times(1)).lookup(any());verify(api,never()).lookup(any());
-    }
     @Test void lateDdlFailureRollsBackNewContractAndOriginalGuardBeforeRetry(){assertTrue(rollbackVerified);migrate();assertEquals(54,jdbc.queryForObject("select count(*) from enterprise_schema_history",Integer.class));}
-    @Test void nativeCandidateDoesNotChangeLegacyActivePriceContract(){
+    @Test void rejectsLegacyActivePriceEvenWithNativeCandidate(){
         nativeSources();jdbc.update("update enterprise_ai_model set active_price_revision=1 where id=200");
-        var intent=prepare();assertEquals(NativeExecutionKeyContext.LEGACY,row(intent.id()).get("contract_version"));assertEquals("m-200-r-1",row(intent.id()).get("route"));
-        assertEquals(0,sends.get());
+        assertCode("NATIVE_KEY_BINDING_UNAVAILABLE",this::prepare);
+        assertEquals(0,jdbc.queryForObject("select count(*) from enterprise_ai_native_credential",Integer.class));assertEquals(0,sends.get());
+    }
+    @Test void unsupportedStoredContractCannotBeReadIssuedRevokedOrReconciled(){
+        String id=uuid(),delivery=uuid();store.tx(()->{
+            jdbc.update("""
+                insert into enterprise_ai_native_credential(id,delivery_id,binding_id,lease_id,task_id,generation,session_ref,execution_instance_id,route,protocol,key_alias)
+                values(?::uuid,?::uuid,?::uuid,?::uuid,?::uuid,1,?::uuid,?::uuid,'m-200-r-1','RESPONSES',?)
+                """,id,delivery,binding,lease.id(),lease.taskId(),lease.sessionRef(),lease.executionInstanceId(),"dw-credential-"+id);event(id);return null;
+        });
+        for(Runnable action:List.<Runnable>of(()->service.prepare(id,delivery,binding,lease.id(),Protocol.RESPONSES),()->service.get(id),()->service.execute(id),()->service.revoke(id),()->service.reconcile(id)))
+            assertCode("NATIVE_KEY_BINDING_UNAVAILABLE",action);
+        assertEquals("ISSUING",row(id).get("state"));assertEquals(0,sends.get());verify(api,never()).generate(any(),any());verify(api,never()).lookup(any());verify(api,never()).delete(any(),any());
     }
     @Test void recoveryCredentialCannotBecomeNativeKeyAuthority(){
         nativeSources();readySubjects();jdbc.update("update sys_user set credential_kind='RESET' where user_id=1");
@@ -160,17 +147,17 @@ class NativeExecutionCredentialIT {
         assertCode("NATIVE_CREDENTIAL_INTENT_CONFLICT",()->service.prepare(intent.id(),uuid(),binding,lease.id(),Protocol.RESPONSES));
     }
     @Test void nativeMappingCannotFallBackToLegacyWhenResolverOrSubjectsMissing(){
-        nativeSources();var old=new GatewayCredentialService(store,leases,legacy,copies);
+        nativeSources();var old=new GatewayCredentialService(store,leases,api,copies,null,ownership);
         assertCode("NATIVE_KEY_BINDING_UNAVAILABLE",()->old.prepare(uuid(),uuid(),binding,lease.id(),Protocol.RESPONSES));
         assertCode("NATIVE_SUBJECT_NOT_READY",this::prepare);
-        assertEquals(0,jdbc.queryForObject("select count(*) from enterprise_ai_native_credential",Integer.class));verifyNoInteractions(legacy);
+        assertEquals(0,jdbc.queryForObject("select count(*) from enterprise_ai_native_credential",Integer.class));
     }
     @Test void unassociatedNativePriceCannotFallBackWhenItsRouteIsMissing(){
         nativeSources();readySubjects();store.tx(()->{
             jdbc.update("insert into enterprise_ai_price_revision(id,model_id,revision,model_revision,currency,effective_at,snapshot,cost_source) values(13,200,3,1,'CNY',clock_timestamp(),'{}'::jsonb,'LITELLM_NATIVE')");
             jdbc.update("update enterprise_ai_model set active_price_revision=3 where id=200");return null;
         });
-        assertCode("NATIVE_KEY_BINDING_UNAVAILABLE",this::prepare);verifyNoInteractions(legacy);
+        assertCode("NATIVE_KEY_BINDING_UNAVAILABLE",this::prepare);
     }
     @Test void immutableSnapshotCannotChangeContractNativeOwnerRouteOrPrice(){
         nativeSources();readySubjects();var intent=prepare();
@@ -203,12 +190,12 @@ class NativeExecutionCredentialIT {
         Callable<Boolean> claim=()->{claimGate.await();try{service.claim(intent.deliveryId(),lease.sessionRef(),lease.executionInstanceId(),(metadata,key)->{assertFalse(TransactionSynchronizationManager.isActualTransactionActive());references.add(key);recipients.incrementAndGet();});return true;}catch(EnterpriseException unavailable){return false;}};
         try(var pool=Executors.newFixedThreadPool(2)){var a=pool.submit(claim);var b=pool.submit(claim);claimGate.countDown();assertEquals(1,(a.get(15,TimeUnit.SECONDS)?1:0)+(b.get(15,TimeUnit.SECONDS)?1:0));}
         assertEquals(1,recipients.get());for(char c:references.getFirst())assertEquals('\0',c);
-        assertEquals("CLAIMED",jdbc.queryForObject("select state from enterprise_ai_native_delivery",String.class));verifyNoInteractions(legacy);
+        assertEquals("CLAIMED",jdbc.queryForObject("select state from enterprise_ai_native_delivery",String.class));
     }
     @Test void missingNativeAdapterCannotConsumeTheOriginalSendOpportunity(){
-        nativeSources();readySubjects();var intent=prepare();var unavailable=new GatewayCredentialService(store,leases,legacy,null,copies,resolver,ownership);
+        nativeSources();readySubjects();var intent=prepare();var unavailable=new GatewayCredentialService(store,leases,null,copies,resolver,ownership);
         assertCode("NATIVE_CREDENTIAL_RUNTIME_UNAVAILABLE",()->unavailable.execute(intent.id()));
-        assertEquals(intent,service.get(intent.id()));assertEquals(0,sends.get());verifyNoInteractions(legacy);
+        assertEquals(intent,service.get(intent.id()));assertEquals(0,sends.get());
     }
     @Test void cancelledProviderSourceCannotIssueAnotherExecutionKey(){
         nativeSources();readySubjects();var intent=prepare();
@@ -236,13 +223,13 @@ class NativeExecutionCredentialIT {
         nativeSources();readySubjects();var intent=prepare();duringGenerate.set(()->jdbc.update("update sys_user set dept_id=101 where user_id=1"));
         assertEquals("ISSUE_UNKNOWN",service.execute(intent.id()).state());assertEquals(0,jdbc.queryForObject("select count(*) from enterprise_ai_native_delivery",Integer.class));
         assertEquals("PENDING",jdbc.queryForObject("select state from enterprise_ai_binding",String.class));
-        service.revoke(intent.id());assertEquals("CONFIRMED",coordinator().reconcile(intent.id()).cleanupState());assertTrue(nativeKeys.isEmpty());assertEquals(1,sends.get());verifyNoInteractions(legacy);
+        service.revoke(intent.id());assertEquals("CONFIRMED",coordinator().reconcile(intent.id()).cleanupState());assertTrue(nativeKeys.isEmpty());assertEquals(1,sends.get());
     }
     @Test void movementBeforeClaimDoesNotConsumeOrExposeTemporaryMaterial(){
         nativeSources();readySubjects();var intent=prepare();service.execute(intent.id());jdbc.update("update sys_user set dept_id=101 where user_id=1");
         assertCode("NATIVE_KEY_BINDING_UNAVAILABLE",()->service.claim(intent.deliveryId(),lease.sessionRef(),lease.executionInstanceId(),(metadata,key)->fail()));
         assertEquals("AVAILABLE",jdbc.queryForObject("select state from enterprise_ai_native_delivery",String.class));
-        service.revoke(intent.id());assertEquals("CONFIRMED",service.reconcile(intent.id()).cleanupState());verifyNoInteractions(legacy);
+        service.revoke(intent.id());assertEquals("CONFIRMED",service.reconcile(intent.id()).cleanupState());
     }
     @Test void movementAfterGetDelConsumesOnceButNeverCallsRecipient(){
         nativeSources();readySubjects();var intent=prepare();service.execute(intent.id());AtomicReference<char[]> temporary=new AtomicReference<>();
@@ -254,8 +241,8 @@ class NativeExecutionCredentialIT {
     }
     @Test void revokedNativeCredentialUsesOriginalAdapterEvenWithNoCurrentResolver(){
         nativeSources();readySubjects();var intent=prepare();service.execute(intent.id());service.revoke(intent.id());jdbc.update("update sys_user set dept_id=101 where user_id=1");
-        var cleanup=new GatewayCredentialService(store,leases,legacy,api,copies,null,ownership);
-        assertEquals("CONFIRMED",cleanup.reconcile(intent.id()).cleanupState());assertEquals(1,sends.get());verifyNoInteractions(legacy);
+        var cleanup=new GatewayCredentialService(store,leases,api,copies,null,ownership);
+        assertEquals("CONFIRMED",cleanup.reconcile(intent.id()).cleanupState());assertEquals(1,sends.get());
     }
     @Test void replyLossAndAbsenceAcrossReconstructionNeverPermitAnotherGenerate() throws Exception {
         nativeSources();readySubjects();var intent=prepare();
@@ -263,7 +250,7 @@ class NativeExecutionCredentialIT {
         assertEquals("ISSUE_UNKNOWN",service.execute(intent.id()).state());service=coordinator();assertEquals("ISSUE_UNKNOWN",service.execute(intent.id()).state());
         Instant started=EnterpriseStore.instant(row(intent.id()).get("send_started_at"));long millis=Duration.between(Instant.now(),started.plusSeconds(31)).toMillis();if(millis>0)Thread.sleep(millis);
         assertEquals("ISSUE_UNKNOWN",service.reconcile(intent.id()).state());assertEquals("PENDING",service.get(intent.id()).cleanupState());
-        service.execute(intent.id());assertEquals(1,sends.get());verifyNoInteractions(legacy);
+        service.execute(intent.id());assertEquals(1,sends.get());
     }
     @Test void sqlCommitRecheckRejectsOwnershipChangeAndRetainsUnsentOriginal(){
         nativeSources();readySubjects();var intent=prepare();
@@ -286,7 +273,7 @@ class NativeExecutionCredentialIT {
     }
     @Test void changedGatewayRuntimeCannotClaimTheSingleNativeCreate() {
         nativeSources();readySubjects();var intent=prepare();
-        var changed=new GatewayCredentialService(store,leases,legacy,api,copies,resolver,new GatewayCredentialOwnership(store,"native-fixture","https://other.invalid","e".repeat(64)));
+        var changed=new GatewayCredentialService(store,leases,api,copies,resolver,new GatewayCredentialOwnership(store,"native-fixture","https://other.invalid","e".repeat(64)));
         assertCode("NATIVE_CREDENTIAL_GATEWAY_UNAVAILABLE",()->changed.execute(intent.id()));
         assertEquals("ISSUING",service.get(intent.id()).state());assertEquals(0,sends.get());assertTrue(nativeKeys.isEmpty());
         service.execute(intent.id());assertEquals(1,sends.get());
@@ -318,7 +305,7 @@ class NativeExecutionCredentialIT {
         assertTrue(delivery.getMostSpecificCause().getMessage().contains("NATIVE_AUTHENTICATION_TERMINATED"));
         service.revoke(first.id());assertEquals("CONFIRMED",service.reconcile(first.id()).cleanupState());
     }
-    private GatewayCredentialService coordinator(){return new GatewayCredentialService(store,leases,legacy,api,copies,resolver,ownership);}
+    private GatewayCredentialService coordinator(){return new GatewayCredentialService(store,leases,api,copies,resolver,ownership);}
     private GatewayCredentialService.Metadata prepare(){return service.prepare(uuid(),uuid(),binding,lease.id(),Protocol.RESPONSES);}
     private void readySubjects(){for(var subject:Subject.values()){
         if(subject==Subject.ORGANIZATION)ready(subject,1,new BigDecimal("100"));

@@ -50,7 +50,6 @@ public final class GatewayCredentialOwnership {
             where c.id=?::uuid
             """,credentialId);
         if(rows.size()!=1)throw unavailable();var row=rows.getFirst();
-        if(NativeExecutionKeyContext.LEGACY.equals(row.get("contract_version")))return;
         if(!NativeV1Contracts.VERSION.equals(row.get("contract_version"))||!serviceId.equals(row.get("service_id"))
             ||!gatewayId.equals(row.get("gateway_id"))||!"LIVE".equals(row.get("state")))throw unavailable();
     }

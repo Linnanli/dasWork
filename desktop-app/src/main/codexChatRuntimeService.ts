@@ -24,6 +24,8 @@ import {
   type CodexRunSession
 } from './codexRun/CodexRunDriver'
 import { HostCodexConnection } from './codexRun/HostCodexConnection'
+import { CodexSteerError, type CodexSteerErrorCode } from './codexRun/CodexSteerError'
+export { CodexSteerError } from './codexRun/CodexSteerError'
 import type { ThreadTerminalReader } from './terminal/readThreadTerminalTool'
 import type { LocalModelStore } from './localModels/LocalModelStore'
 import type { ProjectStoreLike, ProjectServiceLike } from './threads/startConversation'
@@ -91,24 +93,6 @@ type CodexThreadSettingsUpdatedEvent = {
 }
 
 export type CodexSteerResult = { turnId: string }
-
-type CodexSteerErrorCode =
-  | 'session_inactive'
-  | 'steer_result_unknown'
-  | 'expected_turn_mismatch'
-  | 'unsupported_active_turn_kind'
-  | 'attachment_resolution_failed'
-  | 'app_server_rejected'
-
-export class CodexSteerError extends Error {
-  constructor(
-    readonly code: CodexSteerErrorCode,
-    message: string
-  ) {
-    super(message)
-    this.name = 'CodexSteerError'
-  }
-}
 
 export type CodexPortLike = {
   postMessage(message: CodexChatStreamEnvelope | CodexChatStreamEvent): void
@@ -208,6 +192,11 @@ export type CodexChatRuntimeServiceOptions = {
   launch?: CodexAppServerLaunchOptions
   hostConnection?: HostCodexConnection
   localModels?: Pick<LocalModelStore, 'listModels' | 'resolveClientModel' | 'addModel'>
+  authorizedModels?: {
+    listModels(): Promise<CodexModelList>
+    setSelectedModel(modelId: string): Promise<{ selectedModelId: string }>
+    requireSelectedModel(modelId?: string): Promise<string>
+  }
   projectService?: ProjectServiceLike
   projectStore?: ProjectStoreLike
   runDriver?: RunDriverLike
@@ -259,6 +248,7 @@ export class CodexChatRuntimeService {
   private readonly cwd: string
   private readonly launch: CodexAppServerLaunchOptions
   private readonly localModels: CodexChatRuntimeServiceOptions['localModels']
+  private readonly authorizedModels: CodexChatRuntimeServiceOptions['authorizedModels']
   private readonly projectService: ProjectServiceLike | undefined
   private readonly projectStore: ProjectStoreLike | undefined
   private readonly runDriver: RunDriverLike
@@ -307,6 +297,8 @@ export class CodexChatRuntimeService {
   private status: CodexStatus
 
   constructor(options: CodexChatRuntimeServiceOptions = {}) {
+    if (options.authorizedModels && !options.runDriver)
+      throw new Error('Authorized models require the business task execution driver')
     this.cwd = options.cwd ?? app.getAppPath()
     this.launch = options.launch ?? resolveCodexAppServerLaunchOptions({ env: process.env })
     this.nativeDriver = createNativeCodexRunDriver(this.launch, options.hostConnection)
@@ -330,7 +322,8 @@ export class CodexChatRuntimeService {
       options.canonicalOutcomeTimeoutMs ?? defaultCanonicalOutcomeTimeoutMs
     )
     this.shutdownTimeoutMs = Math.max(0, options.shutdownTimeoutMs ?? defaultShutdownTimeoutMs)
-    this.localModels = options.localModels
+    this.authorizedModels = options.authorizedModels
+    this.localModels = options.authorizedModels ? undefined : options.localModels
     this.projectService = options.projectService
     this.projectStore = options.projectStore
     this.turnDiffStore = options.turnDiffStore
@@ -377,6 +370,11 @@ export class CodexChatRuntimeService {
   }
 
   async listModels(): Promise<CodexModelList> {
+    if (this.authorizedModels) {
+      const list = await this.authorizedModels.listModels()
+      this.selectedModelId = list.selectedModelId
+      return list
+    }
     if (this.localModels) {
       const previousSelectedModelId = this.selectedModelId
       const [nativeList, localModels] = await Promise.all([
@@ -427,6 +425,11 @@ export class CodexChatRuntimeService {
   }
 
   async setSelectedModel(modelId: string): Promise<{ selectedModelId: string }> {
+    if (this.authorizedModels) {
+      const result = await this.authorizedModels.setSelectedModel(modelId)
+      this.selectedModelId = result.selectedModelId
+      return result
+    }
     if (!modelId.trim()) throw new Error('modelId is required')
     if (this.localModels) {
       const list = await this.listModels()
@@ -441,6 +444,7 @@ export class CodexChatRuntimeService {
   }
 
   async addLocalModel(input: AddLocalModelInput): Promise<CodexModelList> {
+    if (this.authorizedModels) throw new Error('模型由后台统一管理，请联系管理员。')
     if (!this.localModels) throw new Error('本地模型配置不可用')
     this.selectedModelId = await this.localModels.addModel(input)
     return this.listModels()
@@ -488,7 +492,9 @@ export class CodexChatRuntimeService {
     changeSummary: string
   }): Promise<string> {
     const modelList = await this.listModels()
-    const modelId = this.selectedModelId ?? modelList.selectedModelId
+    const modelId = this.authorizedModels
+      ? await this.authorizedModels.requireSelectedModel()
+      : (this.selectedModelId ?? modelList.selectedModelId)
     if (!modelId) throw new Error('No Codex model selected for commit message generation.')
 
     const clientModel = await this.localModels?.resolveClientModel(modelId)
@@ -648,7 +654,9 @@ export class CodexChatRuntimeService {
           binary: this.launch.displayBinary
         }
       }
-      const modelId = effectiveRequest.modelId ?? this.selectedModelId
+      const modelId = this.authorizedModels
+        ? await this.authorizedModels.requireSelectedModel(effectiveRequest.modelId)
+        : (effectiveRequest.modelId ?? this.selectedModelId)
       if (!modelId) throw new Error('No Codex model selected')
       const clientModel = await this.localModels?.resolveClientModel(modelId)
       if (this.localModels && modelId.startsWith('local:') && !clientModel) {
@@ -725,7 +733,8 @@ export class CodexChatRuntimeService {
           }
         )
       }
-      const startsFreshTerminalRetry = shouldStartFreshTerminalRetry(effectiveRequest)
+      const startsFreshTerminalRetry =
+        !this.authorizedModels && shouldStartFreshTerminalRetry(effectiveRequest)
       const onThreadStarted =
         effectiveRequest.body?.threadId && !startsFreshTerminalRetry
           ? undefined
@@ -873,10 +882,12 @@ export class CodexChatRuntimeService {
           },
           dynamicTools: capabilitySnapshot.dynamicTools,
           threadConfig: capabilitySnapshot.threadConfig,
-          onDynamicToolCall: (params) =>
+          onDynamicToolCall: (params, signal) =>
             this.hostCapabilities.dispatch(
               withDynamicToolCallThread(params, activeRun.threadId),
-              activeRun.abortController.signal
+              signal
+                ? AbortSignal.any([signal, activeRun.abortController.signal])
+                : activeRun.abortController.signal
             ),
           approvals: this.createRunApprovalHandlers(activeRun),
           onSessionCreated: async (session) => {
@@ -934,7 +945,10 @@ export class CodexChatRuntimeService {
               this.setCanonicalOutcome(activeRun, 'interrupted', 'history-reconciliation')
               break
             }
-            if (canResumeActiveTurnAfterTransportError(activeRun, runErrorCode)) {
+            if (
+              !this.authorizedModels &&
+              canResumeActiveTurnAfterTransportError(activeRun, runErrorCode)
+            ) {
               activeRun.transportRecoveryAttempted = true
               shouldResumeActiveTurn = true
               break

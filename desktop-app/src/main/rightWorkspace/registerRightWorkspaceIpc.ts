@@ -116,7 +116,7 @@ export function registerRightWorkspaceIpc({
     terminalCommand
   )
 }: {
-  ipcMain: IpcMain
+  ipcMain: Pick<IpcMain, 'handle' | 'removeHandler'>
   projectService: ProjectService
   redeemAuthorizedLocalPreview(
     token: string

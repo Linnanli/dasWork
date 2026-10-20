@@ -20,7 +20,6 @@ import type {
   ModelView,
   ProviderState,
   ProviderView,
-  RevisionView,
   SubjectType
 } from '@/api/enterprise/aiTypes';
 import { listDepartments, listPeople, type Department } from '@/api/enterprise';
@@ -29,7 +28,7 @@ import {
   getAiDefaultModel,
   getAiGrant,
   getAiIntegrationStatus,
-  getAiRevision,
+  getAiNativeRevision,
   listAiModels,
   listAiProviders
 } from '@/api/enterprise/ai';
@@ -45,7 +44,6 @@ import NativeFleetStatus from './NativeFleetStatus';
 import OperationDetail from './OperationDetail';
 import ProviderDetail from './ProviderDetail';
 import ProviderEditor, { type ProviderEditMode } from './ProviderEditor';
-import RetirementEditor from './RetirementEditor';
 import { useAiRead } from './useAiRead';
 import './models.less';
 
@@ -67,7 +65,7 @@ const routeKeys = [
 function ModelProviderCell({ model }: { model: ModelView }) {
   const revision = model.active?.revision ?? model.candidate?.revision;
   const observed = useAiRead(`list-provider:${model.id}:${revision ?? ''}`, async () =>
-    revision ? getAiRevision(model.id, revision) : undefined
+    revision ? getAiNativeRevision(model.id, revision) : undefined
   );
   return <span>{observed.error ? '暂不可读取' : (observed.data?.providerId ?? '尚无映射')}</span>;
 }
@@ -251,11 +249,6 @@ function AiModelsContent() {
     mode: ModelEditMode;
     model?: ModelView;
   }>();
-  const [retirementEdit, setRetirementEdit] = useState<{
-    routeKey: string;
-    model: ModelView;
-    revision: RevisionView;
-  }>();
   const [defaultEdit, setDefaultEditState] = useState<string>();
   const setProviderEdit = (value?: { mode: ProviderEditMode; provider?: ProviderView }) =>
     setProviderEditState(value ? { ...value, routeKey: location.key } : undefined);
@@ -372,7 +365,6 @@ function AiModelsContent() {
           subjectId={subjectId}
           onBack={() => navigate({ modelId: undefined })}
           onEdit={modelAction}
-          onRetire={(model, revision) => setRetirementEdit({ model, revision, routeKey: location.key })}
           onOperation={id => navigate({ operationId: id })}
         />
       ) : (
@@ -624,14 +616,6 @@ function AiModelsContent() {
       )}
       {defaultEdit === location.key && header.data && (
         <DefaultEditor value={header.data.defaultModel} onClose={() => setDefaultEdit(false)} onSaved={refresh} />
-      )}
-      {retirementEdit && retirementEdit.routeKey === location.key && (
-        <RetirementEditor
-          model={retirementEdit.model}
-          revision={retirementEdit.revision}
-          onClose={() => setRetirementEdit(undefined)}
-          onAccepted={accepted}
-        />
       )}
     </main>
   );

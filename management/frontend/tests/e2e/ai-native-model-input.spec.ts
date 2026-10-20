@@ -42,7 +42,7 @@ test('原生映射输入使用真实来源空查询，无原生凭据时不允�
   await dialog.getByLabel('固定 Provider 配置版本', { exact: true }).click();
   await page.getByRole('option', { name: /配置 1 · https:\/\/api.provider.test\/v1/ }).click();
   await expect(dialog.getByText('本页没有此配置的原生凭据记录', { exact: true })).toBeVisible();
-  await expect(dialog.getByRole('button', { name: '保存为原生映射草稿', exact: true })).toBeDisabled();
+  await expect(dialog.getByRole('button', { name: /保存为原生映射草稿$/ })).toBeDisabled();
   expect(await deployment.sql('select count(*) from enterprise_ai_native_model_mapping')).toBe('0');
   expect(await deployment.sql('select count(*) from enterprise_ai_operation')).toBe('0');
   expect(
@@ -204,7 +204,7 @@ test('响应夹具：配置来源筛选、版本冲突重读及未知结果原�
   await page.getByRole('option', { name: '凭据 901 · 已收到回执，采用待核验', exact: true }).click();
   await dialog.getByLabel('固定 Provider 配置版本', { exact: true }).click();
   await page.getByRole('option', { name: /配置 2 · https:\/\/api.provider.test\/v2/ }).click();
-  await expect(dialog.getByRole('button', { name: '保存为原生映射草稿', exact: true })).toBeDisabled();
+  await expect(dialog.getByRole('button', { name: /保存为原生映射草稿$/ })).toBeDisabled();
   await expect(dialog.getByText('凭据 901 · 已收到回执，采用待核验', { exact: true })).toHaveCount(0);
   await dialog.getByLabel('固定 LiteLLM 凭据版本', { exact: true }).click();
   await expect(page.locator('.ant-select-item-option-disabled').filter({ hasText: '凭据 902' })).toBeVisible();
@@ -212,12 +212,12 @@ test('响应夹具：配置来源筛选、版本冲突重读及未知结果原�
   await page.getByRole('option', { name: '凭据 903 · 已收到回执，采用待核验', exact: true }).click();
   await dialog.getByLabel('上游模型标识', { exact: true }).fill('synthetic-m07');
   await dialog.getByLabel('原因', { exact: true }).fill('原生映射命令响应夹具');
-  await dialog.getByRole('button', { name: '保存为原生映射草稿', exact: true }).click();
+  await dialog.getByRole('button', { name: /保存为原生映射草稿$/ }).click();
   await expect(dialog.getByText('模型版本已经变化', { exact: true }).first()).toBeVisible();
   await dialog.getByRole('button', { name: '读取当前模型后重新确认', exact: true }).click();
   await expect(dialog.getByText(/已读取模型版本 2/)).toBeVisible();
   await expect(dialog.getByLabel('上游模型标识', { exact: true })).toHaveValue('synthetic-m07');
-  await dialog.getByRole('button', { name: '保存为原生映射草稿', exact: true }).click();
+  await dialog.getByRole('button', { name: /保存为原生映射草稿$/ }).click();
   await expect(dialog.getByLabel('上游模型标识', { exact: true })).toBeDisabled();
   await dialog.getByRole('button', { name: '查询原操作结果', exact: true }).click();
   await expect(dialog.getByRole('button', { name: '重试原操作（相同编号）', exact: true })).toBeVisible();

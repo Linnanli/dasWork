@@ -39,7 +39,7 @@ class ResourceAuthorityIT {
     private EnterpriseStore store;
     private DeploymentLeaseService leases;
     private ResourceReferenceService resources;
-    private CredentialMetadataRepository metadata;
+    private HistoricalCredentialMetadataRepository metadata;
     private String operation;
     @Container static final GenericContainer<?> postgres=new GenericContainer<>("postgres:17-alpine")
         .withEnv("POSTGRES_DB","resource_test").withEnv("POSTGRES_USER","resource_test").withEnv("POSTGRES_PASSWORD",PASSWORD).withExposedPorts(5432)
@@ -57,7 +57,7 @@ class ResourceAuthorityIT {
         jdbc.update("insert into sys_user(user_id,user_name,nick_name,account_status) values (1,'fixture.admin','管理员','ACTIVE')");
         jdbc.update("insert into sys_user_role(user_id,role_id) select 1,role_id from sys_role where role_key='ENTERPRISE_ADMIN'");
         store=new EnterpriseStore(jdbc,new DataSourceTransactionManager(source),new CommandDigest(JSON,"outer","outer:"+Base64.getEncoder().encodeToString(new byte[32])));
-        var json=new AiJson(JSON); metadata=new CredentialMetadataRepository(jdbc,json); leases=new DeploymentLeaseService(store,json);
+        var json=new AiJson(JSON); metadata=new HistoricalCredentialMetadataRepository(jdbc,json); leases=new DeploymentLeaseService(store,json);
         resources=new ResourceReferenceService(store,leases,metadata); operation=operation("RESOURCE_CLEANUP","CLEANUP");
         store.tx(()-> {leases.register(new Environment("isolated",Purpose.BUSINESS,2,5)); return null;});
     }

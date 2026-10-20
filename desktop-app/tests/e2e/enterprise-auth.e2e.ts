@@ -89,20 +89,51 @@ test('real Desktop session stays Main-private across password replacement, resta
       })
     app = await launch()
     let page = await app.firstWindow()
+    const openAccount = async (): Promise<void> => {
+      const accountButton = page.getByRole('button', { name: '账户', exact: true })
+      await expect(accountButton).toBeVisible()
+      if ((await accountButton.getAttribute('aria-expanded')) === 'false')
+        await accountButton.click()
+      await expect(page.getByRole('button', { name: '退出登录', exact: true })).toBeVisible()
+    }
     await page.getByLabel('账号', { exact: true }).fill('desktop.employee')
     await page.getByLabel('密码', { exact: true }).fill(credential)
     await page.getByRole('button', { name: '登录', exact: true }).click()
-    await expect(page.getByText('请先设置个人密码。', { exact: true })).toBeVisible()
+    await expect(page.getByText('请先设置登录密码。', { exact: true })).toBeVisible()
     await page.getByLabel('新密码', { exact: true }).fill(password)
     await page.getByLabel('确认新密码', { exact: true }).fill(password)
     await page.getByRole('button', { name: '保存密码', exact: true }).click()
-    await expect(page.getByText('已登录企业账户。', { exact: true })).toBeVisible()
-    await expect(page.getByText('企业模型暂不可用，请联系管理员。', { exact: true })).toBeVisible()
+    await expect(page.getByRole('button', { name: '账户', exact: true })).toBeVisible()
+    await expect(page.getByRole('button', { name: '新对话', exact: true })).toBeVisible()
+    await expect(page.locator('[data-slot="codex-sidebar"]')).toBeVisible()
+    await expect(page.getByRole('button', { name: '插件', exact: true })).toBeVisible()
+    await expect(page.getByText('企业聊天', { exact: true })).toHaveCount(0)
+    await expect(page.getByText('企业模型', { exact: true })).toHaveCount(0)
+    await expect(page.locator('.aui-composer-input [contenteditable="true"]')).toBeVisible()
+    const workbench = await page.evaluate(async () => ({
+      models: await window.desktopApp.codex.listModels(),
+      projects: await window.desktopApp.projects.getState(),
+      conversations: await window.desktopApp.conversations.getConversationList()
+    }))
+    expect(workbench.models.models).toEqual([])
+    expect(workbench.models.selectedModelId).toBeUndefined()
+    expect(workbench.projects.localProjects).toEqual({})
+    expect(workbench.projects.remoteProjects).toEqual([])
+    expect(workbench.conversations.conversations).toEqual([])
+    evidence.originalWorkbenchAfterLogin = true
+    const evidenceDirectory = process.env.DASWORK_ENTERPRISE_AUTH_EVIDENCE_DIR
+    if (evidenceDirectory) {
+      await mkdir(evidenceDirectory, { recursive: true })
+    }
+    await page.screenshot({
+      path: evidenceDirectory
+        ? join(evidenceDirectory, 'authenticated-workbench.png')
+        : test.info().outputPath('authenticated-workbench.png')
+    })
     const rendererState = await page.evaluate(() => window.desktopApp.enterprise.getState())
     expect(Object.keys(rendererState.state).sort()).toEqual([
       'errorCode',
       'expiresAt',
-      'mode',
       'status',
       'user'
     ])
@@ -186,18 +217,20 @@ test('real Desktop session stays Main-private across password replacement, resta
           : reject(new Error('Competing enterprise profile process failed'))
       })
     })
-    await expect(page.getByText('已登录企业账户。', { exact: true })).toBeVisible()
+    await expect(page.getByRole('button', { name: '账户', exact: true })).toBeVisible()
     evidence.singleEnterpriseProfileOwner = true
     evidence.encryptionRuntime = {
       mockKeychain: stored.mockKeychain,
       passwordStore: stored.passwordStore,
       encryptionAvailable: stored.encryptionAvailable
     }
+    await openAccount()
     await page.getByRole('button', { name: '修改密码', exact: true }).click()
     await page.getByLabel('当前密码', { exact: true }).fill(password)
     await page.getByLabel('新密码', { exact: true }).fill(nextPassword)
     await page.getByLabel('确认新密码', { exact: true }).fill(nextPassword)
     await page.getByRole('button', { name: '保存密码', exact: true }).click()
+    await openAccount()
     await expect(page.getByRole('button', { name: '修改密码', exact: true })).toBeVisible()
     expect(
       await backend.sql(
@@ -226,7 +259,7 @@ test('real Desktop session stays Main-private across password replacement, resta
     const loginCount = backend.requests.filter((path) => path === 'POST /desktop/auth/login').length
     app = await launch()
     page = await app.firstWindow()
-    await expect(page.getByText('已登录企业账户。', { exact: true })).toBeVisible()
+    await expect(page.getByRole('button', { name: '账户', exact: true })).toBeVisible()
     expect(backend.requests.filter((path) => path === 'POST /desktop/auth/login')).toHaveLength(
       loginCount
     )
@@ -239,15 +272,9 @@ test('real Desktop session stays Main-private across password replacement, resta
       .toBe('2')
     evidence.restartedMainUsesNewInstanceKey = true
     expect(await readFile(join(userData, 'local-models.json'), 'utf8')).toBe(personalSentinel)
-    const blockedPersonal = await page.evaluate(async () => {
-      try {
-        await window.desktopApp.codex.listModels()
-        return false
-      } catch (error) {
-        return String(error).includes('No handler registered')
-      }
-    })
-    expect(blockedPersonal).toBe(true)
+    const authorizedCatalog = await page.evaluate(() => window.desktopApp.codex.listModels())
+    expect(authorizedCatalog.models).toEqual([])
+    expect(authorizedCatalog.selectedModelId).toBeUndefined()
     const current = await backend.api(`/enterprise/people/${personId}`, undefined, admin)
     await backend.api(
       `/enterprise/people/${personId}/status`,
@@ -258,6 +285,7 @@ test('real Desktop session stays Main-private across password replacement, resta
       }),
       admin
     )
+    await openAccount()
     await page.getByRole('button', { name: '刷新账户', exact: true }).click()
     await expect(page.getByLabel('账号', { exact: true })).toBeVisible()
     await expect(page.getByRole('alert')).toContainText('会话已失效')
@@ -290,12 +318,13 @@ test('real Desktop session stays Main-private across password replacement, resta
     await page.getByLabel('账号', { exact: true }).fill('desktop.employee')
     await page.getByLabel('密码', { exact: true }).fill(nextPassword)
     await page.getByRole('button', { name: '登录', exact: true }).click()
-    await expect(page.getByText('已登录企业账户。', { exact: true })).toBeVisible()
+    await expect(page.getByRole('button', { name: '账户', exact: true })).toBeVisible()
     await chmod(join(userData, 'enterprise'), 0o500)
     backend.setLogoutUnavailable(true)
+    await openAccount()
     await page.getByRole('button', { name: '退出登录', exact: true }).click()
     await expect(page.getByRole('alert')).toContainText('企业会话存储无法读取或保存')
-    await expect(page.getByText('已登录企业账户。', { exact: true })).toHaveCount(0)
+    await expect(page.getByRole('button', { name: '账户', exact: true })).toHaveCount(0)
     expect(
       await backend.sql(
         `select count(*) from enterprise_ai_desktop_session where actor_id=${personId} and revoked_at is null`
@@ -313,7 +342,7 @@ test('real Desktop session stays Main-private across password replacement, resta
     app = await launch()
     page = await app.firstWindow()
     await expect(page.getByRole('alert')).toContainText('服务器退出尚未确认')
-    await expect(page.getByText('已登录企业账户。', { exact: true })).toHaveCount(0)
+    await expect(page.getByRole('button', { name: '账户', exact: true })).toHaveCount(0)
     expect(
       backend.requests.slice(beforeRecovery).every((path) => path === 'POST /desktop/auth/logout')
     ).toBe(true)
@@ -341,7 +370,8 @@ test('real Desktop session stays Main-private across password replacement, resta
     await page.getByLabel('账号', { exact: true }).fill('desktop.employee')
     await page.getByLabel('密码', { exact: true }).fill(nextPassword)
     await page.getByRole('button', { name: '登录', exact: true }).click()
-    await expect(page.getByText('已登录企业账户。', { exact: true })).toBeVisible()
+    await expect(page.getByRole('button', { name: '账户', exact: true })).toBeVisible()
+    await openAccount()
     await page.getByRole('button', { name: '退出登录', exact: true }).click()
     await expect(page.getByRole('button', { name: '登录', exact: true })).toBeVisible()
     expect(

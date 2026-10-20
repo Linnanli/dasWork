@@ -1,0 +1,58 @@
+{
+  "schemaVersion": 1,
+  "generatedAt": "2026-10-19T14:51:21.439Z",
+  "scope": "complete-production-main-preload-original-app-native-local-network-authority",
+  "completedTurns": 0,
+  "steerProbe": false,
+  "goalProbe": false,
+  "toolsProbe": false,
+  "skillsProbe": false,
+  "pluginsProbe": true,
+  "checks": [
+    {
+      "installedAccountPluginThroughWhitelist": true,
+      "configuredAccountMcpThroughWhitelist": true
+    }
+  ],
+  "failures": [
+    "original App round 1\n\noriginal App round 1\n\nexpect(received).toBe(expected) // Object.is equality\n\nExpected: true\nReceived: false\n\nCall Log:\n- Timeout 60000ms exceeded while waiting on the predicate"
+  ],
+  "resourcesClosed": true,
+  "paidCalls": 0,
+  "costCny": "0.00",
+  "limitations": [
+    "Complete production Main, preload, original App, task driver, native host and pinned app-server run without replacing IPC handlers. Login, business authority and Provider responses are explicit local network fixtures.",
+    "Actual Electron safeStorage reads the Main-owned owner journal for fixture assertions. No saved key or private runtime configuration is exposed to Renderer.",
+    "This verifies login, original model selection and three UI executions; --goal and --goal-existing also verify two automatic native turns in one generation. It does not prove real Java/PG/LiteLLM grants, paid budgets or credential renewal during a long Goal."
+  ],
+  "runtimeVersion": "codex-cli 0.158.0-alpha.2.1",
+  "diagnostic": {
+    "mainFailureStages": [
+      "[workbench-native] THREAD_START_FAILED",
+      "[workbench-task] CREATING_FAILED"
+    ],
+    "stats": {
+      "registrationPosts": 1,
+      "taskPosts": 0,
+      "preparationPosts": 0,
+      "issuePosts": 0,
+      "claimPosts": 0,
+      "nativePosts": 0,
+      "nativeModelDiscoveryRequests": 0,
+      "confirmationPosts": 0,
+      "lifecyclePosts": 0,
+      "lifecycleGets": 0,
+      "lifecyclePendingGets": 0,
+      "closurePosts": 0,
+      "closureGets": 0,
+      "closurePendingGets": 0,
+      "upstreamCalls": 0,
+      "signatureChecks": 1,
+      "requestPromptExact": false
+    },
+    "fixtureFailures": [],
+    "nativeState": null,
+    "activitySnapshotAvailable": false
+  },
+  "rendererText": "C\ndasWork\n新对话\n插件\nPROJECTS\nOpen a local project folder\nQUICK CHATS\nNo quick chats\n联调第一行 第二行\n本次调用未完成，请核对原任务状态。\n重试\n\n联调第一行\n\n\n\n\n第二行\n\n请求批准\n隔离联调模型\n账户"
+}

@@ -6,7 +6,6 @@ import org.dromara.web.enterprise.EnterpriseSessions;
 import org.dromara.web.enterprise.integration.AiJson;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.web.bind.annotation.*;
-import org.springframework.http.ResponseEntity;
 import java.util.Set;
 import static org.dromara.web.enterprise.model.AiCatalogContracts.*;
 import static org.dromara.web.enterprise.integration.AiContracts.Page;
@@ -18,9 +17,9 @@ import static org.dromara.web.enterprise.integration.AiContracts.Page;
 @ConditionalOnProperty(name="enterprise.enabled",havingValue="true")
 public class AiCatalogController {
     private final EnterpriseSessions sessions; private final ProviderConfigurationService providers;
-    private final ModelCatalogService models; private final AiJson json; private final ModelRetirementService retirement;
-    public AiCatalogController(EnterpriseSessions sessions,ProviderConfigurationService providers,ModelCatalogService models,AiJson json,ModelRetirementService retirement){
-        this.sessions=sessions;this.providers=providers;this.models=models;this.json=json;this.retirement=retirement;
+    private final ModelCatalogService models; private final AiJson json;
+    public AiCatalogController(EnterpriseSessions sessions,ProviderConfigurationService providers,ModelCatalogService models,AiJson json){
+        this.sessions=sessions;this.providers=providers;this.models=models;this.json=json;
     }
     @GetMapping("/providers")
     public R<Page<ProviderView>> providers(@RequestParam(required=false) String search,@RequestParam(required=false) ProviderState state,
@@ -55,22 +54,4 @@ public class AiCatalogController {
     public R<ModelView> createModel(@RequestBody String body){AiJson.query(Set.of());return R.ok(models.create(sessions.requireAiAdmin(),json.read(body,CreateModel.class)));}
     @PutMapping("/models/{id}")
     public R<ModelView> updateModel(@PathVariable String id,@RequestBody String body){AiJson.query(Set.of());return R.ok(models.update(sessions.requireAiAdmin(),id,json.read(body,UpdateModel.class)));}
-    @GetMapping(value="/models/{id}/revisions",headers="!X-Daswork-AI-Contract")
-    public R<Page<RevisionView>> revisions(@PathVariable String id,@RequestParam(defaultValue="1") int page,@RequestParam(defaultValue="20") int pageSize){
-        AiJson.query(Set.of("page","pageSize"));return R.ok(models.revisions(sessions.requireAiAdmin(),id,page,pageSize));
-    }
-    @GetMapping(value="/models/{id}/revisions/{revision}",headers="!X-Daswork-AI-Contract")
-    public R<RevisionView> revision(@PathVariable String id,@PathVariable String revision){AiJson.query(Set.of());return R.ok(models.getRevision(sessions.requireAiAdmin(),id,revision));}
-    @PostMapping("/models/{id}/revisions/{revision}/retire")
-    public ResponseEntity<R<org.dromara.web.enterprise.integration.AiContracts.Accepted>> retire(@PathVariable String id,@PathVariable String revision,@RequestBody String body){
-        AiJson.query(Set.of());var actor=sessions.requireAiAdmin();
-        return ResponseEntity.status(202).body(R.ok(retirement.retire(actor,sessions.aiOriginReference(),id,revision,json.read(body,RetireRevision.class))));
-    }
-    @GetMapping(value="/models/{id}/prices",headers="!X-Daswork-AI-Contract")
-    public R<Page<PriceView>> prices(@PathVariable String id,@RequestParam(required=false) String modelRevision,
-        @RequestParam(defaultValue="1") int page,@RequestParam(defaultValue="20") int pageSize){
-        AiJson.query(Set.of("modelRevision","page","pageSize"));return R.ok(models.prices(sessions.requireAiAdmin(),id,modelRevision,page,pageSize));
-    }
-    @GetMapping(value="/models/{id}/prices/{priceRevision}",headers="!X-Daswork-AI-Contract")
-    public R<PriceView> price(@PathVariable String id,@PathVariable String priceRevision){AiJson.query(Set.of());return R.ok(models.getPrice(sessions.requireAiAdmin(),id,priceRevision));}
 }

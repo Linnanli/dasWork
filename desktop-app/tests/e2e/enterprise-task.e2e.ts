@@ -2,17 +2,17 @@ import { randomBytes, randomUUID } from 'node:crypto'
 import { mkdir, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { expect, test } from '@playwright/test'
-import { EnterpriseExecutionIdentity } from '../../src/main/enterprise/EnterpriseExecutionIdentity'
-import { privateSessionSchema } from '../../src/main/enterprise/EnterpriseSessionStore'
+import { ExecutionIdentity } from '../../src/main/taskExecution/ExecutionIdentity'
+import { privateSessionSchema } from '../../src/main/auth/SessionStore'
 import { EnterpriseBackend } from './support/enterpriseBackend'
 import {
   desktopCredentialBodyHash,
   type DesktopCredentialIntent
-} from '../../src/main/enterprise/EnterpriseDesktopCredentialProof'
+} from '../../src/main/taskExecution/DesktopCredentialProof'
 import {
   desktopCredentialCleanupBodyHash,
   type DesktopCredentialCleanupIntent
-} from '../../src/main/enterprise/EnterpriseDesktopCredentialCleanupProof'
+} from '../../src/main/taskExecution/DesktopCredentialCleanupProof'
 
 /** Production Main class in Node against real Java/PG/Redis. Thread IDs are fixture observations, not native execution proof. */
 test('real Main task signature preserves owner, resolves lost acknowledgement and discards late account results', async () => {
@@ -46,7 +46,7 @@ test('real Main task signature preserves owner, resolves lost acknowledgement an
   const claimArrival = new Promise<void>((resolve) => {
     claimArrived = resolve
   })
-  const identity = new EnterpriseExecutionIdentity({
+  const identity = new ExecutionIdentity({
     allowLoopback: true,
     fetch: async (url, init) => {
       const path = new URL(String(url)).pathname

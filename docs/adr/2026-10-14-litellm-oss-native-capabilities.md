@@ -49,7 +49,7 @@ User/Team 的周期创建、消费保留、额度更新/恢复 null 与重置已
 
 ## 审查后的实施边界
 
-依据[独立设计审查](../../management/testing/results/a04-litellm-oss-design-review-20261014.json)，采用原生能力的决策保留，补充以下目标合同；代码与运行证据仍待完成。
+依据旧方案验证记录（已随旧实现删除，可从 Git 历史恢复），采用原生能力的决策保留，补充以下目标合同；代码与运行证据仍待完成。
 
 1. 在创建 native thread 前建立可信非秘密网关/Provider 配置和受认证取密通道；真实 owner/task/资格绑定后再领取并证明 Key 采用。auth.command 需验证进程来源、任务隔离、缓存/轮换及 401 认证恢复仍单次上游；不以占位 Provider 后续切换绕过协议缺口。见[架构 5.2](../specs/litellm-integration-architecture.md#52-桌面登录与任务)。
 2. 新秘密仅持久化于 LiteLLM；Java 保存隔离用途内容 HMAC/原意图和唯一发送占用。NOT_STARTED 丢内存可等待 O08 同值重输，SEND_CLAIMED 后未知只核对，不持秘密 outbox、不重发。见[详细设计 3.2.1](../specs/litellm-a04-detailed-design.md#321-原生凭据意图与同值重输)。
@@ -73,4 +73,4 @@ User/Team 的周期创建、消费保留、额度更新/恢复 null 与重置已
 4. 保留全部历史迁移、已暂存/未暂存代码、原报告及命令回执。迁移使用新增版本与显式来源标记；不把旧 Java 金额写成原生 spend，不从旧失败结果推导新方案通过。
 5. 重验无 Enterprise license 的固定镜像、实际 DB/Redis、管理 API、故障恢复与真实 Electron/native thread。源码审查或历史结果不能替代本轮验收。
 
-本次仅改文档，五项调整已接受并记录周期/缓存的有界证据；代码尚未按此迁移，T08–T13/X01–X03 全链仍未完成。历史事实见[复用审计](../../management/testing/results/a04-litellm-reuse-audit-20261014.json)，新任务与退出条件见[实施计划](../specs/litellm-a04-implementation-plan.md)。
+本次仅改文档，五项调整已接受并记录周期/缓存的有界证据；代码尚未按此迁移，T08–T13/X01–X03 全链仍未完成。历史事实见旧方案验证记录（已随旧实现删除，可从 Git 历史恢复），新任务与退出条件见[实施计划](../specs/litellm-a04-implementation-plan.md)。

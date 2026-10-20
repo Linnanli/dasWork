@@ -46,7 +46,7 @@ public class NativeCredentialConfiguration {
             var config=new Config();config.setCodec(StringCodec.INSTANCE);config.useSingleServer().setAddress(address).setPassword(password).setDatabase(database)
                 .setConnectionMinimumIdleSize(1).setConnectionPoolSize(4).setRetryAttempts(0).setTimeout(2000).setConnectTimeout(2000);
             redis=Redisson.create(config);var copies=new GatewayCredentialDeliveryStore(redis,key);
-            return new ConfiguredRuntime(new GatewayCredentialService(store,new GatewayBindingLeaseService(store,json),adapter,new NativeV1AdminAdapter(adapter,json,Clock.systemUTC()),copies,bindings.getIfUnique(),ownership),adapter,redis);
+            return new ConfiguredRuntime(new GatewayCredentialService(store,new GatewayBindingLeaseService(store,json),new NativeV1AdminAdapter(adapter,json,Clock.systemUTC()),copies,bindings.getIfUnique(),ownership),adapter,redis);
         }catch(Exception failure){if(adapter!=null)adapter.close();if(redis!=null)redis.shutdown(0,2,TimeUnit.SECONDS);throw new IllegalStateException("Native credential runtime configuration or isolated delivery unavailable");}
         finally{Arrays.fill(masterChars,'\0');Arrays.fill(trustChars,'\0');if(key!=null)Arrays.fill(key,(byte)0);}
     }

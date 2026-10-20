@@ -77,20 +77,20 @@ public class AiOperationService {
         requireTransaction(); authorize(actor); AiJson.uuid(originRef); AiJson.uuid(commandId); AiJson.version(targetId, false);
         sessions.requireAiOriginCommit(actor.userId(), actor.authVersion(), originRef);
         if (kind == null || targetType == null || intent == null || !phases(kind,backend).contains(phase)) throw AiJson.invalid();
-        if ((kind == Kind.CREDENTIAL_REPLACE || kind == Kind.CREDENTIAL_DELETE) != (targetType == TargetType.PROVIDER)) throw AiJson.invalid();
+        if ((kind == Kind.CREDENTIAL_REPLACE) != (targetType == TargetType.PROVIDER)) throw AiJson.invalid();
         if(kind==Kind.MODEL_CHECK && targetType!=TargetType.MODEL)throw AiJson.invalid();
         if((kind==Kind.BUDGET_ADJUST)!=Set.of(TargetType.ENTERPRISE,TargetType.DEPARTMENT,TargetType.USER).contains(targetType))throw AiJson.invalid();
         handler(kind,backend); // Never accept an operation that has no implemented worker.
         var occupied = store.jdbc().queryForList("""
             select id from enterprise_ai_operation where target_type=? and target_id=?
               and state in ('ACCEPTED','RUNNING','UNKNOWN','RECOVERY_REQUIRED')
-              and ((? in ('CREDENTIAL_REPLACE','CREDENTIAL_DELETE') and kind in ('CREDENTIAL_REPLACE','CREDENTIAL_DELETE'))
+              and ((? in ('CREDENTIAL_REPLACE') and kind in ('CREDENTIAL_REPLACE'))
                 or (?='MODEL_ACTIVATE' and kind='MODEL_ACTIVATE') or (?='BUDGET_ADJUST' and kind='BUDGET_ADJUST'))
             """, targetType.name(), Long.parseLong(targetId), kind.name(), kind.name(),kind.name());
         if (!occupied.isEmpty()) throw new EnterpriseException("OPERATION_IN_PROGRESS", 409, "此目标已有待完成操作",
             Map.of("operationId", occupied.getFirst().get("id").toString()));
         String id = AiJson.uuid(operationId).toString(); Instant now = Instant.now();
-        String desired = kind == Kind.CREDENTIAL_REPLACE || kind == Kind.CREDENTIAL_DELETE ? intent.credentialVersion() : intent.modelRevision();
+        String desired = kind == Kind.CREDENTIAL_REPLACE ? intent.credentialVersion() : intent.modelRevision();
         store.jdbc().update("""
             insert into enterprise_ai_operation(id,origin_command_id,actor_id,actor_login,actor_auth_version,origin_session_ref,
               kind,target_type,target_id,phase,desired_revision,previous_revision,intent,created_at,updated_at,execution_backend)
@@ -276,9 +276,6 @@ public class AiOperationService {
         try { finish(work, next, () -> { }); }
         catch (EnterpriseException ignored) { /* Lost leases cannot overwrite a newer recovery/cancel. */ }
     }
-    public Optional<AiOperationHandler> findHandler(Kind kind) {
-        return findHandler(kind,ExecutionBackend.LEGACY_PACKAGE);
-    }
     public Optional<AiOperationHandler> findHandler(Kind kind,ExecutionBackend backend) {
         var matches = handlers.stream().filter(handler -> handler.executionBackend()==backend && handler.kinds().contains(kind)).toList();
         if (matches.size() > 1) throw new IllegalStateException("操作工作者种类重复");
@@ -304,7 +301,7 @@ public class AiOperationService {
             && operation.phase()==Phase.WAITING_FOR_SECRET && !operation.cancelRequested() && domain.contains("RESUBMIT_SECRET")) actions.add("RESUBMIT_SECRET");
         if (!TERMINAL.contains(operation.state()) && !operation.cancelRequested()
             && (operation.kind() != Kind.MODEL_CHECK || operation.executionBackend()==ExecutionBackend.LITELLM_DB_API)
-            && operation.kind() != Kind.RESOURCE_CLEANUP && !(operation.kind() == Kind.CREDENTIAL_DELETE && operation.phase() == Phase.COMMITTING)
+            && operation.kind() != Kind.RESOURCE_CLEANUP
             && domain.contains("CANCEL")) actions.add("CANCEL");
         return List.copyOf(actions);
     }
@@ -345,7 +342,7 @@ public class AiOperationService {
             default -> List.of();
         };
         return switch (kind) {
-            case CREDENTIAL_REPLACE, CREDENTIAL_DELETE -> List.of(Phase.STAGING_SECRET, Phase.VERIFYING_SECRET, Phase.COMMITTING, Phase.CLEANUP);
+            case CREDENTIAL_REPLACE -> List.of(Phase.STAGING_SECRET, Phase.VERIFYING_SECRET, Phase.COMMITTING, Phase.CLEANUP);
             case MODEL_CHECK -> List.of(Phase.CHECK_DEPLOYING, Phase.CHECK_READY, Phase.CHECKING, Phase.CLEANUP);
             case MODEL_ACTIVATE -> List.of(Phase.VALIDATING, Phase.BUILDING, Phase.STAGING, Phase.VERIFYING, Phase.COMMITTING, Phase.DRAINING, Phase.CLEANUP);
             case REVISION_RETIRE -> List.of(Phase.VALIDATING, Phase.DRAINING, Phase.CLEANUP, Phase.COMMITTING);

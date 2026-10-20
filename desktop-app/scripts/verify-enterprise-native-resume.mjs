@@ -88,7 +88,7 @@ try {
   report.helperSha256 = sha(readFileSync(helper))
   const bundle = join(scratch, 'production.cjs')
   await build({
-    entryPoints: [join(desktop, 'src/main/enterprise/EnterpriseNativeThreadHost.ts')],
+    entryPoints: [join(desktop, 'src/main/taskExecution/NativeThreadHost.ts')],
     outfile: bundle,
     bundle: true,
     platform: 'node',
@@ -96,7 +96,7 @@ try {
     target: 'node22',
     logLevel: 'silent'
   })
-  const { EnterpriseNativeThreadHost } = createRequire(import.meta.url)(bundle)
+  const { NativeThreadHost } = createRequire(import.meta.url)(bundle)
   const keyFile = join(scratch, 'tls-key.pem'),
     cert = join(scratch, 'tls-cert.pem'),
     ca = join(scratch, 'ca.pem'),
@@ -298,7 +298,7 @@ try {
       if (controller.signal.aborted) throw new Error('Fixture business authority withdrawn')
     }
   })
-  manager = new EnterpriseNativeThreadHost(root, env, paths)
+  manager = new NativeThreadHost(root, env, paths)
   const layout = source(1),
     taskId = randomUUID(),
     snapshots = []
@@ -312,7 +312,7 @@ try {
     const bootstrap = index === 0 ? layout : source(index + 1)
     if (index === 2) {
       await manager.shutdown()
-      manager = new EnterpriseNativeThreadHost(root, env, paths)
+      manager = new NativeThreadHost(root, env, paths)
       await bounded(manager.read(threadId, layout), 'Cold metadata read timeout')
       assert.equal(requests.length, 2)
     }

@@ -1,3 +1,7 @@
+import {
+  registerNativeServerRequestHandlers,
+  routeNativeServerRequest
+} from './NativeServerRequestRouter'
 import type { UIMessage } from 'ai'
 import {
   agentLifecycleEvents,
@@ -21,11 +25,7 @@ import {
   mergeDesktopThreadConfig,
   type DesktopThreadConfig
 } from '../appTools/DesktopThreadConfigSource'
-import {
-  codexTurnActivityFromNotification,
-  codexTurnActivityFromServerRequest,
-  type CodexTurnActivityEvent
-} from './CodexTurnActivity'
+import { codexTurnActivityFromNotification, type CodexTurnActivityEvent } from './CodexTurnActivity'
 
 export type NativeApprovalKind =
   | 'command'
@@ -368,104 +368,17 @@ export class NativeCodexRunDriver {
     client: AppServerClient,
     input: NativeCodexRunDriverInput
   ): void {
-    const fileChangeBatches = new Map<string, unknown[]>()
-    client.onNotification('item/started', (params) => {
-      const item = isRecord(params) ? params.item : undefined
-      if (!isRecord(item) || item.type !== 'fileChange') return
-      const key = fileChangeKey(params, item.id)
-      const changes = arrayValue(item.changes)
-      if (key && changes) fileChangeBatches.set(key, changes)
-    })
-    client.onNotification('item/fileChange/patchUpdated', (params) => {
-      const itemId = isRecord(params) ? params.itemId : undefined
-      const key = fileChangeKey(params, itemId)
-      const changes = isRecord(params) ? arrayValue(params.changes) : undefined
-      if (key && changes) fileChangeBatches.set(key, changes)
-    })
-    client.onNotification('item/completed', (params) => {
-      const item = isRecord(params) ? params.item : undefined
-      if (!isRecord(item)) return
-      const key = fileChangeKey(params, item.id)
-      if (key) fileChangeBatches.delete(key)
-    })
-    client.onNotification('turn/completed', (params) => {
-      const threadId = isRecord(params) ? params.threadId : undefined
-      const turn = isRecord(params) ? params.turn : undefined
-      const turnId = isRecord(turn) ? turn.id : undefined
-      if (typeof threadId !== 'string' || typeof turnId !== 'string') return
-      const prefix = `${threadId}\0${turnId}\0`
-      for (const key of fileChangeBatches.keys()) {
-        if (key.startsWith(prefix)) fileChangeBatches.delete(key)
-      }
-    })
-    for (const method of SERVER_REQUEST_METHODS) {
-      client.onRequest(
-        method,
-        async (params, request) =>
-          this.routeServerRequest(
-            { method, id: request.id, params } as ServerRequest,
-            input,
-            fileChangeBatches
-          ),
-        method === 'item/fileChange/requestApproval'
-          ? { waitForQueuedNotifications: true }
-          : undefined
-      )
-    }
+    registerNativeServerRequestHandlers(client, (request, batches) =>
+      this.routeServerRequest(request, input, batches)
+    )
   }
 
-  private async routeServerRequest(
+  private routeServerRequest(
     request: ServerRequest,
     input: NativeCodexRunDriverInput,
-    fileChangeBatches = new Map<string, unknown[]>()
+    batches = new Map<string, unknown[]>()
   ): Promise<unknown> {
-    if (input.ephemeral) {
-      throw new NativeServerRequestUnsupportedError(`ephemeral/${request.method}`)
-    }
-    const activity = codexTurnActivityFromServerRequest(request.method, request.params)
-    if (activity) await input.onTurnActivity?.(activity)
-    switch (request.method) {
-      case 'item/commandExecution/requestApproval':
-        return {
-          decision: (await input.onApprovalRequest?.('command', request.params)) ?? 'cancel'
-        }
-      case 'item/fileChange/requestApproval': {
-        const key = fileChangeKey(request.params, request.params.itemId)
-        const changes = key ? fileChangeBatches.get(key) : undefined
-        const requestRecord = request.params as Record<string, unknown>
-        const requestedChanges = arrayValue(requestRecord.changes)
-        return {
-          decision:
-            (await input.onApprovalRequest?.('file-change', {
-              ...request.params,
-              changes: changes ?? requestedChanges ?? []
-            })) ?? 'cancel'
-        }
-      }
-      case 'item/tool/requestUserInput':
-        return input.onApprovalRequest?.('tool-user-input', request.params) ?? { answers: {} }
-      case 'mcpServer/elicitation/request':
-        return input.onApprovalRequest?.('mcp-elicitation', request.params) ?? { action: 'decline' }
-      case 'item/permissions/requestApproval':
-        return (
-          input.onApprovalRequest?.('permission-request', request.params) ?? { decision: 'decline' }
-        )
-      case 'item/tool/call':
-        return (
-          input.onDynamicToolCall?.(request.params) ?? {
-            success: false,
-            contentItems: [{ type: 'inputText', text: 'This desktop tool is unavailable.' }]
-          }
-        )
-      case 'account/chatgptAuthTokens/refresh':
-      case 'attestation/generate':
-      case 'currentTime/read':
-      case 'applyPatchApproval':
-      case 'execCommandApproval':
-        throw new NativeServerRequestUnsupportedError(request.method)
-      default:
-        return assertNever(request)
-    }
+    return routeNativeServerRequest(request, input, batches)
   }
 }
 
@@ -560,26 +473,6 @@ export class NativeCodexRunSession {
   }
 }
 
-class NativeServerRequestUnsupportedError extends Error {
-  constructor(method: string) {
-    super(`Unsupported Codex server request: ${method}`)
-    this.name = 'NativeServerRequestUnsupportedError'
-  }
-}
-
-const SERVER_REQUEST_METHODS: ServerRequest['method'][] = [
-  'item/commandExecution/requestApproval',
-  'item/fileChange/requestApproval',
-  'item/tool/requestUserInput',
-  'mcpServer/elicitation/request',
-  'item/permissions/requestApproval',
-  'item/tool/call',
-  'account/chatgptAuthTokens/refresh',
-  'attestation/generate',
-  'applyPatchApproval',
-  'execCommandApproval'
-]
-
 function threadStartParams(input: NativeCodexRunDriverInput): Record<string, unknown> {
   const customModel = customModelConfig(input.clientModel)
   return omitUndefined({
@@ -651,29 +544,11 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return Boolean(value) && typeof value === 'object' && !Array.isArray(value)
 }
 
-function arrayValue(value: unknown): unknown[] | undefined {
-  return Array.isArray(value) ? value : undefined
-}
-
-function fileChangeKey(params: unknown, itemId: unknown): string | undefined {
-  if (!isRecord(params)) return undefined
-  const threadId = params.threadId
-  const turnId = params.turnId
-  if (typeof threadId !== 'string' || typeof turnId !== 'string' || typeof itemId !== 'string') {
-    return undefined
-  }
-  return `${threadId}\0${turnId}\0${itemId}`
-}
-
 function isTerminalGoal(goal: ThreadGoalSummary | null): boolean {
   return (
     goal === null ||
     ['paused', 'blocked', 'usageLimited', 'budgetLimited', 'complete'].includes(goal.status)
   )
-}
-
-function assertNever(value: never): never {
-  throw new NativeServerRequestUnsupportedError(String(value))
 }
 
 class AsyncEventQueue<T> implements AsyncIterable<T> {

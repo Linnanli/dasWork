@@ -38,7 +38,7 @@ public final class NativeProviderCredentialQueryService {
                           and not exists(select 1 from enterprise_ai_native_model_credential d where d.model_id=m.model_id and d.model_revision=m.model_revision))) as native_model_mappings,
                        (select count(*) from enterprise_ai_operation r where r.execution_backend='LITELLM_DB_API'
                           and r.intent->>'providerId'=c.provider_id::text
-                          and (r.intent->>'credentialVersion'=c.credential_version::text or (r.kind in ('CREDENTIAL_REPLACE','CREDENTIAL_DELETE') and r.previous_revision=c.credential_version))
+                          and (r.intent->>'credentialVersion'=c.credential_version::text or (r.kind ='CREDENTIAL_REPLACE' and r.previous_revision=c.credential_version))
                           and (r.state in ('ACCEPTED','RUNNING','UNKNOWN','RECOVERY_REQUIRED')
                                or r.cleanup_state in ('PENDING','RUNNING','UNKNOWN','FAILED'))) as business_operations
                   from enterprise_ai_native_provider_credential c join enterprise_ai_operation o on o.id=c.operation_id

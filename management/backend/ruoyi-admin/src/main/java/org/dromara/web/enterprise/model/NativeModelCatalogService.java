@@ -50,7 +50,7 @@ public final class NativeModelCatalogService {
             inference.put("alias",current.get("alias"));inference.put("endpoint",endpoint);inference.put("credentialOriginCommandId",source.originCommandId());inference.put("credentialOperationId",source.operationId());
             inference.put("upstreamModel",upstream);inference.put("upstreamVersionOrAlias",upstreamVersion);inference.put("inputTypes",inputs);inference.put("requiredCapabilities",capabilities);
             String hash=hash("AI_NATIVE_INFERENCE_CONFIG",id,inference);
-            var snapshot=new AiCatalogContracts.RevisionView(id,String.valueOf(revision),request.providerId(),request.providerConfigVersion(),null,upstream,upstreamVersion,inputs,context,output,capabilities,hash,List.copyOf(missing),null);
+            var snapshot=new AiCatalogContracts.ModelRevisionSnapshot(id,String.valueOf(revision),request.providerId(),request.providerConfigVersion(),null,upstream,upstreamVersion,inputs,context,output,capabilities,hash,List.copyOf(missing),null);
             store.jdbc().update("insert into enterprise_ai_model_revision(model_id,revision,provider_id,provider_config_version,credential_version,config_digest,snapshot) values(?,?,?,?,null,?,?::jsonb)",model,revision,provider,config,hash,json.write(snapshot));
             store.jdbc().update("insert into enterprise_ai_native_model_mapping(model_id,model_revision,provider_id,credential_version,credential_operation_id,origin_command_id,actor_id) values(?,?,?,?,?::uuid,?,?)",model,revision,provider,credential,source.operationId(),request.commandId(),actor.userId());
             store.jdbc().update("update enterprise_ai_model set next_revision=next_revision+1,version=version+1,updated_at=now() where id=?",model);control.catalogChanged();
@@ -127,7 +127,7 @@ public final class NativeModelCatalogService {
             left join enterprise_ai_provider p on p.id=m.provider_id
             where r.model_id=? and r.revision=? and (m.model_id is not null or exists(select 1 from enterprise_ai_native_model_revision n where n.model_id=r.model_id and n.model_revision=r.revision))
             """,model,revision);
-        if(rows.isEmpty())throw notFound();var row=rows.getFirst();var value=json.read(row.get("snapshot").toString(),AiCatalogContracts.RevisionView.class);
+        if(rows.isEmpty())throw notFound();var row=rows.getFirst();var value=json.read(row.get("snapshot").toString(),AiCatalogContracts.ModelRevisionSnapshot.class);
         String state=row.get("credential_version")==null?"UNRECONCILED":Boolean.TRUE.equals(row.get("cancel_requested")) || Boolean.TRUE.equals(row.get("source_closed")) || List.of("FAILED","CANCELLED").contains(row.get("operation_state")) || "ARCHIVED".equals(row.get("provider_state"))?"CLOSED":"ACKNOWLEDGED_ADOPTION_UNVERIFIED";
         return new RevisionView(VERSION,LITELLM_DB_API,value.modelId(),value.revision(),value.providerId(),value.providerConfigVersion(),Objects.toString(row.get("credential_version"),null),value.upstreamModel(),value.upstreamVersionOrAlias(),value.inputTypes(),value.contextTokens(),value.maxOutputTokens(),value.requiredCapabilities(),value.configDigest(),value.missingFields(),row.get("retired_at")==null?null:EnterpriseStore.instant(row.get("retired_at")).toString(),state);
     }

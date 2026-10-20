@@ -58,8 +58,7 @@ export const enterpriseErrorCodeSchema = z.enum([
 export type EnterpriseErrorCode = z.infer<typeof enterpriseErrorCodeSchema>
 export const enterpriseStateSchema = z
   .object({
-    mode: z.enum(['personal', 'enterprise']),
-    status: z.enum(['disabled', 'signed-out', 'authenticated', 'password-change', 'unavailable']),
+    status: z.enum(['signed-out', 'authenticated', 'password-change', 'unavailable']),
     user: enterpriseUserSchema.nullable(),
     expiresAt: z.string().datetime({ offset: true }).nullable(),
     errorCode: enterpriseErrorCodeSchema.nullable()
@@ -108,7 +107,7 @@ export type DesktopEnterpriseAuthApi = {
 
 export const enterpriseMessages: Record<EnterpriseErrorCode, string> = {
   INVALID_REQUEST: '提交内容格式不正确。',
-  NOT_CONFIGURED: '未配置企业服务。',
+  NOT_CONFIGURED: '后台服务地址缺失或配置无效，请联系管理员配置客户端。',
   SECURE_STORAGE_UNAVAILABLE: '系统安全存储不可用，请检查系统钥匙串后重试。',
   SESSION_STORAGE_UNAVAILABLE: '企业会话存储无法读取或保存，请检查应用数据目录。',
   SERVICE_UNAVAILABLE: '企业服务暂时无法连接，请重试。',

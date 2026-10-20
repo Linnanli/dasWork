@@ -44,7 +44,7 @@ class DesktopGenerationPreparationIT {
     @BeforeEach void setup() throws Exception {
         source=new DriverManagerDataSource("jdbc:postgresql://"+postgres.getHost()+":"+postgres.getMappedPort(5432)+"/generation_preparation_test","generation_preparation_test",PASSWORD);jdbc=new JdbcTemplate(source);
         store=new EnterpriseStore(jdbc,new DataSourceTransactionManager(source),new CommandDigest(JSON,"outer","outer:"+Base64.getEncoder().encodeToString(new byte[32])));
-        policy=new TaskExecutionLimitService(store,"3","120","2");preparation=new DesktopGenerationPreparationService(store,policy,new AiJson(JSON));
+        policy=new TaskExecutionLimitService(store,"3","120","2");preparation=DesktopGenerationPreparationFixture.service(store,policy,new AiJson(JSON));
         jdbc.execute("truncate enterprise_ai_task,enterprise_ai_desktop_session,enterprise_ai_provider,enterprise_ai_gateway_service_identity restart identity cascade");
         jdbc.update("insert into sys_user(user_id,user_name,nick_name,account_status) values(42,'commit.source','Commit Source','ACTIVE') on conflict(user_id) do nothing");
         jdbc.update("insert into enterprise_ai_gateway_service_identity(id,gateway_id,certificate_fingerprint) values('internal-source-fixture','internal-source-fixture',?)","d".repeat(64));
@@ -113,7 +113,7 @@ class DesktopGenerationPreparationIT {
         for(String table:List.of("enterprise_ai_native_delivery","enterprise_ai_request","enterprise_ai_attempt","enterprise_ai_task_attempt_call"))assertEquals(0,count(table),table);
         var snapshot=policy.snapshot(owner.task());assertEquals(1L,snapshot.currentGeneration());assertEquals(2,snapshot.pointerVersion());assertEquals(0,snapshot.consumedCalls());assertEquals(0,snapshot.heldCalls());
         assertTrue(snapshot.activeTimeUpperBoundMillis()>=0);assertEquals(owner.thread(),snapshot.currentThread());
-        String before=retained();var reconstructed=new DesktopGenerationPreparationService(store,new TaskExecutionLimitService(store,"99","999","99"),new AiJson(JSON));
+        String before=retained();var reconstructed=DesktopGenerationPreparationFixture.service(store,new TaskExecutionLimitService(store,"99","999","99"),new AiJson(JSON));
         assertEquals("TASK_PRIOR_EXECUTION_UNRESOLVED",assertThrows(EnterpriseException.class,()->store.tx(()->{reconstructed.prepareCommit(input,evidence);return null;})).code());
         assertEquals(before,retained());
     }

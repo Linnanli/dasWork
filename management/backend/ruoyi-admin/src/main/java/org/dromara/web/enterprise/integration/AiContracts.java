@@ -6,7 +6,7 @@ import java.util.List;
 /** A04 public contracts. Runtime identifiers and all versions remain JSON strings. */
 public final class AiContracts {
     private AiContracts() { }
-    public enum Kind { CREDENTIAL_REPLACE, CREDENTIAL_DELETE, MODEL_CHECK, MODEL_ACTIVATE, MODEL_REGISTER, BUDGET_ADJUST, REVISION_RETIRE, RESOURCE_CLEANUP }
+    public enum Kind { CREDENTIAL_REPLACE, MODEL_CHECK, MODEL_ACTIVATE, MODEL_REGISTER, BUDGET_ADJUST, REVISION_RETIRE, RESOURCE_CLEANUP }
     public enum State { ACCEPTED, RUNNING, UNKNOWN, RECOVERY_REQUIRED, SUCCEEDED, FAILED, CANCELLED }
     public enum Phase { STAGING_SECRET, VERIFYING_SECRET, COMMITTING, CLEANUP, CHECK_DEPLOYING, CHECK_READY, CHECKING,
         VALIDATING, BUILDING, STAGING, VERIFYING, DRAINING, WAITING_FOR_SECRET, APPLYING_NATIVE, VERIFYING_NATIVE }
@@ -14,10 +14,10 @@ public final class AiContracts {
     public enum RecoveryAction { RECONCILE, RETRY, CLEANUP }
     public enum WorkAction { EXECUTE, RECONCILE, RETRY, CLEANUP, CANCEL }
     public enum TargetType { PROVIDER, MODEL, ENTERPRISE, DEPARTMENT, USER }
-    public enum ImpactAction { PROVIDER_CONFIG, CREDENTIAL_REPLACE, CREDENTIAL_DELETE, PROVIDER_ENABLE, PROVIDER_DISABLE,
-        PROVIDER_DELETE, MODEL_CHECK, MODEL_ACTIVATE, MODEL_DISABLE, REVISION_RETIRE, DEFAULT_SET, GRANT_SET, BUDGET_ADJUST }
+    public enum ImpactAction { PROVIDER_CONFIG, CREDENTIAL_REPLACE, PROVIDER_ENABLE, PROVIDER_DISABLE,
+        PROVIDER_DELETE, MODEL_CHECK, MODEL_ACTIVATE, MODEL_DISABLE, DEFAULT_SET, GRANT_SET, BUDGET_ADJUST }
     public enum ImpactType { PROVIDER, MODEL, PERSON, TASK, DEFAULT, CREDENTIAL, REVISION, GRANT }
-    public enum FieldAction { KEEP, REPLACE, DELETE }
+    public enum FieldAction { KEEP, REPLACE }
     public record Page<T>(List<T> items, Long total, int page, int pageSize, String asOf) { }
     public record Accepted(String commandId, String operationId, Kind kind, String targetId, State state,
                            String acceptedAt, int pollAfterSeconds) { }
@@ -44,15 +44,15 @@ public final class AiContracts {
     public record FieldChange(String name, FieldAction action) { }
     /** A fixed union of non-secret action fields; each domain further validates its action's subset. */
     public record Proposed(String protocolProfileId, String endpoint, String credentialVersion, List<FieldChange> fields,
-        List<String> fieldNames, String scope, String revision, String priceRevision, String checkId, String modelId,
+        String revision, String priceRevision, String checkId, String modelId,
         String subjectType, String subjectId, String allowMode, List<String> allowModelIds, List<String> denyModelIds,
         String suiteId, String suiteVersion, String diagnosticProfileId, Integer maxCalls, String expiresAt,
         Boolean allowDisabledProviderDiagnostic, String budgetAction, String budgetAmount) {
-        public Proposed(String protocolProfileId,String endpoint,String credentialVersion,List<FieldChange> fields,List<String> fieldNames,
-            String scope,String revision,String priceRevision,String checkId,String modelId,String subjectType,String subjectId,
+        public Proposed(String protocolProfileId,String endpoint,String credentialVersion,List<FieldChange> fields,
+            String revision,String priceRevision,String checkId,String modelId,String subjectType,String subjectId,
             String allowMode,List<String> allowModelIds,List<String> denyModelIds,String suiteId,String suiteVersion,
             String diagnosticProfileId,Integer maxCalls,String expiresAt,Boolean allowDisabledProviderDiagnostic) {
-            this(protocolProfileId,endpoint,credentialVersion,fields,fieldNames,scope,revision,priceRevision,checkId,modelId,
+            this(protocolProfileId,endpoint,credentialVersion,fields,revision,priceRevision,checkId,modelId,
                 subjectType,subjectId,allowMode,allowModelIds,denyModelIds,suiteId,suiteVersion,diagnosticProfileId,maxCalls,
                 expiresAt,allowDisabledProviderDiagnostic,null,null);
         }

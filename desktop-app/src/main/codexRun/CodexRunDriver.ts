@@ -63,7 +63,7 @@ export type CodexRunDriverInput = {
     goal: ThreadGoalSummary | null
   }): void | Promise<void>
   onSessionCreated?(session: CodexRunSession): void | Promise<void>
-  onDynamicToolCall?(params: unknown): Promise<unknown>
+  onDynamicToolCall?(params: unknown, signal?: AbortSignal): Promise<unknown>
   /** Immutable host-tool directory selected before this new thread starts. */
   dynamicTools?: readonly NativeDynamicToolSpec[]
   /** Main-process-only MCP/runtime configuration merged with the model config. */

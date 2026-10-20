@@ -4,7 +4,7 @@
 
 当前 LiteLLM 接入目标采用企业版原生模型/凭据、费用与预算，固定参考 core 1.106.0 + enterprise 0.1.76，以[管理项目边界](../AGENTS.md)、[接入架构](../../docs/specs/litellm-integration-architecture.md)和[实施计划](../../docs/specs/litellm-a04-implementation-plan.md)为准。[2026-10-14 OSS ADR](../../docs/adr/2026-10-14-litellm-oss-native-capabilities.md)及下方旧批次结果保留历史含义；旧 Java 账本/秘密卷/配置包通过不能代替当前原生方案验收。正式验收仍需对应企业版环境、真实 DB/Redis/API、预算/费用故障与当前 Electron/app-server 证据，不把本地夹具作为生产能力。不调用 Provider，不重置累计 CNY 1.00 上限。
 
-当前 `codex/litellm-native-integration` 分支已删除旧账本、凭据卷、部署包和延期正文的专属实现及测试；下方对应批次是历史记录。当前框架不创建 Provider 凭据卷，不再运行 `credential-rotation.spec.ts`、`secret-maintenance.spec.ts` 或旧部署执行器测试。保留数据库升级、历史元数据/引用与操作隔离测试；具体变更和本轮验证见[分支拆分记录](../../docs/specs/litellm-native-branch-extraction.md)。
+当前 `codex/litellm-native-integration` 分支已删除旧账本、凭据卷、部署包和延期正文的专属实现及测试；下方对应批次是历史记录。当前框架不创建 Provider 凭据卷，不再运行 `credential-rotation.spec.ts`、`secret-maintenance.spec.ts` 或旧部署执行器测试。原生页签为唯一凭据、映射和价格入口；旧凭据删除预览、旧退役入口与 `LEGACY_PACKAGE_V1` Key 运行分支均已删除。保留数据库升级、共享元数据/引用与操作隔离测试；具体变更和本轮验证见[分支拆分记录](../../docs/specs/litellm-native-branch-extraction.md)。
 
 ## 运行
 
@@ -47,71 +47,18 @@
 
 | 层级 | 位置 | 验证内容 |
 | --- | --- | --- |
-| 单元 | `backend/ruoyi-admin/src/test/java/` 下 `*Test` | 密码及账号规则、独立范围、导航门禁、导入校验、缓存和事务回调；隔离的 Mockito 依赖 |
-| 前端单元 | `frontend/tests/unit/` | 生产请求客户端的会话代次、白名单错误详情和 200/202，以及生产轮询器的隐藏暂停、网络退避、失权停止和迟到响应；无需 Docker 或浏览器 |
-| 企业集成 | `EnterpriseContractIT` | 真实 HTTP、V001–V032 迁移、逐行事务、并发初始化、并发最后管理员保护、Redis 会话撤销与 A04 草稿/授权/凭据接口；凭据受理到 worker 完成、实际应用日志/PG/响应脱敏，以及真实 Web 会话撤销后的显式恢复 |
-| Desktop 会话与迁移 | `EnterpriseContractIT`、`DesktopSessionMigrationIT` | 独立真实 Desktop issuer、固定 audience/路由、临时凭据消费后保留 Desktop、当前版本/退出撤销、硬期限、token 指纹与 PG 提交故障；固定 V028→V029 原 Web 历史/checksum 保留、无自动 Desktop 授权、重复升级及晚期 DDL 整体回滚。会话原语不代表任务、Key 或 dispatch 已接入 |
-| 实例持有证明 | `execution/ExecutionProofTest`、`ExecutionInstanceMigrationIT`、`EnterpriseContractIT`、Main 定向单元及真实企业 Electron 用例 | Ed25519 签名、防重放、原来源/期限、并发消费、提交故障回滚、实际等待 60 秒到期；V029→V030 保留原会话、重复升级和晚期 DDL 整体回滚。Main→真实 Java 登记及重启新进程密钥联调已通过，见 [验收报告](results/x03-execution-instance-proof-20261013.json)，不以单元测试替代。证明固定不授予运行资格，见 [协议](../../docs/specs/litellm-execution-proof-v1.md) |
-| Main 企业会话 | `desktop-app/src/main/enterprise/`、preload/Renderer 定向单元及 `enterprise-auth.e2e.ts` | Main 私有加密、原来源恢复、用途与取消、待确认退出和入口白名单；真实 Electron safeStorage、Java/PG/Redis 登录/改密/重启/失权/取消/退出，以及同目录竞争进程退出、实际拒写＋远端退出故障＋SIGKILL 后禁止旧会话复用。使用 `npm --prefix desktop-app run test:e2e:enterprise-auth`，需已构建的管理端测试 JAR、Docker 和实际系统安全存储，通用合成 E2E 不运行此项；见 [原 Main 会话报告](results/x03-main-private-session-20261013.json)和 [崩溃恢复报告](results/x03-main-session-crash-20261013.json)。不代表受管模型链已完成；实例持有证明另见 [最新报告](results/x03-execution-instance-proof-20261013.json) |
-| Desktop 当前主体目录 | `EnterpriseContractIT`、Main/preload/Renderer 定向单元与 `enterprise-catalog.e2e.ts` | 固定只读目录、当前来源提交核对、脱敏、无自动选择、过期选择重选和退出丢弃迟到响应。实际命令从 desktop-app 目录执行 `DASWORK_ENTERPRISE_CATALOG_REAL_E2E=1 npx playwright test tests/e2e/enterprise-catalog.e2e.ts --workers=1`；需当前测试 JAR、Docker、已构建桌面与实际系统 safeStorage，通用合成 E2E 排除此项。见 [阶段报告](results/x03-desktop-model-catalog-20261013.json)；活动合格模型正向投影、原生采用和受管推理仍未验收 |
-| Desktop 原生任务归属 | `enterprise-native-task.e2e.ts` | 当前真实 Electron、安全存储、Java/PG/Redis 与锁定 native binary。从 desktop-app 目录执行 `DASWORK_ENTERPRISE_NATIVE_TASK_REAL_E2E=1 DASWORK_E2E_NATIVE_CODEX_BIN=/absolute/pinned/codex npx playwright test tests/e2e/enterprise-native-task.e2e.ts --workers=1`；Docker 不在 PATH 时另传 DASWORK_E2E_DOCKER_BIN。校验 binary 摘要、永久 owner、同操作查回/外来隔离/迟到回执；零 turn 原生重启恢复仍为 UNAVAILABLE。见 [原归属报告](results/x03-native-thread-owner-20261013.json)和 [V032 接续报告](results/x01-resource-dependency-20261013.json) |
-| 根部门迁移集成 | `EnterpriseRootMigrationIT` | 真实迁移器、旧库补齐、归属和授权保留、重复执行、错误回滚及数据库根部门保护 |
-| 命令及摘要集成 | `EnterpriseCommandIT`、`EnterpriseCommandMigrationIT` | 跨连接/实例去重、claim 继承、轮换/缺历史密钥、历史登记、V007→V008 原值保留与失败恢复；根部门测试继续固定其 V007 目标 |
-| A04 操作/预览集成 | `integration/AiOperationIT` | 真实 PG 受理/outbox/回执/审计同事务；租约过期核对、迟到提交拒绝、取消竞态、清理失败保留生效结果；局部外部传输夹具不等于领域驱动已交付 |
-| A04 恢复授权迁移 | `integration/AiRecoveryMigrationIT` | 固定 V012→V013 的真实 runner；原用户/命令/操作/会话/checksum 保留、重复执行、失败 DDL 整体回滚及恢复 |
-| A04 配置草稿集成 | `model/AiCatalogIT` | 真实 PG 草稿去重、固定配置引用、完整新快照、预览失效、价格精度/来源/归属、不可变历史、权限变化和故障回滚；不调用真实 Provider |
-| A04 草稿迁移集成 | `model/AiCatalogMigrationIT` | 固定 V009→V010 的真实 runner、原用户/命令/摘要/checksum 保留、重复执行、失败文件整体回滚及恢复 |
-| 持久秘密单元 | `credential/EncryptedVolumeSecretStoreTest`、`SecretFingerprintTest` | 真实文件/AEAD、独立历史密钥、固定规范化向量、JVM 强制终止及多 JVM 并发、字段保留/销毁、备份及本地/PG tombstone 合并；不使用生产秘密 |
-| 持久秘密元数据集成 | `credential/CredentialMetadataIT`、`AiSecretMigrationIT` | 真实 PG 与加密文件、暂存后 PG 回滚、无明文元数据、引用/销毁互斥、UNKNOWN 和仅 claim 保护、丢销毁回执核对、固定 V011→V012 升级恢复 |
-| 持久秘密领域集成 | `credential/ProviderCredentialIT` | 真实加密卷和 PG，P05/P08/P09 受理、固定版本确认、并发同号回执、仅暂存/仅占用恢复、两层密钥独立/同时轮换、缺历史密钥无新暂存、空输入保持、事务回滚、未决操作冲突、取消清理和销毁丢回执、新管理员恢复/重启及提交前撤销；仅活会话传输使用夹具，PG 授权仍真实 |
-| 凭据卷维护集成 | `credential/SecretVolumeIT`、`AiSecretVolumeMigrationIT` | 真实 PG 与加密文件：卷/身份标记丢失、旧备份缺版本不开放、PG tombstone 防复活、另一 writer 及直写 PG 阻断、维护完成/归属不可绕过、审计失败回滚和备份 ID 查回、V013→V014 重复升级与整体失败回滚 |
-| 凭据孤儿核对集成 | `credential/SecretOrphanIT`、`AiSecretOrphanMigrationIT` | 真实 PG/认证加密文件：材料孤儿及未受理元数据、版本槽冲突、公共占用/已受理/UNKNOWN 保护、双向受理竞态、审计回滚、销毁回执丢失和旧备份原编号恢复；V014→V015 保留原数据/checksum，失败整体回滚后重试 |
-| 凭据卷 CLI | `EnterpriseSecretCliTest`、`frontend/tests/api/secret-maintenance.spec.ts` | 严格参数隔离；真实 HTTP 凭据与另一 root + PTY 进程停写/备份、丢卷/重启/恢复、原回执、OS 审计与无监听端口；容器身份验证不代替生产宿主 sudo 验收 |
-| 两层 HTTP 轮换 | `frontend/tests/api/credential-rotation.spec.ts` | 已受理、仅公共占用、暂存后回滚的外层/内层/两层分别轮换，历史密钥缺失拒绝、并发原编号恢复、固定秘密引用/元数据/操作不变 |
-| 命令恢复补证 | `frontend/tests/api/command-backup.spec.ts`、`frontend/tests/e2e/ai-command-recovery.spec.ts` | 真实 pg_dump/pg_restore 原值恢复；提交前强制终止 Java、PG 不可用时页面保持待确认，恢复后先查回再显式原编号重试 |
-| 宿主启动接线 | `frontend/tests/api/host-startup.spec.ts` | 使用合成 0600 配置、真实 Java 21 启动器和隔离 PG/Redis，验证独立命令/秘密密钥、实际加密凭据、原回执及应用日志无材料；不读取部署私密配置 |
-| A04 配置页面 | `frontend/tests/e2e/ai-models.spec.ts` | 三页签真实读写、版本和价格精度、单层放弃确认、KEEP/独立删除、202 及丢回执、冲突、权限、导航清除、分页筛选和窄屏键盘；账号读取明确拒绝后，后续 503 不重新开放页面 |
-| 普通模板集成 | `TemplateContractIT` | 原初始化 SQL、用户/部门/角色/菜单 CRUD、原数据范围、真实 SSE 通知、退出撤销 |
-| API 验收 | `frontend/tests/api/` | 组织、人员、原模块、导入、认证、代理限流及恢复 CLI；通过实际 Nginx/后端调用并核对数据库 |
-| 页面验收 | `frontend/tests/e2e/` | 企业名称初始化和根部门保护、唯一用户入口、原菜单与工具栏、只读范围、详情返回、旧路径 404、窄窗口和编辑冲突 |
+| 后端单元 | `backend/ruoyi-admin/src/test/java/` 下 `*Test` | 原生协议、参数、TLS 边界、身份和业务规则 |
+| 原生集成 | `gateway/NativeExecutionCredentialIT`、`credential/NativeProviderCredentialIT`、`model/NativeModelRegistrationIT`、`gateway/NativeTurnActivationIT` | 隔离 PostgreSQL/Redis 下的凭据、Key 一次发送/交付/UNKNOWN、模型注册/引用保护、任务与 turn 权威 |
+| 共享业务 | `AiCatalogIT`、`ModelGrantIT`、`AiOperationIT`、`EnterpriseContractIT` | 模型身份、Provider 配置、组织授权、命令幂等、严格合同及真实 HTTP |
+| 前端单元 | `frontend/tests/unit/` | API 字段投影、命令恢复、会话隔离、轮询和迟到响应 |
+| 原生页面 | `frontend/tests/e2e/ai-native-*.spec.ts` | 原生凭据/映射/价格输入与只读状态、原编号查回；旧页签不再展示 |
+| 共享页面/API | `frontend/tests/e2e/`、`frontend/tests/api/` | 组织、人员、认证、导入、恢复、模型/Provider 配置及权限 |
 
-JUnit 单元测试默认执行，不再靠临时 `-Dmaven.test.skip=false` 开启。Failsafe 在 `integration-tests` profile 中执行带 `integration` 标签的 `*IT`；各类使用独立 JVM，避免上游静态 Spring bean 缓存跨模式串用。Docker 不可用时集成测试失败，不将其算成通过。
+旧 Java 金额账本、凭据卷、配置包、旧 Key 合同及旧映射退役专属测试已移除。只保留原生执行和共享业务所需测试；已有数据库迁移及其完整性测试仍保留。`NativeV1AdminAdapterTest` 使用隔离 HTTPS 夹具覆盖证书 pin、重定向、丢响应不重发和绝对超时，原生 API 夹具不等同于真实企业环境验收。
 
-T08 的 `deployment/DeploymentPhysicalLoaderIT` 另外运行实际固定 LiteLLM 1.104.2 镜像，OCI 摘要为 `ghcr.io/berriai/litellm@sha256:3d88bd757134a00e8c00237b85a021ab1f6d54abb9c1df750f411dbe7256a500`。Docker CLI 从 PATH 查找，可用 JVM 属性 `deployment.test.docker` 指定受控路径；需要 Java 21、OpenSSL 和 Docker。测试生成独立加密卷、签名制品、mTLS 身份及带 UUID 标签的 internal 网络，实际完整读回、实例复用、较高 fence 接续、取消、双副本失效和命令回执丢失均在该范围核对；合成 Provider 凭据不来自开发或生产环境，也不进行模型推理调用。失败时只输出脱敏投影；清理仅按本次执行器 UUID 验证并删除所属容器/网络。该测试不能替代物理代理、真实进程崩溃/daemon 未决写入、条件删除或后续在线资格验收，连续证据见 [T08 实施记录](../../docs/specs/litellm-a04-t08-implementation-record.md)。
+JUnit 单元测试默认执行。Failsafe 在 `integration-tests` profile 中执行带 `integration` 标签的 `*IT`，每类独立 JVM。Docker 不可用时应报告失败，不能将其算成通过。Playwright 为每次运行生成独立 Compose 项目、随机本机端口和测试凭据，使用空环境文件；只清理当次标签所属容器、数据卷和临时镜像，不读取开发/生产配置。
 
-`deployment/DeploymentExecutionHttpIT` 使用相同实际镜像以及独立 PG/Redis/Jetty mTLS，启用主机加载器、NODE/PROXY 观察器，验证 D06→D07→D04 和 D08→D09→D05。观察器从实际容器只读取证，不签发调用方自报的事实；验证固定私钥权限/独立公钥匹配、同事件持久重放、原期限、取消/旧 fence/epoch 拒绝，以及节点退出或部分配置后的新 UNKNOWN 覆盖旧 READY。双副本接收 profile 从所属容器取得固定目标，实际状态和两副本健康路由均核对；初次准入改变 epoch 后全部重新取证，原容器不重启。独立 JVM 工作者分别在 NODE/PROXY 签名落盘、D04/D05 之前被实际终止，再以原目录启动并核对原事件确认；该协调工作者边界不能替代主机执行端崩溃、daemon 未决动作、条件删除或业务活动 CAS。固定代理的模型 POST 在 X01 准入/预算/正文链就绪前拒绝，健康路由不证明真实推理。Docker CLI 约定与上述测试相同，私钥/凭据均为临时合成数据；不进行模型调用。
-
-主机接收能力与节点加载器共用 `enterprise.ai.deployment.executor.*` 受控配置。PROXY 观察器另需显式启用 `enterprise.ai.deployment.proxy-observer.enabled=true`，配置独立 `root`（0700）、`key-id` 及 `key-file`（规范化 0600 PKCS8 DER），其公钥必须在 `proxy-verification-keys` 中且与 PG 固定代理身份匹配。外部工作者私有配置可使用 `phase="RECEIVING_SET"` 执行节点和代理接收阶段；省略该字段保留 `NODES` 节点阶段行为。两个状态都只表示当次证据，后续需继续续租和刷新，不能替代 T10 的业务发布资格/CAS。测试使用显式 `--jar` 指向本次构建产物，保留已有部署 JAR。
-
-`deployment/ServingSetIT` 和 `deployment/DeploymentCoordinatorIT` 使用真实 PG/签名及 mTLS，但代理查询载荷仍为合成夹具。D05 同时要求最新代理实际完整目标和全部节点当前证据；空/部分/错误 incarnation、错误包/代理身份/epoch、失败、过期和旧 READY 重放均不能推进。V021 在 SQL 状态写入时重复约束，防止其他写入路径只凭节点 READY 推进；`AiDeploymentResourceMigrationIT` 验证逐项升级至 V022、重复升级及失败文件整体回滚。V022 固定执行器归属并阻止当前代理失去资源保护；缺少既有代理登记时升级拒绝，保持原数据。此范围证明接收集合权威，不替代真实物理代理查询/切换。
-
-D10 `/resources/actions/delete` 在相同专用 mTLS 入口执行。`DeploymentPhysicalLoaderIT` 与 `DeploymentExecutionHttpIT` 核对真实已停止 LiteLLM 容器的业务删除、完整 ID 缺失后释放秘密及节点容量、原步骤重复/新 fence、错误主机、目录变化、未决 create/start 和真实 rm 回执丢失恢复。测试中的 stop 仅准备已停止前置状态；业务删除本身不 stop/kill/force，运行中资源保持。当前/旧代理退役、请求/代次/UNKNOWN 的真实业务排空及清理接管仍待 T11/X01 接入，不能由测试 teardown 或上述节点删除范围替代。
-
-X01 的 `gateway/GatewayAccountingIT` 使用独立真实 PostgreSQL 验证共用 task/generation/binding/request/attempt 的账本和字节保存原语：并发 1 元月预算、整月可选层回填、UNKNOWN、迟到结算、重复/冲突、冻结范围、跨月缺配置、容量、UTF-8 分片与 SQL 明细/汇总约束；新增累计 1 元并发、跨月/对象重建、历史回填、授权重放/不可重置、UNKNOWN/结算投影及 SQL 防遗漏/超精度验证。`GatewayAccountingMigrationIT` 验证 V022→V023；`GatewayAcceptanceMigrationIT` 验证 V024→V025 的无损金额转换、超精度旧金额拒绝、晚期 DDL 冲突整体回滚及重复升级。`GatewayPricingTest` 验证 PRICE_V1 精确求和与舍入、完整 token 边界、缓存/推理子集、严格用量字段、未来/不完整价格拒绝。元数据/费用由显式可信夹具准备，未完成正式价格/用量拥有者、一次性 dispatch 或 ASGI 保存后交付，不是完整 X01 验收。入口保持关闭，详见 [X01 实施记录](../../docs/specs/litellm-x01-implementation-record.md)。
-
-V032 的已知映射资源保护由 `DeploymentPackageIT` 的真实 PG/加密卷用例与 `GatewayResourceMigrationIT` 的 V031 固定升级覆盖：同事务 generation/request/attempt 引用、新物理实例继承 UNKNOWN、保留执行终态、费用/执行分别收敛、清理占用接管/执行拒绝、审计失败整体回滚、裸 SQL 防遗漏/提前释放/降级，以及升级缺 owner 拒绝和晚期 DDL 回滚。显式测试代次/执行/费用数据不代表原生权威停止或真实 Provider 已验收；原接收代理及完整业务退役仍待接入，见 [资源阶段报告](results/x01-resource-dependency-20261013.json)。
-
-内部 C/R 快照由 `DeploymentPackageIT` 的 6 项新增来源/并发用例和 `GatewayAccountingIT` 的 8 项新增检查关联/账本/正文用例覆盖，使用实际 PG 和原生产约束。最终 28 项资源、30 项账本、19 项真实 HTTP 和 15 项相关单元均通过；不将原检查数据夹具当作真实执行器资格，未知 check 或缺 SERVICE/DIAGNOSTIC binding 返回不可核对。此轮不改 Desktop 生产代码，未重复 Electron/native 验收；C/R 完整采用和真正模型链仍待接入。首轮失败及最终源码、JAR、容器清理见 [内部快照端口报告](results/x01-dependency-snapshot-ports-20261013.json)。
-
-V026 的 `GatewayProviderUsageTest` 验证 DeepSeek JSON/SSE 终态、原 response id/model、唯一最终用量、Responses 递增序号及严格 UTF-8/JSON；`GatewayPricedAccountingIT` 用真实 PG 验证原价格冻结、新价不追改、证据不可改写、SQL 终态摘要核对、UNKNOWN 与永久模型暂停。`GatewayPricingMigrationIT` 使用实际 V025→V026 迁移，保留旧 REVIEW_REQUIRED/占用/checksum，不补历史用量；晚期 DDL 冲突整体回滚后重试。`GatewayServiceHttpIT` 使用真实 mTLS/PG/Redis 验证 XAPI04 所属终态引用、并发重放、原服务撤销、严格 8 KiB 信封、提交故障无确认及超界暂停。响应和准入/派发状态由明确合成夹具准备，不代表实际 Provider、原生链、取消收费或最终账单验收。
-
-V027 的 `GatewayBindingLeaseIT` 验证 PG 时钟 300 秒、原归属和期限重放、CAS 单赢家、停用/过期/撤销拒绝、SQL 防换主体/延长/倒填及事件不可缺失；`GatewayBindingLeaseMigrationIT` 验证 V026→V027 历史保留和晚期失败整份回滚，包括恢复原共同锁函数。测试绑定由显式合成夹具准备，不证明真实会话、执行实例、当前权限或运行资格。
-
-`gateway/LiteLlmNativeKeyIT` 使用固定 1.104.2 镜像、独立 PG 和实际 HTTPS，全部发布端口仅绑定 127.0.0.1。只执行原生 Key 管理，不调用 Provider 或模型。验证有限模型/端点、无管理权限、精确 alias/哈希删除、错误证书 pin、实际 create 后响应丢失不重试、重定向拒绝；真实等待原五分钟期限，核验原生认证失效及 PG 租约不可复活。慢速 HTTPS 响应持续逐字节发送，验证管理请求绝对期限，不重置每次读取超时或重发 create。TLS 启动选项为镜像实际支持的 `--ssl_keyfile_path` / `--ssl_certfile_path`。临时密钥仅供测试；适配器不等同于持久签发意图、Main 采用或加密可靠交付。每次运行以实施记录和终态报告为准，容器启动失败不计作上述用例执行。
-
-V028 的 `gateway/GatewayNativeCredentialIT` 使用独立真实 PG、隔离加密 Redis 和同一固定 LiteLLM HTTPS。验证持久原签发意图、PENDING 准备阶段、单次发送机会、密文与并发一次性消费、错误领取者/AAD/摘要拒绝、实际 create/delete 成功后响应丢失核对、Redis 丢失、发送/激活/领取确认提交故障和领取响应丢失；真实等待原交付窗口到期，并核实重建 Java 对象后未知且原生查无仍不能重发。原生 Key 操作真实执行，故障代理仅在指定边界丢弃请求或响应，模型入口不调用。`GatewayNativeCredentialMigrationIT` 验证 V027→V028 原 checksum/binding 保留、无自动凭据，以及晚期 DDL 冲突整体回滚并恢复原 lease guard 后重试。任务/会话/执行实例仍来自明确合成夹具；这些测试不证明真实人或实例认证、Main 采用、运行资格或 dispatch。
-
-`gateway/GatewayServiceHttpIT` 使用独立真实 PG/Redis、Spring/Jetty 及短期 CA/证书，验证独立网关与部署 connector 的物理隔离、证书 pin、撤销后的旧连接/Principal 拒绝、其他合法网关拒绝、XAPI03 的字节确认/重传/并发/回滚/长度限制，以及 XAPI06 仅返回所属请求水位且无重发许可。复用 `DeploymentTestTls` 的证书夹具，各身份使用不同 leaf pin；所有业务/task/费用和 DISPATCHED 前置状态仍由显式可信夹具准备，不证明真实准入、计价或一次性发送。`GatewayServiceMigrationIT` 验证真实 V023→V024、未登记旧请求保留、新未知网关写入拒绝、晚期 DDL 冲突整份回滚及重复迁移；不自动授权历史 gatewayId。代理模型入口继续关闭，测试不读取用户 `.env.local`，不产生 Provider 费用。
-
-网关 HTTP 夹具显式要求累计验收策略，以真实 Spring 启动 runner 验证宿主身份/额度登记、同配置重放保留历史及缺少必需配置拒绝；金额仍为合成夹具，不据此声明已接实际收费出口。
-
-Playwright worker fixture 为每次运行生成独立 Compose 项目、随机本机端口和测试专用凭据。PostgreSQL 和两套 Redis 由框架创建；会话、交付和命令密钥独立随机生成。业务测试前重置这些专属服务；Compose 显式使用空环境文件，不读取开发/生产 `.env`，不使用固定 8003 端口或 `/private/tmp` 登录交接文件。测试退出时删除容器、数据卷和临时镜像，额外的全局 teardown 按本次运行标签清理中断 worker 的资源。
-
-后端重建后在原 frontend 容器内重载 Nginx 上游地址，保持浏览器随机端口不变。PG 中断用例恢复原数据库和连接，不额外重建 Java；浏览器真实 503 或客户端连接超时均属于待确认。全局 teardown 复用夹具完整的 Compose 解析配置，仅按本次标签清理中断 worker 遗留的项目，不启动服务。宿主启动用例另外暴露隔离服务随机端口，只终止自己启动的 Java PID，并删除自己生成的临时配置和凭据目录；目录解析为真实绝对路径，保留拒绝符号链接的生产边界。
-
-XLSX 用例通过 ExcelJS 创建真实文件，同时直接读取 `docs/product/v1.0/validation/fixtures/` 的五份产品输入。失败行审计通过专属 PostgreSQL trigger 注入故障，并在 `finally` 中清理。恢复 CLI 在同一测试网络的临时容器中以 root + PTY 运行，使用只读 JAR 和 tmpfs；验证容器内身份，不代表生产宿主机 sudo 验收。
-
-`command-rotation.spec.ts` 在专属部署中制造部分行已提交而后续 claim 的验证密钥缺失，停止原 writer，分发历史/新密钥并轮换 JWT 后用原编号恢复；断言公共 claim 元数据不变、已提交行不重复、缺历史密钥仍可查授权回执。所有摘要密钥仅由夹具随机生成，与 JWT/交付密钥独立；测试日志错误和恢复终端传输同步脱敏。
+后端重建后测试夹具重载 Nginx 上游，保持浏览器端口不变。宿主启动用例只终止自己的 Java PID，并删除自己的临时配置。恢复 CLI 的容器身份验证不代表生产宿主 sudo 验收。
 
 ## 报告与 CI
 
@@ -173,7 +120,7 @@ Desktop 的 `npm test` 串联 Vitest、发布合同、参考分析及原生 veri
 
 ### 2026-10-14 准备阶段凭据交付证据
 
-[本批报告](results/x01-prepared-credential-delivery-20261014.json) 对应 V037、原内部 GatewayCredentialService/GatewayBindingLeaseService 的准备阶段发行/领取接线及来源约束。13 项不同 Java 单元、三批去重 216 项真实集成全部通过，无跳过：定向 38、扩大回归 177、新增晚期来源 1。固定 LiteLLM 镜像上实际管理 Key，真实 PG 和加密 Redis 领取前后保持 PENDING binding/PREPARED 代次；原 15 项凭据回归保留，准备凭据 10 项、迁移 2 项新增。24 项凭据用例通过后仅追加并单独运行晚期来源用例，不宣称一次最终 25 项全量运行。账号版本在写入后变化使整个事务回滚，真实 Key create 请求计数为 0。首轮失败的日志/XML/源码/JAR 保留，修复后原断言及 V036 完整来源约束不降低。
+旧方案验证记录（已随旧实现删除，可从 Git 历史恢复） 对应 V037、原内部 GatewayCredentialService/GatewayBindingLeaseService 的准备阶段发行/领取接线及来源约束。13 项不同 Java 单元、三批去重 216 项真实集成全部通过，无跳过：定向 38、扩大回归 177、新增晚期来源 1。固定 LiteLLM 镜像上实际管理 Key，真实 PG 和加密 Redis 领取前后保持 PENDING binding/PREPARED 代次；原 15 项凭据回归保留，准备凭据 10 项、迁移 2 项新增。24 项凭据用例通过后仅追加并单独运行晚期来源用例，不宣称一次最终 25 项全量运行。账号版本在写入后变化使整个事务回滚，真实 Key create 请求计数为 0。首轮失败的日志/XML/源码/JAR 保留，修复后原断言及 V036 完整来源约束不降低。
 
 严格 E2E 类型和修改 fixture lint 通过；Desktop 生产源码/构建未变，上一批全量单元、类型、lint、构建仅作历史覆盖，不计本批新执行。当前 V037/JAR 的真实 Electron/native/系统 safeStorage 和生产 Main/真实后台 Node 用例各 1 项通过，分别取证默认资格拒绝、owner/限额、退出隔离与重启查回；Node 不替代 native，内部 fixture 不签可信资格，也不替代真实凭据采用/turn/binding/dispatch 验收。298 项源码/构建与快照哈希一致；49 个明确 Java 容器、两个实际项目的容器/卷/网络独立确认无残留，无全局 prune。现有部署不升级、不自动暂存提交。未完成任务及 Goal 保持开放；付费调用 0、费用 CNY 0.00，原 CNY 1.00 累计上限不重置。
 
@@ -291,18 +238,18 @@ native_subject_image_id=$(docker image inspect daswork/litellm-native-runtime:24
 
 ### 执行 Key 原生合同回归
 
-`NativeExecutionCredentialIT` 为每例创建实际隔离业务 PG，先迁移 V001–V046，再以真实迁移器应用 V047 并升级至 V054，并使用实际加密 Redis 交付副本。原生主体、Provider 凭据和执行 Key API 明确注入 mock；原生活动模型/价格来自合成夹具，不代表模型可用、成本完整或有效企业授权。覆盖原合同保留、晚期 DDL 回滚、完整祖先与来源快照、一次发送、一次领取、组织/价格/来源变化拒绝，以及原快照撤销和 UNKNOWN 不重发。
+`NativeExecutionCredentialIT` 为每例创建实际隔离业务 PG，先迁移 V001–V046，再以真实迁移器应用 V047 并升级至 V054，并使用实际加密 Redis 交付副本。原生主体、Provider 凭据和执行 Key API 明确注入 mock；原生活动模型/价格来自合成夹具，不代表模型可用、成本完整或有效企业授权。覆盖旧合同及缺少原生绑定直接拒绝、晚期 DDL 回滚、完整祖先与来源快照、一次发送、一次领取、组织/价格/来源变化拒绝，以及原快照撤销和 UNKNOWN 不重发。
 
 ```sh
 cd management/backend
 ./mvnw -B -ntp -Pdev,gen,integration-tests -pl ruoyi-admin -am \
   -Dtest=NativeV1AdminAdapterTest,NativeProtocolJsonTest,NativeManagementConfigurationTest,NativeModelApiAdapterTest,NativeModelCatalogContractsTest,AiJsonTest,NativeV1ContractsTest \
   -Dsurefire.failIfNoSpecifiedTests=false \
-  '-Dit.test=NativeExecutionCredentialIT,GatewayNativeCredentialIT,GatewayNativeCredentialMigrationIT,DesktopGenerationPreparationIT,DesktopPreparedCredentialMigrationIT,DesktopCredentialMigrationIT,NativeV1MigrationIT,EnterpriseContractIT#signedGenerationDenialIsDurableImmutableOwnerScopedAndGrantsNothing+generationAuditFailureRollsBackRefusalAndConsumptionTogether+signedCredentialIssueAndClaimRefusalsAreDurableOwnerScopedAndNeverContainMaterial+credentialAuditFailureRollsBackOriginalRefusalAndSignatureTogether+credentialInvalidSignatureChangedPreparationActionAndExtraFieldsCannotConsume+concurrentCredentialSignatureCreatesOneOriginalRefusalOnly+credentialOriginalSessionRevocationCannotIssueOrConsumeItsChallenge' \
+  '-Dit.test=NativeExecutionCredentialIT,GatewayNativeCredentialMigrationIT,DesktopGenerationPreparationIT,DesktopPreparedCredentialMigrationIT,DesktopCredentialMigrationIT,NativeV1MigrationIT,EnterpriseContractIT#signedGenerationDenialIsDurableImmutableOwnerScopedAndGrantsNothing+generationAuditFailureRollsBackRefusalAndConsumptionTogether+signedCredentialIssueAndClaimRefusalsAreDurableOwnerScopedAndNeverContainMaterial+credentialAuditFailureRollsBackOriginalRefusalAndSignatureTogether+credentialInvalidSignatureChangedPreparationActionAndExtraFieldsCannotConsume+concurrentCredentialSignatureCreatesOneOriginalRefusalOnly+credentialOriginalSessionRevocationCannotIssueOrConsumeItsChallenge' \
   -Dfailsafe.failIfNoSpecifiedTests=false verify
 ```
 
-`GatewayNativeCredentialIT` 的既有 LiteLLM 1.104.2/enterprise 0.1.71 只验证历史路径兼容；它不提供固定目标 1.106.0/0.1.76 的验收证据。原生 Key 运行时仍使用 `enterprise.ai.native-credential.*` 的固定证书管理通道与隔离交付 Redis，并按记录合同分流；新原生 Key 还需 `enterprise.ai.native-management.*` 所装配的受信解析器。缺失解析器时拒绝新原生使用，历史合同和原快照清理不重新绑定。此阶段不证明真实 Main/client/app-server、全服务采用、完整 CNY 费用或 EB01–EB06。结果见 [报告](results/litellm-native-v1-execution-key-contract-20261016.json)。
+旧 Key 合同测试 `GatewayNativeCredentialIT`、`LiteLlmNativeKeyIT` 已随运行分支删除。原生 Key 使用 `enterprise.ai.native-credential.*` 的固定证书管理通道与隔离交付 Redis，并由 `enterprise.ai.native-management.*` 装配受信解析器；缺失原生映射/价格/主体或网关归属时拒绝。原生 UNKNOWN 查回及原快照撤销/清理继续验证，不再按旧合同分流。此阶段不证明真实 Main/client/app-server、全服务采用、完整 CNY 费用或 EB01–EB06。既有阶段证据见 [报告](results/litellm-native-v1-execution-key-contract-20261016.json)。
 
 
 ### 原生主体公共工作流
@@ -731,6 +678,32 @@ Desktop 的 Main 合同测试覆盖后续回执必须匹配签名上一代及原
 
 业务账号/权限/任务/Key/预算及 Provider 响应为明确网络夹具；codec 只编码，不代替独立真实 Electron safeStorage/单轮界面回归。脚本不接员工追问 IPC/UI，不证明 Java/PG/LiteLLM 业务 Key 或正式企业预算。Main 单元覆盖三轮操作映射、只读重放/重启、并发、未知配置/恢复、旧记录缺快照、任务版本变化、会话失效、当前轮停止及各数组容量边界。首次真实联验漏做显式模型选择而拒绝，补齐后通过；早期回归失败与修复也保留。详见 [阶段报告](results/litellm-native-chat-taskservice-20261017.json)。
 
+### 2026-10-19 原工作台入口与活动闭合
+
+`npm --prefix desktop-app run test:e2e:enterprise-auth` 使用实际 Electron Main/preload/Renderer、safeStorage 和隔离 Java/PG/Redis。登录后断言原 `App` 的侧栏、新对话、插件及聊天输入框，拒绝出现旧企业聊天/模型面板；保存 [登录后截图](results/authenticated-workbench-20261019.png)。测试账号没有授权模型，选择器保持未选择。该链还验证改密、重启、撤销、取消和退出失败恢复，不发送模型请求。早期两次运行因隔离后端启动超时失败；最终独立重跑通过，未放宽启动时限。
+
+从仓库根目录执行 `node desktop-app/scripts/verify-enterprise-native-chat-continuation.mjs --workbench`，在原三轮联验上启用真实工作目录、额外可写根、审批配置和新线程工具快照；验证实际文本流和 V2 活动闭合，同任务/thread 三轮均通过。临时目录使用真实路径，避免 macOS `/var` 与 `/private/var` 别名影响恢复断言。原生运行时省略隐含的 cwd 可写根时按等价权限范围比较，额外目录、网络权限或其他策略变化仍拒绝。工具快照并不等于已执行真实工具/审批，此项不替代 UI 工具操作验收。
+
+增加 `--steer` 后，在第一轮真实模型请求等待时，经生产 TaskService 对同一实际 turn 追加输入。原生运行时随后发起的新请求须另取 hold 并由 Main 签名确认；同一客户端消息编号重复提交被拦截。结果为同 task/thread 三轮、四次模型请求及四次签名确认、三个已接受 V2 闭合，见[追加输入报告](results/workbench-native-steer-20261019.json)。四个相关单元测试文件共 372 项通过，Main 类型检查及改动文件 lint 通过。此项验证实际原生链路，完整原 App 交互另行验证。
+
+新增 `node desktop-app/scripts/verify-workbench-native-chat.mjs`，直接启动完整生产 Main 入口、preload 和原 `App`，不替换生产 IPC handler。通过原登录页、模型选择器和输入框完成同任务/thread 三轮聊天，逐轮验证正文、V2 闭合及刷新不产生新调用；[报告](results/workbench-native-chat-20261019.json)与[截图](results/workbench-native-chat-20261019.png)已保存并检查。业务登录、授权和 Provider 响应是明确的本地网络夹具；safeStorage、Main 任务链及固定版本 app-server 为实际实现。
+
+同脚本加 `--steer`，从原输入框排队并点击可见“引导”按钮，等待原界面的 IPC 成功回执后释放夹具响应；再验证实际输入接收事件、追加消息正文、队列清空及第二、三轮续聊。结果为三轮、四次模型请求和四次确认、三个已接受闭合，刷新零新增调用，见[界面报告](results/workbench-native-steer-ui-20261019.json)与[截图](results/workbench-native-steer-ui-20261019.png)。六个相关回归文件共 390 项通过，完整类型检查和构建、改动文件 lint 通过；实际工具操作及连续目标不在这项验收范围。
+
+早期失败原样保留：[过早释放响应](results/workbench-native-steer-ui-initial-20261019.json)只等待乐观队列变化，未证明 RPC 已接收；[缺少输入接收事件](results/workbench-native-steer-ui-missing-ack-20261019.json)发现 Main 漏转发生命周期，现已补齐；[直接 API 路径](results/workbench-native-steer-ui-direct-api-20261019.json)绕过界面插入消息，不能作为正文呈现验收，现改为原按钮。与单元测试并行时另有[第二轮恢复失败](results/workbench-native-steer-ui-resume-20261019.json)，单独重跑通过，未放宽生产超时；该次失败的具体原因未由日志确认，不能把单独通过当作已证明并发无问题。
+
+同脚本加 `--tools`，使用临时 Git 项目和真实原生工具调用。在原审批面板点击“允许一次”，核对命令实际工作目录与生成文件；核对原补丁卡片可审核、撤销和重新应用，并检查磁盘内容；随后完成同任务／线程三轮聊天。最终五次模型请求、五次签名确认、三个已接受闭合，刷新没有新增模型调用；私有模型配置内容和权限保持不变。[报告](results/workbench-native-tools-ui-20261019.json)、[命令审批截图](results/workbench-native-tools-ui-20261019-approval.png)及[续聊截图](results/workbench-native-tools-ui-20261019.png)已保存并检查。业务登录、授权、网关及 Provider 仍是明确网络夹具，实际运行完整生产 Main/preload/原 App、safeStorage 和固定版本 app-server，不证明真实 LiteLLM Key 或预算验收。
+
+工具验收早期的[面板目录断言](results/workbench-native-tools-ui-initial-20261019.json)和[等待文件生成](results/workbench-native-tools-ui-file-race-20261019.json)失败属于脚本问题，已改为核对真实命令输出和等待磁盘结果。另有[第二轮续聊失败](results/workbench-native-tools-ui-resume-20261019.json)，经[有限阶段日志](results/workbench-native-tools-ui-private-layout-20261019.json)定位到私有运行配置校验；[配置探测](results/workbench-native-tools-ui-config-change-20261019.json)确认原模型设置未变，但文件被追加配置。原生 `thread/start` 会持久保存可写项目的信任设置；Main 现通过线程配置传入当前目录的相同原生设置，避免改写私有模型配置，随后完整工具及续聊验证通过。这一结果不能追溯证明上文早期并行 steer 失败的原因。
+
+同时修复账号初始化重写配置的问题：只创建缺失的配置文件，保留插件、技能与 MCP 偏好；通过启动参数固定元数据进程的关闭模型入口。配置保存、Main 任务及原生创建共 265 项测试通过，新增目录信任覆盖后最近一轮原生创建与配置保存共 81 项通过；类型检查、构建及修改文件 lint 通过。首次在沙箱内运行的原生通道测试因本地 Unix 套接字限制失败，正常本机权限下通过；构建中一处多余类型比较已修正，最终构建通过。连续目标、插件／技能的实际推理上下文、辅助临时调用及恢复、旧独立聊天脚本中的拒绝／丢回执／Java 场景仍未完成；本轮不算全量桌面验收。
+
+V081 的真实 PG 验证包含 V080 升级、重复应用和失败回滚；闭合验证包含 V1/V2 来源及既有准入限制。macOS 运行包含 TLS 夹具的 `NativeTurnActivationIT#businessClosure*` 时，须将 OpenSSL 3 加入 PATH；系统 LibreSSL 不支持夹具使用的证书参数。上述本地、网络夹具及隔离后端结果不代替实际 LiteLLM 授权、生产受限 Key 或 CNY 预算验收。旧独立聊天脚本中的拒绝、丢回执和 Java 场景及连续目标仍待迁移。
+
+同脚本加 `--skills`，在隔离账号目录安装测试技能，从原输入框提交结构化技能引用；实际模型请求须包含原生注入的目录和正文。第二轮通过生产插件白名单停用技能，第三轮重新启用；每轮 Main 重新读取有效技能规则，新建／恢复进程先执行原生 `skills/extraRoots/set`。三轮、三个已接受闭合、刷新零新增模型调用通过，见[报告](results/workbench-native-skills-ui-20261019.json)与[截图](results/workbench-native-skills-ui-20261019.png)。请求中的技能目录块数为 1、1、2，停用不再追加目录，重新启用产生新目录；原生历史仍保留第一轮目录和正文，不能把停用等同于清除上下文。目录及规则仅在 Main 与原生进程之间传递，不复制模型配置或凭据。插件包、插件 MCP、连续目标与辅助临时调用仍待迁移。
+
+技能验证的[首次失败](results/workbench-native-skills-ui-initial-20261019.json)因脚本误读技能接口返回结构；[第二次失败](results/workbench-native-skills-ui-managed-catalog-20261019.json)因管理列表在离线推荐目录不可用时筛空技能。最终改为生产技能发现列表核对安装，再使用生产启停接口；没有修改原管理列表筛选语义，也没有据此宣称技能管理页的离线体验已修复。三个定向文件共 86 项测试、完整类型检查和构建通过，全量 lint 为 0 错误、581 条既有格式警告；完整桌面测试另记录最终结果。
+
 ### 2026-10-17 员工多轮真实原生联验
 
 在仓库根目录执行 `node desktop-app/scripts/verify-enterprise-native-chat-followup.mjs`；先安装 desktop 依赖并构建，需固定原生包、真实 Electron safeStorage、POSIX 与 openssl。脚本运行实际员工 Renderer、preload、白名单 IPC、生产 TaskService/identity/catalog/journal/host/helper 和固定原生进程；每个场景显式选择模型后从界面连续输入三轮。新增 `success`、`lost-admission-ack`：后一场景仅在隔离 Electron 测试注册器中丢弃一次实际持久受理回包，不替换生产服务或增加生产测试模式。验证同任务/thread、每轮不同夹具 Key/签名首请求确认、原终态/闭合、前文、全部轮次显示、刷新/列表/恢复零新副作用与进程回收。
@@ -923,3 +896,47 @@ pnpm test:typecheck
 ```
 
 本轮定向单测 6 项、隔离 PostgreSQL 迁移集成 1 项通过；前端 lint 通过。集成测试需要可访问的 Docker socket。仍未产生实际诊断推理、最终费用或合格报告。
+
+
+## 连续 Goal 与 generation 对应规则（2026-10-19）
+
+一次连续 Goal 执行共用一个 generation、一次凭据交付和原 task/thread；自动 turn 保留真实编号与完整快照。普通聊天的新执行创建下一 generation，运行中 steer 沿用当前执行。V082 冻结签名准备的 `executionMode: "GOAL"`，默认 TURN 保留旧签名字节；新增实际 turn 只登记来源，不重写首次激活、任务版本或预算。中间 turn 完成不闭合，Goal 停止且最后 turn 结束后才申请一次闭合。原生内部 Goal 续推可能没有 `userMessage`，仅已签名 GOAL 范围可保存参与摘要的 `goalContinuation` 标记；普通聊天的要求不变。
+
+当前验证包括 417 项不同 Main 定向测试、4 项 Java 签名单元和 24 项真实 PostgreSQL 集成（22 项激活/普通续聊/闭合，2 项迁移升级、重复与回滚）。Desktop 类型、生产构建、lint（0 错误、582 项既有警告）、44 项发布合同、10 项参考分析、35 项原生边界检查通过。全量 Desktop 单元结果为 3,621 项通过、3 项原有跳过、1 项失败；失败位于未修改的 `LocalPushService.test.ts` 第 177 行，夹具建立远端提交时 `git push origin HEAD:master` 被拒绝，尚未执行该测试的产品断言，不能报告全量通过。
+
+完整生产 Main、preload、原 App 和固定 app-server 的两种界面验证分别覆盖[新聊天启动 Goal](results/workbench-native-goal-ui-20261019.json)和[已有聊天启动 Goal](results/workbench-native-goal-existing-ui-20261019.json)。每种均有 3 次业务执行、4 个真实原生 turn、5 次模型请求：Goal 的两个 turn/三次请求共用一次准备、签发和领取；普通新轮次各有一次准备，三次执行均接受闭合，刷新零新增模型效果。凭据交付和请求统计是整个场景的累计值，已有聊天报告中 Goal 检查处的 2 次签发包含此前普通聊天的 1 次。统计及失败修复说明见[汇总报告](results/litellm-goal-generation-20261019.json)。
+
+最终构建另复验[普通聊天的运行中 steer](results/workbench-native-steer-ui-20261019.json)：原界面“引导”按钮收到真实原生交付事件，三次业务执行对应三次准备/签发/领取、四次模型请求；steer 没有新增 generation。Main 与 Java 使用同一 Goal 签名摘要固定向量，普通准备的历史摘要保持不变。
+
+```sh
+cd desktop-app
+npx vitest run src/main/taskExecution/NativeCreation.test.ts src/main/taskExecution/NativeTurn.test.ts src/main/taskExecution/WorkbenchActivity.test.ts src/main/taskExecution/WorkbenchTaskRunDriver.test.ts src/main/taskExecution/DesktopGenerationProof.test.ts src/main/taskExecution/NativeExecution.test.ts src/main/taskExecution/NativeActivity.test.ts src/main/taskExecution/TaskService.test.ts
+node scripts/verify-workbench-native-chat.mjs --goal
+node scripts/verify-workbench-native-chat.mjs --goal-existing
+cd ../management/backend
+./mvnw -B -ntp -Pdev,gen,integration-tests -pl ruoyi-admin -am -Dtest=DesktopGenerationProofTest -Dsurefire.failIfNoSpecifiedTests=false '-Dit.test=GoalExecutionMigrationIT,NativeTurnActivationIT#businessGoal*+businessOrdinary*+businessContinuationCarries*+businessClosure*' -Dfailsafe.failIfNoSpecifiedTests=false verify
+```
+
+Electron 真实使用系统 safeStorage，业务授权、网关及 Provider 是本机网络夹具；Java 集成使用真实 PG/签名和明确的外部 Key 协调器夹具，两者不是一次生产 LiteLLM 全链或正式预算验收。本轮付费请求与费用为零，6 个本轮 Java 容器已逐项确认回收。Key/租约/授权仍按最短有效期管理，到期停止；未实现执行中的透明续期或换 Key，不以短时 Goal 成功声明长期运行已验收。未修改 app-server，未部署或提交。
+
+## 统一工作台的账号插件与 MCP（2026-10-19）
+
+`WorkbenchCapabilities` 每次业务执行读取当前账号的技能、插件启停／工具审批策略及 MCP 配置。私有原生进程绑定当前账号的 `plugins/` 目录，由原生插件加载器处理清单、技能和 MCP；模型 Provider 与账号完整配置不进入此投影。账号 MCP 不能覆盖 Main 拥有的同名桌面桥服务，保存后的 MCP 秘密不回传 Renderer。插件目录归属不符时关闭插件，保留普通聊天及独立宿主工具。连续 Goal 内保持本次执行的能力快照。
+
+定向 Main 检查共 99 项（原生创建 83 项、能力／技能／业务驱动／配置合并 16 项），登录门禁、账号隔离、登录／改密／退出／到期检查 66 项，原生边界检查 35 项通过。Desktop 类型、生产构建和 lint 通过（0 错误、582 项既有警告）；本轮没有重跑全量 Desktop 单元，前一节记录的 Git 夹具失败仍保留。
+
+[完整界面报告](results/workbench-native-plugins-ui-20261019.json)和[截图](results/workbench-native-plugins-ui-20261019.png)覆盖通过 preload 白名单安装本地插件和配置 stdio MCP、插件技能进入模型上下文、两项 MCP 实际调用并回传结果、第二轮停用与第三轮重新启用、同一任务／线程三轮闭合，以及刷新零新增模型效果。三轮共 3 次 generation 准备／签发／领取、5 次模型请求及各自确认、3 次闭合。MCP 工具按锁定协议的 namespace 和函数名调用；输出支持结构化内容。
+
+首轮真实验证发现 `config/read` 把未设置的 `tool_timeout_sec` 返回为 `null`，直接送入 TOML 线程配置会使线程创建失败。Main 投影现省略空选项，保留[初次失败记录](results/workbench-native-plugins-ui-initial-20261019.json)。后续夹具错误把 namespace 当作函数名，原生返回 `unsupported call`；已修正夹具并通过实际结果断言，保留[中间记录](results/workbench-native-plugins-ui-result-shape-20261019.json)，不能将其描述为产品 MCP 调用成功。
+
+同一最终生产构建另通过[Goal 回归](results/workbench-native-goal-capabilities-ui-20261019.json)：Goal 的两个实际自动 turn、三次请求共用一次准备／签发／领取，随后两次普通聊天各新建 generation；三次执行都接受闭合，刷新零新增调用。此次范围汇总、源文件和构建摘要见[统一工作台报告](results/workbench-unification-20261019.json)。
+
+```sh
+cd desktop-app
+npx vitest run src/main/taskExecution/NativeCreation.test.ts src/main/taskExecution/WorkbenchCapabilities.test.ts src/main/taskExecution/WorkbenchSkills.test.ts src/main/taskExecution/WorkbenchTaskRunDriver.test.ts src/main/appTools/DesktopThreadConfigSource.test.ts --maxWorkers=2
+npx vitest run src/renderer/src/auth/LoginGate.test.tsx src/main/auth/AccountIpcScope.test.ts src/main/auth/AuthService.test.ts src/main/auth/SessionStore.test.ts src/main/auth/registerAuthIpc.test.ts src/main/auth/workbenchProfile.test.ts --maxWorkers=2
+node scripts/verify-workbench-native-chat.mjs --plugins
+node scripts/verify-workbench-native-chat.mjs --goal
+```
+
+以上是生产 Electron/Main/preload/原 App、固定原生进程与明确本机业务／Provider 夹具的开发验证，未部署，付费请求及费用均为零；相关进程均已回收。本项只验证已安装本地包和 stdio MCP，远程插件安装服务、MCP OAuth 凭据存储及 Windows/Linux 的目录链接未验收。Goal 的透明续期／换 Key、实际 Java/LiteLLM 同次正向全链和正式授权／CNY 预算边界继续按前一节跟踪，不借本次工作台验证宣称完成。

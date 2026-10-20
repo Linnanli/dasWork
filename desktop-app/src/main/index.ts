@@ -1,4 +1,4 @@
-import { registerEnterpriseChatIpc } from './enterprise/registerEnterpriseChatIpc'
+import { registerTaskChatIpc } from './taskExecution/registerTaskChatIpc'
 import {
   app,
   shell,
@@ -13,9 +13,9 @@ import {
   session
 } from 'electron'
 import { randomUUID } from 'node:crypto'
-import { EnterpriseCatalogService } from './enterprise/EnterpriseCatalogService'
-import { registerEnterpriseCatalogIpc } from './enterprise/registerEnterpriseCatalogIpc'
-import { stat } from 'node:fs/promises'
+import { ModelCatalogService } from './models/ModelCatalogService'
+import { registerModelCatalogIpc } from './models/registerModelCatalogIpc'
+import { mkdir, stat } from 'node:fs/promises'
 import { join } from 'path'
 import { electronApp, optimizer, is } from '@electron-toolkit/utils'
 import {
@@ -37,7 +37,6 @@ import { DesktopThreadConfigSource } from './appTools/DesktopThreadConfigSource'
 import { DasWorkAppToolsNativePipeServer } from './appTools/nativePipeServer'
 import { HostCodexConnection } from './codexRun/HostCodexConnection'
 import { createCodexNativeSharedConnection } from './codexRun/codexNativeConnection'
-import { resolveCodexAppServerLaunchOptions } from './codexAppServerLaunch'
 import { createCodexClientInfo } from './codexClientInfo'
 import { AppServerThreadClient } from './conversations/AppServerThreadClient'
 import { TurnDiffStore } from './conversations/TurnDiffStore'
@@ -61,15 +60,19 @@ import {
   registerAppProtocol,
   registerAppSchemePrivileges
 } from './localMediaProtocol'
-import { LocalModelStore } from './localModels/LocalModelStore'
-import { EnterpriseAuthService } from './enterprise/EnterpriseAuthService'
-import { EnterpriseExecutionIdentity } from './enterprise/EnterpriseExecutionIdentity'
-import { EnterpriseSessionStore } from './enterprise/EnterpriseSessionStore'
-import { registerEnterpriseAuthIpc } from './enterprise/registerEnterpriseAuthIpc'
-import { EnterpriseTaskService } from './enterprise/EnterpriseTaskService'
-import { EnterpriseThreadOwnerStore } from './enterprise/EnterpriseThreadOwnerStore'
-import { EnterpriseNativeThreadHost } from './enterprise/EnterpriseNativeThreadHost'
-import { registerEnterpriseTaskIpc } from './enterprise/registerEnterpriseTaskIpc'
+import { AccountIpcScope } from './auth/AccountIpcScope'
+import { workbenchMetadataLaunch, workbenchProfilePath } from './auth/workbenchProfile'
+import { workbenchCapabilitiesReader } from './taskExecution/WorkbenchCapabilities'
+import { WorkbenchTaskRunDriver } from './taskExecution/WorkbenchTaskRunDriver'
+import { workbenchHistory } from './taskExecution/workbenchHistory'
+import { AuthService } from './auth/AuthService'
+import { ExecutionIdentity } from './taskExecution/ExecutionIdentity'
+import { SessionStore, type PrivateSession } from './auth/SessionStore'
+import { registerAuthIpc } from './auth/registerAuthIpc'
+import { TaskService } from './taskExecution/TaskService'
+import { ThreadOwnerStore } from './taskExecution/ThreadOwnerStore'
+import { NativeThreadHost } from './taskExecution/NativeThreadHost'
+import { registerTaskIpc } from './taskExecution/registerTaskIpc'
 import { ComposerContextCatalogService } from './composerContext/ComposerContextCatalogService'
 import { ComposerContextChangeBroker } from './composerContext/ComposerContextChangeBroker'
 import { ComposerContextSearchService } from './composerContext/ComposerContextSearchService'
@@ -213,33 +216,37 @@ let chatImageIpc: ReturnType<typeof registerChatImageIpc> | undefined
 let dasWorkAppToolsPipe: DasWorkAppToolsNativePipeServer | undefined
 let primaryRuntimeService: PrimaryRuntimeService | undefined
 let primaryRuntimeUpdateCoordinator: PrimaryRuntimeUpdateCoordinator | undefined
-let enterpriseAuth: EnterpriseAuthService | undefined
-let enterpriseExecutionIdentity: EnterpriseExecutionIdentity | undefined
-let enterpriseAuthIpc: ReturnType<typeof registerEnterpriseAuthIpc> | undefined
-let enterpriseTasks: EnterpriseTaskService | undefined
-let enterpriseCatalog: EnterpriseCatalogService | undefined
-let enterpriseCatalogIpc: ReturnType<typeof registerEnterpriseCatalogIpc> | undefined
-let enterpriseChatIpc: ReturnType<typeof registerEnterpriseChatIpc> | undefined
-let enterpriseTaskIpc: ReturnType<typeof registerEnterpriseTaskIpc> | undefined
-let enterpriseWindow: BrowserWindow | undefined
-const localImageCapabilities = new LocalImageCapabilityStore()
-const localPathCapabilities = new LocalPathCapabilityStore()
-const artifactPreviewCapabilities = new ArtifactPreviewCapabilityStore()
-const artifactComposerAttachments = new ArtifactComposerAttachmentStore()
+let authService: AuthService | undefined
+let executionIdentity: ExecutionIdentity | undefined
+let authIpc: ReturnType<typeof registerAuthIpc> | undefined
+let taskService: TaskService | undefined
+let modelCatalog: ModelCatalogService | undefined
+let modelCatalogIpc: ReturnType<typeof registerModelCatalogIpc> | undefined
+let taskChatIpc: ReturnType<typeof registerTaskChatIpc> | undefined
+let taskIpc: ReturnType<typeof registerTaskIpc> | undefined
+let accountWindow: BrowserWindow | undefined
+let workbenchSession: PrivateSession | null = null
+let workbenchEpoch = 0
+let readyWorkbenchEpoch: number | undefined
+let workbenchScope: AccountIpcScope | undefined
+let workbenchQueue: Promise<void> = Promise.resolve()
+let removeWorkbenchWindowListeners: (() => void) | undefined
+let workbenchExpiryTimer: ReturnType<typeof setTimeout> | undefined
+let localImageCapabilities = new LocalImageCapabilityStore()
+let localPathCapabilities = new LocalPathCapabilityStore()
+let artifactPreviewCapabilities = new ArtifactPreviewCapabilityStore()
+let artifactComposerAttachments = new ArtifactComposerAttachmentStore()
 const convergingConversationThreadIds = new Set<string>()
 
 const e2eUserDataPath = process.env.DASWORK_E2E_USER_DATA_DIR?.trim()
-const enterpriseModeConfigured = Boolean(process.env.DASWORK_ENTERPRISE_API_BASE_URL?.trim())
 const currentAppDataPath = join(app.getPath('appData'), 'DasWork')
 const userDataPath =
   e2eUserDataPath ??
-  (enterpriseModeConfigured
-    ? currentAppDataPath
-    : migrateAppData({
-        target: currentAppDataPath,
-        legacyPaths: LEGACY_APP_DATA_NAMES.map((name) => join(app.getPath('appData'), name)),
-        onError: (error) => console.warn('[daswork] application data migration deferred', error)
-      }))
+  migrateAppData({
+    target: currentAppDataPath,
+    legacyPaths: LEGACY_APP_DATA_NAMES.map((name) => join(app.getPath('appData'), name)),
+    onError: (error) => console.warn('[daswork] application data migration deferred', error)
+  })
 // Electron captures the macOS/Linux encryption identity before ready. Keep it
 // for upgraded profiles, then expose the new application name after ready.
 const encryptionAppName =
@@ -248,11 +255,11 @@ const encryptionAppName =
 app.setName(encryptionAppName)
 app.setPath('userData', userDataPath)
 app.setPath('sessionData', userDataPath)
-// One Main owns the private session checkpoint for this enterprise profile.
-const enterpriseProfileOwned = !enterpriseModeConfigured || app.requestSingleInstanceLock()
+// One Main owns the private session checkpoint for this application profile.
+const profileOwned = app.requestSingleInstanceLock()
 // A rejected singleton may never reach ready, so relinquish the process immediately.
-if (!enterpriseProfileOwned) app.quit()
-if (enterpriseModeConfigured && enterpriseProfileOwned) {
+if (!profileOwned) app.quit()
+if (profileOwned) {
   app.on('second-instance', () => {
     const window = BrowserWindow.getAllWindows().find((candidate) => !candidate.isDestroyed())
     if (window?.isMinimized()) window.restore()
@@ -267,7 +274,7 @@ const primaryRuntimeCacheRoot = resolvePrimaryRuntimeCacheRoot({
 })
 const e2eDocumentsPath = process.env.DASWORK_E2E_DOCUMENTS_DIR?.trim()
 if (e2eDocumentsPath) app.setPath('documents', e2eDocumentsPath)
-const artifactPreviewManifest = new ArtifactPreviewSourceManifest(
+let artifactPreviewManifest = new ArtifactPreviewSourceManifest(
   join(app.getPath('userData'), 'artifact-preview-sources.json')
 )
 registerAppSchemePrivileges(protocol)
@@ -276,7 +283,8 @@ async function createCodexRuntime(
   hosts: GitHostRegistry,
   manager: GitManager,
   turnDiffStore: TurnDiffStore,
-  runtimeConfig: DesktopRuntimeConfig
+  runtimeConfig: DesktopRuntimeConfig,
+  accountRoot: string
 ): Promise<CodexChatRuntimeService> {
   const primaryRuntimeCapabilities = new PrimaryRuntimeCapabilityPolicy(
     runtimeConfig.workspaceDependenciesFeatureEnabled ?? true
@@ -331,15 +339,7 @@ async function createCodexRuntime(
       rightWorkspaceIpc?.terminalManager.readThreadTerminal(threadId) ?? { terminalAttached: false }
   })
   const desktopToolBridge = await startDesktopToolBridge(hostCapabilities)
-  const localModels = new LocalModelStore({
-    userDataPath: app.getPath('userData'),
-    secretStorage: safeStorage
-  })
-  const modelCatalogPath = await localModels.prepareCatalog()
-  const launch = resolveCodexAppServerLaunchOptions({
-    env: process.env,
-    modelCatalogPath
-  })
+  const launch = await workbenchMetadataLaunch(accountRoot, process.env)
   const codexHome = resolveCodexHome(launch.env)
   let bundledPluginDescriptors = uniqueBundledPluginDescriptors([...desktopToolBridge.descriptors])
   const reconcileBundledPluginCatalog = async ({
@@ -380,23 +380,24 @@ async function createCodexRuntime(
   const connection = createCodexNativeSharedConnection(launch)
   codexAppServerConnection = connection
   const hostConnection = new HostCodexConnection(launch, connection.connection)
-  const historyClient = createCodexHistoryClient({
+  const metadataClient = createCodexHistoryClient({
     clientInfo: createCodexClientInfo('daswork_desktop_sidebar', 'DasWork Desktop Sidebar'),
     experimentalApi: true,
     acquireClient: () => hostConnection.acquireLease()
   })
+  const historyClient = workbenchHistory(taskService!)
   primaryRuntimeCapabilities.setLoaderFeatureGate(
     new WorkspaceDependenciesFeatureGate({
       // The desktop product owns this feature flag. The app-server feature is
       // checked separately below for every new-thread capability snapshot.
       productFeatureEnabled: runtimeConfig.workspaceDependenciesFeatureEnabled ?? true,
-      listExperimentalFeatures: () => historyClient.listExperimentalFeatures(),
+      listExperimentalFeatures: () => metadataClient.listExperimentalFeatures(),
       connectionGeneration: () => hostConnection.diagnostics()?.generation
     })
   )
   hostCapabilities.refresh()
   const projectRuntimeServices = createProjectRuntimeServices({
-    userDataPath: app.getPath('userData'),
+    userDataPath: accountRoot,
     documentsPath: app.getPath('documents'),
     pickWorkspaceRoot: pickWorkspaceRootPath,
     validateRemoteRoot: (hostId, path) => hosts.validateRemoteRoot(hostId, path),
@@ -476,7 +477,7 @@ async function createCodexRuntime(
   composerContextChanges = new ComposerContextChangeBroker({
     publish: broadcastComposerContextChange
   })
-  const followUpRoot = join(app.getPath('userData'), 'follow-ups')
+  const followUpRoot = join(accountRoot, 'follow-ups')
   followUpQueue = new ConversationFollowUpQueueService({
     store: ConversationFollowUpQueueStore.onDisk(join(followUpRoot, 'queue.json')),
     assetStore: new FollowUpAssetStore(join(followUpRoot, 'assets'), {
@@ -552,14 +553,28 @@ async function createCodexRuntime(
     })
   if (primaryRuntimeReleaseProvider) void primaryRuntimeUpdates?.start()
 
+  const taskDriver = new WorkbenchTaskRunDriver(
+    taskService!,
+    modelCatalog!,
+    workbenchCapabilitiesReader(codexHome, composerContextClient)
+  )
   return new CodexChatRuntimeService({
     launch,
     hostConnection,
-    localModels,
+    authorizedModels: modelCatalog!,
+    runDriver: taskDriver.start.bind(taskDriver),
+    readCanonicalTurnOutcome: (threadId, turnId) =>
+      taskService!.withWorkbenchHistory(threadId, async (client) => {
+        const thread = await client.readThread(threadId, { includeTurns: true })
+        const status = thread.turns.find((turn) => turn.id === turnId)?.status
+        return status === 'completed' || status === 'failed' || status === 'interrupted'
+          ? status
+          : undefined
+      }),
     projectService: projectRuntimeServices.projectService,
     projectStore: projectRuntimeServices.projectStore,
     turnDiffStore,
-    collaborationModeClient: historyClient,
+    collaborationModeClient: metadataClient,
     followUpQueue,
     restoreArtifactAttachments: (messages) =>
       artifactComposerAttachments.restoreInMessages(messages),
@@ -915,7 +930,7 @@ function broadcastStatus(): void {
   if (!codexRuntime) return
   const status = codexRuntime.getStatus()
   for (const window of BrowserWindow.getAllWindows()) {
-    if (!window.isDestroyed()) {
+    if (readyWorkbenchEpoch === workbenchEpoch && !window.isDestroyed()) {
       sendToActiveRenderer(window.webContents, 'codex:status-change', status)
     }
   }
@@ -926,7 +941,7 @@ function broadcastPrimaryRuntimeStatus(
 ): void {
   const payload = { version: PLUGIN_CENTER_API_VERSION, runtime: status }
   for (const window of BrowserWindow.getAllWindows()) {
-    if (!window.isDestroyed()) {
+    if (readyWorkbenchEpoch === workbenchEpoch && !window.isDestroyed()) {
       sendToActiveRenderer(window.webContents, pluginCenterIpcEvents.primaryRuntimeStatus, payload)
     }
   }
@@ -934,7 +949,7 @@ function broadcastPrimaryRuntimeStatus(
 
 function broadcastFollowUpChange(event: FollowUpQueueChangeEvent): void {
   for (const window of BrowserWindow.getAllWindows()) {
-    if (!window.isDestroyed()) {
+    if (readyWorkbenchEpoch === workbenchEpoch && !window.isDestroyed()) {
       sendToActiveRenderer(window.webContents, 'codex:follow-ups:changed', event)
     }
   }
@@ -944,7 +959,7 @@ async function broadcastProjectState(stateOverride?: ProjectState): Promise<void
   if (!projectApi) return
   const state = stateOverride ?? (await projectApi.getState())
   for (const window of BrowserWindow.getAllWindows()) {
-    if (!window.isDestroyed()) {
+    if (readyWorkbenchEpoch === workbenchEpoch && !window.isDestroyed()) {
       sendToActiveRenderer(window.webContents, 'codex:projects-state-change', state)
     }
   }
@@ -954,7 +969,7 @@ async function broadcastProjectState(stateOverride?: ProjectState): Promise<void
 
 function broadcastComposerContextChange(event: ComposerContextCatalogChangeEvent): void {
   for (const window of BrowserWindow.getAllWindows()) {
-    if (!window.isDestroyed()) {
+    if (readyWorkbenchEpoch === workbenchEpoch && !window.isDestroyed()) {
       sendToActiveRenderer(window.webContents, 'codex:composer-context-change', event)
     }
   }
@@ -1004,7 +1019,7 @@ function sendConversationState(
   state: Awaited<ReturnType<ConversationApiService['refreshConversationList']>>
 ): void {
   for (const window of BrowserWindow.getAllWindows()) {
-    if (!window.isDestroyed()) {
+    if (readyWorkbenchEpoch === workbenchEpoch && !window.isDestroyed()) {
       sendToActiveRenderer(window.webContents, 'codex:conversations-state-change', state)
     }
   }
@@ -1031,19 +1046,22 @@ async function convergeConversationList(
   options: { discardStartedObservationOnFailure: boolean }
 ): Promise<void> {
   if (!conversationApi) return
+  const api = conversationApi
   const maxAttempts = 8
   for (let attempt = 1; attempt <= maxAttempts; attempt += 1) {
     await delay(150 * attempt)
-    if (await conversationApi.hasThreadInList(awaitThreadId)) {
-      const state = await conversationApi.refreshConversationList()
+    if (api !== conversationApi) return
+    if (await api.hasThreadInList(awaitThreadId)) {
+      const state = await api.refreshConversationList()
+      if (api !== conversationApi) return
       sendConversationState(state)
       return
     }
   }
   console.warn(`thread/list did not include ${awaitThreadId} after ${maxAttempts} attempts`)
   if (!options.discardStartedObservationOnFailure) return
-  const state = await conversationApi.discardStartedThreadObservation(awaitThreadId)
-  sendConversationState(state)
+  const state = await api.discardStartedThreadObservation(awaitThreadId)
+  if (api === conversationApi) sendConversationState(state)
 }
 
 function delay(ms: number): Promise<void> {
@@ -1058,7 +1076,7 @@ function createWindow(runtime?: CodexChatRuntimeService): void {
     })
   )
   const ownerWebContentsId = mainWindow.webContents.id
-  if (enterpriseModeConfigured) enterpriseWindow = mainWindow
+  accountWindow = mainWindow
   if (rightWorkspaceIpc) bindRightWorkspaceWindowLifecycle(mainWindow, rightWorkspaceIpc)
 
   mainWindow.on('ready-to-show', () => mainWindow.show())
@@ -1081,10 +1099,10 @@ function createWindow(runtime?: CodexChatRuntimeService): void {
     }
   })
   mainWindow.on('closed', () => {
-    if (enterpriseWindow === mainWindow) enterpriseWindow = undefined
+    if (accountWindow === mainWindow) accountWindow = undefined
     unsubscribeApprovals?.()
     unsubscribeSettledApprovals?.()
-    enterpriseAuth?.cancelPending()
+    authService?.cancelPending()
   })
   mainWindow.webContents.once('destroyed', () => {
     void composerContextSearch?.stopOwnedBy(ownerWebContentsId)
@@ -1098,11 +1116,12 @@ function createWindow(runtime?: CodexChatRuntimeService): void {
 }
 
 app.whenReady().then(async () => {
-  if (!enterpriseProfileOwned) {
+  if (!profileOwned) {
     app.quit()
     return
   }
   app.setName('DasWork')
+  app.on('browser-window-created', (_, window) => optimizer.watchWindowShortcuts(window))
   registerAppProtocol({
     protocol,
     session: session.defaultSession,
@@ -1111,77 +1130,77 @@ app.whenReady().then(async () => {
     netFetch: (url, init) => net.fetch(url, init),
     logger: console
   })
-  enterpriseExecutionIdentity = new EnterpriseExecutionIdentity({ allowLoopback: !app.isPackaged })
-  if (enterpriseModeConfigured)
-    enterpriseCatalog = new EnterpriseCatalogService({
-      allowLoopback: !app.isPackaged,
-      verifySession: async () => {
-        const result = await enterpriseAuth?.execute('getState', {}, randomUUID())
-        return result?.ok === true && result.state.status === 'authenticated'
-      }
-    })
-  if (enterpriseModeConfigured)
-    enterpriseTasks = new EnterpriseTaskService(
-      new EnterpriseThreadOwnerStore(app.getPath('userData'), safeStorage),
-      new EnterpriseNativeThreadHost(app.getPath('userData'), process.env, {
-        helperPath: app.isPackaged
-          ? join(process.resourcesPath, 'enterprise-native', 'credential-helper.mjs')
-          : join(app.getAppPath(), 'resources', 'enterprise-native', 'credential-helper.mjs')
-      }),
-      enterpriseExecutionIdentity,
-      async () => {
-        const result = await enterpriseAuth?.execute('getState', {}, randomUUID())
-        return result?.ok === true && result.state.status === 'authenticated'
-      },
-      enterpriseCatalog
-    )
-  enterpriseAuth = new EnterpriseAuthService({
-    baseUrl: process.env.DASWORK_ENTERPRISE_API_BASE_URL,
+  executionIdentity = new ExecutionIdentity({ allowLoopback: !app.isPackaged })
+  modelCatalog = new ModelCatalogService({
     allowLoopback: !app.isPackaged,
-    store: new EnterpriseSessionStore(app.getPath('userData'), safeStorage),
-    onSession: (session) => {
-      enterpriseExecutionIdentity?.updateSession(session)
-      enterpriseTasks?.updateSession(session)
-      enterpriseCatalog?.updateSession(session)
+    verifySession: async () => {
+      const result = await authService?.execute('getState', {}, randomUUID())
+      return result?.ok === true && result.state.status === 'authenticated'
     }
   })
-  enterpriseAuthIpc = registerEnterpriseAuthIpc({
+  taskService = new TaskService(
+    new ThreadOwnerStore(app.getPath('userData'), safeStorage),
+    new NativeThreadHost(app.getPath('userData'), process.env, {
+      helperPath: app.isPackaged
+        ? join(process.resourcesPath, 'enterprise-native', 'credential-helper.mjs')
+        : join(app.getAppPath(), 'resources', 'enterprise-native', 'credential-helper.mjs')
+    }),
+    executionIdentity,
+    async () => {
+      const result = await authService?.execute('getState', {}, randomUUID())
+      return result?.ok === true && result.state.status === 'authenticated'
+    },
+    modelCatalog
+  )
+  authService = new AuthService({
+    baseUrl: process.env.DASWORK_ENTERPRISE_API_BASE_URL,
+    allowLoopback: !app.isPackaged,
+    store: new SessionStore(app.getPath('userData'), safeStorage),
+    onSession: (session) => {
+      updateWorkbenchSession(session)
+      executionIdentity?.updateSession(session)
+      taskService?.updateSession(session)
+      modelCatalog?.updateSession(session)
+    }
+  })
+  authIpc = registerAuthIpc({
     ipcMain,
-    service: enterpriseAuth,
+    service: authService,
+    prepareWorkbench: ensureWorkbenchReady,
     windowForSender: (event) => BrowserWindow.fromWebContents(event.sender),
     devRendererUrl: is.dev ? process.env.ELECTRON_RENDERER_URL : undefined
   })
-  if (enterpriseAuth.enabled) {
-    enterpriseCatalogIpc = registerEnterpriseCatalogIpc({
+  if (authService.configured) {
+    modelCatalogIpc = registerModelCatalogIpc({
       ipcMain,
-      service: enterpriseCatalog!,
+      service: modelCatalog!,
       windowForSender: (event) =>
-        enterpriseWindow?.webContents === event.sender ? enterpriseWindow : null,
+        accountWindow?.webContents === event.sender ? accountWindow : null,
       devRendererUrl: is.dev ? process.env.ELECTRON_RENDERER_URL : undefined
     })
-    enterpriseTaskIpc = registerEnterpriseTaskIpc({
+    taskIpc = registerTaskIpc({
       ipcMain,
-      service: enterpriseTasks!,
+      service: taskService!,
       windowForSender: (event) =>
-        enterpriseWindow?.webContents === event.sender ? enterpriseWindow : null,
+        accountWindow?.webContents === event.sender ? accountWindow : null,
       devRendererUrl: is.dev ? process.env.ELECTRON_RENDERER_URL : undefined
     })
-    enterpriseChatIpc = registerEnterpriseChatIpc({
+    taskChatIpc = registerTaskChatIpc({
       ipcMain,
-      service: enterpriseTasks!,
+      service: taskService!,
       windowForSender: (event) =>
-        enterpriseWindow?.webContents === event.sender ? enterpriseWindow : null,
+        accountWindow?.webContents === event.sender ? accountWindow : null,
       devRendererUrl: is.dev ? process.env.ELECTRON_RENDERER_URL : undefined
     })
-    // Managed enterprise inference stays inside the original Main business workflow.
-
-    // Do not expose the personal catalog, history, follow-ups or alternate inference entries in this mode.
-    createWindow()
-    app.on('activate', () => {
-      if (BrowserWindow.getAllWindows().length === 0) createWindow()
-    })
-    return
   }
+  createWindow()
+  app.on('activate', () => {
+    if (BrowserWindow.getAllWindows().length === 0) createWindow(codexRuntime)
+  })
+})
+
+async function initializeWorkbench(accountRoot: string, scope: AccountIpcScope): Promise<void> {
+  const accountIpc = scope.ipc
   const runtimeConfig = await loadPrimaryRuntimeStartupConfig({
     isPackaged: app.isPackaged,
     resourcesPath: process.resourcesPath,
@@ -1197,11 +1216,17 @@ app.whenReady().then(async () => {
     remoteCodexCommand: runtimeConfig.remoteCodexCommand
   })
   codexHostConnectionRegistry = terminalHosts
-  const turnDiffStore = new TurnDiffStore(join(app.getPath('userData'), 'turn-diffs'))
-  const runtime = await createCodexRuntime(hosts, manager, turnDiffStore, runtimeConfig)
+  const turnDiffStore = new TurnDiffStore(join(accountRoot, 'turn-diffs'))
+  const runtime = await createCodexRuntime(
+    hosts,
+    manager,
+    turnDiffStore,
+    runtimeConfig,
+    accountRoot
+  )
   codexRuntime = runtime
   chatImageIpc = registerChatImageIpc({
-    ipcMain,
+    ipcMain: accountIpc,
     projectService: requireProjectService(),
     windowForSender: (event) => BrowserWindow.fromWebContents(event.sender),
     showSaveDialog: (window, fileName) =>
@@ -1227,7 +1252,7 @@ app.whenReady().then(async () => {
     watchBroker: localGitWatchBroker
   })
   rightWorkspaceIpc = registerRightWorkspaceIpc({
-    ipcMain,
+    ipcMain: accountIpc,
     projectService: requireProjectService(),
     redeemAuthorizedLocalPreview: (token) => artifactPreviewCapabilities.redeem(token),
     issueArtifactComposerAttachment: (input) => artifactComposerAttachments.issue(input),
@@ -1241,86 +1266,96 @@ app.whenReady().then(async () => {
   electronApp.setAppUserModelId('com.daswork.desktop')
   nativeTheme.themeSource = 'system'
 
-  app.on('browser-window-created', (_, window) => optimizer.watchWindowShortcuts(window))
-  app.on('browser-window-blur', () => manager.handleAppEvent({ type: 'background' }))
-  app.on('browser-window-focus', () => manager.handleAppEvent({ type: 'foreground' }))
+  const onBlur = (): void => manager.handleAppEvent({ type: 'background' })
+  const onFocus = (): void => manager.handleAppEvent({ type: 'foreground' })
+  app.on('browser-window-blur', onBlur)
+  app.on('browser-window-focus', onFocus)
 
-  ipcMain.handle('codex:get-status', () => runtime.getStatus())
-  ipcMain.handle(
+  accountIpc.handle('codex:get-status', () => runtime.getStatus())
+  accountIpc.handle(
     nativeContextMenuIpcChannels.show,
     createNativeContextMenuHandler(
       Menu,
       (event) => BrowserWindow.fromWebContents(event.sender) ?? undefined
     )
   )
-  ipcMain.handle('codex:list-models', () => runtime.listModels())
-  ipcMain.handle('codex:add-local-model', (_, payload: unknown) =>
+  accountIpc.handle('codex:list-models', () => runtime.listModels())
+  accountIpc.handle('codex:add-local-model', (_, payload: unknown) =>
     runtime.addLocalModel(addLocalModelInputSchema.parse(payload))
   )
-  ipcMain.handle('codex:list-mcp-servers', createListMcpServersHandler(requireMcpServerStatus()))
+  accountIpc.handle('codex:list-mcp-servers', createListMcpServersHandler(requireMcpServerStatus()))
   for (const [channel, handler] of Object.entries(
     createPluginCenterIpcHandlers(requirePluginCenterService())
   )) {
-    ipcMain.handle(channel, handler)
+    accountIpc.handle(channel, handler)
   }
-  ipcMain.on(pluginCenterIpcChannels.cancelRequest, createPluginCenterCancelRequestHandler())
-  ipcMain.handle('codex:set-selected-model', (_, payload: unknown) => {
+  accountIpc.on(pluginCenterIpcChannels.cancelRequest, createPluginCenterCancelRequestHandler())
+  accountIpc.handle('codex:set-selected-model', (_, payload: unknown) => {
     const request = codexSetSelectedModelPayloadSchema.parse(payload)
     return runtime.setSelectedModel(request.modelId)
   })
-  ipcMain.handle('codex:list-pending-approvals', () => runtime.listPendingApprovals())
-  ipcMain.handle('codex:respond-approval', (_, payload: unknown) => {
+  accountIpc.handle('codex:list-pending-approvals', () => runtime.listPendingApprovals())
+  accountIpc.handle('codex:respond-approval', (_, payload: unknown) => {
     const request = codexRespondApprovalPayloadSchema.parse(payload)
     return runtime.respondApproval(request.requestId, request.response)
   })
-  ipcMain.handle('codex:snooze-approval-auto-resolution', (_, payload: unknown) => {
+  accountIpc.handle('codex:snooze-approval-auto-resolution', (_, payload: unknown) => {
     const request = codexSnoozeApprovalAutoResolutionPayloadSchema.parse(payload)
     return runtime.snoozeApprovalAutoResolution(request.requestId)
   })
-  ipcMain.handle('codex:open-external-http-url', (_, payload: unknown) => {
+  accountIpc.handle('codex:open-external-http-url', (_, payload: unknown) => {
     const request = codexOpenExternalHttpUrlPayloadSchema.parse(payload)
     return openExternalHttpUrl(request.url)
   })
-  ipcMain.handle(gitIpcChannels.resolveRepositoryTarget, localGitHandlers.resolveRepositoryTarget)
-  ipcMain.handle(gitIpcChannels.getSummary, localGitHandlers.getSummary)
-  ipcMain.handle(gitIpcChannels.listCommits, localGitHandlers.listCommits)
-  ipcMain.handle(gitIpcChannels.getReviewSnapshot, localGitHandlers.getReviewSnapshot)
-  ipcMain.handle(gitIpcChannels.refreshReviewFiles, localGitHandlers.refreshReviewFiles)
-  ipcMain.handle(gitIpcChannels.getFileDiff, localGitHandlers.getFileDiff)
-  ipcMain.handle(gitIpcChannels.getReviewApplyCommand, localGitHandlers.getReviewApplyCommand)
-  ipcMain.handle(
+  accountIpc.handle(
+    gitIpcChannels.resolveRepositoryTarget,
+    localGitHandlers.resolveRepositoryTarget
+  )
+  accountIpc.handle(gitIpcChannels.getSummary, localGitHandlers.getSummary)
+  accountIpc.handle(gitIpcChannels.listCommits, localGitHandlers.listCommits)
+  accountIpc.handle(gitIpcChannels.getReviewSnapshot, localGitHandlers.getReviewSnapshot)
+  accountIpc.handle(gitIpcChannels.refreshReviewFiles, localGitHandlers.refreshReviewFiles)
+  accountIpc.handle(gitIpcChannels.getFileDiff, localGitHandlers.getFileDiff)
+  accountIpc.handle(gitIpcChannels.getReviewApplyCommand, localGitHandlers.getReviewApplyCommand)
+  accountIpc.handle(
     gitIpcChannels.getReviewDiffFileContents,
     localGitHandlers.getReviewDiffFileContents
   )
-  ipcMain.handle(gitIpcChannels.getTurnDiffFileContents, localGitHandlers.getTurnDiffFileContents)
-  ipcMain.handle(gitIpcChannels.getReviewFileContent, localGitHandlers.getReviewFileContent)
-  ipcMain.handle(gitIpcChannels.searchReview, localGitHandlers.searchReview)
-  ipcMain.handle(gitIpcChannels.applyReviewAction, localGitHandlers.applyReviewAction)
-  ipcMain.handle(gitIpcChannels.applyTurnPatch, localGitHandlers.applyTurnPatch)
-  ipcMain.handle(gitIpcChannels.listBranches, localGitHandlers.listBranches)
-  ipcMain.handle(gitIpcChannels.searchBranches, localGitHandlers.searchBranches)
-  ipcMain.handle(gitIpcChannels.resolveMergeBase, localGitHandlers.resolveMergeBase)
-  ipcMain.handle(gitIpcChannels.createBranch, localGitHandlers.createBranch)
-  ipcMain.handle(gitIpcChannels.checkoutBranch, localGitHandlers.checkoutBranch)
-  ipcMain.handle(gitIpcChannels.commitChanges, localGitHandlers.commitChanges)
-  ipcMain.handle(gitIpcChannels.getPublishStatus, localGitHandlers.getPublishStatus)
-  ipcMain.handle(gitIpcChannels.pushChanges, localGitHandlers.pushChanges)
-  ipcMain.on(localGitWatchControlChannels.subscribe, (event) => {
+  accountIpc.handle(
+    gitIpcChannels.getTurnDiffFileContents,
+    localGitHandlers.getTurnDiffFileContents
+  )
+  accountIpc.handle(gitIpcChannels.getReviewFileContent, localGitHandlers.getReviewFileContent)
+  accountIpc.handle(gitIpcChannels.searchReview, localGitHandlers.searchReview)
+  accountIpc.handle(gitIpcChannels.applyReviewAction, localGitHandlers.applyReviewAction)
+  accountIpc.handle(gitIpcChannels.applyTurnPatch, localGitHandlers.applyTurnPatch)
+  accountIpc.handle(gitIpcChannels.listBranches, localGitHandlers.listBranches)
+  accountIpc.handle(gitIpcChannels.searchBranches, localGitHandlers.searchBranches)
+  accountIpc.handle(gitIpcChannels.resolveMergeBase, localGitHandlers.resolveMergeBase)
+  accountIpc.handle(gitIpcChannels.createBranch, localGitHandlers.createBranch)
+  accountIpc.handle(gitIpcChannels.checkoutBranch, localGitHandlers.checkoutBranch)
+  accountIpc.handle(gitIpcChannels.commitChanges, localGitHandlers.commitChanges)
+  accountIpc.handle(gitIpcChannels.getPublishStatus, localGitHandlers.getPublishStatus)
+  accountIpc.handle(gitIpcChannels.pushChanges, localGitHandlers.pushChanges)
+  accountIpc.on(localGitWatchControlChannels.subscribe, (event) => {
     localGitWatchBroker?.subscribe(event.sender)
   })
-  ipcMain.on(localGitWatchControlChannels.unsubscribe, (event) => {
+  accountIpc.on(localGitWatchControlChannels.unsubscribe, (event) => {
     localGitWatchBroker?.unsubscribe(event.sender.id)
   })
-  ipcMain.handle(
+  accountIpc.handle(
     'codex:open-local-path',
     createOpenLocalPathHandler((path) => shell.openPath(path))
   )
-  ipcMain.handle(
+  accountIpc.handle(
     'codex:reveal-local-path',
     createRevealLocalPathHandler((path) => shell.showItemInFolder(path))
   )
-  ipcMain.handle('codex:list-existing-local-paths', createListExistingLocalPathsHandler({ stat }))
-  ipcMain.handle(
+  accountIpc.handle(
+    'codex:list-existing-local-paths',
+    createListExistingLocalPathsHandler({ stat })
+  )
+  accountIpc.handle(
     'codex:pick-local-context',
     createPickLocalContextHandler({
       choosePickerKind: process.platform === 'darwin' ? undefined : chooseLocalContextPickerKind,
@@ -1334,35 +1369,35 @@ app.whenReady().then(async () => {
       stat
     })
   )
-  ipcMain.handle(
+  accountIpc.handle(
     'codex:composer-context:list',
     createListComposerContextHandler(requireComposerContextCatalog())
   )
-  ipcMain.handle(
+  accountIpc.handle(
     'codex:composer-context:refresh',
     createRefreshComposerContextHandler(requireComposerContextCatalog())
   )
-  ipcMain.handle(
+  accountIpc.handle(
     'codex:composer-context:validate-local-attachments',
     createValidateLocalAttachmentsHandler({ stat })
   )
-  ipcMain.handle(
+  accountIpc.handle(
     'codex:composer-context-search:start',
     createStartComposerContextSearchHandler(requireComposerContextSearch())
   )
-  ipcMain.handle(
+  accountIpc.handle(
     'codex:composer-context-search:update',
     createUpdateComposerContextSearchHandler(requireComposerContextSearch())
   )
-  ipcMain.handle(
+  accountIpc.handle(
     'codex:composer-context-search:stop',
     createStopComposerContextSearchHandler(requireComposerContextSearch())
   )
-  ipcMain.handle('codex:follow-ups:get-state', (_, payload: unknown) => {
+  accountIpc.handle('codex:follow-ups:get-state', (_, payload: unknown) => {
     const request = followUpGetStatePayloadSchema.parse(payload)
     return requireFollowUpQueue().getState(request.conversationKey)
   })
-  ipcMain.handle('codex:follow-ups:enqueue', (_, payload: unknown) => {
+  accountIpc.handle('codex:follow-ups:enqueue', (_, payload: unknown) => {
     const request = followUpEnqueuePayloadSchema.parse(payload)
     return requireFollowUpQueue().enqueue(
       request.conversationKey,
@@ -1370,7 +1405,7 @@ app.whenReady().then(async () => {
       request.preferredMode
     )
   })
-  ipcMain.handle('codex:follow-ups:edit', (_, payload: unknown) => {
+  accountIpc.handle('codex:follow-ups:edit', (_, payload: unknown) => {
     const request = followUpEditPayloadSchema.parse(payload)
     return requireFollowUpQueue().edit(
       request.conversationKey,
@@ -1378,11 +1413,11 @@ app.whenReady().then(async () => {
       request.replacementSnapshot
     )
   })
-  ipcMain.handle('codex:follow-ups:begin-edit', (_, payload: unknown) => {
+  accountIpc.handle('codex:follow-ups:begin-edit', (_, payload: unknown) => {
     const request = followUpItemActionPayloadSchema.parse(payload)
     return requireFollowUpQueue().beginEdit(request.conversationKey, request.itemId)
   })
-  ipcMain.handle('codex:follow-ups:commit-edit', (_, payload: unknown) => {
+  accountIpc.handle('codex:follow-ups:commit-edit', (_, payload: unknown) => {
     const request = followUpCommitEditPayloadSchema.parse(payload)
     return requireFollowUpQueue().commitEdit(
       request.conversationKey,
@@ -1390,42 +1425,42 @@ app.whenReady().then(async () => {
       request.replacementSnapshot
     )
   })
-  ipcMain.handle('codex:follow-ups:cancel-edit', (_, payload: unknown) => {
+  accountIpc.handle('codex:follow-ups:cancel-edit', (_, payload: unknown) => {
     const request = followUpItemActionPayloadSchema.parse(payload)
     return requireFollowUpQueue().cancelEdit(request.conversationKey, request.itemId)
   })
-  ipcMain.handle('codex:follow-ups:delete', (_, payload: unknown) => {
+  accountIpc.handle('codex:follow-ups:delete', (_, payload: unknown) => {
     const request = followUpItemActionPayloadSchema.parse(payload)
     return requireFollowUpQueue().delete(request.conversationKey, request.itemId)
   })
-  ipcMain.handle('codex:follow-ups:reorder', (_, payload: unknown) => {
+  accountIpc.handle('codex:follow-ups:reorder', (_, payload: unknown) => {
     const request = followUpReorderPayloadSchema.parse(payload)
     const position = request.beforeId
       ? { beforeId: request.beforeId }
       : { afterId: request.afterId! }
     return requireFollowUpQueue().reorder(request.conversationKey, request.itemId, position)
   })
-  ipcMain.handle('codex:follow-ups:send-now', (_, payload: unknown) => {
+  accountIpc.handle('codex:follow-ups:send-now', (_, payload: unknown) => {
     const request = followUpItemActionPayloadSchema.parse(payload)
     return requireFollowUpQueue().requestSendNow(request.conversationKey, request.itemId)
   })
-  ipcMain.handle('codex:follow-ups:retry', (_, payload: unknown) => {
+  accountIpc.handle('codex:follow-ups:retry', (_, payload: unknown) => {
     const request = followUpItemActionPayloadSchema.parse(payload)
     return requireFollowUpQueue().retry(request.conversationKey, request.itemId)
   })
-  ipcMain.handle('codex:follow-ups:resume', (_, payload: unknown) => {
+  accountIpc.handle('codex:follow-ups:resume', (_, payload: unknown) => {
     const request = followUpConversationActionPayloadSchema.parse(payload)
     return requireFollowUpQueue().resume(request.conversationKey)
   })
-  ipcMain.handle('codex:follow-ups:clear', (_, payload: unknown) => {
+  accountIpc.handle('codex:follow-ups:clear', (_, payload: unknown) => {
     const request = followUpConversationActionPayloadSchema.parse(payload)
     return requireFollowUpQueue().clear(request.conversationKey)
   })
-  ipcMain.handle('codex:follow-ups:set-default-mode', (_, payload: unknown) => {
+  accountIpc.handle('codex:follow-ups:set-default-mode', (_, payload: unknown) => {
     const request = followUpSetDefaultModePayloadSchema.parse(payload)
     return requireFollowUpQueue().setDefaultMode(request.mode)
   })
-  ipcMain.handle('codex:follow-ups:prepare-next-turn', async (_, payload: unknown) => {
+  accountIpc.handle('codex:follow-ups:prepare-next-turn', async (_, payload: unknown) => {
     const request = followUpClaimNextPayloadSchema.parse(payload)
     const queue = requireFollowUpQueue()
     const message = await queue.materializeQueuedMessage(request.conversationKey, request.itemId)
@@ -1437,25 +1472,25 @@ app.whenReady().then(async () => {
       message
     }
   })
-  ipcMain.handle('codex:follow-ups:materialize-item', async (_, payload: unknown) => {
+  accountIpc.handle('codex:follow-ups:materialize-item', async (_, payload: unknown) => {
     const request = followUpItemActionPayloadSchema.parse(payload)
     return requireFollowUpQueue().materializeItem(request.conversationKey, request.itemId)
   })
-  ipcMain.handle('codex:follow-ups:steer-next', async (_, payload: unknown) => {
+  accountIpc.handle('codex:follow-ups:steer-next', async (_, payload: unknown) => {
     const request = followUpClaimNextPayloadSchema.parse(payload)
     return steerQueuedFollowUp(requireFollowUpQueue(), runtime, request)
   })
-  ipcMain.handle('codex:follow-ups:steer-item', async (_, payload: unknown) => {
+  accountIpc.handle('codex:follow-ups:steer-item', async (_, payload: unknown) => {
     const request = followUpSteerItemPayloadSchema.parse(payload)
     return steerQueuedFollowUp(requireFollowUpQueue(), runtime, request)
   })
-  ipcMain.handle('codex:projects:get-state', () => requireProjectApi().getState())
-  ipcMain.handle('codex:projects:pick-workspace-root', async () => {
+  accountIpc.handle('codex:projects:get-state', () => requireProjectApi().getState())
+  accountIpc.handle('codex:projects:pick-workspace-root', async () => {
     const option = await requireProjectApi().pickWorkspaceRoot()
     await broadcastProjectState()
     return option ?? null
   })
-  ipcMain.handle('codex:projects:create-blank', async (_, payload: unknown) => {
+  accountIpc.handle('codex:projects:create-blank', async (_, payload: unknown) => {
     const request = projectCreateBlankPayloadSchema.parse(payload)
     const result = await requireProjectApi().createBlankProject(request.name, request.operationId)
     void broadcastProjectState(result.state).catch((error) => {
@@ -1463,63 +1498,63 @@ app.whenReady().then(async () => {
     })
     return result
   })
-  ipcMain.handle('codex:projects:create-local', async (_, payload: unknown) => {
+  accountIpc.handle('codex:projects:create-local', async (_, payload: unknown) => {
     const request = projectCreateLocalPayloadSchema.parse(payload)
     const project = await requireProjectApi().createLocalProject(request)
     await broadcastProjectState()
     return project
   })
-  ipcMain.handle('codex:projects:create-remote', async (_, payload: unknown) => {
+  accountIpc.handle('codex:projects:create-remote', async (_, payload: unknown) => {
     const request = projectCreateRemotePayloadSchema.parse(payload)
     const project = await requireProjectApi().createRemoteProject(request)
     await broadcastProjectState()
     return project
   })
-  ipcMain.handle('codex:projects:select', async (_, payload: unknown) => {
+  accountIpc.handle('codex:projects:select', async (_, payload: unknown) => {
     const request = projectSelectPayloadSchema.parse(payload)
     const state = await requireProjectApi().selectProject(request)
     await broadcastProjectState()
     return state
   })
-  ipcMain.handle('codex:projects:remove', async (_, payload: unknown) => {
+  accountIpc.handle('codex:projects:remove', async (_, payload: unknown) => {
     const request = projectSelectPayloadSchema.parse(payload)
     const state = await requireProjectApi().removeProject(request)
     await broadcastProjectState()
     return state
   })
-  ipcMain.handle('codex:projects:rename', async (_, payload: unknown) => {
+  accountIpc.handle('codex:projects:rename', async (_, payload: unknown) => {
     const request = projectRenamePayloadSchema.parse(payload)
     const state = await requireProjectApi().renameProject(request)
     await broadcastProjectState()
     return state
   })
-  ipcMain.handle('codex:projects:get-workspace-recovery', (_, payload: unknown) => {
+  accountIpc.handle('codex:projects:get-workspace-recovery', (_, payload: unknown) => {
     const request = workspaceRecoveryPayloadSchema.parse(payload)
     return requireWorkspaceRecovery().inspect(request)
   })
-  ipcMain.handle('codex:projects:restore-workspace', async (_, payload: unknown) => {
+  accountIpc.handle('codex:projects:restore-workspace', async (_, payload: unknown) => {
     const request = workspaceRecoveryPayloadSchema.parse(payload)
     const status = await requireWorkspaceRecovery().restore(request)
     await broadcastProjectState()
     return status
   })
-  ipcMain.handle('codex:conversations:get-list', () =>
+  accountIpc.handle('codex:conversations:get-list', () =>
     requireConversationApi().getConversationList()
   )
-  ipcMain.handle('codex:conversations:refresh-list', async () => {
+  accountIpc.handle('codex:conversations:refresh-list', async () => {
     const state = await requireConversationApi().refreshConversationList()
     await broadcastConversationState()
     return state
   })
-  ipcMain.handle('codex:conversations:open', (_, payload: unknown) => {
+  accountIpc.handle('codex:conversations:open', (_, payload: unknown) => {
     const request = sidebarConversationActionPayloadSchema.parse(payload)
     return requireConversationApi().openConversation(request)
   })
-  ipcMain.handle('codex:conversations:get-goal', (_, payload: unknown) => {
+  accountIpc.handle('codex:conversations:get-goal', (_, payload: unknown) => {
     const request = sidebarConversationActionPayloadSchema.parse(payload)
     return requireConversationApi().getConversationGoal(request.conversationId)
   })
-  ipcMain.handle('codex:conversations:set-goal', async (_, payload: unknown) => {
+  accountIpc.handle('codex:conversations:set-goal', async (_, payload: unknown) => {
     const request = sidebarConversationGoalSetPayloadSchema.parse(payload)
     const activeGoal = await codexRuntime?.setThreadGoalOnActiveSession(
       request.conversationId,
@@ -1528,7 +1563,7 @@ app.whenReady().then(async () => {
     if (activeGoal) return activeGoal
     throw new Error('目标只能通过当前对话的连续会话设置')
   })
-  ipcMain.handle('codex:conversations:clear-goal', async (_, payload: unknown) => {
+  accountIpc.handle('codex:conversations:clear-goal', async (_, payload: unknown) => {
     const request = sidebarConversationActionPayloadSchema.parse(payload)
     const clearedOnActiveSession = await codexRuntime?.clearThreadGoalOnActiveSession(
       request.conversationId
@@ -1536,42 +1571,42 @@ app.whenReady().then(async () => {
     if (clearedOnActiveSession !== undefined) return clearedOnActiveSession
     return requireConversationApi().clearConversationGoal(request.conversationId)
   })
-  ipcMain.handle('codex:conversations:archive', async (_, payload: unknown) => {
+  accountIpc.handle('codex:conversations:archive', async (_, payload: unknown) => {
     const request = sidebarConversationActionPayloadSchema.parse(payload)
     const state = await requireConversationApi().archiveConversation(request)
     await requireFollowUpQueue().setArchived(request.conversationId, true)
     await broadcastConversationState()
     return state
   })
-  ipcMain.handle('codex:conversations:unarchive', async (_, payload: unknown) => {
+  accountIpc.handle('codex:conversations:unarchive', async (_, payload: unknown) => {
     const request = sidebarConversationActionPayloadSchema.parse(payload)
     const state = await requireConversationApi().unarchiveConversation(request)
     await requireFollowUpQueue().setArchived(request.conversationId, false)
     await broadcastConversationState()
     return state
   })
-  ipcMain.handle('codex:conversations:rename', async (_, payload: unknown) => {
+  accountIpc.handle('codex:conversations:rename', async (_, payload: unknown) => {
     const request = sidebarConversationRenamePayloadSchema.parse(payload)
     const state = await requireConversationApi().renameConversation(request)
     await broadcastConversationState()
     return state
   })
-  ipcMain.handle('codex:conversations:interrupt', (_, payload: unknown) => {
+  accountIpc.handle('codex:conversations:interrupt', (_, payload: unknown) => {
     const request = sidebarConversationActionPayloadSchema.parse(payload)
     return runtime.interruptConversation(request.conversationId)
   })
-  ipcMain.handle('codex:conversations:get-preferences', () =>
+  accountIpc.handle('codex:conversations:get-preferences', () =>
     requireConversationApi().getPreferences()
   )
-  ipcMain.handle('codex:conversations:set-preferences', (_, payload: unknown) => {
+  accountIpc.handle('codex:conversations:set-preferences', (_, payload: unknown) => {
     const request = sidebarPreferencesPatchSchema.parse(payload)
     return requireConversationApi().setPreferences(request)
   })
-  ipcMain.on('codex-chat:port-detached', (_, payload: unknown) => {
+  accountIpc.on('codex-chat:port-detached', (_, payload: unknown) => {
     const request = codexChatPortDetachedPayloadSchema.parse(payload)
     runtime.handleChatStreamPortClosed(request.chatId, request.streamId)
   })
-  ipcMain.on('codex-chat:start', (event, payload: unknown) => {
+  accountIpc.on('codex-chat:start', (event, payload: unknown) => {
     const port = event.ports[0]
     if (!port) return
     const { request, streamId } = codexChatStartPayloadSchema.parse(payload)
@@ -1617,7 +1652,7 @@ app.whenReady().then(async () => {
       })
     broadcastStatus()
   })
-  ipcMain.on('codex-chat:attach', (event, payload: unknown) => {
+  accountIpc.on('codex-chat:attach', (event, payload: unknown) => {
     const port = event.ports[0]
     if (!port) return
     const { conversationId, streamId, runId, afterSequence } =
@@ -1636,27 +1671,183 @@ app.whenReady().then(async () => {
       port.close()
     }
   })
-  ipcMain.handle('codex-chat:has-active-run', (_, payload: unknown) => {
+  accountIpc.handle('codex-chat:has-active-run', (_, payload: unknown) => {
     const request = sidebarConversationActionPayloadSchema.parse(payload)
     return runtime.hasActiveChatStream(request.conversationId)
   })
-  ipcMain.handle('codex-chat:get-active-run', (_, payload: unknown) => {
+  accountIpc.handle('codex-chat:get-active-run', (_, payload: unknown) => {
     const request = sidebarConversationActionPayloadSchema.parse(payload)
     return runtime.getActiveChatRun(request.conversationId) ?? null
   })
-  ipcMain.handle('codex-chat:get-active-runs', () => runtime.getActiveChatRuns())
-  ipcMain.handle('codex-chat:get-active-snapshot', (_, payload: unknown) => {
+  accountIpc.handle('codex-chat:get-active-runs', () => runtime.getActiveChatRuns())
+  accountIpc.handle('codex-chat:get-active-snapshot', (_, payload: unknown) => {
     const request = sidebarConversationActionPayloadSchema.parse(payload)
     return runtime.getActiveChatSnapshot(request.conversationId) ?? null
   })
 
-  createWindow(runtime)
-  broadcastStatus()
+  const window = accountWindow
+  if (window && !window.isDestroyed()) {
+    rightWorkspaceIpc.attachWindow(window)
+    const offRequest = runtime.onApprovalRequest((request) => {
+      if (readyWorkbenchEpoch === workbenchEpoch && !window.isDestroyed())
+        sendToActiveRenderer(window.webContents, 'codex:approval-request', request)
+    })
+    const offSettled = runtime.onApprovalSettled((requestId) => {
+      if (readyWorkbenchEpoch === workbenchEpoch && !window.isDestroyed())
+        sendToActiveRenderer(window.webContents, 'codex:approval-settled', requestId)
+    })
+    removeWorkbenchWindowListeners = () => {
+      offRequest()
+      offSettled()
+      app.removeListener('browser-window-blur', onBlur)
+      app.removeListener('browser-window-focus', onFocus)
+    }
+  }
+}
 
-  app.on('activate', () => {
-    if (BrowserWindow.getAllWindows().length === 0) createWindow(runtime)
-  })
-})
+function usableSession(session: PrivateSession | null): session is PrivateSession {
+  return (
+    !!session &&
+    session.purpose === 'NORMAL' &&
+    session.user.state === 'ACTIVE' &&
+    Date.parse(session.expiresAt) > Date.now()
+  )
+}
+
+function sessionIdentity(session: PrivateSession | null): string | null {
+  return session && session.purpose === 'NORMAL' && session.user.state === 'ACTIVE'
+    ? JSON.stringify([
+        session.baseUrl,
+        session.enterpriseId,
+        session.user.id,
+        session.sessionRef,
+        session.expiresAt
+      ])
+    : null
+}
+
+function updateWorkbenchSession(session: PrivateSession | null): void {
+  const changed = sessionIdentity(workbenchSession) !== sessionIdentity(session)
+  workbenchSession = session
+  if (!changed) return
+  clearTimeout(workbenchExpiryTimer)
+  workbenchExpiryTimer = undefined
+  workbenchEpoch++
+  readyWorkbenchEpoch = undefined
+  const scope = workbenchScope
+  scope?.dispose()
+  // Close native views immediately; finish old operations before another account can initialize.
+  rightWorkspaceIpc?.dispose()
+  workbenchQueue = workbenchQueue
+    .catch(() => undefined)
+    .then(async () => {
+      await stopWorkbench()
+      await scope?.drain()
+    })
+  if (usableSession(session)) {
+    const epoch = workbenchEpoch
+    const expire = (): void => {
+      if (epoch !== workbenchEpoch) return
+      const remaining = Date.parse(session.expiresAt) - Date.now()
+      if (remaining > 0) {
+        workbenchExpiryTimer = setTimeout(expire, Math.min(remaining, 2_147_483_647))
+        workbenchExpiryTimer.unref()
+        return
+      }
+      updateWorkbenchSession(null)
+      taskService?.updateSession(null)
+      modelCatalog?.updateSession(null)
+      executionIdentity?.updateSession(null)
+      void authService?.execute('getState', {}, randomUUID()).catch(() => undefined)
+    }
+    expire()
+  }
+}
+
+async function ensureWorkbenchReady(): Promise<void> {
+  const epoch = workbenchEpoch
+  const current = (): boolean => epoch === workbenchEpoch && usableSession(workbenchSession)
+  const operation = workbenchQueue
+    .catch(() => undefined)
+    .then(async () => {
+      if (!current()) throw new Error('账户会话已变化，请重新登录。')
+      if (readyWorkbenchEpoch === epoch) return
+      const root = workbenchProfilePath(app.getPath('userData'), workbenchSession!)
+      await mkdir(root, { recursive: true, mode: 0o700 })
+      if (!current()) throw new Error('账户会话已变化，请重新登录。')
+      const scope = new AccountIpcScope({
+        ipcMain,
+        window: () => accountWindow,
+        isCurrent: current,
+        devRendererUrl: is.dev ? process.env.ELECTRON_RENDERER_URL : undefined
+      })
+      workbenchScope = scope
+      artifactPreviewManifest = new ArtifactPreviewSourceManifest(
+        join(root, 'artifact-preview-sources.json')
+      )
+      try {
+        await initializeWorkbench(root, scope)
+        if (!current()) throw new Error('账户会话已变化，请重新登录。')
+        readyWorkbenchEpoch = epoch
+      } catch (error) {
+        scope.dispose()
+        await stopWorkbench()
+        console.error('[workbench] initialization failed', error)
+        throw new Error('工作台暂时无法初始化，请重试。')
+      }
+    })
+  workbenchQueue = operation
+  await operation
+}
+
+async function stopWorkbench(): Promise<void> {
+  readyWorkbenchEpoch = undefined
+  workbenchScope?.dispose()
+  workbenchScope = undefined
+  removeWorkbenchWindowListeners?.()
+  removeWorkbenchWindowListeners = undefined
+  localGitWatchBroker?.dispose()
+  rightWorkspaceIpc?.dispose()
+  chatImageIpc?.dispose()
+  composerContextChanges?.dispose()
+  await composerContextSearch?.shutdown()
+  await Promise.allSettled([
+    codexRuntime?.stop(),
+    composerContextClient?.shutdown(),
+    gitHostRegistry?.shutdown(),
+    codexHostConnectionRegistry?.shutdown(),
+    primaryRuntimeUpdateCoordinator?.stop()
+  ])
+  primaryRuntimeService?.dispose()
+  await dasWorkAppToolsPipe?.shutdown()
+  await codexAppServerConnection?.shutdown()
+  codexRuntime = undefined
+  projectApi = undefined
+  projectService = undefined
+  workspaceRecovery = undefined
+  conversationApi = undefined
+  composerContextCatalog = undefined
+  composerContextSearch = undefined
+  composerContextChanges = undefined
+  composerContextClient = undefined
+  mcpServerStatus = undefined
+  pluginCenterService = undefined
+  followUpQueue = undefined
+  localGitWatchBroker = undefined
+  rightWorkspaceIpc = undefined
+  chatImageIpc = undefined
+  primaryRuntimeService = undefined
+  primaryRuntimeUpdateCoordinator = undefined
+  dasWorkAppToolsPipe = undefined
+  codexAppServerConnection = undefined
+  gitHostRegistry = undefined
+  codexHostConnectionRegistry = undefined
+  localImageCapabilities = new LocalImageCapabilityStore()
+  localPathCapabilities = new LocalPathCapabilityStore()
+  artifactPreviewCapabilities = new ArtifactPreviewCapabilityStore()
+  artifactComposerAttachments = new ArtifactComposerAttachmentStore()
+  convergingConversationThreadIds.clear()
+}
 
 function chatAttachFailure(result: Exclude<CodexChatAttachResult, { status: 'attached' }>): {
   code: Exclude<CodexChatAttachResult['status'], 'attached'>
@@ -1683,32 +1874,16 @@ app.on(
   'before-quit',
   createBeforeQuitHandler({
     shutdown: async () => {
-      try {
-        enterpriseAuthIpc?.dispose()
-        enterpriseChatIpc?.dispose()
-        enterpriseTaskIpc?.dispose()
-        enterpriseCatalogIpc?.dispose()
-        await enterpriseAuth?.shutdown()
-        await enterpriseTasks?.shutdown()
-        await enterpriseCatalog?.shutdown()
-        await enterpriseExecutionIdentity?.shutdown()
-        await composerContextSearch?.shutdown()
-      } finally {
-        localGitWatchBroker?.dispose()
-        rightWorkspaceIpc?.dispose()
-        chatImageIpc?.dispose()
-        composerContextChanges?.dispose()
-        await Promise.allSettled([
-          codexRuntime?.stop(),
-          composerContextClient?.shutdown(),
-          gitHostRegistry?.shutdown(),
-          codexHostConnectionRegistry?.shutdown(),
-          primaryRuntimeUpdateCoordinator?.stop()
-        ])
-        primaryRuntimeService?.dispose()
-        await dasWorkAppToolsPipe?.shutdown()
-        await codexAppServerConnection?.shutdown()
-      }
+      authIpc?.dispose()
+      taskChatIpc?.dispose()
+      taskIpc?.dispose()
+      modelCatalogIpc?.dispose()
+      await authService?.shutdown()
+      await workbenchQueue.catch(() => undefined)
+      await stopWorkbench()
+      await taskService?.shutdown()
+      await modelCatalog?.shutdown()
+      await executionIdentity?.shutdown()
     },
     quit: () => app.quit(),
     onError: (error) => console.error('[app-shutdown] cleanup failed', error)

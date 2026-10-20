@@ -5,7 +5,7 @@ import { test, expect, loginPage } from '../fixtures/enterprise.js';
 const nativeHeader = 'LITELLM_NATIVE_V1';
 const mutation = (fields: object) => ({ commandId: randomUUID(), reason: '原生凭据查询验收', ...fields });
 
-test('LiteLLM 凭据页使用真实独立查询，刷新和切换历史凭据均不创建写操作', async ({ page, admin, deployment }) => {
+test('LiteLLM 凭据页使用真实独立查询，刷新不创建写操作且不展示旧凭据入口', async ({ page, admin, deployment }) => {
   const provider = await admin.post(
     '/enterprise/ai/providers',
     mutation({
@@ -31,11 +31,7 @@ test('LiteLLM 凭据页使用真实独立查询，刷新和切换历史凭据均
   );
   await pane.getByRole('button', { name: '刷新凭据记录', exact: true }).click();
   expect((await refreshed).status()).toBe(200);
-  const legacy = page.waitForResponse(
-    r => r.url().includes('/credential-versions') && !r.request().headers()['x-daswork-ai-contract']
-  );
-  await page.getByRole('tab', { name: '历史凭据与引用', exact: true }).click();
-  expect((await legacy).status()).toBe(200);
+  await expect(page.getByRole('tab', { name: '历史凭据与引用', exact: true })).toHaveCount(0);
   expect(await deployment.sql('select count(*) from enterprise_ai_operation')).toBe('0');
   expect(
     await deployment.sql("select count(*) from enterprise_command where command_type like 'AI_NATIVE_CREDENTIAL_%'")

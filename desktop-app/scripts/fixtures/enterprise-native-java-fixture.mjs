@@ -27,18 +27,18 @@ export async function createEnterpriseNativeJavaFixture({
     ].join('\n'),
     { mode: 0o700 }
   )
-  const store = new p.EnterpriseThreadOwnerStore(join(root, 'profile'), codec)
-  const identity = new p.EnterpriseExecutionIdentity({ allowLoopback: true })
-  const catalog = new p.EnterpriseCatalogService({
+  const store = new p.ThreadOwnerStore(join(root, 'profile'), codec)
+  const identity = new p.ExecutionIdentity({ allowLoopback: true })
+  const catalog = new p.ModelCatalogService({
     allowLoopback: true,
     verifySession: async () => true
   })
-  const native = new p.EnterpriseNativeThreadHost(
+  const native = new p.NativeThreadHost(
     join(root, 'profile'),
     { PATH: process.env.PATH, TMPDIR: root, CODEX_APP_SERVER_BIN: wrapper },
     { helperPath }
   )
-  const service = new p.EnterpriseTaskService(store, native, identity, async () => true, catalog)
+  const service = new p.TaskService(store, native, identity, async () => true, catalog)
   const { session } = config
   for (const target of [identity, catalog, service]) target.updateSession(session)
   let closed = false
@@ -46,7 +46,6 @@ export async function createEnterpriseNativeJavaFixture({
     service,
     catalog,
     authState: {
-      mode: 'enterprise',
       status: 'authenticated',
       user: session.user,
       expiresAt: session.expiresAt,

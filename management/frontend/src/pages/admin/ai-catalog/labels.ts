@@ -4,11 +4,6 @@ export const providerStates: Record<string, string> = {
   DISABLED: '已停用',
   ARCHIVED: '已归档'
 };
-export const priceCodes: Record<string, string> = {
-  INPUT_TOKENS: '输入 token',
-  OUTPUT_TOKENS: '输出 token',
-  CACHE_READ_TOKENS: '缓存读取 token'
-};
 export const reasons: Record<string, string> = {
   NATIVE_EFFECTIVE_COST_FREEZE_UNVERIFIED: '完整原生费用尚未冻结',
   NATIVE_CNY_SOURCE_UNVERIFIED: '原生人民币费用来源尚未核验',

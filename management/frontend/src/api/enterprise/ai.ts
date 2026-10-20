@@ -8,12 +8,10 @@ import type {
   AiVersionCommand,
   CreateNativePrice,
   CreateNativeRevision,
-  CredentialVersionView,
   DefaultModelView,
   GrantFields,
   GrantPreview,
   GrantView,
-  ImpactItem,
   ImpactPreview,
   ImpactRequest,
   ModelFields,
@@ -29,7 +27,6 @@ import type {
   OperationKind,
   OperationState,
   OperationView,
-  PriceView,
   ProviderConfigView,
   ProviderFields,
   ProviderState,
@@ -37,7 +34,6 @@ import type {
   RecoveryMode,
   ReplaceNativeCredentials,
   ResubmitNativeCredentials,
-  RevisionView,
   SubjectType
 } from './aiTypes';
 import { enterpriseRequest } from './request';
@@ -71,8 +67,6 @@ export const disableAiProvider = (providerId: string, data: AiConfirmedCommand) 
     `/providers/${id(providerId)}/disable`,
     data
   );
-export const listAiCredentialVersions = (providerId: string, params: AiPagination) =>
-  get<AiPage<CredentialVersionView>>(`/providers/${id(providerId)}/credential-versions`, params);
 /** Explicit source contract; a native read never falls back to the historical secret volume. */
 export const listAiNativeCredentialVersions = (providerId: string, params: AiPagination) =>
   enterpriseRequest<AiPage<NativeCredentialVersionView>>({
@@ -101,19 +95,7 @@ export const disableAiModel = (modelId: string, data: AiConfirmedCommand) =>
     `/models/${id(modelId)}/disable`,
     data
   );
-export const listAiRevisions = (modelId: string, params: AiPagination) =>
-  get<AiPage<RevisionView>>(`/models/${id(modelId)}/revisions`, params);
-export const getAiRevision = (modelId: string, revision: string) =>
-  get<RevisionView>(`/models/${id(modelId)}/revisions/${id(revision)}`);
-export const retireAiRevision = (modelId: string, revision: string, data: AiConfirmedCommand) =>
-  write<AiAccepted>(`/models/${id(modelId)}/revisions/${id(revision)}/retire`, data);
-export const listAiPrices = (modelId: string, params: AiPagination & { modelRevision?: string }) =>
-  get<AiPage<PriceView>>(`/models/${id(modelId)}/prices`, params);
-export const getAiPrice = (modelId: string, revision: string) =>
-  get<PriceView>(`/models/${id(modelId)}/prices/${id(revision)}`);
 export const previewAiImpact = (data: ImpactRequest) => write<ImpactPreview>('/impacts:preview', data);
-export const listAiImpactItems = (previewId: string, params: AiPagination & { type?: string }) =>
-  get<AiPage<ImpactItem>>(`/impact-previews/${id(previewId)}/items`, params);
 export const getAiOperation = (operationId: string) => get<OperationView>(`/operations/${id(operationId)}`);
 export const listAiOperations = (
   target: 'models' | 'providers',
@@ -180,8 +162,6 @@ export const cleanupAiNativeModelCheckKey = (operationId: string) =>
 export const refreshAiNativeDiagnosticCallSpend = (operationId: string, caseId: string) =>
   nativeCatalog<NativeDiagnosticCallSpendObservation>(
     `/native-model-checks/${id(operationId)}/calls/${id(caseId)}/spend:refresh`, 'post');
-export const getAiNativeModelCheckById = (checkId: string) =>
-  nativeCatalog<NativeModelCheckFacts>(`/native-model-checks/by-check-id/${id(checkId)}`, 'get');
 export const listAiNativeModelChecks = (modelId: string, params: AiPagination) =>
   nativeCatalog<AiPage<NativeModelCheckFacts>>(`/native-model-checks/by-model/${id(modelId)}`, 'get', params);
 export const createAiNativePrice = (modelId: string, data: CreateNativePrice) =>

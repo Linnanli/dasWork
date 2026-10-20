@@ -78,10 +78,10 @@ public class ModelGrantService implements AiModelAuthorization {
     }
     public static void validate(String command,String reason,String version,boolean zero) {AiJson.uuid(command);EnterpriseStore.requireReason(reason);AiJson.version(version,zero);}
     public static PreviewRequest grantPreview(Subject subject,String version,ModelGrantEvaluator.Layer layer) {
-        return new PreviewRequest(ImpactAction.GRANT_SET,ModelControlImpactSource.target(subject),version,new Proposed(null,null,null,null,null,null,null,null,null,null,
+        return new PreviewRequest(ImpactAction.GRANT_SET,ModelControlImpactSource.target(subject),version,new Proposed(null,null,null,null,null,null,null,null,
             subject.type().name(),subject.id(),layer.mode().name(),layer.allow(),layer.deny(),null,null,null,null,null,null));
     }
-    public static PreviewRequest defaultPreview(String version,String id) {return new PreviewRequest(ImpactAction.DEFAULT_SET,"1",version,new Proposed(null,null,null,null,null,null,null,null,null,id,null,null,null,null,null,null,null,null,null,null,null));}
+    public static PreviewRequest defaultPreview(String version,String id) {return new PreviewRequest(ImpactAction.DEFAULT_SET,"1",version,new Proposed(null,null,null,null,null,null,null,id,null,null,null,null,null,null,null,null,null,null,null));}
     public static PreviewRequest disablePreview(String type,String id,String version) {return new PreviewRequest(type.equals("MODEL")?ImpactAction.MODEL_DISABLE:ImpactAction.PROVIDER_DISABLE,id,version,
-        new Proposed(null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null));}
+        new Proposed(null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null));}
 }

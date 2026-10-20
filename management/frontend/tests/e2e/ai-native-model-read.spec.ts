@@ -5,18 +5,19 @@ import { test, expect, loginPage } from '../fixtures/enterprise.js';
 const nativeHeader = 'LITELLM_NATIVE_V1';
 const mutation = (fields: object) => ({ commandId: randomUUID(), reason: '原生目录页面验收', ...fields });
 
-test('LiteLLM 模型和价格页使用真实独立空查询，切换历史合同不写入', async ({ page, admin, deployment }) => {
+test('LiteLLM 模型和价格页使用真实独立空查询，仅展示原生查询入口', async ({ page, admin, deployment }) => {
   const model = await admin.post(
     '/enterprise/ai/models',
     mutation({ alias: 'native-' + randomUUID().slice(0, 8), displayName: '原生只读模型' })
   );
   await loginPage(page, 'test.admin');
+  const firstMapping = page.waitForResponse(r => r.url().includes('/models/' + model.id + '/revisions') && r.request().headers()['x-daswork-ai-contract'] === nativeHeader);
   await page.goto('/admin/models?modelId=' + model.id);
   for (const [name, suffix] of [
     ['LiteLLM 映射', 'revisions'],
     ['LiteLLM 价格', 'prices']
   ]) {
-    const response = page.waitForResponse(
+    const response = suffix === 'revisions' ? firstMapping : page.waitForResponse(
       r =>
         r.url().includes('/models/' + model.id + '/' + suffix) &&
         r.request().headers()['x-daswork-ai-contract'] === nativeHeader
@@ -27,11 +28,8 @@ test('LiteLLM 模型和价格页使用真实独立空查询，切换历史合同
     await expect(pane.getByText('暂无记录', { exact: true })).toBeVisible();
     await expect(pane.getByRole('button', { name: /激活|删除|追加/ })).toHaveCount(0);
   }
-  const legacy = page.waitForResponse(
-    r => r.url().includes('/models/' + model.id + '/prices') && !r.request().headers()['x-daswork-ai-contract']
-  );
-  await page.getByRole('tab', { name: '历史价格版本', exact: true }).click();
-  expect((await legacy).status()).toBe(200);
+  await expect(page.getByRole('tab', { name: '历史映射版本', exact: true })).toHaveCount(0);
+  await expect(page.getByRole('tab', { name: '历史价格版本', exact: true })).toHaveCount(0);
   expect(await deployment.sql('select count(*) from enterprise_ai_operation')).toBe('0');
   expect(
     await deployment.sql("select count(*) from enterprise_command where command_type like 'AI_NATIVE_MODEL_%'")

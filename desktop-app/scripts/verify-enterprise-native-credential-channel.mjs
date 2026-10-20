@@ -64,7 +64,7 @@ export async function verifyEnterpriseNativeCredentialChannel() {
   try {
     const bundle = join(scratch, 'channel.mjs')
     await build({
-      entryPoints: [join(desktopRoot, 'src/main/enterprise/EnterpriseNativeCredentialChannel.ts')],
+      entryPoints: [join(desktopRoot, 'src/main/taskExecution/NativeCredentialChannel.ts')],
       outfile: bundle,
       platform: 'node',
       format: 'esm',
@@ -72,7 +72,7 @@ export async function verifyEnterpriseNativeCredentialChannel() {
       logLevel: 'silent'
     })
     const {
-      EnterpriseNativeCredentialChannel,
+      NativeCredentialChannel,
       verifyNativeCredentialHelper,
       nativeCredentialShellEnvironmentPolicy
     } = await import(pathToFileURL(bundle).href)
@@ -222,7 +222,7 @@ export async function verifyEnterpriseNativeCredentialChannel() {
       context.closed = new Promise((done) => {
         closedResolve = done
       })
-      context.channel = await EnterpriseNativeCredentialChannel.create({
+      context.channel = await NativeCredentialChannel.create({
         intent,
         authorityExpiresAt: expiresAt,
         signal: source.signal,

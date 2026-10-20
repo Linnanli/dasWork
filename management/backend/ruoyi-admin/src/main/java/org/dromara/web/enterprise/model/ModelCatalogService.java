@@ -10,7 +10,7 @@ import java.util.function.Supplier;
 import static org.dromara.web.enterprise.model.AiCatalogContracts.*;
 import static org.dromara.web.enterprise.integration.AiContracts.Page;
 
-/** Shared model identity/display fields and read-only legacy mapping/price history. */
+/** Shared model identity, display fields and native catalog status. */
 @Service
 @ConditionalOnProperty(name="enterprise.enabled",havingValue="true")
 public class ModelCatalogService {
@@ -61,28 +61,6 @@ public class ModelCatalogService {
                 .stream().map(row->view(actor,EnterpriseStore.number(row.get("id")),null,null)).toList();return new Page<>(items,total,page,size,Instant.now().toString());
         });
     }
-    public Page<RevisionView> revisions(EnterpriseActor actor,String id,int page,int size){
-        AiJson.page(page,size);long target=AiJson.version(id,false);return read(actor,()->{
-            row(target);Long total=store.jdbc().queryForObject("select count(*) from enterprise_ai_model_revision r where r.model_id=? and not exists(select 1 from enterprise_ai_native_model_mapping m where m.model_id=r.model_id and m.model_revision=r.revision) and not exists(select 1 from enterprise_ai_native_model_revision n where n.model_id=r.model_id and n.model_revision=r.revision)",Long.class,target);
-            var items=store.jdbc().queryForList("select revision from enterprise_ai_model_revision r where r.model_id=? and not exists(select 1 from enterprise_ai_native_model_mapping m where m.model_id=r.model_id and m.model_revision=r.revision) and not exists(select 1 from enterprise_ai_native_model_revision n where n.model_id=r.model_id and n.model_revision=r.revision) order by revision desc limit ? offset ?",target,size,(page-1)*size)
-                .stream().map(row->revision(target,EnterpriseStore.number(row.get("revision")))).toList();return new Page<>(items,total,page,size,Instant.now().toString());
-        });
-    }
-    public RevisionView getRevision(EnterpriseActor actor,String id,String revision){return read(actor,()->revision(AiJson.version(id,false),AiJson.version(revision,false)));}
-    public Page<PriceView> prices(EnterpriseActor actor,String id,String modelRevision,int page,int size){
-        AiJson.page(page,size);long target=AiJson.version(id,false);Long filter=modelRevision==null?null:AiJson.version(modelRevision,false);
-        return read(actor,()->{
-            row(target);if(filter!=null)revision(target,filter);String sql=" from enterprise_ai_price_revision where model_id=? and cost_source='LEGACY_JAVA'";
-            List<Object> args=new ArrayList<>(List.of(target));if(filter!=null){sql+=" and model_revision=?";args.add(filter);}
-            Long total=store.jdbc().queryForObject("select count(*)"+sql,Long.class,args.toArray());args.add(size);args.add((page-1)*size);
-            var items=store.jdbc().queryForList("select snapshot"+sql+" order by revision desc limit ? offset ?",args.toArray()).stream()
-                .map(row->json.read(row.get("snapshot").toString(),PriceView.class)).toList();return new Page<>(items,total,page,size,Instant.now().toString());
-        });
-    }
-    public PriceView getPrice(EnterpriseActor actor,String id,String priceRevision){return read(actor,()->{
-        var rows=store.jdbc().queryForList("select snapshot,cost_source from enterprise_ai_price_revision where model_id=? and revision=?",AiJson.version(id,false),AiJson.version(priceRevision,false));
-        if(rows.isEmpty())throw new EnterpriseException("NOT_FOUND",404,"价格版本不存在");if(!"LEGACY_JAVA".equals(rows.getFirst().get("cost_source")))throw nativeContractRequired();return json.read(rows.getFirst().get("snapshot").toString(),PriceView.class);
-    });}
     public ModelView view(EnterpriseActor actor,long id,String subjectType,String subjectId){
         Map<String,Object> row=row(id);boolean enabled=(Boolean)row.get("enabled");Active active=row.get("active_revision")==null?null:
             new Active(row.get("active_revision").toString(),row.get("active_price_revision").toString(),row.get("active_release_id").toString());
@@ -91,7 +69,7 @@ public class ModelCatalogService {
             new Candidate(latest.getFirst().get("revision").toString(),null,null);
         List<String> blocked=new ArrayList<>(List.of("CHECK_EXECUTOR_NOT_CONNECTED","DEPLOYMENT_COORDINATOR_NOT_CONNECTED"));
         if(!store.jdbc().queryForList("select model_id from enterprise_ai_billing_model_pause where model_id=?",id).isEmpty())blocked.add("BILLING_MODEL_PAUSED");
-        if(latest.isEmpty())blocked.add("MAPPING_MISSING");else blocked.addAll(json.read(latest.getFirst().get("snapshot").toString(),RevisionView.class).missingFields());
+        if(latest.isEmpty())blocked.add("MAPPING_MISSING");else blocked.addAll(json.read(latest.getFirst().get("snapshot").toString(),ModelRevisionSnapshot.class).missingFields());
         if(store.jdbc().queryForObject("select count(*) from enterprise_ai_price_revision where model_id=?",Long.class,id)==0)blocked.add("PRICE_MISSING");
         Authorization auth;boolean isDefault=false;
         if(authorization.size()==1){auth=authorization.getFirst().authorization(actor,id,subjectType,subjectId);isDefault=authorization.getFirst().isDefault(id);}
@@ -104,19 +82,11 @@ public class ModelCatalogService {
             isDefault,active,candidate,new Configuration(enabled?"ENABLED":active==null?"DRAFT":"DISABLED",candidate==null?null:"DRAFT","NOT_DEPLOYED",null,List.copyOf(blocked)),
             new Availability("UNKNOWN",null,true,List.of("ONLINE_QUALIFICATION_NOT_CONNECTED")),auth,EnterpriseStore.instant(row.get("updated_at")).toString());
     }
-    private RevisionView revision(long model,long revision){
-        if(Boolean.TRUE.equals(store.jdbc().queryForObject("select exists(select 1 from enterprise_ai_native_model_mapping where model_id=? and model_revision=?) or exists(select 1 from enterprise_ai_native_model_revision where model_id=? and model_revision=?)",Boolean.class,model,revision,model,revision)))throw nativeContractRequired();
-        var rows=store.jdbc().queryForList("select snapshot,retired_at from enterprise_ai_model_revision where model_id=? and revision=?",model,revision);
-        if(rows.isEmpty())throw new EnterpriseException("NOT_FOUND",404,"映射版本不存在");var row=rows.getFirst();RevisionView value=json.read(row.get("snapshot").toString(),RevisionView.class);
-        return row.get("retired_at")==null?value:new RevisionView(value.modelId(),value.revision(),value.providerId(),value.providerConfigVersion(),value.credentialVersion(),value.upstreamModel(),
-            value.upstreamVersionOrAlias(),value.inputTypes(),value.contextTokens(),value.maxOutputTokens(),value.requiredCapabilities(),value.configDigest(),value.missingFields(),EnterpriseStore.instant(row.get("retired_at")).toString());
-    }
     private Map<String,Object> row(long id){var rows=store.jdbc().queryForList("select * from enterprise_ai_model where id=?",id);
         if(rows.isEmpty())throw new EnterpriseException("NOT_FOUND",404,"模型不存在");return rows.getFirst();}
     private <T>T read(EnterpriseActor actor,Supplier<T> work){return store.tx(()->{store.lockInstance();actor.requireAiAdmin();store.requireCurrentActor(actor);return work.get();});}
     private <T>T command(EnterpriseActor actor,String command,String type,String target,Object request,Class<T> result,Supplier<T> work){
         return json.read(json.write(store.command(actor,command,type,target,json.map(request),()->json.map(work.get()))),result);
     }
-    private static EnterpriseException nativeContractRequired(){return new EnterpriseException("NATIVE_CONTRACT_REQUIRED",409,"请使用显式原生模型合同读取或修改此版本");}
     private void changed(){control.catalogChanged();}
 }

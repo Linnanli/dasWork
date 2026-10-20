@@ -17,8 +17,6 @@ import static org.dromara.web.enterprise.model.AiCatalogContracts.*;
 @ConditionalOnProperty(name="enterprise.enabled", havingValue="true")
 public class AiCatalogPolicy {
     public static final String PROTOCOL = "OPENAI_CHAT_COMPLETIONS_V1";
-    public static final String PRICING = "TOKEN_LIMIT_V1";
-    public static final List<String> PRICE_CODES = List.of("INPUT_TOKENS", "OUTPUT_TOKENS", "CACHE_READ_TOKENS");
     private final Set<String> hosts;
     private final String settlementCurrency;
     public AiCatalogPolicy(@Value("${enterprise.ai.allowed-provider-hosts:}") String allowedHosts,
@@ -101,8 +99,7 @@ public class AiCatalogPolicy {
         if (hosts.isEmpty()) blocked.add("PROVIDER_EGRESS_NOT_CONFIGURED");
         if (settlementCurrency.isEmpty()) blocked.add("SETTLEMENT_CURRENCY_NOT_CONFIGURED");
         return new Capabilities(List.of(profile(PROTOCOL)), List.of(new CredentialField("apiKey", true)), profile(PROTOCOL).capabilities(),
-            List.of(new PricingProfile(PRICING, "1", PRICE_CODES, "TOKEN", 1_000_000L,
-                "INPUT_EXCLUDES_CACHE_READ_V1", "PRICE_V1", "HISTORY_ONLY")), List.of(),
+            List.of(),
             new Limits(80, 500, 2048, 64, 80, 256, 8000, 3, 20, List.of(20, 50, 100)),
             new Readiness("CONFIGURATION_ONLY", !hosts.isEmpty(), false, false, false, List.copyOf(blocked)));
     }

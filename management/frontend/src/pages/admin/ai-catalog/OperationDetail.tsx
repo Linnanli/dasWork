@@ -291,20 +291,10 @@ export default function OperationDetail({
                 children:
                   operation.kind === 'CREDENTIAL_REPLACE'
                     ? '替换凭据'
-                    : operation.kind === 'CREDENTIAL_DELETE'
-                      ? '删除凭据'
-                      : operation.kind === 'REVISION_RETIRE'
-                        ? '退役映射'
-                        : operation.kind
+                    : operation.kind
               },
               { key: 'version', label: '观察版本', children: operation.version },
               { key: 'target', label: '目标 ID', children: operation.targetId },
-              ...(operation.kind === 'REVISION_RETIRE'
-                ? [
-                    { key: 'mapping', label: '目标映射', children: operation.desiredRevision ?? '尚未登记' },
-                    { key: 'previous', label: '原活动映射', children: operation.previousRevision ?? '无' }
-                  ]
-                : []),
               { key: 'updated', label: '更新时间', children: operation.updatedAt },
               { key: 'applied', label: '已应用版本', children: operation.result?.appliedVersion ?? '尚未确认' },
               { key: 'appliedAt', label: '生效时间', children: operation.result?.appliedAt ?? '尚未确认' }

@@ -22,7 +22,7 @@ public class IntegrationStatusController {
     public IntegrationStatusController(EnterpriseStore store,EnterpriseSessions sessions,AiCatalogPolicy policy,NativeProviderCredentialCapabilities nativeCredentials){this.store=store;this.sessions=sessions;this.policy=policy;this.nativeCredentials=nativeCredentials;}
     @GetMapping("/capabilities")
     public R<Capabilities> capabilities(){AiJson.query(Set.of());sessions.requireAiAdmin();var value=policy.capabilities();
-        return R.ok(new Capabilities(value.protocolProfiles(),value.credentialFields(),value.modelCapabilities(),value.pricingProfiles(),value.checkSuites(),value.limits(),value.readiness(),nativeCredentials.describe()));}
+        return R.ok(new Capabilities(value.protocolProfiles(),value.credentialFields(),value.modelCapabilities(),value.checkSuites(),value.limits(),value.readiness(),nativeCredentials.describe()));}
     @GetMapping("/integration-status")
     public R<IntegrationStatus> status(){
         AiJson.query(Set.of());EnterpriseActor actor=sessions.requireAiAdmin();return R.ok(store.tx(()->{

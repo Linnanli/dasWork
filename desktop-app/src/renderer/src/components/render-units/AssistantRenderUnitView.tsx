@@ -27,8 +27,6 @@ import {
 } from './subagentActivity'
 import { ImageViewActivity } from './imageViewActivity'
 import { renderUnitAttributes } from './renderUnitAttributes'
-import { ConversationPresentationProvider } from './ConversationPresentationProvider'
-import { useConversationReadOnly } from './conversationPresentationContext'
 import { blockedAssistantMessageText } from '@/lib/assistantMessages'
 import { type AssistantRenderUnit, type ToolItem } from '@/lib/assistantRenderUnits'
 import {
@@ -41,19 +39,16 @@ import { cn } from '@/lib/utils'
 type RenderText = (text: string, unit?: AssistantRenderUnit) => ReactNode
 const RenderTextContext = createContext<RenderText | null>(null)
 
-/** Shared native message presentation. Host actions must be explicitly disabled for business-only views. */
+/** Shared presentation for the authenticated workbench. */
 export function AssistantRenderUnitView(
   props: Parameters<typeof RenderUnit>[0] & {
     renderText: RenderText
-    readOnly?: boolean
   }
 ): React.JSX.Element {
   return (
-    <ConversationPresentationProvider readOnly={props.readOnly ?? false}>
-      <RenderTextContext.Provider value={props.renderText}>
-        <RenderUnit {...props} />
-      </RenderTextContext.Provider>
-    </ConversationPresentationProvider>
+    <RenderTextContext.Provider value={props.renderText}>
+      <RenderUnit {...props} />
+    </RenderTextContext.Provider>
   )
 }
 
@@ -282,8 +277,7 @@ function ToolGroupUnit({
   pendingStatusText: string
   onOpenConversation?: OpenSubagentConversation
 }): React.JSX.Element {
-  const readOnly = useConversationReadOnly()
-  if (!readOnly && unit.kind === 'image-view') return <ImageViewActivity unit={unit} />
+  if (unit.kind === 'image-view') return <ImageViewActivity unit={unit} />
   const displayModel = buildToolActivityDisplayModel(unit, { pendingLabel: pendingStatusText })
 
   return (
@@ -506,6 +500,5 @@ function ToolPresentation({
   toolUI?: ReactNode
   children: ReactNode
 }): React.JSX.Element {
-  const readOnly = useConversationReadOnly()
-  return <>{!readOnly && toolUI ? toolUI : children}</>
+  return <>{toolUI ?? children}</>
 }

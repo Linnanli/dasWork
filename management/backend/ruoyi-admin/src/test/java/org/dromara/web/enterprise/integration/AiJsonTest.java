@@ -27,6 +27,12 @@ class AiJsonTest {
         assertThrows(EnterpriseException.class, () -> AiJson.uuid("1-1-1-1-1"));
         assertThrows(EnterpriseException.class, () -> AiJson.page(1, 10));
     }
+    @Test void removedLegacyPreviewContractsAreRejected(){
+        for(String action:new String[]{"CREDENTIAL_DELETE","REVISION_RETIRE"})
+            assertRejected("{\"action\":\""+action+"\",\"targetId\":\"1\",\"expectedVersion\":\"1\",\"proposed\":{}}",PreviewRequest.class);
+        for(String old:new String[]{"\"fieldNames\":[\"apiKey\"]","\"scope\":\"ALL\"","\"fields\":[{\"name\":\"apiKey\",\"action\":\"DELETE\"}]"})
+            assertRejected("{\"action\":\"CREDENTIAL_REPLACE\",\"targetId\":\"1\",\"expectedVersion\":\"1\",\"proposed\":{"+old+"}}",PreviewRequest.class);
+    }
     private void assertRejected(String body, Class<?> type) {
         var failure = assertThrows(EnterpriseException.class, () -> json.read(body, type));
         assertEquals(400, failure.status()); assertFalse(failure.getMessage().contains("private-secret"));

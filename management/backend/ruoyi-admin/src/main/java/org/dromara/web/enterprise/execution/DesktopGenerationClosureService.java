@@ -44,10 +44,10 @@ public final class DesktopGenerationClosureService {
             if(error==null){
                 // Close the clock before generation tracking can conservatively mark an open clock UNKNOWN.
                 if(store.jdbc().update("update enterprise_ai_task_generation_clock set state='CLOSED',closed_at=(select created_at from enterprise_ai_generation_closure_receipt where operation_id=?::uuid),closure_operation_id=?::uuid where task_id=?::uuid and generation=? and state='OPEN'",input.operationId(),input.operationId(),input.taskId(),AiJson.version(input.generation(),false))!=1)throw new IllegalStateException("Original clock changed");
-                if(store.jdbc().update("update enterprise_ai_generation set state='CLOSED',native_turn_id=? where task_id=?::uuid and generation=? and state in ('PREPARED','RUNNING')",input.nativeTurnId(),input.taskId(),AiJson.version(input.generation(),false))!=1)throw new IllegalStateException("Original generation changed");
+                if(store.jdbc().update("update enterprise_ai_generation set state='CLOSED',native_turn_id=coalesce(native_turn_id,?) where task_id=?::uuid and generation=? and state in ('PREPARED','RUNNING')",input.nativeTurnId(),input.taskId(),AiJson.version(input.generation(),false))!=1)throw new IllegalStateException("Original generation changed");
                 if(store.jdbc().update("update enterprise_ai_task set state='CLOSED',version=version+1 where id=?::uuid and version=? and state in ('READY','RUNNING')",input.taskId(),AiJson.version(input.expectedVersion(),false))!=1)throw new IllegalStateException("Original task changed");
             }
-            var receipt=receipt(input.operationId(),origin);store.audit(live.actor(),error==null?"CLOSE_DESKTOP_GENERATION":"REJECT_GENERATION_CLOSURE","AI_TASK",input.taskId(),null,receipt,"业务签名纯文本代次闭合；累计占用保留，费用及上游停止仍未知");return receipt;
+            var receipt=receipt(input.operationId(),origin);store.audit(live.actor(),error==null?"CLOSE_DESKTOP_GENERATION":"REJECT_GENERATION_CLOSURE","AI_TASK",input.taskId(),null,receipt,"业务签名原生代次闭合；累计占用保留，费用及上游停止仍未知");return receipt;
         });
         if("REJECTED".equals(result.get("state")))throw new EnterpriseException(result.get("errorCode").toString(),409,"代次闭合请求已拒绝，请查询原操作",Map.of("operationId",input.operationId()));return result;
     }
@@ -56,7 +56,7 @@ public final class DesktopGenerationClosureService {
     private String assess(Intent input){return store.jdbc().queryForObject("select enterprise_ai_generation_closure_error(?::uuid)",String.class,input.operationId());}
     private Map<String,Object> receipt(String operation,EnterpriseSessions.DesktopOrigin origin){
         var rows=store.jdbc().queryForList("""
-            select r.*,c.task_id,c.generation,c.preparation_operation_id,c.lifecycle_operation_id,c.expected_version,c.session_ref,c.execution_instance_id,c.body_hash,c.intent->>'nativeThreadId' thread,c.intent->>'nativeTurnId' turn,c.intent->>'nativeResult' result
+            select r.*,c.task_id,c.generation,c.preparation_operation_id,c.lifecycle_operation_id,c.expected_version,c.session_ref,c.execution_instance_id,c.body_hash,c.intent->>'nativeThreadId' thread,c.intent->>'nativeTurnId' turn,c.intent->>'nativeResult' result,c.intent->'activityEvidence'->>'profile' activity_source
             from enterprise_ai_generation_closure_receipt r join enterprise_ai_generation_closure_challenge c using(operation_id)
             join enterprise_ai_desktop_task_owner o on o.task_id=c.task_id where r.operation_id=?::uuid and o.actor_id=?
             """,operation,origin.userId());if(rows.size()!=1)throw missing();var row=rows.getFirst();
@@ -66,7 +66,7 @@ public final class DesktopGenerationClosureService {
         out.put("state",row.get("state"));out.put("errorCode",row.get("error_code"));out.put("createdAt",EnterpriseStore.instant(row.get("created_at")).toString());
         boolean accepted="ACCEPTED".equals(row.get("state"));out.put("generationClosureState",accepted?"CLOSED":"UNCONFIRMED");out.put("taskClosureState",accepted?"CLOSED":"UNCONFIRMED");
         out.put("closedAt",accepted?EnterpriseStore.instant(row.get("created_at")).toString():null);out.put("version",accepted?Long.toString(AiJson.version(row.get("expected_version").toString(),false)+1):row.get("expected_version").toString());
-        out.put("nativeResultSource","MAIN_REPORT");out.put("activitySource","MAIN_NATIVE_TEXT_ACTIVITY_V1");out.put("upstreamStopState","UNKNOWN");out.put("costSettlementState","UNKNOWN");out.put("runtimeQualified",false);out.put("executionAuthorized",false);return out;
+        out.put("nativeResultSource","MAIN_REPORT");out.put("activitySource",row.get("activity_source"));out.put("upstreamStopState","UNKNOWN");out.put("costSettlementState","UNKNOWN");out.put("runtimeQualified",false);out.put("executionAuthorized",false);return out;
     }
     private Map<String,Object> proof(EnterpriseSessions.DesktopOrigin origin,String instance){instances.requireCurrentProofCommit(origin.userId(),origin.authVersion(),origin.reference(),instance);return store.jdbc().queryForMap("select * from enterprise_ai_execution_instance where id=?::uuid and session_ref=?::uuid",instance,origin.reference());}
     private void owned(String task,long actor){if(store.jdbc().queryForList("select t.id from enterprise_ai_task t join enterprise_ai_desktop_task_owner o on o.task_id=t.id where t.id=?::uuid and o.actor_id=? for update of t",task,actor).size()!=1)throw missing();}

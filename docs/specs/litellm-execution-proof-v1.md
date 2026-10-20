@@ -2,11 +2,13 @@
 
 2026-10-16 当前首期策略：用户确认按现有业务控制调用，独立客户端系统服务及设备/OS/进程证明延期。V055 和 ExecutionAdmissionPolicy 采用服务端 TRUSTED_MAIN_V1；准备记录冻结业务范围，独立证明字段为空，runtimeQualified 仍为 false。当前会话、持有签名、任务/Key/组织/模型/预算、首请求真实 turn 确认及一次发送继续核验，认证异常终止，不改 Codex core。后文各 V033–V054 阶段的默认独立资格拒绝属于原策略记录；INDEPENDENT_RUNTIME_V1 仍保留该检查，不能据此阻断首期业务模式，也不能把新模式写成独立证明通过。完整边界见[架构 5.2.2](litellm-integration-architecture.md#522-首期业务控制与独立证明延期)。生产正常 hook/Main 接线及全链验收仍待完成，历史报告不改写。
 
+2026-10-19 执行范围更新：普通聊天每次用户新执行对应一个 generation；turn 内 steer 沿用；一次连续 Goal 执行跨多个原生 turn 共用一个 generation。准备意图可选 `executionMode: "GOAL"`，仅该值可用，字段存在时追加到规范正文的最后并参与摘要/签名；缺省不改变旧 V1 字节。V082 将其冻结为 GOAL，旧记录默认 TURN。首次激活与 task version 增量不变，后续真实 Goal turn 单独保存原暂扣/签名来源；不能改写首次回执，不能在普通执行中暗中扩大范围。闭合使用最后已登记 Goal turn，仍要求全部请求操作核清。凭据有效期、撤权和换 Key 策略独立于 turn 数量；当前到期停止，透明长任务续期仍待验证。细节以[架构 5.3.3](litellm-integration-architecture.md#533-业务执行与原生-turn-的对应关系2026-10-19-确认)和[5.4](litellm-integration-architecture.md#54-五分钟-key-与长任务)为准。
+
 > 2026-10-14 方案更新：本文保留现有 V1 签名、身份、任务归属和原拒绝回执合同，不能因架构变更重新解释已签名字段。涉及原价格/金额/预算的合同仅按旧版本核对；新费用/预算采用 LiteLLM OSS，原生接入字段须显式版本化后真实验收。可信资格缺口与 app-server 边界不变，详情见 [ADR](../adr/2026-10-14-litellm-oss-native-capabilities.md)和 [T01](litellm-a04-t01-contract-checklist.md)。
 
 本协议只把 Main 当前已核对的 NORMAL Desktop 会话与本进程公钥绑定。公钥持有证明不能证明软件来源、OS 身份或运行资格，不能直接授予 task、binding、租约、原生 Key 或模型 dispatch。后续控制请求还需要独立的挑战、防重放和真实任务归属检查。
 
-实现位于 Main 的 `enterprise/EnterpriseExecutionIdentity.ts`、后台 `enterprise/execution/` 和 V030。私钥为每个 Main 进程生成的 Ed25519 `KeyObject`，只留在内存；仅导出 SPKI 公钥。Renderer/preload 不接收私钥、公钥、会话引用、实例引用或保存的 token。身份登记失败时受管执行继续不可用，账户登录、改密和退出仍可使用。
+实现位于 Main 的 `taskExecution/ExecutionIdentity.ts`、后台 `enterprise/execution/` 和 V030。私钥为每个 Main 进程生成的 Ed25519 `KeyObject`，只留在内存；仅导出 SPKI 公钥。Renderer/preload 不接收私钥、公钥、会话引用、实例引用或保存的 token。身份登记失败时受管执行继续不可用，账户登录、改密和退出仍可使用。
 
 ## 固定入口
 
@@ -161,7 +163,7 @@ Main 必须在 `turn/start` 前取得受管凭据；如果领取要求代次已�
 
 领取仍先在 PG 不可逆提交 CLAIMING，再事务外执行 Redis GETDEL，最后重核原来源并提交 CLAIMED 后短暂回调；一次性材料随后清零。并发或回执丢失不能重新领取，消费后的失败沿原撤销/核对路径保留。PG 禁止 PREPARED binding 被裸 SQL 或 Key 成功改成 ACTIVE；真实 turn 绑定、运行资格、实际 app-server 采用、dispatch、权威关闭和恢复继续由后续拥有者接续，不以 Key、CLAIMED 或清理确认代替这些事实。
 
-V037 本批真实 PG/Redis/固定 LiteLLM 组件、迁移和扩大回归分批去重 216 项、13 项不同 Java 单元通过，无跳过；包含晚期账号版本变化后的提交回滚与实际 create 请求计数为 0。当前构建的 Electron/native 与 Main/后台两项用例仅验收默认资格拒绝、归属和恢复，不验收内部准备凭据的公开发行或原生采用。298 项源码/构建一致，49 个测试容器及两个实际项目无残留；失败与最终源码/XML/JAR/日志见 [准备凭据报告](../../management/testing/results/x01-prepared-credential-delivery-20261014.json)。独立资格及完整费用上界仍缺，累计付费调用/费用为 0，原 CNY 1.00 上限不重置，Goal 保持 active。
+V037 本批真实 PG/Redis/固定 LiteLLM 组件、迁移和扩大回归分批去重 216 项、13 项不同 Java 单元通过，无跳过；包含晚期账号版本变化后的提交回滚与实际 create 请求计数为 0。当前构建的 Electron/native 与 Main/后台两项用例仅验收默认资格拒绝、归属和恢复，不验收内部准备凭据的公开发行或原生采用。298 项源码/构建一致，49 个测试容器及两个实际项目无残留；失败与最终源码/XML/JAR/日志见 旧方案验证记录（已随旧实现删除，可从 Git 历史恢复）。独立资格及完整费用上界仍缺，累计付费调用/费用为 0，原 CNY 1.00 上限不重置，Goal 保持 active。
 
 ## V038：公开签名凭据控制与一次性交付
 

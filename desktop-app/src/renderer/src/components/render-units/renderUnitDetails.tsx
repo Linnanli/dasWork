@@ -1,4 +1,3 @@
-import { useConversationReadOnly } from './conversationPresentationContext'
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import {
   AlertTriangleIcon,
@@ -204,7 +203,6 @@ export function SpecialEntryRenderer({
   workspaceCwd?: string
   canOpenLocalPaths?: boolean
 }): React.JSX.Element | null {
-  const readOnly = useConversationReadOnly()
   const item = unit.item
   if (!item) return null
 
@@ -214,7 +212,7 @@ export function SpecialEntryRenderer({
     case 'turnDiff':
       return <TurnDiffEntryUnit unit={unit} />
     case 'imageGeneration':
-      return readOnly ? <MediaUnavailable unit={unit} /> : <GeneratedImageEntryUnit unit={unit} />
+      return <GeneratedImageEntryUnit unit={unit} />
     case 'endResources':
       return (
         <EndResourceCardsUnit
@@ -256,25 +254,11 @@ export function UnknownPartRenderer({
   part: AnyRecord
   unit: Extract<AssistantRenderUnit, { type: 'unknown' }>
 }): React.JSX.Element | null {
-  const readOnly = useConversationReadOnly()
   if (part.type === 'file' && stringValue(part.mediaType)?.startsWith('image/')) {
-    if (readOnly) return <MediaUnavailable unit={unit} />
     return <GeneratedImageFileUnit part={part} unit={unit} />
   }
 
   return null
-}
-
-function MediaUnavailable({ unit }: { unit: AssistantRenderUnit }): React.JSX.Element {
-  return (
-    <div
-      data-slot="media-preview-unavailable"
-      {...renderUnitAttributes(unit)}
-      className="my-2 rounded-md border px-3 py-2 text-sm text-muted-foreground"
-    >
-      图片预览尚未接入；原消息中的图片记录已保留。
-    </div>
-  )
 }
 
 function McpToolCallDetail({ part, index }: { part: AnyRecord; index: number }): React.JSX.Element {
@@ -377,7 +361,6 @@ function McpResultContent({
 }
 
 function McpContentBlock({ block }: { block: unknown }): React.JSX.Element {
-  const readOnly = useConversationReadOnly()
   const record = recordValue(block)
   const type = stringValue(record?.type)
 
@@ -390,7 +373,6 @@ function McpContentBlock({ block }: { block: unknown }): React.JSX.Element {
   }
 
   if (type === 'image') {
-    if (readOnly) return <p className="text-xs text-muted-foreground">图片内容暂不可预览</p>
     const src = mediaSrc(record)
     return src ? (
       <img
@@ -404,7 +386,6 @@ function McpContentBlock({ block }: { block: unknown }): React.JSX.Element {
   }
 
   if (type === 'audio') {
-    if (readOnly) return <p className="text-xs text-muted-foreground">音频内容暂不可播放</p>
     const src = mediaSrc(record)
     return src ? (
       <audio className="w-full" controls src={src} />
@@ -512,7 +493,6 @@ function TodoListEntryUnit({ unit }: { unit: EntryUnit }): React.JSX.Element {
 }
 
 function TurnDiffEntryUnit({ unit }: { unit: EntryUnit }): React.JSX.Element {
-  const readOnly = useConversationReadOnly()
   const item = unit.item ?? {}
   const files = parseTurnDiffFiles(item)
   const { additions: added, deletions: removed } = turnDiffLineTotals(files)
@@ -528,7 +508,7 @@ function TurnDiffEntryUnit({ unit }: { unit: EntryUnit }): React.JSX.Element {
   const batches = turnPatchBatches(item)
   const turnId = completedTurnId(item, unit.key)
   const patchUnavailableReason = turnPatchUnavailableReason(item, batches)
-  const canApplyPatch = !readOnly && Boolean(target && batches && item.status === 'completed')
+  const canApplyPatch = Boolean(target && batches && item.status === 'completed')
   const patchActionLabel = turnPatchActionLabel(patchAction, patchPending)
   const visible = expanded ? files : files.slice(0, MAX_VISIBLE_DIFF_FILES)
 
@@ -613,10 +593,8 @@ function TurnDiffEntryUnit({ unit }: { unit: EntryUnit }): React.JSX.Element {
             size="sm"
             variant="outline"
             className="h-auto rounded-xl px-3 py-1.5 text-sm font-semibold"
-            disabled={readOnly}
             onClick={() => {
-              if (!readOnly)
-                openReview({ type: 'last-turn', turnId }, lastTurnReview(turnId, files))
+              openReview({ type: 'last-turn', turnId }, lastTurnReview(turnId, files))
             }}
           >
             审核
@@ -777,7 +755,6 @@ function TurnDiffFileRow({
   cwd: string | undefined
   onOpen(): void
 }): React.JSX.Element {
-  const readOnly = useConversationReadOnly()
   const displayPath = displayTurnDiffFilePath(file.path, cwd)
 
   return (
@@ -792,8 +769,7 @@ function TurnDiffFileRow({
                 title={`在审核中查看 ${file.path}`}
                 variant="ghost"
                 className="h-auto w-full min-w-0 justify-start gap-4 rounded-none px-4 py-3 text-left font-normal transition-colors hover:bg-muted/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50 sm:px-6"
-                disabled={readOnly}
-                onClick={readOnly ? undefined : onOpen}
+                onClick={onOpen}
               >
                 <span
                   data-slot="turn-diff-file-path"
@@ -886,11 +862,10 @@ function EndResourceCardsUnit({
     () => arrayValue(unit.item?.resources ?? unit.item?.items).map(resourceCardData),
     [unit.item]
   )
-  const readOnly = useConversationReadOnly()
-  const localPathCheck = useExistingLocalResourcePaths(resources, !readOnly)
+  const localPathCheck = useExistingLocalResourcePaths(resources, canOpenLocalPaths)
   const displayableResources = resources.filter(
     (resource) =>
-      readOnly ||
+      !canOpenLocalPaths ||
       !resource.openPath ||
       localPathCheck.status !== 'resolved' ||
       localPathCheck.existingPaths.has(localResourceLookupKey(resource.openPath, resource.cwd))
@@ -1257,7 +1232,6 @@ function ResourceCard({
   workspaceCwd?: string
   canOpenLocalPaths: boolean
 }): React.JSX.Element {
-  const readOnly = useConversationReadOnly()
   const Icon = resource.icon
   const workspace = useOptionalRightWorkspace()
   const descriptor = resourceReferenceDescriptor(resource)
@@ -1354,8 +1328,7 @@ function ResourceCard({
       })
       .catch(() => undefined)
   }
-  const canOpen =
-    !readOnly && !actionsDisabled && action !== undefined && action.type !== 'display-only'
+  const canOpen = !actionsDisabled && action !== undefined && action.type !== 'display-only'
   const canCopyLink = Boolean(resource.openUrl && navigator.clipboard?.writeText)
 
   return (
@@ -1567,8 +1540,7 @@ function ReviewCommentRow({
   const absolutePath = localFilePath(comment.file)
   const relativePath = safeRelativeLocalPath(comment.file)
   const openPath = absolutePath ?? (workspaceCwd && relativePath ? comment.file : undefined)
-  const readOnly = useConversationReadOnly()
-  const canOpen = !readOnly && canOpenLocalPaths && Boolean(openPath)
+  const canOpen = canOpenLocalPaths && Boolean(openPath)
   const location = reviewCommentLocation(comment)
   const displayTitle = comment.title.replace(/^\[P[0-3]\]\s*/i, '') || '审查建议'
   const handleOpen = (): void => {

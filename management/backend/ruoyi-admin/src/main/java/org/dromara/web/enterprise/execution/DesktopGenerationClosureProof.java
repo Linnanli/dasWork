@@ -4,7 +4,7 @@ import org.dromara.web.enterprise.integration.AiJson;
 import java.nio.charset.StandardCharsets;
 import java.util.Set;
 
-/** Business-signed original text activity and terminal. No independent process, Provider-stop or cost proof. */
+/** Business-signed original native activity and terminal. No independent process, Provider-stop or cost proof. */
 public final class DesktopGenerationClosureProof {
     public static final String PROFILE="DESKTOP_GENERATION_CLOSURE_V1";
     public record Activity(int schemaVersion,String profile,String nativeThreadId,String nativeTurnId,String nativeResult,
@@ -20,7 +20,8 @@ public final class DesktopGenerationClosureProof {
         long version=AiJson.version(i.expectedVersion(),false);if(version==Long.MAX_VALUE)throw AiJson.invalid();
         if(!Set.of("COMPLETED","FAILED","INTERRUPTED").contains(i.nativeResult()==null?"":i.nativeResult()))throw AiJson.invalid();
         var a=i.activityEvidence();
-        if(a==null||a.schemaVersion()!=1||!"MAIN_NATIVE_TEXT_ACTIVITY_V1".equals(a.profile())
+        if(a==null||!((a.schemaVersion()==1&&"MAIN_NATIVE_TEXT_ACTIVITY_V1".equals(a.profile()))
+            ||(a.schemaVersion()==2&&"MAIN_NATIVE_WORKBENCH_ACTIVITY_V2".equals(a.profile())))
             ||!i.nativeThreadId().equals(a.nativeThreadId())||!i.nativeTurnId().equals(a.nativeTurnId())||!i.nativeResult().equals(a.nativeResult())
             ||a.itemCount()<1||a.itemCount()>4096||a.observedItemCount()<0||a.observedItemCount()>a.itemCount()
             ||a.digest()==null||!a.digest().matches("[0-9a-f]{64}"))throw AiJson.invalid();
@@ -31,7 +32,7 @@ public final class DesktopGenerationClosureProof {
     public static String canonical(Intent value){var i=normalize(value);var a=i.activityEvidence();return "{\"schemaVersion\":1,\"operationId\":\""+i.operationId()+"\",\"taskId\":\""+i.taskId()+"\",\"generation\":\""+i.generation()
         +"\",\"expectedVersion\":\""+i.expectedVersion()+"\",\"preparationOperationId\":\""+i.preparationOperationId()+"\",\"lifecycleOperationId\":\""+i.lifecycleOperationId()+"\",\"executionInstanceId\":\""+i.executionInstanceId()
         +"\",\"nativeThreadId\":\""+i.nativeThreadId()+"\",\"nativeTurnId\":\""+i.nativeTurnId()+"\",\"nativeResult\":\""+i.nativeResult()
-        +"\",\"activityEvidence\":{\"schemaVersion\":1,\"profile\":\"MAIN_NATIVE_TEXT_ACTIVITY_V1\",\"nativeThreadId\":\""+a.nativeThreadId()+"\",\"nativeTurnId\":\""+a.nativeTurnId()+"\",\"nativeResult\":\""+a.nativeResult()
+        +"\",\"activityEvidence\":{\"schemaVersion\":"+a.schemaVersion()+",\"profile\":\""+a.profile()+"\",\"nativeThreadId\":\""+a.nativeThreadId()+"\",\"nativeTurnId\":\""+a.nativeTurnId()+"\",\"nativeResult\":\""+a.nativeResult()
         +"\",\"itemCount\":"+a.itemCount()+",\"observedItemCount\":"+a.observedItemCount()+",\"digest\":\""+a.digest()+"\"}}";}
     public static String bodyHash(Intent input){return ExecutionProof.hash(canonical(input).getBytes(StandardCharsets.US_ASCII));}
     public static byte[] payload(String task,String generation,String hash,String nonce,String issued,String expires,String enterprise,String session,

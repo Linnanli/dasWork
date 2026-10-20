@@ -8,6 +8,8 @@
 - `desktop-app/src/preload/`：`contextBridge` 安全桥；统一暴露 `window.desktopApp`，其下按 `codex`、`chat`、`projects`、`conversations`、`followUps`、`composerContext`、`plugins`、`git`、`workspace` 等命名空间提供白名单 API。普通请求使用 `ipcRenderer.invoke`，聊天启动/重连使用 `ipcRenderer.postMessage` 与 `MessagePort`。
 - `desktop-app/src/shared/`：Renderer、Preload、Main 共用的业务类型、Zod schema 与 IPC channel contract；不承载任意 app-server JSON-RPC 透传。
 - `desktop-app/src/main/`：Electron Main；负责窗口和 IPC 校验、共享 app-server 连接、唯一 `initialize`/版本探测、thread/turn 与恢复、流式 journal/重连、模型目录与敏感 provider 配置、审批、项目/会话、follow-up、插件、本地 Git 和右侧工作区能力。
+- `desktop-app/src/main/auth/`：账户登录、改密、退出及加密会话存储；`models/`：后台授权模型目录与选择校验；`taskExecution/`：任务归属、执行代次、受限凭据交付、原生执行和首请求确认。原 `main/enterprise/` 已按这些职责拆分；目录不再用个人／企业模式命名。现有存储路径和后台协议中的企业标识继续兼容。
+- 登录后的唯一入口为 `LoginGate → App`；旧独立企业聊天页面已删除。工作台输入、文件与审批能力以当前任务和工作区上下文为准，不通过企业身份统一禁用。`WorkbenchTaskRunDriver` 负责把原聊天请求接入后台任务工作流；原生 V2 活动摘要兼容 V1 历史，不能被解释为上游停止或费用结算。
 - `desktop-app/src/main/appTools/`：Main-owned 的宿主工具能力层。`DynamicAppToolRegistry` 是唯一工具真相源，分别投影为新 thread 的原生 `dynamicTools` 和 `daswork_app` MCP/Native Pipe 兼容入口；两条入口必须复用同一 handler。
 - `desktop-app/src/main/primaryRuntime/`：Primary Runtime 的发现、诊断、可信安装、更新/修复、原子激活和依赖路径输出。只有健康的本地 Runtime 才发布 `load_workspace_dependencies`。
 - `desktop-app/src/main/bundledPlugins/` 与 `desktop-app/resources/bundled-plugins/`：读取、校验并协调应用自带及 Primary Runtime 自带的 plugin marketplace；通过 app-server 的插件目录能力安装/升级/启用内部插件。
@@ -29,6 +31,8 @@
 遇到“发送无回复”“模型不可用”“custom provider 不生效”时按链路排查：Renderer 是否发出 `codex-chat:start`/`codex-chat:attach` -> Main 是否通过 shared schema 并进入 runtime -> `HostCodexConnection` 是否完成版本探测和每个 connection generation 唯一一次 `initialize`/`initialized` -> `local-models.json` 的 `model_catalog_json` 与 app-server `model/list` -> native driver 是否发送正确的 `thread/start`/`thread/resume`/`turn/start` -> app-server thread config 是否包含期望的 `model_provider`/`model_providers` -> app-server 是否请求目标 provider -> 中性事件是否经过 normalizer、`CodexUiMessageAdapter` 与 runtime journal，最终经 MessagePort 回到 Renderer。
 
 遇到“桌面工具不可用”“Primary Runtime 未生效”“bundled plugin 缺失”时按能力链排查：Primary Runtime diagnose/active pointer -> bundled plugin descriptor 与 reconcile -> `DesktopHostCapabilityRuntime.snapshot()` -> 新 thread 的 `dynamicTools` 与 desktop thread config -> app-server `item/tool/call` -> `DynamicAppToolRegistry.dispatch()`。不要在恢复旧 thread 时期待工具目录热更新，也不要用 MCP/Pipe 兼容链代替原生 dynamic tools 证据。
+
+账号技能、已安装本地插件或手动 MCP 在界面启用却未进入聊天时，检查 `WorkbenchCapabilities` 的当前账号投影、私有运行目录的插件绑定、`skills/extraRoots/set` 和线程配置。这里只提取能力相关字段，不复制模型 Provider 或完整配置；MCP 的空选项不能直接从 JSON `null` 传入 TOML。新业务执行刷新设置，同一连续 Goal 内保持本次能力快照。
 
 按改动涉及的模块选择以下验证命令；无需每次全部运行。压力测试、真实服务和打包检查用于对应链路的变更或发布验证。运行前确认所需环境与外部访问条件，不将真实服务检查视为纯本地测试。
 

@@ -52,9 +52,37 @@ export async function createEnterpriseNativeChatFixture({
   codec,
   scenario = 'success',
   multiTurn = false,
+  steerProbe = false,
+  goalProbe = false,
+  goalGeneration = 1,
+  workbenchTools,
+  workbenchMcp = false,
+  verifyProviderBody,
+  profileRoot = join(root, 'profile'),
+  enableDesktopLogin = false,
+  readOwners,
   javaControl
 }) {
   assert(!(multiTurn && javaControl), 'MULTITURN_JAVA_AUTHORITY_NOT_IMPLEMENTED')
+  assert(!steerProbe || (multiTurn && !javaControl), 'STEER_REQUIRES_LOCAL_MULTITURN_AUTHORITY')
+  assert(
+    !workbenchTools || (multiTurn && !steerProbe && !javaControl),
+    'TOOLS_REQUIRE_SEPARATE_LOCAL_MULTITURN_AUTHORITY'
+  )
+  const extraRequests = goalProbe ? 2 : steerProbe ? 1 : workbenchTools || workbenchMcp ? 2 : 0
+  const expectedRequests = (generation, count) =>
+    generation +
+    (goalProbe
+      ? generation > goalGeneration
+        ? 2
+        : generation === goalGeneration
+          ? Math.min(count - generation, 2)
+          : 0
+      : Math.min(count - 1, extraRequests))
+  let releaseSteerResponse
+  const steerResponse = new Promise((done) => {
+    releaseSteerResponse = done
+  })
   assert(
     [
       'success',
@@ -67,7 +95,7 @@ export async function createEnterpriseNativeChatFixture({
     ].includes(scenario)
   )
   mkdirSync(root, { recursive: true, mode: 0o700 })
-  mkdirSync(join(root, 'profile'), { mode: 0o700 })
+  mkdirSync(profileRoot, { recursive: true, mode: 0o700 })
   const ca = join(root, 'ca.pem'),
     cert = join(root, 'server.pem'),
     key = join(root, 'server.key')
@@ -137,7 +165,7 @@ export async function createEnterpriseNativeChatFixture({
   // Test-owned child only: validate this ephemeral TLS server through its CA. Never disable TLS validation.
   writeFileSync(
     wrapper,
-    `#!/bin/sh\nif [ "$1" = "--version" ]; then exec ${quote(nativeBinary)} --version; fi\nprintf '%s\\n' "$$" >> ${quote(pidFile)}\nSSL_CERT_FILE=${quote(ca)} exec ${quote(nativeBinary)} app-server "$@"\n`,
+    `#!/bin/sh\nif [ "$1" = "--version" ]; then exec ${quote(nativeBinary)} --version; fi\ncase "$CODEX_HOME" in */enterprise/native-creations/*) printf '%s\\n' "$$" >> ${quote(pidFile)} ;; esac\nSSL_CERT_FILE=${quote(ca)} exec ${quote(nativeBinary)} app-server "$@"\n`,
     { mode: 0o700 }
   )
   const stats = {
@@ -175,6 +203,7 @@ export async function createEnterpriseNativeChatFixture({
     sessionRef = javaControl?.session.sessionRef ?? randomUUID(),
     token = javaControl?.session.token ?? `fixture-session-${randomUUID()}`
   let material = `sk-${randomUUID()}`
+  let desktopLoggedOut = false
   const materials = new Set(),
     sessionExpires = javaControl?.session.expiresAt ?? new Date(Date.now() + 300_000).toISOString()
   const user = javaControl?.session.user ?? {
@@ -186,7 +215,6 @@ export async function createEnterpriseNativeChatFixture({
     version: 1
   }
   const authState = {
-    mode: 'enterprise',
     status: 'authenticated',
     user,
     expiresAt: sessionExpires,
@@ -251,7 +279,8 @@ export async function createEnterpriseNativeChatFixture({
   }
   const ownedPids = () =>
     readFileSync(pidFile, 'utf8').trim().split('\n').filter(Boolean).map(Number)
-  const journalOwner = async () => (await store.read())[0]
+  const owners = async () => (readOwners ? readOwners() : store.read())
+  const journalOwner = async () => (await owners())[0]
   const assertClosureJournal = async (input) => {
     const local = await journalOwner(),
       turn = local.nativeTurns.find(
@@ -329,11 +358,22 @@ export async function createEnterpriseNativeChatFixture({
         assert.equal(hold.state, 'SEND_CLAIMED', 'UPSTREAM_BEFORE_CONFIRMATION')
         assert.equal(sha(bytes), hold.requestDigest, 'UPSTREAM_BODY_CHANGED')
         stats.upstreamCalls++
+        const generation = Number(prepared.preparation.generation)
+        await verifyProviderBody?.(JSON.parse(bytes.toString('utf8')), generation)
         assert.equal(
           stats.upstreamCalls,
-          Number(prepared.preparation.generation),
+          expectedRequests(generation, stats.upstreamCalls),
           'UPSTREAM_REQUEST_REPEATED'
         )
+        if (steerProbe && generation === 1) {
+          assert(stats.upstreamCalls <= 2, 'STEER_CREATED_EXTRA_REQUEST')
+          if (stats.upstreamCalls === 1) await steerResponse
+          else
+            assert(
+              bytes.toString('utf8').includes('Main native steer addition'),
+              'STEER_INPUT_MISSING'
+            )
+        }
         if (multiTurn) {
           const prompt = bytes.toString('utf8')
           for (let previous = 1; previous < Number(prepared.preparation.generation); previous++)
@@ -344,7 +384,7 @@ export async function createEnterpriseNativeChatFixture({
         }
         const event = (type, value) =>
           `event: ${type}\ndata: ${JSON.stringify({ type, ...value })}\n\n`
-        const output = {
+        let output = {
           type: 'message',
           role: 'assistant',
           id: `message-${randomUUID()}`,
@@ -356,6 +396,95 @@ export async function createEnterpriseNativeChatFixture({
                 : '**真实原生联调回复**\n\n`local_fixture`'
             }
           ]
+        }
+        if (goalProbe && generation === goalGeneration) {
+          const data = JSON.parse(bytes)
+          assert(
+            data.tools.some((value) => value.name === 'update_goal'),
+            'GOAL_TOOL_MISSING'
+          )
+          if (stats.upstreamCalls === goalGeneration + 1)
+            output = {
+              type: 'function_call',
+              call_id: 'complete-fixture-goal',
+              name: 'update_goal',
+              arguments: JSON.stringify({ status: 'complete' })
+            }
+        }
+        if (workbenchTools && generation === 1) {
+          const data = JSON.parse(bytes),
+            tool = data.tools.find((value) =>
+              ['shell_command', 'shell', 'exec_command'].includes(value.name)
+            )
+          assert(tool, 'WORKBENCH_SHELL_TOOL_MISSING')
+          const commandOutput = (data.input ?? [])
+            .filter((value) => value.type === 'function_call_output')
+            .map((value) => String(value.output))
+            .join('\n')
+          if (stats.upstreamCalls > 1) {
+            assert(commandOutput.includes('WORKBENCH_COMMAND_APPROVED'), 'COMMAND_OUTPUT_MISSING')
+            assert(commandOutput.includes(workbenchTools.cwd), 'COMMAND_CWD_CHANGED')
+          }
+          if (stats.upstreamCalls <= 2) {
+            const command =
+                stats.upstreamCalls === 1
+                  ? "printf 'WORKBENCH_COMMAND_APPROVED\\n' > command-marker.txt; cat command-marker.txt; pwd"
+                  : "apply_patch <<'PATCH'\n*** Begin Patch\n*** Update File: notes.txt\n@@\n-before\n+after from workbench\n*** End Patch\nPATCH",
+              properties = tool.parameters?.properties ?? {},
+              args =
+                tool.name === 'exec_command'
+                  ? { cmd: command, login: false, max_output_tokens: 1000 }
+                  : {
+                      command:
+                        properties.command?.type === 'array' ? ['/bin/sh', '-c', command] : command
+                    }
+            if ('workdir' in properties) args.workdir = workbenchTools.cwd
+            if (stats.upstreamCalls === 1) {
+              args.sandbox_permissions = 'require_escalated'
+              args.justification =
+                'Verify one approved command in the disposable workbench project.'
+            }
+            output = {
+              type: 'function_call',
+              call_id: `workbench-tool-${stats.upstreamCalls}`,
+              name: tool.name,
+              arguments: JSON.stringify(args)
+            }
+          } else {
+            assert.equal(
+              readFileSync(join(workbenchTools.cwd, 'notes.txt'), 'utf8'),
+              'after from workbench\n',
+              'NATIVE_PATCH_NOT_APPLIED'
+            )
+          }
+        }
+        if (workbenchMcp && generation === 1) {
+          const data = JSON.parse(bytes)
+          const markers = ['workbench_plugin', 'workbench_account']
+          if (stats.upstreamCalls <= 2) {
+            const marker = markers[stats.upstreamCalls - 1]
+            const tool = data.tools.find((value) => value.name?.includes(marker))
+            assert(tool, 'WORKBENCH_MCP_TOOL_MISSING_' + marker)
+            const callable =
+              tool.type === 'namespace' ? tool.tools.find((value) => value.name === 'probe') : tool
+            assert(callable, 'WORKBENCH_MCP_CALLABLE_MISSING_' + marker)
+            output = {
+              type: 'function_call',
+              call_id: 'mcp-probe-' + marker,
+              name: callable.name,
+              ...(tool.type === 'namespace' ? { namespace: tool.name } : {}),
+              arguments: '{}'
+            }
+          }
+          for (const marker of markers.slice(0, Math.min(stats.upstreamCalls - 1, 2)))
+            assert(
+              (data.input ?? []).some(
+                (item) =>
+                  item.type === 'function_call_output' &&
+                  JSON.stringify(item.output).includes('MCP_RESULT_' + marker)
+              ),
+              'MCP_RESULT_MISSING_' + marker
+            )
         }
         response.writeHead(200, {
           'content-type': 'text/event-stream',
@@ -428,11 +557,16 @@ export async function createEnterpriseNativeChatFixture({
             )
             return
           }
+          const generation = Number(prepared.preparation.generation)
           assert.equal(
             stats.nativePosts,
-            Number(prepared.preparation.generation),
+            expectedRequests(generation, stats.nativePosts),
             'ORIGINAL_HTTP_REQUEST_REPEATED'
           )
+          if ((steerProbe || workbenchTools || workbenchMcp || goalProbe) && hold) {
+            assert.equal(hold.state, 'UPSTREAM_FINISHED', 'PREVIOUS_REQUEST_NOT_FINISHED')
+            claimed = false
+          }
           const created = Date.now(),
             scope = prepared.preparation
           const owner = {
@@ -441,7 +575,7 @@ export async function createEnterpriseNativeChatFixture({
             logicalRequestId: randomUUID(),
             taskId: task.taskId,
             generation: scope.generation,
-            taskVersion: prepared.version,
+            taskVersion: task.version,
             authVersion: '1',
             policyEpoch: '1',
             bindingId: scope.bindingId,
@@ -497,7 +631,7 @@ export async function createEnterpriseNativeChatFixture({
             method: 'POST',
             body: bytes,
             redirect: 'error',
-            signal: AbortSignal.timeout(5000),
+            signal: AbortSignal.timeout(steerProbe ? 20_000 : 5000),
             headers: { 'content-type': 'application/json' }
           })
           assert.equal(upstream.status, 200, 'LOCAL_PROVIDER_FAILED')
@@ -532,6 +666,40 @@ export async function createEnterpriseNativeChatFixture({
     const gatewayPort = await listen(gateway)
     authority = httpServer(async (request, response) => {
       try {
+        const authPath = new URL(request.url, 'http://127.0.0.1').pathname
+        if (enableDesktopLogin && authPath.startsWith('/desktop/auth/')) {
+          if (authPath === '/desktop/auth/login') {
+            assert.equal(request.method, 'POST')
+            const login = JSON.parse(await bodyOf(request))
+            assert.equal(login.login, user.login)
+            assert.equal(login.password, 'fixture-login-only')
+            desktopLoggedOut = false
+            envelope(response, {
+              token,
+              sessionRef,
+              enterpriseId,
+              purpose: 'NORMAL',
+              expiresAt: sessionExpires,
+              user
+            })
+          } else {
+            assert.equal(request.headers.authorization, `Bearer ${token}`, 'SESSION_MISSING')
+            assert(!desktopLoggedOut, 'SESSION_ALREADY_LOGGED_OUT')
+            if (authPath === '/desktop/auth/me')
+              envelope(response, {
+                ...user,
+                purpose: 'NORMAL',
+                expiresAt: sessionExpires,
+                sessionRef,
+                enterpriseId
+              })
+            else if (authPath === '/desktop/auth/logout') {
+              desktopLoggedOut = true
+              envelope(response, {})
+            } else assert.fail('UNEXPECTED_FIXTURE_AUTH_ROUTE')
+          }
+          return
+        }
         assert.equal(request.headers.authorization, `Bearer ${token}`, 'SESSION_MISSING')
         const url = new URL(request.url, 'http://127.0.0.1'),
           path = url.pathname,
@@ -984,7 +1152,7 @@ export async function createEnterpriseNativeChatFixture({
             closedAt: createdAt,
             version: (BigInt(input.expectedVersion) + 1n).toString(),
             nativeResultSource: 'MAIN_REPORT',
-            activitySource: 'MAIN_NATIVE_TEXT_ACTIVITY_V1',
+            activitySource: input.activityEvidence.profile,
             upstreamStopState: 'UNKNOWN',
             costSettlementState: 'UNKNOWN',
             runtimeQualified: false,
@@ -1111,7 +1279,7 @@ export async function createEnterpriseNativeChatFixture({
             turn = local.nativeTurns.find(
               (entry) => entry.intent.preparationOperationId === prepared.operationId
             ),
-            kept = turn.confirmations[0]
+            kept = turn.confirmations.find((entry) => entry.original.id === hold.id)
           assert.equal(turn.nativeTurnId, hold.nativeTurnId, 'ACTUAL_TURN_NOT_RETAINED')
           assert.deepEqual(kept.original, originalHold, 'ORIGINAL_HOLD_NOT_RETAINED')
           assert.equal(
@@ -1169,25 +1337,34 @@ export async function createEnterpriseNativeChatFixture({
       purpose: 'NORMAL',
       expiresAt: sessionExpires
     }
-    store = new p.EnterpriseThreadOwnerStore(join(root, 'profile'), codec)
-    identity = new p.EnterpriseExecutionIdentity({ allowLoopback: true })
-    catalog = new p.EnterpriseCatalogService({
+    store = new p.ThreadOwnerStore(profileRoot, codec)
+    identity = new p.ExecutionIdentity({ allowLoopback: true })
+    catalog = new p.ModelCatalogService({
       allowLoopback: true,
       verifySession: async () => true
     })
-    native = new p.EnterpriseNativeThreadHost(
-      join(root, 'profile'),
+    native = new p.NativeThreadHost(
+      profileRoot,
       { PATH: process.env.PATH, TMPDIR: root, CODEX_APP_SERVER_BIN: wrapper },
       { helperPath, nodeExecutable }
     )
-    service = new p.EnterpriseTaskService(store, native, identity, async () => true, catalog)
-    identity.updateSession(session)
-    catalog.updateSession(session)
-    service.updateSession(session)
+    service = new p.TaskService(store, native, identity, async () => true, catalog)
+    if (!readOwners) {
+      identity.updateSession(session)
+      catalog.updateSession(session)
+      service.updateSession(session)
+    }
     return {
       service,
       catalog,
       authState,
+      desktopLaunchEnvironment() {
+        assert(enableDesktopLogin, 'DESKTOP_LOGIN_FIXTURE_NOT_ENABLED')
+        return { DASWORK_ENTERPRISE_API_BASE_URL: session.baseUrl, CODEX_APP_SERVER_BIN: wrapper }
+      },
+      releaseSteerResponse() {
+        releaseSteerResponse()
+      },
       async observe() {
         const owner = await journalOwner(),
           turn = multiTurn ? owner?.nativeTurns?.at(-1) : owner?.nativeTurns?.[0]
@@ -1197,12 +1374,12 @@ export async function createEnterpriseNativeChatFixture({
           serverTaskId: owner?.receipt?.taskId ?? null,
           nativeThreadId: owner?.nativeThreadId ?? null,
           preparation: owner?.generationOperations?.[0]?.receipt ?? null,
-          proof: identity.currentProof,
+          proof: readOwners ? proof : identity.currentProof,
           stats: { ...stats },
           events: [...events],
           failures: [...failures],
           nativePids: ownedPids(),
-          ownerCount: (await store.read()).length,
+          ownerCount: (await owners()).length,
           workflowCount: owner ? 1 + (owner.chatContinuations?.length ?? 0) : 0,
           distinctFixtureKeys: materials.size,
           nativeTurnId: turn?.nativeTurnId ?? null,
@@ -1219,12 +1396,13 @@ export async function createEnterpriseNativeChatFixture({
           runtimeQualified: proof?.runtimeQualified ?? false,
           processGeneration: hold?.owner.processGeneration ?? null,
           journalContainsKey: [...materials].some((value) => JSON.stringify(owner).includes(value)),
-          snapshots: await service.listNativeChats()
+          snapshots: readOwners ? [] : await service.listNativeChats()
         }
       },
       async shutdown() {
         if (closed) return
         closed = true
+        releaseSteerResponse()
         await service.shutdown()
         await catalog.shutdown()
         await identity.shutdown()

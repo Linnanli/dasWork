@@ -91,7 +91,7 @@ class NativeTurnActivationIT {
         keyBindings=new NativeKeyBindingResolver(store,subjects);gatewayOwner=new GatewayCredentialOwnership(store,"hold-fixture","https://native.fixture.invalid","e".repeat(64));
         String method=test.getTestMethod().orElseThrow().getName();
         prepared=DesktopPreparedCredentialFixture.prepare(store,JSON,240,method.contains("ContinuationActiveTime")?"30":"120",signingKey,keyBindings,gatewayOwner,business,
-            method.contains("ContinuationCallLimit")?"1":"3",method.contains("ContinuationCallLimit")?"9":"2");
+            method.contains("ContinuationCallLimit")?"1":"3",method.contains("ContinuationCallLimit")?"9":"2",method.startsWith("businessGoal")?"GOAL":null);
         if(!method.startsWith("businessRetirementUnsent")&&!method.startsWith("businessRetirementDelivery")&&!test.getTestMethod().orElseThrow().getName().startsWith("businessSignedCredential")&&!test.getTestMethod().orElseThrow().getName().startsWith("businessLifecycleUnsentCredential")&&!test.getTestMethod().orElseThrow().getName().startsWith("businessClosureUnissued"))issueAndClaimMetadata();
         var p=jdbc.queryForMap("select * from enterprise_ai_generation_preparation where task_id=?::uuid",prepared.task());
         if(!business)qualified.set(new ExecutionRuntimeQualification.Evidence(p.get("runtime_reference").toString(),p.get("runtime_version").toString(),p.get("runtime_enterprise_id").toString(),42,1,prepared.session(),prepared.instance(),p.get("runtime_key_fingerprint").toString(),EnterpriseStore.instant(p.get("runtime_qualified_at")),EnterpriseStore.instant(p.get("runtime_expires_at"))));
@@ -427,6 +427,41 @@ class NativeTurnActivationIT {
         String thread=jdbc.queryForObject("select thread_id from enterprise_ai_generation where task_id=?::uuid and generation=?",String.class,prepared.task(),gen);
         return holds.observeAuthenticated(principal,fingerprint,logical,thread,gen==1?"business-turn":"business-turn-"+gen,"b".repeat(64));
     }
+    private Hold goalObserve(String turn){
+        String fingerprint=jdbc.queryForObject("select native_fingerprint from enterprise_ai_native_credential where id=?::uuid",String.class,prepared.credential());
+        String thread=jdbc.queryForObject("select thread_id from enterprise_ai_generation where task_id=?::uuid and generation=1",String.class,prepared.task());
+        return holds.observeAuthenticated(principal,fingerprint,uuid(),thread,turn,"b".repeat(64));
+    }
+    private Hold goalSent(String turn){var h=goalObserve(turn);confirm(h);assertTrue(holds.claim(principal,h.id()).maySend());holds.finish(principal,h.id(),true);return h;}
+    @Test void businessGoalSharesGenerationCredentialAndTaskVersionAcrossTwoActualTurns(){
+        businessAuthority();var first=goalSent("goal-1");String activation=all("enterprise_ai_native_turn_activation");
+        var second=goalSent("goal-2");assertEquals(first.owner().credentialId(),second.owner().credentialId());
+        assertEquals(first.owner().generation(),second.owner().generation());assertEquals("3",second.owner().taskVersion());
+        assertEquals(activation,all("enterprise_ai_native_turn_activation"));assertEquals(1L,jdbc.queryForObject("select count(*) from enterprise_ai_generation where task_id=?::uuid",Long.class,prepared.task()));
+        assertEquals(1L,count("enterprise_ai_native_credential"));assertEquals(1L,count("enterprise_ai_goal_turn_activation"));
+        assertEquals("goal-1",jdbc.queryForObject("select native_turn_id from enterprise_ai_generation where task_id=?::uuid",String.class,prepared.task()));
+        var terminal=recordLifecycle(lifecycle(),lifecycleIntent("NATIVE_TERMINAL","goal-2","COMPLETED"));
+        assertEquals("ACCEPTED",recordClosure(closure(),closureIntent(terminal)).get("state"));assertEquals("CLOSED",generation());
+        assertEquals(2,new TaskExecutionLimitService(store,"3","120","2").snapshot(prepared.task()).consumedCalls());
+        assertThrows(DataAccessException.class,()->jdbc.update("delete from enterprise_ai_goal_turn_activation"));
+    }
+    @Test void businessGoalRechecksCurrentPermissionBeforeTheNextTurn(){
+        businessAuthority();goalSent("goal-1");var second=goalObserve("goal-2");
+        jdbc.update("delete from enterprise_ai_model_grant_item where model_id=200");
+        assertThrows(EnterpriseException.class,()->confirm(second));assertEquals(0L,count("enterprise_ai_goal_turn_activation"));
+        assertEquals(1L,count("enterprise_ai_native_credential"));assertEquals("RUNNING",generation());
+    }
+    @Test void businessGoalDoesNotCloseAnEarlierUnknownRequest(){
+        businessAuthority();var first=goalObserve("goal-1");confirm(first);assertTrue(holds.claim(principal,first.id()).maySend());
+        var second=goalObserve("goal-2");assertThrows(RuntimeException.class,()->confirm(second));
+        assertEquals(0L,count("enterprise_ai_goal_turn_activation"));assertEquals(1L,count("enterprise_ai_native_credential"));
+        assertEquals("SEND_CLAIMED",holds.get(principal,first.id()).state());
+    }
+    @Test void businessOrdinaryCannotAdmitAnotherTurnIntoTheSameGeneration(){
+        businessAuthority();goalSent("ordinary-1");var second=goalObserve("ordinary-2");
+        assertThrows(EnterpriseException.class,()->confirm(second));assertEquals(0L,count("enterprise_ai_goal_turn_activation"));
+        assertEquals(1L,jdbc.queryForObject("select count(*) from enterprise_ai_generation where task_id=?::uuid",Long.class,prepared.task()));
+    }
     /** The external Key coordinator is a mock; signed public authorization, PG source and scoped recheck are real. */
     @Test void businessSignedCredentialIssueAcceptsOriginalScopeWithoutIndependentProof(){
         var coordinator=mock(GatewayCredentialService.class);var service=businessCredentialService(coordinator);var input=businessCredentialIntent();
@@ -505,7 +540,7 @@ class NativeTurnActivationIT {
             var intents=new GatewayCredentialIntentService(store,leases,keyBindings,ownership);
             assertEquals("NATIVE_CREDENTIAL_GATEWAY_UNAVAILABLE",assertThrows(EnterpriseException.class,()->intents.prepare(uuid(),uuid(),prepared.binding(),prepared.lease(),LiteLlmAdminAdapter.Protocol.RESPONSES)).code());
         }
-        assertEquals("NATIVE_CREDENTIAL_GATEWAY_UNAVAILABLE",assertThrows(EnterpriseException.class,()->new GatewayCredentialIntentService(store,leases,keyBindings).prepare(uuid(),uuid(),prepared.binding(),prepared.lease(),LiteLlmAdminAdapter.Protocol.RESPONSES)).code());
+        assertThrows(NullPointerException.class,()->new GatewayCredentialIntentService(store,leases,keyBindings,null));
         assertEquals(before,count("enterprise_ai_native_credential"));assertEquals(1L,count("enterprise_ai_native_credential_gateway"));
     }
     @Test void ownershipAndCredentialIntentRollBackTogether() {
@@ -1351,6 +1386,19 @@ class NativeTurnActivationIT {
         assertThrows(DataAccessException.class,()->jdbc.update("delete from enterprise_ai_generation_closure_receipt"));
         assertThrows(DataAccessException.class,()->jdbc.queryForObject("select enterprise_ai_require_task_call_room(?::uuid,1,0,false)",Object.class,prepared.task()));
     }
+    @Test void businessClosureWorkbenchActivityPreservesSourceAndEveryAdmissionGuard(){
+        var old=closureIntent(closureTerminal("COMPLETED",true,true));
+        var a=old.activityEvidence();
+        var input=new DesktopGenerationClosureProof.Intent(1,old.operationId(),old.taskId(),old.generation(),old.expectedVersion(),
+            old.preparationOperationId(),old.lifecycleOperationId(),old.executionInstanceId(),old.nativeThreadId(),old.nativeTurnId(),old.nativeResult(),
+            new DesktopGenerationClosureProof.Activity(2,"MAIN_NATIVE_WORKBENCH_ACTIVITY_V2",a.nativeThreadId(),a.nativeTurnId(),a.nativeResult(),6,6,a.digest()));
+        var service=closure();var original=recordClosure(service,input);
+        assertEquals("ACCEPTED",original.get("state"));assertEquals("MAIN_NATIVE_WORKBENCH_ACTIVITY_V2",original.get("activitySource"));
+        assertEquals("CLOSED",generation());assertEquals("UNKNOWN",original.get("upstreamStopState"));assertEquals("UNKNOWN",original.get("costSettlementState"));
+        assertEquals(original,service.operation(input.operationId()));
+        assertEquals(1,new TaskExecutionLimitService(store,"3","120","2").snapshot(prepared.task()).consumedCalls());
+        assertThrows(DataAccessException.class,()->jdbc.update("delete from enterprise_ai_generation_closure_challenge"));
+    }
     @Test void businessClosureUnknownPhysicalSendRejectsDurablyAndLateFinishDoesNotRewriteIt(){
         var input=closureIntent(closureTerminal("COMPLETED",true,false));var service=closure();assertEquals("CLOSURE_OPERATIONS_UNRESOLVED",assertThrows(EnterpriseException.class,()->recordClosure(service,input)).code());
         var original=service.operation(input.operationId());assertEquals("REJECTED",original.get("state"));assertNull(original.get("closedAt"));assertEquals("RUNNING",generation());assertEquals("OPEN",jdbc.queryForObject("select state from enterprise_ai_task_generation_clock",String.class));
@@ -1604,11 +1652,7 @@ class NativeTurnActivationIT {
         retirementDependency("NATIVE_HOLD",h.id(),"NATIVE_REQUEST_HOLD_PENDING",false);
         retirementDependency("NATIVE_DELIVERY",prepared.delivery(),"NATIVE_KEY_DELIVERY_NOT_CLEANED",false);
         retirementDependency("GENERATION_CLOCK","clock:"+prepared.task()+":1","NATIVE_GENERATION_CLOCK_NOT_CLOSED",false);
-        var source=new ModelRetirementDependencies(store,JSON);var version=jdbc.queryForObject("select version::text from enterprise_ai_model where id=200",String.class);
-        var preview=source.inspect(ADMIN,ModelRetirementService.preview("200","1",version));
-        assertTrue(preview.items().stream().anyMatch(item->item.id().equals(h.id())&&item.type()==AiContracts.ImpactType.TASK));
-        assertTrue(preview.items().stream().anyMatch(item->item.id().equals(prepared.delivery())&&item.type()==AiContracts.ImpactType.CREDENTIAL));
-        assertTrue(preview.blockedReasons().contains("NATIVE_MODEL_RETIREMENT_UNVERIFIED"));
+        var source=new ModelRetirementDependencies(store,JSON);
         assertThrows(EnterpriseException.class,()->source.requireReady(source.census(200,1,null)));
     }
     @Test void businessRetirementClosedTurnDoesNotSettleFinishedNativeCall(){

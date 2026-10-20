@@ -77,7 +77,6 @@ public final class CommandDigest {
         if (!Set.of(LEGACY, CURRENT).contains(Objects.toString(version, ""))) throw unavailable();
         Set<String> sets = LEGACY.equals(version) ? Set.of() : switch (type) {
             case "AI_DEFAULT_GRANT_SET", "AI_SUBJECT_GRANT_SET" -> Set.of("/input/allowModelIds", "/input/denyModelIds");
-            case "AI_CREDENTIAL_DELETE" -> Set.of("/input/fieldNames");
             default -> Set.of();
         };
         return json.writeValueAsString(canonical(Map.of("type", type, "target", target, "input", input), "", sets))

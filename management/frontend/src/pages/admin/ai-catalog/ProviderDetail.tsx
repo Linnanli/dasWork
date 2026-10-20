@@ -3,11 +3,10 @@ import { useState } from 'react';
 import type { AiCapabilities, ProviderView } from '@/api/enterprise/aiTypes';
 import {
   getAiProvider,
-  listAiCredentialVersions,
   listAiModels,
   listAiOperations,
   listAiProviderConfigs,
-  listAiRevisions
+  listAiNativeRevisions
 } from '@/api/enterprise/ai';
 import type { ProviderEditMode } from './ProviderEditor';
 import AiTable from './AiTable';
@@ -18,7 +17,7 @@ import { useAiRead } from './useAiRead';
 function BoundModel({ modelId }: { modelId: string }) {
   const [page, setPage] = useState(1);
   const revisions = useAiRead(`provider-model:${modelId}:${page}`, () =>
-    listAiRevisions(modelId, { page, pageSize: 20 })
+    listAiNativeRevisions(modelId, { page, pageSize: 20 })
   );
   return (
     <>
@@ -61,9 +60,6 @@ export default function ProviderDetail({
   const provider = useAiRead('provider:' + providerId, () => getAiProvider(providerId));
   const configs = useAiRead(`configs:${providerId}:${page}:${size}:${tab}`, async () =>
     tab === 'configs' ? listAiProviderConfigs(providerId, { page, pageSize: size as 20 | 50 | 100 }) : undefined
-  );
-  const credentials = useAiRead(`credentials:${providerId}:${page}:${size}:${tab}`, async () =>
-    tab === 'credentials' ? listAiCredentialVersions(providerId, { page, pageSize: size as 20 | 50 | 100 }) : undefined
   );
   const models = useAiRead(`provider-models:${providerId}:${page}:${size}:${tab}`, async () =>
     tab === 'models' ? listAiModels({ providerId, page, pageSize: size as 20 | 50 | 100 }) : undefined
@@ -114,7 +110,7 @@ export default function ProviderDetail({
             ]}
           />
           <Typography.Paragraph style={{ marginTop: 16 }}>
-            更换当前配置或凭据不会改变已有模型映射；下面展示历史版本和固定绑定。
+            更换当前配置或凭据不会改变已有模型映射；下面展示原生凭据版本和模型绑定。
           </Typography.Paragraph>
           <Space wrap style={{ marginBottom: 16 }}>
             <Button disabled={value.state === 'ARCHIVED'} onClick={() => onEdit('CONFIG', value)}>
@@ -166,46 +162,6 @@ export default function ProviderDetail({
                 label: 'LiteLLM 凭据',
                 children: tab === 'native-credentials' && (
                   <NativeCredentialVersions providerId={providerId} provider={value} capabilities={capabilities} onOperation={onOperation} />
-                )
-              },
-              {
-                key: 'credentials',
-                label: '历史凭据与引用',
-                children: tab === 'credentials' && (
-                  <>
-                    {credentials.error && <Alert type="error" title={credentials.error} />}
-                    <AiTable
-                      data={credentials.data}
-                      rowKey="credentialVersion"
-                      page={page}
-                      pageSize={size}
-                      onPage={onPage}
-                      columns={[
-                        { title: '凭据版本', dataIndex: 'credentialVersion' },
-                        { title: '字段', dataIndex: 'fieldNames', render: values => values.join('、') || '无' },
-                        {
-                          title: '状态',
-                          dataIndex: 'state',
-                          render: state =>
-                            (
-                              ({
-                                AVAILABLE: '可引用',
-                                STAGED: '暂存',
-                                DESTROYING: '销毁中',
-                                DESTROYED: '已销毁'
-                              }) as Record<string, string>
-                            )[state] ?? state
-                        },
-                        {
-                          title: '当前引用',
-                          key: 'references',
-                          render: (_, row) =>
-                            `映射 ${row.references.mappings} · 操作 ${row.references.operations} · 部署 ${row.references.deployments} · 检查 ${row.references.checks} · 任务 ${row.references.tasks} · 待核对 ${row.references.unknown} · 命令 ${row.references.commands}`
-                        },
-                        { title: '创建时间', dataIndex: 'createdAt' }
-                      ]}
-                    />
-                  </>
                 )
               },
               {

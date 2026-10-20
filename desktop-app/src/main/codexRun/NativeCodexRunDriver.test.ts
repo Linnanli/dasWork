@@ -109,6 +109,12 @@ function deferred<T>(): {
 }
 
 describe('NativeCodexRunDriver server-request routing', () => {
+  it('returns an empty turn-scoped permission grant when no approval handler is available', async () => {
+    await expect(
+      router().routeServerRequest(request('item/permissions/requestApproval'), {})
+    ).resolves.toEqual({ permissions: {}, scope: 'turn' })
+  })
+
   it.each([
     ['item/commandExecution/requestApproval', 'command'],
     ['item/fileChange/requestApproval', 'file-change'],

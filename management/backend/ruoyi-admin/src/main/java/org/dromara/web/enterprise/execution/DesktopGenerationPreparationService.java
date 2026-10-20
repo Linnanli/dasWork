@@ -19,8 +19,6 @@ import static org.dromara.web.enterprise.execution.DesktopGenerationProof.*;
 public final class DesktopGenerationPreparationService {
     private final EnterpriseStore store;private final TaskExecutionLimitService limits;
     private final GatewayBindingLeaseService leases;private final GatewayCredentialIntentService credentials;
-    public DesktopGenerationPreparationService(EnterpriseStore store,TaskExecutionLimitService limits,AiJson json){this(store,limits,json,(NativeKeyBindingResolver)null,null);}
-    public DesktopGenerationPreparationService(EnterpriseStore store,TaskExecutionLimitService limits,AiJson json,ObjectProvider<NativeKeyBindingResolver> bindings){this(store,limits,json,bindings.getIfUnique(),null);}
     @Autowired
     public DesktopGenerationPreparationService(EnterpriseStore store,TaskExecutionLimitService limits,AiJson json,ObjectProvider<NativeKeyBindingResolver> bindings,ObjectProvider<GatewayCredentialOwnership> ownership){this(store,limits,json,bindings.getIfUnique(),ownership.getIfUnique());}
     private DesktopGenerationPreparationService(EnterpriseStore store,TaskExecutionLimitService limits,AiJson json,NativeKeyBindingResolver resolver,GatewayCredentialOwnership ownership) {
@@ -48,10 +46,10 @@ public final class DesktopGenerationPreparationService {
             binding,input.taskId(),plan.generation(),AiJson.version(choice.modelId(),false),AiJson.version(choice.revision(),false));
         store.jdbc().update("""
             insert into enterprise_ai_generation_preparation(operation_id,task_id,generation,task_version,binding_id,lease_id,credential_id,delivery_id,
-                price_revision,policy_epoch,catalog_version,capability_digest,limit_policy_ref,runtime_reference,runtime_version,runtime_enterprise_id,
+                execution_mode,price_revision,policy_epoch,catalog_version,capability_digest,limit_policy_ref,runtime_reference,runtime_version,runtime_enterprise_id,
                 runtime_actor_id,runtime_auth_version,runtime_session_ref,runtime_execution_instance_id,runtime_key_fingerprint,runtime_qualified_at,runtime_expires_at,admission_profile,business_checked_at,predecessor_closure_operation_id)
-            values(?::uuid,?::uuid,?,?,?::uuid,?::uuid,?::uuid,?::uuid,?,?,?,?,?,?,?,?::uuid,?,?,?::uuid,?::uuid,?,?,?,?,?,?::uuid)
-            """,input.operationId(),input.taskId(),plan.generation(),Math.addExact(expected,1),binding,lease,credential,delivery,AiJson.version(choice.priceRevision(),false),
+            values(?::uuid,?::uuid,?,?,?::uuid,?::uuid,?::uuid,?::uuid,?,?,?,?,?,?,?,?,?::uuid,?,?,?::uuid,?::uuid,?,?,?,?,?,?::uuid)
+            """,input.operationId(),input.taskId(),plan.generation(),Math.addExact(expected,1),binding,lease,credential,delivery,input.executionMode()==null?"TURN":input.executionMode(),AiJson.version(choice.priceRevision(),false),
             AiJson.version(choice.policyEpoch(),false),AiJson.version(choice.catalogVersion(),false),choice.capabilityDigest(),current.limits().policyRef(),
             evidence==null?null:evidence.reference(),evidence==null?null:AiJson.version(evidence.version(),false),scope.enterpriseId(),scope.actorId(),scope.authVersion(),scope.sessionRef(),
             scope.executionInstanceId(),scope.keyFingerprint(),evidence==null?null:Timestamp.from(evidence.qualifiedAt()),Timestamp.from(admission.expiresAt()),
