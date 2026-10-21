@@ -8,12 +8,9 @@ export default defineConfig({
   // Runtime archive. Generic mock E2E must never turn that gate into a
   // fixture-based success.
   testIgnore: [
-    ...(process.env.DASWORK_ENTERPRISE_CATALOG_REAL_E2E === '1'
+    ...(process.env.DASWORK_WORKBENCH_AUTHORITY_REAL_E2E === '1'
       ? []
-      : ['enterprise-catalog.e2e.ts']),
-    ...(process.env.DASWORK_ENTERPRISE_NATIVE_TASK_REAL_E2E === '1'
-      ? []
-      : ['enterprise-native-task.e2e.ts']),
+      : ['enterprise-workbench-authority.e2e.ts']),
     ...(process.env.DASWORK_ENTERPRISE_AUTH_REAL_E2E === '1' ? [] : ['enterprise-auth.e2e.ts']),
     ...(process.env.DASWORK_ENTERPRISE_TASK_REAL_E2E === '1' ? [] : ['enterprise-task.e2e.ts']),
     ...(process.env.DASWORK_PRIMARY_RUNTIME_FEED_E2E === '1'

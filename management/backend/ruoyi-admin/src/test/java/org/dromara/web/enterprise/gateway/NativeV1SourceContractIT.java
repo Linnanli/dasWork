@@ -156,7 +156,7 @@ class NativeV1SourceContractIT {
             jdbc.update("insert into enterprise_ai_provider_config_revision(provider_id,revision,protocol_profile_id,endpoint) values(20,1,'OPENAI_CHAT_COMPLETIONS_V1','https://api.provider.test/v1')");return null;});
         var admin=new EnterpriseActor(1,"fixture.admin",EnterpriseActor.ADMIN,EnterpriseActor.NORMAL,1,EnterpriseActor.WEB);
         var sessions=org.mockito.Mockito.spy(new EnterpriseSessions(store));org.mockito.Mockito.doReturn(admin).when(sessions).requireAiOrigin(1,1,session);
-        var metadata=new CredentialMetadataRepository(jdbc,JSON);var impacts=new AiImpactService(store,JSON,digest,List.of(new ProviderCredentialImpactSource(store,JSON,new AiCatalogPolicy("api.provider.test","CNY"),metadata)));
+        var metadata=new NativeProviderCredentialQueryService(store);var impacts=new AiImpactService(store,JSON,digest,List.of(new ProviderCredentialImpactSource(store,JSON,new AiCatalogPolicy("api.provider.test","CNY"),metadata)));
         var previewInput=JSON.read(JSON.write(Map.of("action","CREDENTIAL_REPLACE","targetId","20","expectedVersion","1","proposed",Map.of("fields",List.of(Map.of("name","apiKey","action","REPLACE"))))),AiContracts.PreviewRequest.class);
         String preview=impacts.preview(admin,previewInput).previewId(),command=UUID.randomUUID().toString(),secret="synthetic-native-operation-"+UUID.randomUUID();
         try(var transport=transport()){
@@ -171,7 +171,7 @@ class NativeV1SourceContractIT {
             try(var worker=new AiOperationWorker(operations)){for(int i=0;i<8;i++){var work=operations.claim(UUID.randomUUID());if(work.isPresent())worker.process(work.get());}}
             var plan=intents.get(receipt.operationId());assertNotNull(plan.writeAckAt());assertEquals("PRESENT",plan.observedPresence());
             var view=operations.get(admin,receipt.operationId());assertEquals(AiContracts.State.RECOVERY_REQUIRED,view.state());assertEquals(AiContracts.Phase.VERIFYING_NATIVE,view.phase());assertEquals("NATIVE_ADOPTION_UNVERIFIED",view.error().code());
-            assertNull(jdbc.queryForObject("select current_credential_version from enterprise_ai_provider",Long.class));assertEquals(0,jdbc.queryForObject("select count(*) from enterprise_ai_provider_secret_version",Integer.class));
+            assertNull(jdbc.queryForObject("select current_credential_version from enterprise_ai_provider",Long.class));assertNull(jdbc.queryForObject("select to_regclass(\'public.enterprise_ai_provider_secret_version\')",String.class));
             String metadataText=jdbc.queryForObject("select to_jsonb(x)::text from enterprise_ai_native_provider_credential x",String.class);assertFalse(metadataText.contains(secret));assertFalse(JSON.write(view).contains(plan.stamp().hash()));
             var nativeVersions=new NativeProviderCredentialQueryService(store).list(admin,"20",1,20);assertEquals(1L,nativeVersions.total());
             var nativeVersion=nativeVersions.items().getFirst();assertEquals(NativeProviderCredentialContracts.VersionState.ADOPTION_UNVERIFIED,nativeVersion.state());
@@ -196,7 +196,7 @@ class NativeV1SourceContractIT {
                 List.of(new AiCatalogContracts.SourceInput(null,"合成源码合同价格","仅用于隔离开发联调，不证明真实人民币定价。","https://offline-contract.invalid/pricing","2026-10-01T00:00:00Z")),"2026-10-16T00:00:00Z");
             var modelReceipt=catalog.addPrice(admin,session,"901",modelRequest);
             var price=catalog.getPrice(admin,"901","1");assertEquals("CNY",price.currency());assertEquals("PROVIDED_UNVERIFIED",price.evidenceStatus());assertEquals("DECLARED_UNVERIFIED",price.costCatalogState());
-            assertEquals(3,price.fields().size());assertEquals(0,jdbc.queryForObject("select count(*) from enterprise_ai_price_item where model_id=901",Integer.class));
+            assertEquals(3,price.fields().size());assertNull(jdbc.queryForObject("select to_regclass(\'public.enterprise_ai_price_item\')",String.class));
             try(var worker=new AiOperationWorker(operations)){for(int i=0;i<8;i++){var work=operations.claim(UUID.randomUUID());if(work.isPresent())worker.process(work.get());}}
             var modelPlan=modelIntents.get(modelReceipt.operationId());assertNotNull(modelPlan.writeAckAt());assertNotNull(modelPlan.observedAt());
             var modelView=operations.get(admin,modelReceipt.operationId());assertEquals(AiContracts.State.RECOVERY_REQUIRED,modelView.state());

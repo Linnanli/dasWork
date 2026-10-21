@@ -11,8 +11,8 @@ public final class NativeV1Contracts {
     public static final String VERSION="LITELLM_NATIVE_V1", CORE="1.106.0", ENTERPRISE="0.1.76", CURRENCY="CNY";
     public static final String COMMIT="246c0e126b6ef09654af058a9f0cb966ad78c18d";
     public static final ZoneId ZONE=ZoneId.of("Asia/Shanghai");
-    public enum ExecutionBackend { LEGACY_PACKAGE, LITELLM_DB_API }
-    public enum CostSource { LEGACY_JAVA, LITELLM_NATIVE }
+    public enum ExecutionBackend { LITELLM_DB_API }
+    public enum CostSource { LITELLM_NATIVE }
     public enum Subject { ORGANIZATION, DEPARTMENT, USER }
     public enum BudgetAction { LIMIT, REMOVE }
     public enum Presence { KNOWN, SOURCE_UNAVAILABLE, NOT_AUTHORIZED, NOT_INTEGRATED }

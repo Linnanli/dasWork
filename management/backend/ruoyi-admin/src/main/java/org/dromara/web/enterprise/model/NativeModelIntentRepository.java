@@ -32,7 +32,7 @@ public final class NativeModelIntentRepository {
     }
     public NativeModelApiAdapter.Specification resolve(long model,long revision,long price,String command,String operation){
         var rows=store.jdbc().queryForList("""
-            select n.*,r.provider_id,r.provider_config_version,r.config_digest,r.snapshot as model_snapshot,r.credential_version as legacy_credential,
+            select n.*,r.provider_id,r.provider_config_version,r.config_digest,r.snapshot as model_snapshot,
              p.protocol_profile_id,p.endpoint,c.credential_version,c.credential_operation_id,i.origin_command_id as credential_origin_command
             from enterprise_ai_native_model_revision n
             join enterprise_ai_model_revision r on r.model_id=n.model_id and r.revision=n.model_revision
@@ -45,7 +45,7 @@ public final class NativeModelIntentRepository {
         var mapping=json.read(row.get("model_snapshot").toString(),AiCatalogContracts.ModelRevisionSnapshot.class);
         if(!String.valueOf(model).equals(mapping.modelId()) || !String.valueOf(revision).equals(mapping.revision())
             || !row.get("provider_id").toString().equals(mapping.providerId()) || !row.get("provider_config_version").toString().equals(mapping.providerConfigVersion())
-            || !row.get("config_digest").equals(mapping.configDigest()) || mapping.credentialVersion()!=null || row.get("legacy_credential")!=null
+            || !row.get("config_digest").equals(mapping.configDigest()) || mapping.credentialVersion()!=null
             || mapping.upstreamModel()==null)throw sourceUnavailable();
         var values=NativeCostSchema.readEvidence(row.get("effective_cost_snapshot").toString());var fields=new TreeMap<String,BigDecimal>();
         for(Object key:values.keySet()){

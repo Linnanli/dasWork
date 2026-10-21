@@ -46,12 +46,12 @@ class GatewayRequestHoldIT {
     @BeforeEach void setup() throws Exception {fixture("100","120","100");}
     private void fixture(String calls,String seconds,String failures) throws Exception {
         var data=new DriverManagerDataSource("jdbc:postgresql://"+postgres.getHost()+":"+postgres.getMappedPort(5432)+"/request_hold","request_hold",PASSWORD);jdbc=new JdbcTemplate(data);
-        jdbc.execute("truncate enterprise_ai_task,enterprise_ai_provider,enterprise_ai_budget_account,enterprise_ai_body_capacity,enterprise_ai_acceptance_envelope,enterprise_ai_gateway_service_identity,enterprise_ai_native_subject,enterprise_ai_operation,enterprise_ai_origin_session restart identity cascade");
+        jdbc.execute("truncate enterprise_ai_task,enterprise_ai_provider,enterprise_ai_gateway_service_identity,enterprise_ai_native_subject,enterprise_ai_operation,enterprise_ai_origin_session restart identity cascade");
         store=new EnterpriseStore(jdbc,new DataSourceTransactionManager(data),new CommandDigest(MAPPER,"fixture","fixture:"+Base64.getEncoder().encodeToString(new byte[32])));
         identities=new GatewayServiceIdentity(store);
         store.tx(()->{identities.register(new GatewayServiceIdentity.Registration("hold-fixture","gateway-fixture",certificatePin("worker")));identities.register(new GatewayServiceIdentity.Registration("other-fixture","other-gateway",certificatePin("outsider")));return null;});
         principal=identities.authenticate(tls.certificate("worker"));other=identities.authenticate(tls.certificate("outsider"));
-        String binding=GatewayPricingFixture.setup(store,JSON,new TaskExecutionLimitService(store,calls,seconds,failures));var leases=new GatewayBindingLeaseService(store,JSON);var lease=leases.issue(binding,uuid());String credential=uuid();
+        String binding=NativeGatewayFixture.setup(store,JSON,new TaskExecutionLimitService(store,calls,seconds,failures));var leases=new GatewayBindingLeaseService(store);var lease=leases.issue(binding,uuid());String credential=uuid();
         NativeRequestHoldCredentialFixture.setup(store);
         credentialFixture(credential,binding,lease.id());
         signingKey=KeyPairGenerator.getInstance("Ed25519").generateKeyPair();String key=Base64.getEncoder().encodeToString(signingKey.getPublic().getEncoded());
@@ -69,7 +69,7 @@ class GatewayRequestHoldIT {
     });}
     @Test void missingAuthorityCannotObserveOrCreateAnyRuntimeOrDispatchGrant(){
         var closed=new GatewayRequestHoldStore(store,JSON,identities);code("REQUEST_HOLD_AUTHORITY_UNAVAILABLE",()->closed.observe(principal,source.get().credentialId(),source.get().logicalRequestId(),"native-thread-fixture","turn-fixture","b".repeat(64)));
-        assertEquals(0L,count("enterprise_ai_native_request_hold"));assertEquals(0L,count("enterprise_ai_attempt"));assertEquals(0,confirmations.get());assertEquals(0,dispatchChecks.get());
+        assertEquals(0L,count("enterprise_ai_native_request_hold"));assertNull(jdbc.queryForObject("select to_regclass('enterprise_ai_attempt')",String.class));assertEquals(0,confirmations.get());assertEquals(0,dispatchChecks.get());
     }
     @Test void duplicateSemanticIdentityRetainsOriginalNonceDeadlineAndAttemptAfterRestart(){
         Hold first=observe();assertEquals(10,Duration.between(first.issuedAt(),first.expiresAt()).toSeconds());assertEquals(first,restarted().observe(principal,source.get().credentialId(),source.get().logicalRequestId(),source.get().nativeThreadId(),first.nativeTurnId(),first.requestDigest()));
@@ -158,7 +158,7 @@ class GatewayRequestHoldIT {
     @Test void originalMetadataQueriesWorkWithoutTurnAuthorityAndContainNoBodyKeyOrAmount(){
         Hold original=observe();var closed=new GatewayRequestHoldStore(store,JSON,identities);assertEquals(original,closed.get(principal,original.id()));
         String metadata=jdbc.queryForObject("select row_to_json(h)::text from enterprise_ai_native_request_hold h",String.class);
-        assertFalse(metadata.contains("sk-"));assertFalse(metadata.contains("upper_bound"));assertEquals(0L,count("enterprise_ai_attempt"));assertEquals(0L,count("enterprise_ai_body_chunk"));
+        assertFalse(metadata.contains("sk-"));assertFalse(metadata.contains("upper_bound"));assertNull(jdbc.queryForObject("select to_regclass('enterprise_ai_attempt')",String.class));assertNull(jdbc.queryForObject("select to_regclass('enterprise_ai_body_chunk')",String.class));
     }
     @Test void absentAuthorityCannotConfirmOrClaimAnExistingFixtureReceipt(){
         Hold original=observe();var closed=new GatewayRequestHoldStore(store,JSON,identities);
@@ -173,7 +173,7 @@ class GatewayRequestHoldIT {
     }
     @Test void differentCredentialOnSameBindingCannotCreateASecondAttemptForTheSameRequest(){
         Hold original=confirmed();assertTrue(holds.claim(principal,original.id()).maySend());Owner first=source.get();String replacement=uuid();
-        var leases=new GatewayBindingLeaseService(store,JSON);credentialFixture(replacement,first.bindingId(),first.leaseId());
+        var leases=new GatewayBindingLeaseService(store);credentialFixture(replacement,first.bindingId(),first.leaseId());
         var values=new LinkedHashMap<>(EnterpriseStore.jsonMap(JSON.write(first)));values.put("credentialId",replacement);values.put("nativeKeyFingerprint","f".repeat(64));source.set(JSON.read(JSON.write(values),Owner.class));
         Hold repeated=observe();assertEquals(original.id(),repeated.id());assertEquals(first.credentialId(),repeated.owner().credentialId());assertFalse(holds.claim(principal,original.id()).maySend());assertEquals(1L,count("enterprise_ai_native_request_hold"));assertEquals(1,dispatchChecks.get());
     }
@@ -188,7 +188,7 @@ class GatewayRequestHoldIT {
         var current=new TaskExecutionLimitService(store,"99","999","99").snapshot(source.get().taskId());assertEquals(before.limits(),current.limits());
         assertEquals(1,current.consumedCalls());assertEquals(1,current.unresolvedConsumedCalls());assertEquals(0,current.heldCalls());assertEquals(0,current.releasedCalls());
         logicalRequest(uuid());sqlDenied("TASK_CALL_LIMIT_EXCEEDED",this::observe);assertFalse(restarted().claim(principal,original.id()).maySend());
-        assertEquals(0L,count("enterprise_ai_attempt"));assertEquals(0L,count("enterprise_ai_ledger_entry"));assertEquals(0L,count("enterprise_ai_body_chunk"));
+        for(String removed:List.of("enterprise_ai_attempt","enterprise_ai_ledger_entry","enterprise_ai_body_chunk"))assertNull(jdbc.queryForObject("select to_regclass(?)",String.class,removed));
     }
     @Test void concurrentNativeLastSlotCompetitionCommitsOneOriginalHoldAndOneHistory() throws Exception {
         fixture("1","120","10");Owner first=source.get();var values=new LinkedHashMap<>(EnterpriseStore.jsonMap(JSON.write(first)));values.put("logicalRequestId",uuid());Owner second=JSON.read(JSON.write(values),Owner.class);
@@ -224,19 +224,17 @@ class GatewayRequestHoldIT {
         sqlDenied("TASK_ACTIVE_TIME_LIMIT_EXCEEDED",()->holds.claim(principal,original.id()));assertEquals("CONFIRMED",holds.get(principal,original.id()).state());
         logicalRequest(uuid());sqlDenied("TASK_ACTIVE_TIME_LIMIT_EXCEEDED",this::observe);assertEquals(0,limits().snapshot(source.get().taskId()).consumedCalls());
     }
-    @Test void historicalCallsStillOccupyNativeTaskSlots() throws Exception {
-        fixture("1","120","10");String attempt=historicalAttempt();
-        sqlDenied("TASK_CALL_LIMIT_EXCEEDED",this::observe);
-        jdbc.update("update enterprise_ai_attempt set dispatch_state='REJECTED',accounting_state='RELEASED',version=version+1 where id=?::uuid",attempt);
-        assertEquals("HELD",observe().state());assertEquals(1,limits().snapshot(source.get().taskId()).releasedCalls());
+    @Test void retainedNativeHoldOccupiesRoomAcrossServiceReconstructionUntilUnsentCancellation() throws Exception {
+        fixture("1","120","10");Hold original=observe();var before=limits().snapshot(source.get().taskId());assertEquals(1,before.heldCalls());
+        var reconstructed=new TaskExecutionLimitService(store,"99","999","99");assertEquals(before.limits(),reconstructed.snapshot(source.get().taskId()).limits());
+        logicalRequest(uuid());sqlDenied("TASK_CALL_LIMIT_EXCEEDED",this::observe);
+        holds.cancel(principal,original.id());assertEquals(1,reconstructed.snapshot(source.get().taskId()).releasedCalls());assertEquals("HELD",observe().state());
     }
-    @Test void historicalSuccessCannotEraseEarlierNativeUnknownFromFailureRoom() throws Exception {
+    @Test void laterTransportCompletionCannotEraseEarlierNativeUnknownFromFailureRoom() throws Exception {
         fixture("5","120","2");Hold original=confirmed();assertTrue(holds.claim(principal,original.id()).maySend());holds.finish(principal,original.id(),false);
-        String attempt=historicalAttempt();
-        jdbc.update("update enterprise_ai_attempt set dispatch_state='DISPATCHED',version=version+1 where id=?::uuid",attempt);
-        jdbc.update("update enterprise_ai_attempt set dispatch_state='SUCCEEDED',version=version+1 where id=?::uuid",attempt);
-        var after=limits().snapshot(source.get().taskId());assertEquals(2,after.consumedCalls());assertEquals(1,after.unresolvedConsumedCalls());
-        logicalRequest(uuid());observe();logicalRequest(uuid());sqlDenied("TASK_FAILURE_LIMIT_EXCEEDED",this::observe);
+        logicalRequest(uuid());Hold second=confirmed();assertTrue(holds.claim(principal,second.id()).maySend());holds.finish(principal,second.id(),true);
+        var after=limits().snapshot(source.get().taskId());assertEquals(2,after.consumedCalls());assertEquals(2,after.unresolvedConsumedCalls());
+        logicalRequest(uuid());sqlDenied("TASK_FAILURE_LIMIT_EXCEEDED",this::observe);
     }
     @Test void nativeClaimRequiresRunningGenerationAndOriginalCurrentTask() {
         Hold original=confirmed();jdbc.update("update enterprise_ai_generation set state='READY' where task_id=?::uuid",source.get().taskId());
@@ -264,11 +262,11 @@ class GatewayRequestHoldIT {
     @Test void lateConfiguredPolicyCannotCreateZeroHistoryForAnOldUnboundedNativeTask() {
         String oldTask=uuid(),oldBinding=uuid();store.tx(()->{
             jdbc.update("insert into enterprise_ai_task(id,instance_id,subject_type,subject_id,created_session_ref,created_instance_id) values(?::uuid,1,'USER','1',?::uuid,?::uuid)",oldTask,uuid(),uuid());
-            jdbc.update("insert into enterprise_ai_generation(task_id,generation,session_ref,execution_instance_id,model_id,model_revision,policy_epoch,state,thread_id) values(?::uuid,1,?::uuid,?::uuid,200,1,1,'RUNNING','legacy-unbounded')",oldTask,uuid(),uuid());
+            jdbc.update("insert into enterprise_ai_generation(task_id,generation,session_ref,execution_instance_id,model_id,model_revision,policy_epoch,state,thread_id) values(?::uuid,1,?::uuid,?::uuid,200,1,1,'RUNNING','unfrozen-native')",oldTask,uuid(),uuid());
             jdbc.update("insert into enterprise_ai_binding(id,task_id,generation,model_id,model_revision,purpose,state) values(?::uuid,?::uuid,1,200,1,'BUSINESS','ACTIVE')",oldBinding,oldTask);return null;
         });
-        var lease=new GatewayBindingLeaseService(store,JSON).issue(oldBinding,uuid());String credential=uuid();credentialFixture(credential,oldBinding,lease.id());
-        var values=new LinkedHashMap<>(EnterpriseStore.jsonMap(JSON.write(source.get())));values.put("taskId",oldTask);values.put("bindingId",oldBinding);values.put("leaseId",lease.id());values.put("credentialId",credential);values.put("nativeThreadId","legacy-unbounded");values.put("sessionRef",lease.sessionRef());values.put("executionInstanceId",lease.executionInstanceId());source.set(JSON.read(JSON.write(values),Owner.class));
+        var lease=new GatewayBindingLeaseService(store).issue(oldBinding,uuid());String credential=uuid();credentialFixture(credential,oldBinding,lease.id());
+        var values=new LinkedHashMap<>(EnterpriseStore.jsonMap(JSON.write(source.get())));values.put("taskId",oldTask);values.put("bindingId",oldBinding);values.put("leaseId",lease.id());values.put("credentialId",credential);values.put("nativeThreadId","unfrozen-native");values.put("sessionRef",lease.sessionRef());values.put("executionInstanceId",lease.executionInstanceId());source.set(JSON.read(JSON.write(values),Owner.class));
         sqlDenied("TASK_LIMITS_NOT_CONFIGURED",this::observe);code("TASK_EXECUTION_HISTORY_UNAVAILABLE",()->store.tx(()->{new TaskExecutionLimitService(store,"3","120","2").freezeConfigured(oldTask);return null;}));
         assertEquals(0L,count("enterprise_ai_native_request_hold"));
     }
@@ -293,14 +291,6 @@ class GatewayRequestHoldIT {
         try{scoped.observe(principal,owner.credentialId(),owner.logicalRequestId(),owner.nativeThreadId(),"turn-fixture","b".repeat(64));return "OK";}
         catch(RuntimeException failure){if(messages(failure).contains("TASK_CALL_LIMIT_EXCEEDED"))return "TASK_CALL_LIMIT_EXCEEDED";throw failure;}
     }
-    /** Synthetic retained rows only; this fixture does not reimplement the retired accounting service. */
-    private String historicalAttempt(){return store.tx(()->{
-        String request=uuid(),attempt=uuid();var owner=source.get();
-        jdbc.update("insert into enterprise_ai_request(id,gateway_id,exchange_id,task_id,generation,binding_id,purpose,model_id,model_revision,received_at,payload_hash,admission_hash,organization_snapshot) values(?::uuid,?,?::uuid,?::uuid,1,?::uuid,'BUSINESS',200,1,clock_timestamp(),?,?,'{}')",request,principal.gatewayId(),uuid(),owner.taskId(),owner.bindingId(),"a".repeat(64),"b".repeat(64));
-        jdbc.update("insert into enterprise_ai_attempt(id,request_id,ordinal,model_id,model_revision,price_revision,period,currency,upper_bound) values(?::uuid,?::uuid,1,200,1,1,'2026-10','CNY',0)",attempt,request);
-        return attempt;
-    });}
-
     private static String messages(Throwable failure){var messages=new StringBuilder();for(Throwable cause=failure;cause!=null;cause=cause.getCause())messages.append(cause.getMessage()).append('\n');return messages.toString();}
     private static void sqlDenied(String expected,Runnable action){assertTrue(messages(assertThrows(RuntimeException.class,action::run)).contains(expected),expected);}
     private void logicalRequest(String id){var values=new LinkedHashMap<>(EnterpriseStore.jsonMap(JSON.write(source.get())));values.put("logicalRequestId",id);source.set(JSON.read(JSON.write(values),Owner.class));}

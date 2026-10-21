@@ -1240,7 +1240,8 @@ export class CodexChatRuntimeService {
       )
     }
     if (run.interruptPromise) return run.interruptPromise
-    if (!run.session || !run.threadId || !run.turnId) return Promise.resolve()
+    if (!run.session || !run.threadId || (!run.turnId && !run.session.canInterruptBeforeTurn))
+      return Promise.resolve()
 
     run.interruptPromise = (async () => {
       await run.approvalSettlementPromise

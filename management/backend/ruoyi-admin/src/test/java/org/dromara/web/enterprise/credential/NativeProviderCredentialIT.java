@@ -44,12 +44,12 @@ class NativeProviderCredentialIT {
     private JdbcTemplate jdbc;private EnterpriseStore store;private EnterpriseSessions sessions;private AiImpactService impacts;
     private AiOperationService operations;private NativeCredentialIntentRepository intents;private NativeProviderCredentialService credentials;
     private NativeCredentialApiAdapter api;private DefaultListableBeanFactory beans;private AiOperationWorker worker;
-    private final AtomicInteger sends=new AtomicInteger(),legacyCalls=new AtomicInteger();private final AtomicBoolean exists=new AtomicBoolean(true),loseReply=new AtomicBoolean();
+    private final AtomicInteger sends=new AtomicInteger();private final AtomicBoolean exists=new AtomicBoolean(true),loseReply=new AtomicBoolean();
     private final AtomicReference<char[]> sentBuffer=new AtomicReference<>();
     @BeforeAll static void context(){var beans=new DefaultListableBeanFactory();beans.registerSingleton("jsonMapper",MAPPER);new SpringUtil().postProcessBeanFactory(beans);}
     @BeforeEach void setup(){
         var source=new DriverManagerDataSource("jdbc:postgresql://"+postgres.getHost()+":"+postgres.getMappedPort(5432)+"/native_provider_intent","native_provider_intent",PASSWORD);
-        jdbc=new JdbcTemplate(source);jdbc.execute("truncate enterprise_ai_secret_volume,enterprise_ai_model,enterprise_ai_provider,enterprise_ai_origin_session,enterprise_ai_operation,enterprise_ai_impact_preview,enterprise_ai_control_outbox,enterprise_command,enterprise_command_claim,enterprise_audit,sys_oper_log,sys_user_role,sys_user restart identity cascade");
+        jdbc=new JdbcTemplate(source);jdbc.execute("truncate enterprise_ai_model,enterprise_ai_provider,enterprise_ai_origin_session,enterprise_ai_operation,enterprise_ai_impact_preview,enterprise_ai_control_outbox,enterprise_command,enterprise_command_claim,enterprise_audit,sys_oper_log,sys_user_role,sys_user restart identity cascade");
         jdbc.update("insert into sys_user(user_id,user_name,nick_name,account_status) values (1,'fixture.admin','管理员','ACTIVE'),(2,'fixture.recovery','恢复管理员','ACTIVE')");
         jdbc.update("insert into sys_user_role(user_id,role_id) select id,role_id from (values(1),(2)) x(id),sys_role where role_key='ENTERPRISE_ADMIN'");
         jdbc.update("insert into enterprise_ai_origin_session(ref,token_fingerprint,actor_id,auth_version,expires_at,last_activity) values (?::uuid,repeat('a',64),1,1,now()+interval '8 hours',now()),(?::uuid,repeat('b',64),2,1,now()+interval '8 hours',now())",origin,recoveryOrigin);
@@ -58,17 +58,15 @@ class NativeProviderCredentialIT {
         var control=new AiControlService(jdbc);store.setOrganizationListeners(List.of(control));
         store.tx(()->{jdbc.update("insert into enterprise_ai_provider(id,name,current_config_version) values (20,'provider',1)");jdbc.update("insert into enterprise_ai_provider_config_revision(provider_id,revision,protocol_profile_id,endpoint) values (20,1,'OPENAI_CHAT_COMPLETIONS_V1','https://api.provider.test/v1')");return null;});
         sessions=spy(new EnterpriseSessions(store));doReturn(admin).when(sessions).requireAiOrigin(1,1,origin);doReturn(recoveryAdmin).when(sessions).requireAiOrigin(2,1,recoveryOrigin);
-        var metadata=new CredentialMetadataRepository(jdbc,JSON);var policy=new AiCatalogPolicy("api.provider.test","CNY");
+        var metadata=new NativeProviderCredentialQueryService(store);var policy=new AiCatalogPolicy("api.provider.test","CNY");
         impacts=new AiImpactService(store,JSON,digest,List.of(new ProviderCredentialImpactSource(store,JSON,policy,metadata)));
         api=mock(NativeCredentialApiAdapter.class);beans=new DefaultListableBeanFactory();beans.registerSingleton("nativeApi",api);
         doAnswer(call->{assertFalse(TransactionSynchronizationManager.isActualTransactionActive());sends.incrementAndGet();char[] material=call.getArgument(1);sentBuffer.set(material);assertArrayEquals(SECRET.toCharArray(),material);
             if(loseReply.get())throw new EnterpriseException("NATIVE_RESULT_UNKNOWN",503,"synthetic lost response");return new NativeCredentialApiAdapter.WriteAcknowledgement(call.getArgument(0),Instant.now());}).when(api).createApiKey(any(),any());
         when(api.lookup(any())).thenAnswer(call->{assertFalse(TransactionSynchronizationManager.isActualTransactionActive());return exists.get()?Optional.of(new NativeCredentialApiAdapter.Observation(call.getArgument(0),List.of("api_key"),Instant.now())):Optional.empty();});
         intents=new NativeCredentialIntentRepository(store,JSON);
-        AiOperationHandler legacy=new AiOperationHandler(){public Set<Kind> kinds(){return Set.of(Kind.CREDENTIAL_REPLACE);}public Set<String> allowedActions(AiOperationService.Snapshot op){return Set.of();}
-            public Transition perform(AiOperationService.Work work,LeaseControl lease){legacyCalls.incrementAndGet();throw new AssertionError("native operation routed to legacy handler");}};
-        operations=new AiOperationService(store,sessions,JSON,List.of(legacy,new NativeProviderCredentialHandler(intents,beans.getBeanProvider(NativeCredentialApiAdapter.class))));
-        worker=new AiOperationWorker(operations);configure("old","old:"+OLD);sends.set(0);legacyCalls.set(0);exists.set(true);loseReply.set(false);
+        operations=new AiOperationService(store,sessions,JSON,List.of(new NativeProviderCredentialHandler(intents,beans.getBeanProvider(NativeCredentialApiAdapter.class))));
+        worker=new AiOperationWorker(operations);configure("old","old:"+OLD);sends.set(0);exists.set(true);loseReply.set(false);
     }
     @AfterEach void stop(){worker.close();}
     @Test void directAckIsSeparateFromPresenceAndCannotActivateWithoutAdoption(){
@@ -77,9 +75,9 @@ class NativeProviderCredentialIT {
         assertNotNull(plan.writeAckAt());assertEquals("PRESENT",plan.observedPresence());var view=operations.get(admin,receipt.operationId());
         assertEquals(receipt.commandId(),view.originCommandId());assertEquals(ExecutionBackend.LITELLM_DB_API,view.executionBackend());assertEquals(State.RECOVERY_REQUIRED,view.state());assertEquals(Phase.VERIFYING_NATIVE,view.phase());
         assertEquals("NATIVE_ADOPTION_UNVERIFIED",view.error().code());assertFalse(view.allowedActions().contains("RETRY"));assertFalse(view.allowedActions().contains("RESUBMIT_SECRET"));
-        assertNull(jdbc.queryForObject("select current_credential_version from enterprise_ai_provider where id=20",Long.class));assertEquals(0,legacyCalls.get());
+        assertNull(jdbc.queryForObject("select current_credential_version from enterprise_ai_provider where id=20",Long.class));
         String all=jdbc.queryForObject("select (select jsonb_agg(to_jsonb(x)) from enterprise_ai_native_provider_credential x)::text || (select jsonb_agg(to_jsonb(x)) from enterprise_ai_operation x)::text || (select jsonb_agg(to_jsonb(x)) from enterprise_ai_integration_outbox x)::text || (select jsonb_agg(to_jsonb(x)) from enterprise_command x)::text || (select jsonb_agg(to_jsonb(x)) from enterprise_audit x)::text",String.class);
-        assertFalse(all.contains(SECRET));assertFalse(all.contains("native-secret"));assertEquals(0,jdbc.queryForObject("select count(*) from enterprise_ai_provider_secret_version",Integer.class));
+        assertFalse(all.contains(SECRET));assertFalse(all.contains("native-secret"));assertNull(jdbc.queryForObject("select to_regclass('enterprise_ai_provider_secret_version')",String.class));
     }
     @Test void originalReplayReturnsSameReceiptOfflineButChangedSecretConflicts(){
         var request=request();String command=request.commandId(),preview=request.previewId();var receipt=credentials.replace(admin,origin,"20",request);
@@ -164,11 +162,7 @@ class NativeProviderCredentialIT {
         rejects(()->jdbc.update("update enterprise_ai_native_provider_credential set send_claim=?::uuid,version=version+1 where operation_id=?::uuid",UUID.randomUUID().toString(),id));
         rejects(()->jdbc.update("delete from enterprise_ai_native_provider_credential where operation_id=?::uuid",id));
     }
-    @Test void legacyVolumeFreezeDoesNotPreventNativeIntentAndAuditFailureRollsEverythingBack(){
-        // A frozen legacy volume is unrelated to native Provider credential creation.
-        String volume=UUID.randomUUID().toString(),maintenance=UUID.randomUUID().toString();store.tx(()->{
-            jdbc.update("insert into enterprise_ai_secret_volume(instance_id,volume_id,state,maintenance_id) values (1,?::uuid,'FROZEN',?::uuid)",volume,maintenance);
-            jdbc.update("insert into enterprise_ai_secret_maintenance(id,volume_id,frozen_version) values(?::uuid,?::uuid,1)",maintenance,volume);return null;});
+    @Test void auditFailureRollsBackNativeIntentAndCommandBeforeSending(){
         var request=request();jdbc.execute("create function native_audit_fault() returns trigger language plpgsql as $$ begin raise exception 'injected'; end $$");
         jdbc.execute("create trigger native_audit_fault before insert on enterprise_audit for each row execute function native_audit_fault()");
         try{assertThrows(org.springframework.dao.DataAccessException.class,()->credentials.replace(admin,origin,"20",request));}
@@ -202,6 +196,25 @@ class NativeProviderCredentialIT {
         assertEquals("1",query.list(admin,"20",1,20).items().getFirst().providerConfigVersion());
         assertEquals(2L,jdbc.queryForObject("select current_config_version from enterprise_ai_provider where id=20",Long.class));
         assertEquals(before,pgMetadata());verifyNoInteractions(api);
+    }
+    @Test void providerSummaryPreservesUncertaintyAndDoesNotPromotePendingIntentToCurrentVersion(){
+        loseReply.set(true);credentials.replace(admin,origin,"20",request());drain();clearInvocations(api);
+        var query=new NativeProviderCredentialQueryService(store);
+        var providers=new ProviderConfigurationService(store,JSON,new AiCatalogPolicy("api.provider.test","CNY"),impacts,query,new AiControlService(jdbc));
+        var summary=providers.get(admin,"20").credentialSummary();
+        assertFalse(summary.configured());assertNull(summary.credentialVersion());assertTrue(summary.maskedLabel().contains("写入未确认"));
+        assertNull(jdbc.queryForObject("select current_credential_version from enterprise_ai_provider where id=20",Long.class));
+        assertEquals(1,query.references(20).credentialVersions());verifyNoInteractions(api);
+    }
+    @Test void retainedCancelledCredentialHistoryBlocksProviderDeletionWithoutCurrentPointer(){
+        var accepted=loseBeforeClaim();drain();operations.cancel(admin,accepted.operationId(),new CancelRequest(UUID.randomUUID().toString(),"关闭未发送的历史",operations.get(admin,accepted.operationId()).version()));drain();
+        var query=new NativeProviderCredentialQueryService(store);var policy=new AiCatalogPolicy("api.provider.test","CNY");
+        var source=new ProviderImpactSource(store,JSON,policy,query);
+        var snapshot=store.tx(()->{store.lockInstance();return source.inspect(admin,ProviderConfigurationService.deletePreview("20","1"));});
+        assertTrue(snapshot.blockedReasons().contains("REFERENCE_IN_USE"));assertEquals(0,query.references(20).businessOperations());
+        var providers=new ProviderConfigurationService(store,JSON,policy,impacts,query,new AiControlService(jdbc));
+        assertCode("REFERENCE_IN_USE",()->providers.archive(admin,"20",new AiCatalogContracts.DeleteProvider(UUID.randomUUID().toString(),"归档历史引用Provider","1",UUID.randomUUID().toString())));
+        assertEquals("DRAFT",jdbc.queryForObject("select state from enterprise_ai_provider where id=20",String.class));assertEquals(0,sends.get());
     }
     @Test void nativeVersionQueryDistinguishesUnsentCancellationFromCleanupAndUnknownWrites(){
         var query=new NativeProviderCredentialQueryService(store);var unsent=loseBeforeClaim();drain();
@@ -244,8 +257,8 @@ class NativeProviderCredentialIT {
         nativeCandidate(ref,1,1,true);
         store.tx(()->{new NativeModelCredentialReferences(store).bind(901,1,1,ref);return null;});
         assertEquals(1,jdbc.queryForObject("select count(*) from enterprise_ai_native_model_credential",Integer.class));
-        assertEquals(0,jdbc.queryForObject("select count(*) from enterprise_ai_provider_secret_version",Integer.class));
-        assertNull(jdbc.queryForObject("select credential_version from enterprise_ai_model_revision where model_id=901",Long.class));
+        assertNull(jdbc.queryForObject("select to_regclass('enterprise_ai_provider_secret_version')",String.class));
+        assertEquals(0,jdbc.queryForObject("select count(*) from information_schema.columns where table_schema='public' and table_name='enterprise_ai_model_revision' and column_name='credential_version'",Integer.class));
         var row=new NativeProviderCredentialQueryService(store).list(admin,"20",1,20).items().getFirst();
         assertEquals(1L,row.references().nativeModelMappings());assertFalse(row.references().complete());assertNull(row.references().runtimeUses());
         assertEquals("UNVERIFIED",row.adoptionState());assertNull(jdbc.queryForObject("select current_credential_version from enterprise_ai_provider where id=20",Long.class));
@@ -277,10 +290,6 @@ class NativeProviderCredentialIT {
         assertCode("NATIVE_REFERENCE_CONFLICT",()->nativeCandidate(wrong,1,1,true));
         jdbc.update("insert into enterprise_ai_provider_config_revision(provider_id,revision,protocol_profile_id,endpoint) values(20,2,'OPENAI_CHAT_COMPLETIONS_V1','https://api.provider.test/v2')");
         rejects(()->nativeCandidate(ref,1,2,true));nativeCandidate(ref,1,1,true);
-        rejects(()->jdbc.update("""
-            insert into enterprise_ai_model_revision(model_id,revision,provider_id,provider_config_version,credential_version,config_digest,snapshot)
-            values(901,2,20,1,?,repeat('b',64),'{}'::jsonb)
-            """,ref.credentialVersion()));
         rejects(()->jdbc.update("update enterprise_ai_native_model_credential set credential_version=credential_version+1"));
         rejects(()->jdbc.update("delete from enterprise_ai_native_model_credential"));
         assertEquals(1,jdbc.queryForObject("select count(*) from enterprise_ai_native_model_credential",Integer.class));
@@ -362,7 +371,7 @@ class NativeProviderCredentialIT {
     private NativeProviderCredentialContracts.Replace request(String command,String preview,String value){return new NativeProviderCredentialContracts.Replace(NativeV1Contracts.VERSION,ExecutionBackend.LITELLM_DB_API,command,"替换原生凭据","1",null,preview,fields(value));}
     private NativeProviderCredentialContracts.Resubmit resubmit(Accepted original,String version,String value){return new NativeProviderCredentialContracts.Resubmit(NativeV1Contracts.VERSION,ExecutionBackend.LITELLM_DB_API,UUID.randomUUID().toString(),original.commandId(),version,"同值恢复原凭据意图",fields(value));}
     private static List<NativeProviderCredentialContracts.Field> fields(String value){return List.of(new NativeProviderCredentialContracts.Field("apiKey",FieldAction.REPLACE,value.toCharArray()));}
-    private void drain(){for(int i=0;i<12;i++){var work=operations.claim(UUID.randomUUID());if(work.isPresent())worker.process(work.get());}assertEquals(0,legacyCalls.get());}
+    private void drain(){for(int i=0;i<12;i++){var work=operations.claim(UUID.randomUUID());if(work.isPresent())worker.process(work.get());}}
     private static boolean cleared(char[] value){for(char c:value)if(c!='\0')return false;return true;}
     private static String key(int seed){byte[] bytes=new byte[32];Arrays.fill(bytes,(byte)seed);return Base64.getEncoder().encodeToString(bytes);}
     private static void assertCode(String code,Runnable action){assertEquals(code,assertThrows(EnterpriseException.class,action::run).code());}

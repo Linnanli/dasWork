@@ -37,7 +37,7 @@ class TaskExecutionLimitIT {
     @BeforeAll static void beans(){var beans=new DefaultListableBeanFactory();beans.registerSingleton("jsonMapper",JSON);new SpringUtil().postProcessBeanFactory(beans);}
     @BeforeEach void setup(){
         var source=new DriverManagerDataSource("jdbc:postgresql://"+postgres.getHost()+":"+postgres.getMappedPort(5432)+"/limits_test","limits_test",PASSWORD);
-        jdbc=new JdbcTemplate(source);jdbc.execute("truncate enterprise_ai_task,enterprise_ai_provider,enterprise_ai_budget_account,enterprise_ai_body_capacity,enterprise_ai_gateway_service_identity,enterprise_ai_acceptance_envelope restart identity cascade");
+        jdbc=new JdbcTemplate(source);jdbc.execute("truncate enterprise_ai_task,enterprise_ai_provider,enterprise_ai_gateway_service_identity restart identity cascade");
         store=new EnterpriseStore(jdbc,new DataSourceTransactionManager(source),new CommandDigest(JSON,"outer","outer:"+Base64.getEncoder().encodeToString(new byte[32])));
         task=uuid();binding=uuid();
         store.tx(()->{
@@ -46,7 +46,6 @@ class TaskExecutionLimitIT {
             jdbc.update("insert into enterprise_ai_provider_config_revision(provider_id,revision,protocol_profile_id,endpoint) values(20,1,'OPENAI_CHAT_COMPLETIONS_V1','https://provider.test/v1')");
             jdbc.update("insert into enterprise_ai_model(id,alias,display_name) values(100,'fixture','模型')");
             jdbc.update("insert into enterprise_ai_model_revision(model_id,revision,provider_id,provider_config_version,config_digest,snapshot) values(100,1,20,1,?,'{}')","a".repeat(64));
-            jdbc.update("insert into enterprise_ai_price_revision(id,model_id,revision,model_revision,currency,effective_at,snapshot) values(1,100,1,1,'CNY',now(),'{}')");
             jdbc.update("insert into enterprise_ai_task(id,instance_id,subject_type,subject_id,created_session_ref,created_instance_id) values(?::uuid,1,'USER','1',?::uuid,?::uuid)",task,uuid(),uuid());return null;
         });
     }
@@ -60,13 +59,13 @@ class TaskExecutionLimitIT {
         open("3","120","3");jdbc.update("update enterprise_ai_generation set state='CLOSED' where task_id=?::uuid",task);var closed=limits.snapshot(task);assertTrue(closed.priorExecutionUnresolved());
         sqlDenied("TASK_PRIOR_EXECUTION_UNRESOLVED",()->generation(2,"another-native"));assertEquals(1,count("enterprise_ai_generation"));
         sqlDenied("NATIVE_TURN_CANNOT_REOPEN",()->jdbc.update("update enterprise_ai_generation set state='READY' where task_id=?::uuid",task));
-        code("TASK_PRIOR_EXECUTION_UNRESOLVED",()->store.tx(()->{limits.requireReservationCommit(task,1);return null;}));assertEquals(0,count("enterprise_ai_request"));
+        code("TASK_PRIOR_EXECUTION_UNRESOLVED",()->store.tx(()->{limits.requireNativeHoldCommit(task,1);return null;}));assertEquals(0,count("enterprise_ai_native_request_hold"));
         sqlDenied("TASK_GENERATION_CLOCK_IMMUTABLE",()->jdbc.update("update enterprise_ai_task_generation_clock set state='OPEN' where task_id=?::uuid",task));
         sqlDenied("TASK_EXECUTION_POINTER_SOURCE_UNAVAILABLE",()->jdbc.update("update enterprise_ai_task_execution_pointer set generation=null,native_thread_id=null,version=version+1 where task_id=?::uuid",task));
         sqlDenied("TASK_EXECUTION_LIMIT_IMMUTABLE",()->jdbc.update("update enterprise_ai_task_execution_limit set max_calls=99 where task_id=?::uuid",task));assertTrue(limits.snapshot(task).activeTimeUpperBoundMillis()>=closed.activeTimeUpperBoundMillis());
     }
     @Test void latePolicyCannotManufactureZeroHistoryAndHalfWrittenLimitCannotCommit(){
-        generation(1,"legacy-native");limits=new TaskExecutionLimitService(store,"3","120","2");code("TASK_EXECUTION_HISTORY_UNAVAILABLE",()->store.tx(()->{limits.freezeConfigured(task);return null;}));
+        generation(1,"unfrozen-native");limits=new TaskExecutionLimitService(store,"3","120","2");code("TASK_EXECUTION_HISTORY_UNAVAILABLE",()->store.tx(()->{limits.freezeConfigured(task);return null;}));
         assertEquals(0,count("enterprise_ai_task_execution_limit"));code("TASK_LIMITS_NOT_CONFIGURED",()->limits.snapshot(task));
         String empty=uuid();jdbc.update("insert into enterprise_ai_task(id,instance_id,subject_type,subject_id,created_session_ref,created_instance_id) values(?::uuid,1,'USER','1',?::uuid,?::uuid)",empty,uuid(),uuid());var policy=TaskExecutionLimitService.parse("3","120","2").orElseThrow();
         sqlDenied("TASK_EXECUTION_SOURCE_INCOMPLETE",()->store.tx(()->{jdbc.update("insert into enterprise_ai_task_execution_limit(task_id,policy_ref,max_calls,max_active_millis,max_consecutive_failures) values(?::uuid,?,3,120000,2)",empty,policy.policyRef());return null;}));

@@ -144,7 +144,7 @@ test('真实宿主启动器加载独立命令密钥，连接隔离 PG/Redis 并�
         )
       ].some(value => log.includes(value))
     ).toBe(false);
-    expect(await deployment.sql('select count(*) from enterprise_ai_secret_volume')).toBe('0');
+    expect(await deployment.sql('select count(*) from enterprise_ai_native_provider_credential')).toBe('0');
   } finally {
     if (pid) {
       try {

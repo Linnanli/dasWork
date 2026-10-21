@@ -153,6 +153,7 @@ export class WorkbenchTaskRunDriver {
           get turnId() {
             return turnId
           },
+          canInterruptBeforeTurn: true,
           isActive: () => active && !stopped && Boolean(turnId),
           interrupt: stop,
           steerMessage: async (message, clientUserMessageId) => {

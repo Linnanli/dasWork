@@ -37,6 +37,7 @@ async function awaitRecovery(admin: Enterprise, id: string, code: string) {
   expect(latest!.executionBackend).toBe('LITELLM_DB_API');
   expect(latest!.error?.code).toBe(code);
   expect(latest!.result).toBeNull();
+  expect(latest).not.toHaveProperty('releaseId');
   return latest!;
 }
 
@@ -200,8 +201,7 @@ test('真实浏览器贯通凭据、原生映射和价格候选，保留未核�
   );
   expect(await deployment.sql('select count(*) from enterprise_ai_operation')).toBe('2');
   expect(await deployment.sql('select count(*) from enterprise_ai_native_model_cost_sample')).toBe('1');
-  expect(await deployment.sql('select count(*) from enterprise_ai_price_item')).toBe('0');
-  expect(await deployment.sql('select count(*) from enterprise_ai_provider_secret_version')).toBe('0');
+  expect(await deployment.sql('select count(*) from enterprise_ai_native_provider_credential')).toBe('1');
   expect(await deployment.sql('select current_credential_version is null from enterprise_ai_provider')).toBe('t');
   const nativeRows = await deployment.compose(
     [

@@ -59,7 +59,7 @@ class NativeBudgetAdjustmentIT {
 
     @BeforeEach void fixture(){
         jdbc=new JdbcTemplate(new DriverManagerDataSource("jdbc:postgresql://"+postgres.getHost()+":"+postgres.getMappedPort(5432)+"/budget_adjust","budget_adjust",PASSWORD));
-        assertEquals(48,jdbc.queryForObject("select count(*) from enterprise_schema_history",Integer.class));
+        assertEquals(9,jdbc.queryForObject("select count(*) from enterprise_schema_history",Integer.class));
         jdbc.execute("truncate enterprise_ai_native_subject,enterprise_ai_operation,enterprise_ai_origin_session,enterprise_ai_impact_preview,enterprise_command,enterprise_command_claim,enterprise_audit,sys_oper_log,sys_user_role,sys_user,sys_dept restart identity cascade");
         jdbc.update("insert into sys_dept(dept_id,parent_id,ancestors,dept_name,dept_code) values(100,0,'0','root','ROOT'),(101,100,'0,100','parent','PARENT'),(102,101,'0,100,101','leaf','LEAF'),(103,100,'0,100','other','OTHER')");
         jdbc.update("update enterprise_instance set state='READY',root_dept_id=100,organization_version=1,version=1 where id=1");
@@ -89,7 +89,7 @@ class NativeBudgetAdjustmentIT {
         drain();assertEquals(1,sends.get());assertEquals(State.RECOVERY_REQUIRED,operations.get(ADMIN,receipt.operationId()).state());assertEquals("VERIFIED",budgets.get(ADMIN,SubjectType.USER,"2").writeState());
         assertEquals("UNKNOWN",budgets.get(ADMIN,SubjectType.USER,"2").cacheState());assertEquals("NATIVE_BUDGET_CACHE_ACK_UNAVAILABLE",operations.get(ADMIN,receipt.operationId()).error().code());
         int readAfter=reads.get();assertEquals(receipt,adjust(SubjectType.USER,"2",input));assertEquals(readAfter,reads.get());assertEquals(1,sends.get());
-        assertEquals(JSON.map(receipt),store.commandResult(ADMIN,input.commandId()).get("result"));assertEquals(0,jdbc.queryForObject("select count(*) from enterprise_ai_ledger_entry",Integer.class));
+        assertEquals(JSON.map(receipt),store.commandResult(ADMIN,input.commandId()).get("result"));assertNull(jdbc.queryForObject("select to_regclass(\'public.enterprise_ai_ledger_entry\')",String.class));
     }
     @Test void optionalDepartmentRemoveChangesOnlyItsOwnLimitAndRetainsOriginalReferences(){
         var receipt=adjust(SubjectType.DEPARTMENT,"102",request(SubjectType.DEPARTMENT,"102",BudgetAction.REMOVE,null));drain();
@@ -190,7 +190,7 @@ class NativeBudgetAdjustmentIT {
             var input=request(SubjectType.USER,"2",BudgetAction.LIMIT,"100");
             rejects(()->store.command(ADMIN,input.commandId(),"AI_NATIVE_BUDGET_ADJUST","USER:2",JSON.map(input),()->{
                 var context=intents.context(SubjectType.USER,2);String operation=UUID.randomUUID().toString();
-                var frozen=new AiOperationService.Intent(null,null,null,null,null,null,null,List.of(),null,"1",null);
+                var frozen=new AiOperationService.Intent(null,null,null,null,null,null,List.of(),null,"1");
                 var accepted=operations.acceptNativeBudget(ADMIN,origin,input.commandId(),TargetType.USER,"2",frozen,input.reason(),operation);
                 intents.register(operation,input.commandId(),1,input.previewId(),context,BudgetAction.valueOf(mismatch[0]),mismatch[1]);return JSON.map(accepted);
             }));
@@ -200,7 +200,7 @@ class NativeBudgetAdjustmentIT {
     @Test void databaseRefusesACommittedOperationWithoutItsDurableBudgetIntent(){
         var input=request(SubjectType.USER,"2",BudgetAction.LIMIT,"100");
         var failure=assertThrows(org.springframework.transaction.TransactionSystemException.class,()->store.command(ADMIN,input.commandId(),"AI_NATIVE_BUDGET_ADJUST","USER:2",JSON.map(input),()->{
-            var frozen=new AiOperationService.Intent(null,null,null,null,null,null,null,List.of(),null,"1",null);
+            var frozen=new AiOperationService.Intent(null,null,null,null,null,null,List.of(),null,"1");
             return JSON.map(operations.acceptNativeBudget(ADMIN,origin,input.commandId(),TargetType.USER,"2",frozen,input.reason(),UUID.randomUUID().toString()));
         }));
         assertTrue(failure.getMostSpecificCause().getMessage().contains("native operation requires its matching durable intent"));

@@ -6,7 +6,7 @@ import static org.dromara.web.enterprise.integration.AiContracts.*;
 
 /** A domain-owned, fixed-kind worker. External facts are observed outside PG transactions. */
 public interface AiOperationHandler {
-    default ExecutionBackend executionBackend() { return ExecutionBackend.LEGACY_PACKAGE; }
+    ExecutionBackend executionBackend();
     Set<Kind> kinds();
     Set<String> allowedActions(AiOperationService.Snapshot operation);
     /** Irreversible, already-reserved destruction and cancellation must converge after the initiating session expires. */

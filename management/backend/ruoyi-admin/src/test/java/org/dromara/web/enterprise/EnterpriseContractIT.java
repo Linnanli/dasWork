@@ -100,10 +100,10 @@ class EnterpriseContractIT {
 
     @BeforeEach
     void reset() throws Exception {
-        assertEquals("V001,V002,V003,V004,V005,V006,V007,V008,V009,V010,V011,V012,V013,V014,V015,V016,V017,V018,V019,V020,V021,V022,V023,V024,V025,V026,V027,V028,V029,V030,V031,V032,V033,V034,V035,V036,V037,V038,V039,V040,V041,V042,V043,V044,V045,V046,V047,V048,V049,V050,V051,V052,V053,V054,V055,V056,V057,V058,V059,V060,V061,V062,V065,V066,V067,V068,V069,V070,V071,V072,V073,V074,V075,V076,V077,V078,V079,V080,V081,V082", jdbc.queryForObject("select string_agg(version, ',' order by version) from enterprise_schema_history", String.class));
+        assertEquals("V001,V002,V003,V004,V005,V006,V007,V008,V009", jdbc.queryForObject("select string_agg(version, ',' order by version) from enterprise_schema_history", String.class));
         jdbc.execute("""
             truncate enterprise_ai_task,enterprise_ai_control_outbox,enterprise_ai_model_grant_item,enterprise_ai_model_grant,enterprise_ai_integration_outbox,enterprise_ai_operation,enterprise_ai_impact_item,enterprise_ai_impact_preview,enterprise_ai_origin_session,enterprise_ai_session_revocation,
-              enterprise_ai_price_source_ref,enterprise_ai_price_item,enterprise_ai_price_revision,enterprise_ai_price_source,
+              enterprise_ai_price_source_ref,enterprise_ai_price_revision,enterprise_ai_price_source,
               enterprise_ai_model_revision,enterprise_ai_model,enterprise_ai_provider_config_revision,enterprise_ai_provider,
               enterprise_management_scope,enterprise_delivery,
               enterprise_command,enterprise_command_claim,enterprise_audit,enterprise_import_batch,
@@ -438,14 +438,40 @@ class EnterpriseContractIT {
         String origin = UUID.randomUUID().toString(); String commandId = UUID.randomUUID().toString(); String id = UUID.randomUUID().toString();
         Long owner = jdbc.queryForObject("select user_id from sys_user where user_name='it.admin'", Long.class);
         jdbc.update("insert into enterprise_ai_origin_session(ref,token_fingerprint,actor_id,auth_version,expires_at,last_activity) values(?::uuid,repeat('a',64),?,1,now()+interval '8 hours',now())", origin, owner);
-        jdbc.update("insert into enterprise_command(command_id,actor_id,command_type,target,request_hash,result) values(?,?,'AI_CREDENTIAL_REPLACE','42',repeat('0',64),?::jsonb)",
+        jdbc.update("insert into enterprise_command(command_id,actor_id,command_type,target,request_hash,result) values(?,?,'AI_NATIVE_CREDENTIAL_REPLACE','42',repeat('0',64),?::jsonb)",
             commandId, owner, json.writeValueAsString(Map.of("operationId", id, "state", "ACCEPTED")));
-        jdbc.update("""
+        String operationFixture = """
             insert into enterprise_ai_operation(id,origin_command_id,actor_id,actor_login,actor_auth_version,origin_session_ref,
-              kind,target_type,target_id,phase,state,cleanup_state,intent,result)
+              kind,target_type,target_id,phase,state,cleanup_state,intent,result,execution_backend)
             values(?::uuid,?,?,'it.admin',1,?::uuid,'CREDENTIAL_REPLACE','PROVIDER',42,'COMMITTING','SUCCEEDED','UNKNOWN',
-              '{"secretRef":"internal-only-reference"}'::jsonb,'{"appliedVersion":"2","policyEpoch":"1","appliedAt":"2026-10-11T00:00:00Z"}'::jsonb)
-            """, id, commandId, owner, origin);
+              '{"providerId":"42","credentialVersion":"2","providerConfigVersion":"1","baseVersion":"1","checkId":"internal-only-reference"}'::jsonb,
+              '{"appliedVersion":"2","policyEpoch":"1","appliedAt":"2026-10-11T00:00:00Z"}'::jsonb,
+              'LITELLM_DB_API')
+            """;
+        var missingIntent = assertThrows(org.springframework.jdbc.UncategorizedSQLException.class,
+            () -> jdbc.update(operationFixture, id, commandId, owner, origin));
+        assertTrue(missingIntent.getMessage().contains("native operation requires its matching durable intent"),
+            missingIntent.getMessage());
+        assertEquals(0, jdbc.queryForObject("select count(*) from enterprise_ai_operation where id=?::uuid", Integer.class, id));
+        String preview = UUID.randomUUID().toString();
+        jdbc.update("""
+            insert into enterprise_ai_impact_preview(id,actor_id,action,target_id,action_digest,request,versions,snapshot,expires_at)
+            values(?::uuid,?,'CREDENTIAL_REPLACE','42',repeat('c',64),'{}'::jsonb,'{}'::jsonb,'{}'::jsonb,now()+interval '5 minutes')
+            """, preview, owner);
+        // The native read projection still needs its durable intent; fixture metadata proves no native write or qualification.
+        enterpriseStore.tx(() -> {
+            jdbc.update(operationFixture, id, commandId, owner, origin);
+            jdbc.update("""
+                insert into enterprise_ai_native_provider_credential(operation_id,origin_command_id,actor_id,provider_id,
+                  credential_version,provider_config_version,expected_provider_version,preview_id,field_plan,
+                  content_hmac,content_key_id,content_algorithm,content_canonical_version)
+                values(?::uuid,?,?,42,2,1,1,?::uuid,'[{"name":"apiKey","action":"REPLACE"}]'::jsonb,
+                  repeat('b',64),'synthetic-http-read-fixture','HMAC_SHA256','NATIVE_SECRET_CONTENT_V1')
+                """, id, commandId, owner, preview);
+            return null;
+        });
+        assertEquals(1, jdbc.queryForObject("select count(*) from enterprise_ai_operation where id=?::uuid", Integer.class, id));
+        assertEquals(1, jdbc.queryForObject("select count(*) from enterprise_ai_native_provider_credential where operation_id=?::uuid", Integer.class, id));
         var current = data("GET", "/enterprise/ai/operations/" + id, admin, null);
         assertEquals("SUCCEEDED", current.get("state")); assertEquals("UNKNOWN", current.get("cleanupState")); assertEquals("1", current.get("version"));
         assertFalse(json.writeValueAsString(current).contains("internal-only-reference"));
@@ -462,7 +488,8 @@ class EnterpriseContractIT {
         }
         assertEquals(409, request("POST", "/enterprise/ai/operations/" + id + "/cancel", admin,
             Map.of("commandId", UUID.randomUUID().toString(), "reason", "取消", "expectedVersion", "1")).status());
-        assertEquals(1, jdbc.queryForObject("select count(*) from enterprise_command where command_type='AI_CREDENTIAL_REPLACE'", Integer.class));
+        assertEquals(1, jdbc.queryForObject("select count(*) from enterprise_command where command_type='AI_NATIVE_CREDENTIAL_REPLACE'", Integer.class));
+        assertEquals(0, jdbc.queryForObject("select count(*) from enterprise_command where command_type='AI_CREDENTIAL_REPLACE'", Integer.class));
     }
 
     @Test
@@ -1129,7 +1156,7 @@ class EnterpriseContractIT {
         var frozen=jdbc.queryForMap("select * from enterprise_ai_task_execution_limit where task_id=?::uuid",created.get("taskId"));
         assertEquals(3L,frozen.get("max_calls"));assertEquals(120000L,frozen.get("max_active_millis"));assertEquals(2L,frozen.get("max_consecutive_failures"));
         assertEquals(1,jdbc.queryForObject("select count(*) from enterprise_ai_task_execution_pointer where task_id=?::uuid and generation is null and native_thread_id is null and version=1",Integer.class,created.get("taskId")));
-        assertEquals(0,jdbc.queryForObject("select count(*) from enterprise_ai_task_generation_clock",Integer.class));assertEquals(0,jdbc.queryForObject("select count(*) from enterprise_ai_task_attempt_call",Integer.class));
+        assertEquals(0,jdbc.queryForObject("select count(*) from enterprise_ai_task_generation_clock",Integer.class));assertEquals(0,jdbc.queryForObject("select count(*) from enterprise_ai_native_request_hold",Integer.class));
         assertEquals(1,jdbc.queryForObject("select count(*) from enterprise_ai_generation_control_receipt",Integer.class));assertEquals(1,jdbc.queryForObject("select count(*) from enterprise_audit where action='REJECT_DESKTOP_GENERATION'",Integer.class));
         assertThrows(org.springframework.dao.DataAccessException.class,()->jdbc.update("update enterprise_ai_generation_control_receipt set error_code='MODEL_RESELECT_REQUIRED' where operation_id=?::uuid",operation));
         assertThrows(org.springframework.dao.DataAccessException.class,()->jdbc.update("delete from enterprise_ai_generation_challenge where operation_id=?::uuid",operation));

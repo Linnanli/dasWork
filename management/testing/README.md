@@ -4,11 +4,104 @@
 
 当前 LiteLLM 接入目标采用企业版原生模型/凭据、费用与预算，固定参考 core 1.106.0 + enterprise 0.1.76，以[管理项目边界](../AGENTS.md)、[接入架构](../../docs/specs/litellm-integration-architecture.md)和[实施计划](../../docs/specs/litellm-a04-implementation-plan.md)为准。[2026-10-14 OSS ADR](../../docs/adr/2026-10-14-litellm-oss-native-capabilities.md)及下方旧批次结果保留历史含义；旧 Java 账本/秘密卷/配置包通过不能代替当前原生方案验收。正式验收仍需对应企业版环境、真实 DB/Redis/API、预算/费用故障与当前 Electron/app-server 证据，不把本地夹具作为生产能力。不调用 Provider，不重置累计 CNY 1.00 上限。
 
-当前 `codex/litellm-native-integration` 分支已删除旧账本、凭据卷、部署包和延期正文的专属实现及测试；下方对应批次是历史记录。当前框架不创建 Provider 凭据卷，不再运行 `credential-rotation.spec.ts`、`secret-maintenance.spec.ts` 或旧部署执行器测试。原生页签为唯一凭据、映射和价格入口；旧凭据删除预览、旧退役入口与 `LEGACY_PACKAGE_V1` Key 运行分支均已删除。保留数据库升级、共享元数据/引用与操作隔离测试；具体变更和本轮验证见[分支拆分记录](../../docs/specs/litellm-native-branch-extraction.md)。
+当前 `codex/litellm-native-integration` 分支已删除旧账本、凭据卷、部署包和延期正文的专属实现及测试；下方对应批次是历史记录。当前框架不创建 Provider 凭据卷，不再运行 `credential-rotation.spec.ts`、`secret-maintenance.spec.ts` 或旧部署执行器测试。原生页签为唯一凭据、映射和价格入口；旧凭据删除预览、旧退役入口与 `LEGACY_PACKAGE_V1` Key 运行分支均已删除。保留新基线安装/拒绝旧库、共享业务元数据与原生操作隔离测试；具体变更和本轮验证见[分支拆分记录](../../docs/specs/litellm-native-branch-extraction.md)。
+
+## 当前统一工作台验收入口（2026-10-20 清理后）
+
+桌面验收只通过生产 Main、preload 和原工作台。构建后从仓库根目录运行：
+
+```sh
+npm --prefix desktop-app run build
+node desktop-app/scripts/verify-workbench-native-chat.mjs
+node desktop-app/scripts/verify-workbench-native-chat.mjs --steer
+node desktop-app/scripts/verify-workbench-native-chat.mjs --tools
+node desktop-app/scripts/verify-workbench-native-chat.mjs --skills
+node desktop-app/scripts/verify-workbench-native-chat.mjs --plugins
+node desktop-app/scripts/verify-workbench-native-chat.mjs --goal
+node desktop-app/scripts/verify-workbench-native-chat.mjs --goal-existing
+node desktop-app/scripts/verify-workbench-native-chat.mjs --scenario lost-confirm-ack
+node desktop-app/scripts/verify-workbench-native-chat.mjs --scenario wrong-turn
+node desktop-app/scripts/verify-workbench-native-chat.mjs --scenario authentication-failure
+```
+
+默认场景验证同任务/thread 三轮、不同短期 Key、原终态签名、丢生命周期/闭合回执后只 GET，以及刷新零新增调用。`--scenario` 验证单轮拒绝或不确定结果；本地登录、业务权威和 Provider 响应都是明确夹具，不计真实 Java、企业授权或 CNY 验收。旧公开 `enterpriseChat`、`enterpriseCatalog`、`enterpriseTasks` 不再存在，旧独立员工聊天、followup、continuation 和 Java 包装脚本已由此入口替代；原 IPC 回包故障用例不再针对已删除入口运行，丢网络回执的恢复场景改由实际工作台验证。以上说明当前入口和断言范围；本轮结果及分轮复测事实记入分支拆分记录。
+
+实际 Java/PG 联验继续由 `NativeTurnActivationIT` 的 `daswork.native.desktop-java=true` 和 `daswork.native.desktop-java-terminal=true` 显式门禁启动。Java 自动以临时 0600 配置调用统一脚本的 `--java-refusal` 或 `--scenario`，核验原签名任务/准备、真实 Key 拒绝、可见停止按钮、生命周期原 GET 恢复，以及缺少实际发送来源时闭合明确拒绝；deadline 场景使用原 Java/PG 时钟。不得把手写本地配置或夹具权威当作该联验通过。
+
+`desktop-app/tests/e2e/enterprise-workbench-authority.e2e.ts` 使用实际隔离 Java/PG/Redis 验证无资格草稿不可选、生产模型选择拒绝、延迟目录回包和换号隔离。显式设置 `DASWORK_WORKBENCH_AUTHORITY_REAL_E2E=1` 后单 worker 运行；旧 catalog/native-task 页面用例已退出。`enterprise-task.e2e.ts` 仍是 Main 身份/签名对真实 Java 的合同测试，原生 thread ID 属于夹具观察，不声明桌面 UI 或模型推理通过。
+
+### 当前实际 Java 桌面联验的复现前提
+
+本轮使用 OpenSSL 3、当前七模块策略层及原生产 Electron 构建。下列命令针对 2026-10-20 清理后的源码；下方 2026-10-17 的历史默认镜像和模块记录保持原含义。先从仓库根目录核对基础镜像并离线构建一个独立测试 tag：
+
+```sh
+docker image inspect daswork/litellm-native-runtime:246c0e12-cost-replay-v1 --format '{{.Id}}'
+# 本轮基础 ID：sha256:d28bef044eefe86d97ea3ffa3669e62ca15e2dd063ad63497864b4a10195ef12
+
+docker build --pull=false --network=none \
+  --build-arg NATIVE_RUNTIME=daswork/litellm-native-runtime:246c0e12-cost-replay-v1 \
+  -t daswork/litellm-native-cleanup-20261020-policy:workbench-java \
+  management/litellm-runtime/native-policy-v1
+
+docker image inspect daswork/litellm-native-cleanup-20261020-policy:workbench-java --format '{{.Id}}'
+# 本轮结果 ID：sha256:e3ec3418583fd42490acfca96887cb598a41efdac76712de303817919898995f
+```
+
+基础镜像必须已在本机，构建不拉取依赖或覆盖旧 tag。运行前须确认实际 ID 与本轮冻结值一致；Java 夹具还会核对 runtime 安装清单、全部七个策略模块及三个许可门禁源码摘要，不符时直接拒绝。镜像构建成功不代表企业授权或模型资格通过。
+
+在 `management/backend` 执行两个实际桌面方法。`/usr/local/bin` 中必须是支持夹具 `x509 -days 0` 的 OpenSSL 3；两个 image 参数分别固定 tag 与容器启动后的实际 ID：
+
+```sh
+PATH="/usr/local/bin:$PATH" ./mvnw -B -ntp -Pdev,gen,integration-tests -pl ruoyi-admin -am verify \
+  '-Dtest=ModelGrantIT' \
+  -Dsurefire.failIfNoSpecifiedTests=false \
+  -Dfailsafe.failIfNoSpecifiedTests=false \
+  '-Dit.test=NativeTurnActivationIT#businessActualEmployeeSignsJavaPreparationAndRetainsNativeKeyRefusal+businessActualMainReportsNativeTerminalToJava' \
+  -Ddaswork.native.desktop-java=true \
+  -Ddaswork.native.desktop-java-terminal=true \
+  -Ddaswork.native.desktop-java.image=daswork/litellm-native-cleanup-20261020-policy:workbench-java \
+  -Ddaswork.native.desktop-java.image-id=sha256:e3ec3418583fd42490acfca96887cb598a41efdac76712de303817919898995f
+```
+
+pending-hold 夹具冻结真实 PG 活动限额为 8 秒，早于随后创建的 9 秒 hold 和 9.5 秒网关轮询；另外两个 deadline 场景为 20 秒。验证保留真实 PG 至少经过 8/20 秒、原 claim 响应前唯一执行进程在到期后 4 秒内停止、最终全部所属进程退出，以及 UNKNOWN 和零伪造 lifecycle 断言。终态后合法 metadata/history 连接与实际执行进程分别核对。生产期限、hold 规则和网关轮询规则未改。各次首次失败、夹具修正、生产缺陷与定向复验分轮记录在[本轮机器汇总](results/litellm-native-cleanup-20261020.json)，不累加重复用例，也不将生产 Key 拒绝等同于完整企业正向推理。
+
+本轮实际结果为上一轮 7 个 terminal 通过，再对修复后的原 Stop 链单独复验 Keyrefusal 1 项通过；没有重复运行已通过的 7 项，也不宣称上述 8 项在同一轮全部通过。最终归档保留原 8 项 XML 中的旧 Keyrefusal 失败，另存最终单项成功 XML；以机器汇总的分轮范围读取结果。Keyrefusal 暴露的生产 pre-turn Stop 缺陷已通过仅工作台声明的 interrupt 能力修正，普通 Native 仍等待真实 turn 边界；专项 4 文件 146 项及最终 lint、类型、构建、边界检查通过，完整单元轮次未再次执行。
+
+下方有日期的旧批次保留原始验证范围与报告含义，旧文件名不是当前执行入口。新安装使用原生专用数据库基线；已有旧 AI 开发库需人工选择重建，任何验收命令都不应自动转换或清空现有库/卷。
+
+## 当前管理端原生验收入口（2026-10-20 清理后）
+
+准备已构建的后端 JAR、前端 `dist/` 和本机已核验的固定原生镜像后，从 `management/frontend` 执行相关 API 与 Chromium 回归。默认执行 43 项，另有 2 项原生运行时用例按 opt-in 配置跳过：
+
+```sh
+pnpm exec playwright test tests/api/host-startup.spec.ts tests/api/command-backup.spec.ts 'tests/e2e/ai-.*' --project=api --project=chromium --workers=1
+```
+
+两项原生正向用例分别启动 Playwright 进程，每条命令创建独立 Compose 项目和空原生数据库。原生夹具按 worker 持有服务，`reset()` 会严格拒绝已有原生记录；把这两个文件合并到同一命令会复用前一用例的数据并在初始化校验时失败。按以下顺序分别运行，并使用独立输出目录归档证据：
+
+```sh
+native_browser_image_id=$(docker image inspect daswork/litellm-native-runtime:246c0e12-cost-replay-v1 --format '{{.Id}}')
+
+MANAGEMENT_NATIVE_BROWSER=true \
+MANAGEMENT_NATIVE_IMAGE="$native_browser_image_id" \
+MANAGEMENT_NATIVE_EXPECTED_IMAGE_ID="$native_browser_image_id" \
+pnpm exec playwright test tests/e2e/ai-native-management-positive.spec.ts --project=chromium --workers=1 --output=test-results/native-management-positive
+cp test-results/playwright.xml test-results/native-management-positive.xml
+
+MANAGEMENT_NATIVE_BROWSER=true \
+MANAGEMENT_NATIVE_IMAGE="$native_browser_image_id" \
+MANAGEMENT_NATIVE_EXPECTED_IMAGE_ID="$native_browser_image_id" \
+pnpm exec playwright test tests/e2e/ai-native-subject-positive.spec.ts --project=chromium --workers=1 --output=test-results/native-subject-positive
+cp test-results/playwright.xml test-results/native-subject-positive.xml
+```
+
+镜像先按本地 image ID 固定，再由夹具检查容器实际身份和安装清单。两项用例不调用 Provider；凭据采用、CNY 费用来源和 Organization 企业授权继续保留各自的未核验或拒绝状态。默认回归与两项原生用例分别记录结果；历史报告仍保留原日期和范围。
 
 ## 运行
 
-准备 Java 21、Node.js 22、pnpm 10.34.5、Python 3 和正在运行的 Docker。Python 只提供恢复 CLI 的 PTY 终端传输，不执行断言或生成报告。
+准备 Java 21、Node.js 22、pnpm 10.34.5、Python 3、OpenSSL 3 和正在运行的 Docker。Python 只提供恢复 CLI 的 PTY 终端传输，不执行断言或生成报告。
+
+隔离 TLS 夹具用 `openssl x509 -days 0` 验证已到期证书，要求支持该参数的 OpenSSL 3。本机 `/usr/local/bin/openssl` 为 3.6.2，系统 `/usr/bin/openssl` 的 LibreSSL 3.3.6 不支持该命令；运行 Maven 前须将正确目录置于 PATH，例如 `PATH=/usr/local/bin:$PATH ./mvnw ...`。这是测试工具前提，不修改生产 TLS、证书过期规则或业务期限。
 
 以下命令均从仓库根目录执行：
 
@@ -48,13 +141,15 @@
 | 层级 | 位置 | 验证内容 |
 | --- | --- | --- |
 | 后端单元 | `backend/ruoyi-admin/src/test/java/` 下 `*Test` | 原生协议、参数、TLS 边界、身份和业务规则 |
+| 原生数据库基线 | `NativeBaselineIT`、`scripts/verify-enterprise-database.sh` | 新装/重复、历史预检拒绝、DDL 前结构与数据保持、V009 失败回滚/重试 |
 | 原生集成 | `gateway/NativeExecutionCredentialIT`、`credential/NativeProviderCredentialIT`、`model/NativeModelRegistrationIT`、`gateway/NativeTurnActivationIT` | 隔离 PostgreSQL/Redis 下的凭据、Key 一次发送/交付/UNKNOWN、模型注册/引用保护、任务与 turn 权威 |
+| 原生主体与诊断约束 | `NativeSubjectIT`、`NativeBudgetQueryIT`、`NativeBudgetAdjustmentIT`、`NativeModelCheckIntentIT`、`ModelRetirementInvariantIT` | 原生主体/预算、并发幂等、诊断 Key/call/cleanup 与签名拒绝、退役互斥；内部 fixture 不开放生产检查或资格 |
 | 共享业务 | `AiCatalogIT`、`ModelGrantIT`、`AiOperationIT`、`EnterpriseContractIT` | 模型身份、Provider 配置、组织授权、命令幂等、严格合同及真实 HTTP |
 | 前端单元 | `frontend/tests/unit/` | API 字段投影、命令恢复、会话隔离、轮询和迟到响应 |
 | 原生页面 | `frontend/tests/e2e/ai-native-*.spec.ts` | 原生凭据/映射/价格输入与只读状态、原编号查回；旧页签不再展示 |
 | 共享页面/API | `frontend/tests/e2e/`、`frontend/tests/api/` | 组织、人员、认证、导入、恢复、模型/Provider 配置及权限 |
 
-旧 Java 金额账本、凭据卷、配置包、旧 Key 合同及旧映射退役专属测试已移除。只保留原生执行和共享业务所需测试；已有数据库迁移及其完整性测试仍保留。`NativeV1AdminAdapterTest` 使用隔离 HTTPS 夹具覆盖证书 pin、重定向、丢响应不重发和绝对超时，原生 API 夹具不等同于真实企业环境验收。
+旧 Java 金额账本、凭据卷、配置包、旧 Key 合同及旧映射退役专属测试已移除。只保留原生执行和共享业务所需测试；通用 V001–V008 迁移保持原校验和，旧 AI 升级迁移测试已退出，当前验证原生 V009 新基线安装、重试及拒绝旧库。`NativeV1AdminAdapterTest` 使用隔离 HTTPS 夹具覆盖证书 pin、重定向、丢响应不重发和绝对超时，原生 API 夹具不等同于真实企业环境验收。
 
 JUnit 单元测试默认执行。Failsafe 在 `integration-tests` profile 中执行带 `integration` 标签的 `*IT`，每类独立 JVM。Docker 不可用时应报告失败，不能将其算成通过。Playwright 为每次运行生成独立 Compose 项目、随机本机端口和测试凭据，使用空环境文件；只清理当次标签所属容器、数据卷和临时镜像，不读取开发/生产配置。
 
@@ -64,7 +159,7 @@ JUnit 单元测试默认执行。Failsafe 在 `integration-tests` profile 中执
 
 M1 最新结果和构建摘要见 [交付记录](../releases/enterprise-ai-m1-20261012.json)：126 项单元通过（另有 1 项原有跳过）、122 项真实集成、24 项前端单元，以及分批去重后的 65 项 API/浏览器用例。中途失败和定向复验分别记录；CI 配置已覆盖 Java 21 宿主用例，但远程任务尚未执行。
 
-T05 的 `ModelGrantIT` 在真实 PostgreSQL 上验证授权交集/拒绝、保留失效配置、恢复影响、默认清除、命令/版本并发、审计回滚和停用意图对旧租约的阻断。正向权限使用隔离的本地活动绑定和测试资格端口，仅验证业务计算，不代表 T10/网关准入已经通过；生产仍无资格放行。`AiGrantMigrationIT` 固定 V010→V011，核对旧数据/checksum 原值、重复执行及失败文件整体回滚后恢复。现有 HTTP/导入用例同时核对组织控制版本与事件，控制事件保持真实的 `PENDING`。
+T05 的 `ModelGrantIT` 在真实 PostgreSQL 上验证授权交集/拒绝、保留失效配置、恢复影响、默认清除、命令/版本并发、审计回滚和停用意图对旧租约的阻断。正向权限使用隔离的本地活动绑定和测试资格端口，仅验证业务计算，不代表 T10/网关准入已经通过；生产仍无资格放行。`AiGrantMigrationIT`（历史用例，已随旧 AI 升级路径退役） 固定 V010→V011，核对旧数据/checksum 原值、重复执行及失败文件整体回滚后恢复。现有 HTTP/导入用例同时核对组织控制版本与事件，控制事件保持真实的 `PENDING`。
 
 - 后端：`backend/**/target/surefire-reports/`、`backend/ruoyi-admin/target/failsafe-reports/`，含标准 JUnit XML。
 - 验收：`frontend/playwright-report/index.html`、`frontend/test-results/playwright.xml`。运行 `pnpm exec playwright show-report` 查看 HTML。
@@ -89,6 +184,10 @@ T05 的 `ModelGrantIT` 在真实 PostgreSQL 上验证授权交集/拒绝、保�
 | PRD I02 专用 adapter | 保留 `verification/enterprise-i02-adapter.mjs` 和 `i02-support.mjs`，供既有产品取证协议兼容；日常回归与 CI 使用上述框架 |
 
 历史结果仍在 [验收说明](../verification/README.md) 标明原时间和范围。用例迁移不会把旧报告重新标成当前执行结果，也不改变生产迁移器或恢复工具。
+
+## 历史批次记录（截至 2026-10-19）
+
+以下各节保留当时的版本、命令、用例名、结果和未完成项。部分标题中的“当前”及 `*MigrationIT`、独立企业聊天脚本均指当时状态；旧 AI 升级测试和旧桌面入口已退役，历史命令不能直接作为当前复现入口。当前运行命令与测试归属以上方说明为准；本轮新基线及统一工作台回归结果另行记录，不用历史通过结果补齐。
 
 ## 2026-10-13 Desktop 签名代次拒绝验证
 

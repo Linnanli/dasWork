@@ -72,14 +72,14 @@ class NativeTurnActivationIT {
         jdbc.update("insert into sys_user(user_id,user_name,nick_name,account_status,dept_id) values(2,'fixture.admin','管理员','ACTIVE',100),(42,'prepared.credential.fixture','员工','ACTIVE',102)");
         jdbc.update("insert into sys_user_role(user_id,role_id) select 2,role_id from sys_role where role_key='ENTERPRISE_ADMIN'");
         jdbc.update("insert into sys_user_role(user_id,role_id) select 42,role_id from sys_role where role_key='EMPLOYEE'");
-        GatewayPricingFixture.setup(store,JSON);var nativeCredential=providerCredential();
+        NativeGatewayFixture.setup(store,JSON);var nativeCredential=providerCredential();
         var price=new NativeModelCatalogContracts.PriceView(VERSION,ExecutionBackend.LITELLM_DB_API,"12","200","2","1","CNY","explicit-fixture","1","a".repeat(64),"FIXTURE","b".repeat(64),List.of(),List.of(),Instant.now().minusSeconds(1).toString(),"EXPLICIT_TEST_ONLY",List.of(),null);
         store.tx(()->{
             jdbc.update("insert into enterprise_ai_price_revision(id,model_id,revision,model_revision,currency,effective_at,snapshot,cost_source) values(12,200,2,1,'CNY',clock_timestamp(),?::jsonb,'LITELLM_NATIVE')",JSON.write(price));
             jdbc.update("insert into enterprise_ai_native_model_revision(model_id,model_revision,price_revision,deployment_id,route,cost_catalog_id,cost_catalog_version,cost_catalog_digest,effective_cost_digest,effective_cost_snapshot,currency) values(200,1,2,?::uuid,'dw-model-200-r1-p2','explicit-fixture','1',repeat('a',64),repeat('b',64),'{\"price\":1}'::jsonb,'CNY')",uuid());
             new NativeModelCredentialReferences(store).bind(200,1,2,nativeCredential);
             jdbc.update("update enterprise_ai_provider set state='ENABLED' where id=30");
-            jdbc.update("update enterprise_ai_model set enabled=true,active_revision=1,active_price_revision=2,active_release_id=?::uuid where id=200",uuid());return null;
+            jdbc.update("update enterprise_ai_model set enabled=true,active_revision=1,active_price_revision=2 where id=200");return null;
         });
         jdbc.update("insert into enterprise_ai_model_grant(subject_type,subject_id,allow_mode,version) values('ENTERPRISE',1,'EXPLICIT',1)");
         jdbc.update("insert into enterprise_ai_model_grant_item(subject_type,subject_id,model_id,permission) values('ENTERPRISE',1,200,'ALLOW')");
@@ -204,7 +204,7 @@ class NativeTurnActivationIT {
         assertEquals("CONFIRMED",desktop.confirm(held.id(),sign(held,signingKey)).get("state"));
         assertEquals("RUNNING",generation());assertTrue(holds.claim(principal,held.id()).maySend());
         assertFalse(holds.claim(principal,held.id()).maySend());assertEquals(1L,count("enterprise_ai_native_turn_activation"));
-        assertEquals(0L,count("enterprise_ai_request"));assertEquals(0L,count("enterprise_ai_attempt"));
+        assertNull(jdbc.queryForObject("select to_regclass(\'public.enterprise_ai_request\')",String.class));assertNull(jdbc.queryForObject("select to_regclass(\'public.enterprise_ai_attempt\')",String.class));
     }
     @Test void businessAuthorityRetainsFirstSignedVersionAndCountsEachHttpRequestOnce(){
         businessAuthority();String logical=uuid();Hold first=businessObserve(logical);confirm(first);
@@ -519,7 +519,7 @@ class NativeTurnActivationIT {
         assertEquals("hold-fixture",row.get("service_id"));assertEquals("gateway-fixture",row.get("gateway_id"));
         assertEquals("https://native.fixture.invalid",row.get("admin_origin"));assertEquals("e".repeat(64),row.get("admin_certificate_fingerprint"));assertEquals(true,row.get("before_send"));
         store.tx(()->{gatewayOwner.requireRuntimeCommit(prepared.credential());return null;});
-        assertEquals(0L,count("enterprise_ai_attempt"));
+        assertNull(jdbc.queryForObject("select to_regclass(\'public.enterprise_ai_attempt\')",String.class));
     }
     @Test void frozenGatewayCannotBeReparentedOrDeleted() {
         String before=all("enterprise_ai_native_credential_gateway");
@@ -535,7 +535,7 @@ class NativeTurnActivationIT {
     }
     @Test void missingPrivateGatewayConfigurationCannotCreateAnIntent() {
         long before=count("enterprise_ai_native_credential");
-        var leases=new GatewayBindingLeaseService(store,JSON);
+        var leases=new GatewayBindingLeaseService(store);
         for(var ownership:List.of(new GatewayCredentialOwnership(store,"","https://native.fixture.invalid","e".repeat(64)),new GatewayCredentialOwnership(store,"missing","https://native.fixture.invalid","e".repeat(64)),new GatewayCredentialOwnership(store,"hold-fixture","http://native.fixture.invalid","e".repeat(64)))) {
             var intents=new GatewayCredentialIntentService(store,leases,keyBindings,ownership);
             assertEquals("NATIVE_CREDENTIAL_GATEWAY_UNAVAILABLE",assertThrows(EnterpriseException.class,()->intents.prepare(uuid(),uuid(),prepared.binding(),prepared.lease(),LiteLlmAdminAdapter.Protocol.RESPONSES)).code());
@@ -546,7 +546,7 @@ class NativeTurnActivationIT {
     @Test void ownershipAndCredentialIntentRollBackTogether() {
         String before=all("enterprise_ai_native_credential");
         assertThrows(IllegalStateException.class,()->store.tx(()->{
-            new GatewayCredentialIntentService(store,new GatewayBindingLeaseService(store,JSON),keyBindings,gatewayOwner).prepare(uuid(),uuid(),prepared.binding(),prepared.lease(),LiteLlmAdminAdapter.Protocol.RESPONSES);
+            new GatewayCredentialIntentService(store,new GatewayBindingLeaseService(store),keyBindings,gatewayOwner).prepare(uuid(),uuid(),prepared.binding(),prepared.lease(),LiteLlmAdminAdapter.Protocol.RESPONSES);
             throw new IllegalStateException("fixture late failure");
         }));
         assertEquals(before,all("enterprise_ai_native_credential"));assertEquals(1L,count("enterprise_ai_native_credential_gateway"));
@@ -599,7 +599,7 @@ class NativeTurnActivationIT {
         assertEquals(failed,new GatewayRequestHoldStore(store,JSON,identities).failCredentialAuthentication(principal,owner().nativeKeyFingerprint()));
         assertEquals(1L,count("enterprise_ai_native_credential_authentication_failure"));assertEquals(0L,count("enterprise_ai_native_authentication_failure"));assertEquals(0L,count("enterprise_ai_native_request_hold"));assertEquals(0L,count("enterprise_ai_native_turn_activation"));assertEquals(generationBefore,all("enterprise_ai_generation"));
         Owner next=owner();assertEquals("NATIVE_AUTHENTICATION_TERMINATED",assertThrows(EnterpriseException.class,()->denialOnly.observeAuthenticated(principal,next.nativeKeyFingerprint(),next.logicalRequestId(),next.nativeThreadId(),"new-turn","b".repeat(64))).code());
-        assertEquals(0L,count("enterprise_ai_attempt"));assertEquals(0L,count("enterprise_ai_request"));
+        assertNull(jdbc.queryForObject("select to_regclass(\'public.enterprise_ai_attempt\')",String.class));assertNull(jdbc.queryForObject("select to_regclass(\'public.enterprise_ai_request\')",String.class));
     }
     @Test void credentialFailureRejectsUnknownMalformedOtherGatewayAndRevokedCaller() throws Exception {
         String otherPin=GatewayServiceIdentity.fingerprint(tls.certificate("outsider"));
@@ -662,7 +662,7 @@ class NativeTurnActivationIT {
         assertEquals("RUNNING",jdbc.queryForObject("select state from enterprise_ai_task where id=?::uuid",String.class,prepared.task()));assertEquals(3L,jdbc.queryForObject("select version from enterprise_ai_task where id=?::uuid",Long.class,prepared.task()));
         assertEquals("ACTIVE",jdbc.queryForObject("select state from enterprise_ai_binding where id=?::uuid",String.class,prepared.binding()));assertEquals(held.id(),receipt.get().holdId());assertEquals(1L,count("enterprise_ai_native_turn_activation"));
         assertEquals(preparation,all("enterprise_ai_generation_preparation"));assertEquals(preparedReceipt,all("enterprise_ai_generation_control_receipt"));assertEquals(credentials,all("enterprise_ai_native_credential"));assertEquals(delivery,all("enterprise_ai_native_delivery"));assertEquals(clock,all("enterprise_ai_task_generation_clock"));
-        assertTrue(holds.claim(principal,held.id()).maySend());assertFalse(holds.claim(principal,held.id()).maySend());assertEquals(0L,count("enterprise_ai_attempt"));assertEquals(0L,count("enterprise_ai_request"));
+        assertTrue(holds.claim(principal,held.id()).maySend());assertFalse(holds.claim(principal,held.id()).maySend());assertNull(jdbc.queryForObject("select to_regclass(\'public.enterprise_ai_attempt\')",String.class));assertNull(jdbc.queryForObject("select to_regclass(\'public.enterprise_ai_request\')",String.class));
     }
     @Test void unclaimedKeyAndRawGenerationWriteCannotActivate(){
         assertThrows(DataAccessException.class,()->jdbc.update("update enterprise_ai_generation set state='RUNNING',native_turn_id='raw-turn' where task_id=?::uuid",prepared.task()));
@@ -717,7 +717,7 @@ class NativeTurnActivationIT {
         var noEvidence=new DesktopModelCatalogService(store,sessions,new ModelGrantPolicy(store,JSON,List.of()),JSON);
         assertTrue(store.tx(()->noEvidence.currentCommit(sessions.requireDesktopOriginCommit(42,1,prepared.session()))).models().isEmpty());
         // Native preparation does not fabricate a provider package credential or legacy price fields.
-        assertNull(jdbc.queryForObject("select credential_version from enterprise_ai_model_revision where model_id=200",Long.class));
+        assertEquals(0,jdbc.queryForObject("select count(*) from information_schema.columns where table_name='enterprise_ai_model_revision' and column_name='credential_version'",Integer.class));
         assertEquals("LITELLM_NATIVE",jdbc.queryForObject("select cost_source from enterprise_ai_price_revision where model_id=200 and revision=2",String.class));
     }
     /** Network login is an explicit fixture here; PG session/proof/owner, signature and activation are real. */
@@ -874,7 +874,7 @@ class NativeTurnActivationIT {
                 var receipt=JSON.map(result.get("receipt"));assertEquals(prepared.task(),receipt.get("task_id"));assertEquals("1",receipt.get("generation"));assertNotNull(receipt.get("detected_at"));
                 assertEquals(1L,count("enterprise_ai_native_credential_authentication_failure"));assertEquals(prepared.credential(),jdbc.queryForObject("select credential_id::text from enterprise_ai_native_credential_authentication_failure",String.class));
                 assertEquals("hold-fixture",jdbc.queryForObject("select service_id from enterprise_ai_native_credential_authentication_failure",String.class));
-                assertEquals(0L,count("enterprise_ai_native_request_hold"));assertEquals(0L,count("enterprise_ai_native_turn_activation"));assertEquals(0L,count("enterprise_ai_attempt"));assertEquals("PREPARED",generation());
+                assertEquals(0L,count("enterprise_ai_native_request_hold"));assertEquals(0L,count("enterprise_ai_native_turn_activation"));assertNull(jdbc.queryForObject("select to_regclass(\'public.enterprise_ai_attempt\')",String.class));assertEquals("PREPARED",generation());
                 assertEquals(true,jdbc.queryForObject("select enterprise_ai_native_authentication_is_terminated(?::uuid,1)",Boolean.class,prepared.task()));
                 result.put("scenario",mode);result.put("nativeImage",image);result.put("nativeRuntimeManifestVerified",true);result.put("policyModuleHashesMatched",7);result.put("javaBusinessRuntimePricePreparation","EXPLICIT_INTERNAL_FIXTURE");
                 java.nio.file.Path evidence=Path.of("target/native-authentication-hook-"+mode+".json");java.nio.file.Files.writeString(evidence,JSON.write(result));
@@ -1007,7 +1007,10 @@ class NativeTurnActivationIT {
                     .withCopyToContainer(MountableFile.forClasspathResource("enterprise/litellm-native-java-server.py"),"/tests/native-java-server.py")
                     .withCreateContainerCmdModifier(command->command.withEntrypoint("python")).withCommand("/tests/native-java-server.py")
                     .waitingFor(Wait.forListeningPort().withStartupTimeout(Duration.ofSeconds(120)))) {
-                redis.start();nativeProxy.start();verifyNativeAuthenticationRuntime(nativeProxy);
+                redis.start();nativeProxy.start();
+                String expectedImageId=System.getProperty("daswork.native.desktop-java.image-id");
+                if(expectedImageId!=null)assertEquals(expectedImageId,nativeProxy.getContainerInfo().getImageId(),"Native test image changed after offline verification");
+                verifyNativeAuthenticationRuntime(nativeProxy);
                 var nativeSources=nativeProxy.execInContainer("python","-c","import hashlib,importlib,json,sys;from pathlib import Path;expected=json.loads(sys.argv[1]);assert all(hashlib.sha256(Path(importlib.import_module(name).__file__).read_bytes()).hexdigest()==digest for name,digest in expected.items());print('NATIVE_GUARD_SOURCES_MATCH_FIXED_REFERENCE')",JSON.write(Map.of("litellm.proxy.management_endpoints.key_management_endpoints","97572285edefc650b174576276ae23640f86d8a4086f4ec08dc94f3af855b117","litellm.proxy.management_endpoints.common_utils","8c1dafd249d98ce8374667f034a8f3754587e37354f2728da75072271213232a","litellm.proxy.proxy_server","b9b4340c8714035315145d237162db9edcc580774b422ab94853d4c953e9262d")));
                 assertEquals(0,nativeSources.getExitCode(),nativeSources.getStderr());assertEquals("NATIVE_GUARD_SOURCES_MATCH_FIXED_REFERENCE",nativeSources.getStdout().trim());
                 String origin="https://localhost:"+nativeProxy.getMappedPort(8443);
@@ -1047,7 +1050,7 @@ class NativeTurnActivationIT {
                         java.nio.file.Files.writeString(input,JSON.write(Map.of("caFile",tls.root.resolve("ca.crt").toString(),"session",Map.of("baseUrl",base,"token",token,"sessionRef",session.reference(),"enterpriseId",session.enterpriseId(),"purpose","NORMAL","expiresAt",session.expiresAt().toString(),"user",Map.of("id","42","login","prepared.credential.fixture","name","隔离员工","role","EMPLOYEE","state","ACTIVE","version",1)))));
                         java.nio.file.Files.setPosixFilePermissions(input,java.nio.file.attribute.PosixFilePermissions.fromString("rw-------"));
                         var nodeReport=Path.of("target/native-desktop-java-node.json").toAbsolutePath();var nodeLog=Path.of("target/native-desktop-java-node.log").toAbsolutePath();
-                        var builder=new ProcessBuilder(System.getProperty("daswork.native.desktop-java.node","node"),"scripts/verify-enterprise-native-java.mjs")
+                        var builder=new ProcessBuilder(System.getProperty("daswork.native.desktop-java.node","node"),"scripts/verify-workbench-native-chat.mjs","--java-refusal")
                             .directory(Path.of("../../../desktop-app").toAbsolutePath().normalize().toFile()).redirectErrorStream(true).redirectOutput(nodeLog.toFile());
                         builder.environment().put("DASWORK_NATIVE_JAVA_CONFIG",input.toString());builder.environment().put("DASWORK_NATIVE_CHAT_REPORT",nodeReport.toString());
                         builder.environment().put("DASWORK_NATIVE_CHAT_FAILURE_SCREENSHOT",Path.of("target/native-desktop-java-failure.png").toAbsolutePath().toString());
@@ -1079,7 +1082,7 @@ class NativeTurnActivationIT {
                         assertEquals(1,calls.get("POST "+lifecyclePath+"/challenges").get());assertEquals(1,calls.get("POST "+lifecyclePath).get());
                         assertTrue(calls.get("GET /desktop/ai/generation-lifecycle-operations/"+lifecycleId).get()>=1);
                         assertEquals(1,calls.get("POST /desktop/ai/tasks/"+task+"/credentials:revoke").get());
-                        assertEquals(0L,count("enterprise_ai_attempt"));
+                        assertNull(jdbc.queryForObject("select to_regclass(\'public.enterprise_ai_attempt\')",String.class));
                         var raw=nativeProxy.execInContainer("cat","/tmp/native-java-observations.json");assertEquals(0,raw.getExitCode());
                         java.nio.file.Files.writeString(Path.of("target/native-desktop-java-observations.json"),raw.getStdout());
                         List<?> requests=JSON.read(raw.getStdout(),List.class);var issues=requests.stream().map(JSON::map).filter(value->"/key/generate".equals(value.get("path"))).toList();
@@ -1100,10 +1103,11 @@ class NativeTurnActivationIT {
     @org.junit.jupiter.api.condition.EnabledIfSystemProperty(named="daswork.native.desktop-java-terminal",matches="true")
     void businessActualMainReportsNativeTerminalToJava(String scenario) throws Exception {
         boolean deadlineCase=scenario.startsWith("deadline-");
+        long fixtureMaxActiveMillis="deadline-pending-hold".equals(scenario)?8000L:deadlineCase?20000L:120000L;
         var main=spy(new EnterpriseSessions(store));var actor=new EnterpriseActor(42,"prepared.credential.fixture",EnterpriseActor.EMPLOYEE,EnterpriseActor.NORMAL,1,EnterpriseActor.DESKTOP);
         doReturn(actor).when(main).requireDesktop();doReturn(prepared.session()).when(main).desktopOriginReference();
         doAnswer(call->store.tx(()->sessions.requireDesktopOriginCommit(42,1,prepared.session()))).when(main).requireDesktopOrigin(42,1,prepared.session());
-        var instances=new ExecutionInstanceService(store,main);var limits=new TaskExecutionLimitService(store,"3",deadlineCase?"6":"120","2");
+        var instances=new ExecutionInstanceService(store,main);var limits=new TaskExecutionLimitService(store,"3",Long.toString(fixtureMaxActiveMillis/1000),"2");
         var policy=new ExecutionAdmissionPolicy(new ExecutionRuntimeQualificationGate(List.of()),"TRUSTED_MAIN_V1");
         var models=new DesktopModelCatalogService(store,main,new ModelGrantPolicy(store,JSON,List.of(value->List.of())),JSON);
         var providers=new DefaultListableBeanFactory();providers.registerSingleton("bindings",keyBindings);providers.registerSingleton("ownership",gatewayOwner);
@@ -1120,7 +1124,7 @@ class NativeTurnActivationIT {
                 java.nio.file.Files.writeString(input,JSON.write(Map.of("scenario",scenario,"modelId","200","modelRoute","dw-model-200-r1-p2","session",Map.of("baseUrl",base,"token",token,"sessionRef",session.reference(),"enterpriseId",session.enterpriseId(),"purpose","NORMAL","expiresAt",session.expiresAt().toString(),"user",Map.of("id","42","login","prepared.credential.fixture","name","隔离员工","role","EMPLOYEE","state","ACTIVE","version",1)))));
                 java.nio.file.Files.setPosixFilePermissions(input,java.nio.file.attribute.PosixFilePermissions.fromString("rw-------"));
                 var nodeReport=Path.of("target/native-main-java-terminal-"+scenario+"-node.json").toAbsolutePath();
-                var builder=new ProcessBuilder(System.getProperty("daswork.native.desktop-java.node","node"),"scripts/verify-enterprise-native-chat.mjs")
+                var builder=new ProcessBuilder(System.getProperty("daswork.native.desktop-java.node","node"),"scripts/verify-workbench-native-chat.mjs","--scenario",scenario)
                     .directory(Path.of("../../../desktop-app").toAbsolutePath().normalize().toFile()).redirectErrorStream(true)
                     .redirectOutput(Path.of("target/native-main-java-terminal-"+scenario+"-node.log").toAbsolutePath().toFile());
                 builder.environment().put("DASWORK_NATIVE_CHAT_JAVA_CONFIG",input.toString());builder.environment().put("DASWORK_NATIVE_CHAT_REPORT",nodeReport.toString());
@@ -1128,7 +1132,7 @@ class NativeTurnActivationIT {
                 var child=builder.start();
                 try {assertTrue(child.waitFor(180,TimeUnit.SECONDS),"Owned Electron verifier did not finish");assertEquals(0,child.exitValue(),"Read target/native-main-java-terminal-"+scenario+"-node.log for isolated diagnostics");}
                 finally {if(child.isAlive()){child.destroy();if(!child.waitFor(5,TimeUnit.SECONDS))child.destroyForcibly();}}
-                var node=JSON.read(java.nio.file.Files.readString(nodeReport),Map.class);assertEquals(List.of(),node.get("failures"));assertEquals(true,node.get("resourcesClosed"));assertEquals(1,node.get("ownedNativeProcesses"));
+                var node=JSON.read(java.nio.file.Files.readString(nodeReport),Map.class);assertEquals(List.of(),node.get("failures"));assertEquals(true,node.get("resourcesClosed"));assertEquals(1,node.get("executionNativeProcessCount"));assertTrue(((Number)node.get("ownedNativeProcesses")).intValue()>=((Number)node.get("executionNativeProcessCount")).intValue());
                 var observed=JSON.map(((List<?>)node.get("scenarios")).getFirst());assertEquals(true,observed.get("javaControl"));
                 String task=observed.get("serverTaskId").toString();assertNotEquals(prepared.task(),task);
                 var source=jdbc.queryForMap("select g.thread_id,g.native_turn_id,g.state,p.operation_id,p.admission_profile,p.runtime_reference,p.runtime_version,p.runtime_qualified_at,p.runtime_execution_instance_id,p.business_checked_at,p.credential_id from enterprise_ai_generation g join enterprise_ai_generation_preparation p using(task_id,generation) where g.task_id=?::uuid",task);
@@ -1138,21 +1142,46 @@ class NativeTurnActivationIT {
                 var credential=jdbc.queryForMap("select state,native_fingerprint,send_started_at from enterprise_ai_native_credential where id=?::uuid",source.get("credential_id").toString());
                 assertEquals("ISSUING",credential.get("state"));assertNull(credential.get("native_fingerprint"));assertNull(credential.get("send_started_at"));
                 assertEquals(0L,jdbc.queryForObject("select count(*) from enterprise_ai_native_delivery where credential_id=?::uuid",Long.class,source.get("credential_id").toString()));
-                assertEquals(0L,count("enterprise_ai_native_request_hold"));assertEquals(0L,count("enterprise_ai_native_turn_activation"));assertEquals(0L,count("enterprise_ai_attempt"));
+                assertEquals(0L,count("enterprise_ai_native_request_hold"));assertEquals(0L,count("enterprise_ai_native_turn_activation"));assertNull(jdbc.queryForObject("select to_regclass(\'public.enterprise_ai_attempt\')",String.class));
                 for(String path:List.of("/desktop/ai/instances/registrations","/desktop/ai/tasks","/desktop/ai/tasks/"+task+"/generations"))assertEquals(1,calls.get("POST "+path).get());
                 assertFalse(calls.keySet().stream().anyMatch(path->path.contains("credential")||path.contains("native-request-holds")),"Fixture credentials and holds must not masquerade as Java execution");
                 var reports=(List<?>)observed.get("lifecycles");boolean terminal=!deadlineCase && !"wrong-turn".equals(scenario);
                 assertEquals(terminal,jdbc.queryForObject("select enterprise_ai_native_generation_is_fenced(?::uuid,1)",Boolean.class,task));
-                assertEquals(terminal?1L:0L,jdbc.queryForObject("select count(*) from enterprise_ai_generation_lifecycle_receipt r join enterprise_ai_generation_lifecycle_challenge c using(operation_id) where c.task_id=?::uuid and r.state='ACCEPTED' and c.consumed_at is not null",Long.class,task));
+                long acceptedLifecycles=0,rejectedLifecycles=0;
                 if(terminal){
-                    assertEquals(1,reports.size());var report=JSON.map(reports.getFirst());var intent=JSON.map(report.get("intent"));var result=JSON.map(report.get("receipt"));
-                    assertEquals("NATIVE_TERMINAL",intent.get("action"));assertEquals(observed.get("nativeTurnId"),intent.get("nativeTurnId"));assertEquals(observed.get("nativeState"),intent.get("nativeResult"));
-                    assertEquals(source.get("operation_id").toString(),intent.get("preparationOperationId"));assertEquals(result,lifecycle.operation(intent.get("operationId").toString()));
-                    assertEquals("MAIN_REPORT",result.get("nativeResultSource"));assertEquals("UNCONFIRMED",result.get("taskClosureState"));assertEquals("UNKNOWN",result.get("upstreamStopState"));assertEquals("UNKNOWN",result.get("costSettlementState"));
+                    boolean authenticationFailure="authentication-failure".equals(scenario);
+                    int expectedActions=authenticationFailure?2:1;assertEquals(expectedActions,reports.size());
+                    var actions=new HashSet<String>();var operationIds=new HashSet<String>();
+                    for(var value:reports){
+                        var report=JSON.map(value);var intent=JSON.map(report.get("intent"));var result=JSON.map(report.get("receipt"));
+                        String action=intent.get("action").toString(),operationId=intent.get("operationId").toString();
+                        assertTrue(actions.add(action),"Each lifecycle action must retain its single original operation");assertTrue(operationIds.add(operationId));
+                        assertEquals(observed.get("nativeTurnId"),intent.get("nativeTurnId"));assertEquals(source.get("operation_id").toString(),intent.get("preparationOperationId"));
+                        assertEquals(operationId,result.get("operationId"));assertEquals(action,result.get("action"));assertEquals(result,lifecycle.operation(operationId));
+                        if("STOP".equals(action)){assertTrue(authenticationFailure);assertNull(intent.get("nativeResult"));assertNull(result.get("nativeResult"));assertNull(result.get("nativeResultSource"));}
+                        else {assertEquals("NATIVE_TERMINAL",action);assertEquals(observed.get("nativeState"),intent.get("nativeResult"));assertEquals(intent.get("nativeResult"),result.get("nativeResult"));assertEquals("MAIN_REPORT",result.get("nativeResultSource"));}
+                        assertEquals("UNCONFIRMED",result.get("taskClosureState"));assertEquals("UNKNOWN",result.get("upstreamStopState"));assertEquals("UNKNOWN",result.get("costSettlementState"));
+                        assertEquals(false,result.get("executionAuthorized"));assertEquals(false,result.get("runtimeQualified"));
+                        if("ACCEPTED".equals(result.get("state"))){acceptedLifecycles++;assertNull(result.get("errorCode"));assertEquals(true,result.get("fenceRecorded"));}
+                        else {assertTrue(authenticationFailure);assertEquals("REJECTED",result.get("state"));assertEquals("LIFECYCLE_ALREADY_RECORDED",result.get("errorCode"));assertEquals(false,result.get("fenceRecorded"));rejectedLifecycles++;}
+                        assertTrue(calls.get("GET /desktop/ai/generation-lifecycle-operations/"+operationId).get()>=1);
+                    }
+                    assertEquals(authenticationFailure?Set.of("NATIVE_TERMINAL","STOP"):Set.of("NATIVE_TERMINAL"),actions);assertTrue(acceptedLifecycles>=1);
                     String path="/desktop/ai/tasks/"+task+"/generations/1/lifecycle";
-                    assertEquals(1,calls.get("POST "+path+"/challenges").get());assertEquals(1,calls.get("POST "+path).get());assertTrue(calls.get("GET /desktop/ai/generation-lifecycle-operations/"+intent.get("operationId")).get()>=1);
-                    assertEquals(1L,jdbc.queryForObject("select count(*) from enterprise_audit where action='FENCE_DESKTOP_GENERATION' and object_id=?",Long.class,task));
+                    assertEquals(expectedActions,calls.get("POST "+path+"/challenges").get());assertEquals(expectedActions,calls.get("POST "+path).get());
+                    assertEquals(acceptedLifecycles,jdbc.queryForObject("select count(*) from enterprise_audit where action='FENCE_DESKTOP_GENERATION' and object_id=?",Long.class,task));
+                    assertEquals(rejectedLifecycles,jdbc.queryForObject("select count(*) from enterprise_audit where action='REJECT_GENERATION_LIFECYCLE' and object_id=?",Long.class,task));
+                    if(authenticationFailure){
+                        var stats=JSON.map(observed.get("stats"));assertEquals(0,stats.get("upstreamCalls"));assertEquals(0,stats.get("confirmationPosts"));assertEquals(1,stats.get("cleanupPosts"));
+                        assertNull(observed.get("activityEvidence"));assertNull(observed.get("activitySnapshot"));assertEquals("LOCAL_FIXTURE_ONLY",observed.get("cleanupProjection"));
+                        var cleanups=(List<?>)observed.get("credentialCleanups");assertEquals(1,cleanups.size());var cleanup=JSON.map(cleanups.getFirst());
+                        assertEquals(JSON.map(observed.get("chatStop")).get("cleanupOperationId"),JSON.map(cleanup.get("intent")).get("operationId"));
+                        var cleanupReceipt=JSON.map(cleanup.get("receipt"));assertEquals("ACCEPTED",cleanupReceipt.get("state"));assertEquals(false,cleanupReceipt.get("executionAuthorized"));
+                        var localCredential=JSON.map(cleanupReceipt.get("credential"));assertEquals("REVOKED",localCredential.get("state"));assertEquals("PENDING",localCredential.get("cleanupState"));
+                    }
                 }else {assertEquals("UNKNOWN",observed.get("nativeState"));assertTrue(reports.isEmpty());assertFalse(calls.keySet().stream().anyMatch(path->path.contains("lifecycle")));}
+                assertEquals(acceptedLifecycles,jdbc.queryForObject("select count(*) from enterprise_ai_generation_lifecycle_receipt r join enterprise_ai_generation_lifecycle_challenge c using(operation_id) where c.task_id=?::uuid and r.state='ACCEPTED' and c.consumed_at is not null",Long.class,task));
+                assertEquals(rejectedLifecycles,jdbc.queryForObject("select count(*) from enterprise_ai_generation_lifecycle_receipt r join enterprise_ai_generation_lifecycle_challenge c using(operation_id) where c.task_id=?::uuid and r.state='REJECTED' and c.consumed_at is not null",Long.class,task));
                 var closures=(List<?>)observed.get("closures");boolean completeText=List.of("success","lost-confirm-ack").contains(scenario);
                 assertEquals(completeText?1:0,closures.size());
                 assertEquals(completeText?1L:0L,jdbc.queryForObject("select count(*) from enterprise_ai_generation_closure_receipt r join enterprise_ai_generation_closure_challenge c using(operation_id) where c.task_id=?::uuid and r.state='REJECTED' and r.error_code='CLOSURE_SOURCE_UNAVAILABLE' and c.consumed_at is not null",Long.class,task));
@@ -1171,10 +1200,11 @@ class NativeTurnActivationIT {
                 assertEquals("READY",jdbc.queryForObject("select state from enterprise_ai_task where id=?::uuid",String.class,task));
                 assertEquals(1,calls.get("GET /desktop/ai/tasks/"+task+"/execution-deadline").get());
                 var clock=limits.snapshot(task);
-                assertEquals(deadlineCase?6000L:120000L,clock.limits().maxActiveMillis());
+                assertEquals(fixtureMaxActiveMillis,clock.limits().maxActiveMillis());
                 if(deadlineCase){
-                    assertTrue(clock.activeTimeUpperBoundMillis()>=6000,"Actual PG clock must have elapsed; no test clock replacement");
+                    assertTrue(clock.activeTimeUpperBoundMillis()>=fixtureMaxActiveMillis,"Actual PG clock must have elapsed; no test clock replacement");
                     var stop=JSON.map(observed.get("deadlineStopEvidence"));assertEquals(true,stop.get("beforeFixtureShutdown"));
+                    assertEquals(true,stop.get("executionNativeProcessesStopped"));
                     assertEquals(0,JSON.map(observed.get("stats")).get("upstreamCalls"));
                     assertEquals("TASK_ACTIVE_TIME_LIMIT_EXCEEDED",assertThrows(EnterpriseException.class,()->((DesktopTaskService)beans.get("tasks")).executionDeadline(task)).code());
                 }
@@ -1627,21 +1657,30 @@ class NativeTurnActivationIT {
             .method(method,body==null?java.net.http.HttpRequest.BodyPublishers.noBody():java.net.http.HttpRequest.BodyPublishers.ofString(body)).build();
         var response=client.send(request,java.net.http.HttpResponse.BodyHandlers.ofString());assertEquals(status,response.statusCode(),response.body());return JSON.read(response.body(),Map.class);
     }
-    /** A fixture creates the existing legacy retirement operation directly; it grants no native delete authority. */
-    private String insertRetirementOperation(String command){
+    /** Deliberately incomplete original operation, used only to verify transaction and isolation rejection. */
+    private String insertOrphanRetirementOperation(String command){
         String id=uuid();
         jdbc.update("""
             insert into enterprise_ai_operation(id,origin_command_id,actor_id,actor_login,actor_auth_version,origin_session_ref,
-                kind,target_type,target_id,state,phase,desired_revision,intent)
-            select ?::uuid,?,2,'fixture.admin',1,ref,'REVISION_RETIRE','MODEL',200,'ACCEPTED','VALIDATING',1,'{}'::jsonb
+                kind,target_type,target_id,state,phase,desired_revision,intent,execution_backend)
+            select ?::uuid,?,2,'fixture.admin',1,ref,'REVISION_RETIRE','MODEL',200,'ACCEPTED','VALIDATING',1,
+                '{"providerId":"30","modelId":"200","modelRevision":"1","providerConfigVersion":"1","baseVersion":"1"}'::jsonb,'LITELLM_DB_API'
             from enterprise_ai_origin_session where actor_id=2 limit 1
             """,id,command);
         return id;
     }
-    private String retirementOperation(){
-        String command=uuid();
-        return store.command(ADMIN,command,"AI_REVISION_RETIRE","200:1",Map.of("revision","1"),
-            ()->Map.of("operationId",insertRetirementOperation(command))).get("operationId").toString();
+    private void rawRetireMapping(){
+        jdbc.update("update enterprise_ai_model set enabled=false,active_revision=null,active_price_revision=null where id=200");
+        jdbc.update("update enterprise_ai_model_revision set retired_at=clock_timestamp() where model_id=200 and revision=1");
+    }
+    private void retirementBlockedByBusinessReferences(){
+        String beforeModel=all("enterprise_ai_model"),beforeRevision=all("enterprise_ai_model_revision"),beforeOperations=all("enterprise_ai_operation");
+        var source=new ModelRetirementDependencies(store,JSON);var census=source.census(200,1,null);
+        assertTrue(census.dependencies().stream().anyMatch(d->Set.of("GENERATION","GENERATION_CLOCK","CREDENTIAL","NATIVE_DELIVERY","NATIVE_HOLD","NATIVE_CALL").contains(d.type())));
+        assertEquals("REVISION_REFERENCED",assertThrows(EnterpriseException.class,()->source.requireReady(census)).code());
+        var failure=assertThrows(DataAccessException.class,()->store.tx(()->{rawRetireMapping();return null;}));
+        assertTrue(failure.getMostSpecificCause().getMessage().contains("authoritative dependency completion"),failure.getMessage());
+        assertEquals(beforeModel,all("enterprise_ai_model"));assertEquals(beforeRevision,all("enterprise_ai_model_revision"));assertEquals(beforeOperations,all("enterprise_ai_operation"));
     }
     private List<ModelRetirementDependencies.Dependency> retirementDependencies(){return new ModelRetirementDependencies(store,JSON).census(200,1,null).dependencies();}
     private void retirementDependency(String type,String id,String reason,boolean unknown){
@@ -1652,8 +1691,7 @@ class NativeTurnActivationIT {
         retirementDependency("NATIVE_HOLD",h.id(),"NATIVE_REQUEST_HOLD_PENDING",false);
         retirementDependency("NATIVE_DELIVERY",prepared.delivery(),"NATIVE_KEY_DELIVERY_NOT_CLEANED",false);
         retirementDependency("GENERATION_CLOCK","clock:"+prepared.task()+":1","NATIVE_GENERATION_CLOCK_NOT_CLOSED",false);
-        var source=new ModelRetirementDependencies(store,JSON);
-        assertThrows(EnterpriseException.class,()->source.requireReady(source.census(200,1,null)));
+        retirementBlockedByBusinessReferences();
     }
     @Test void businessRetirementClosedTurnDoesNotSettleFinishedNativeCall(){
         var terminal=closureTerminal("COMPLETED",true,true);assertEquals("ACCEPTED",recordClosure(closure(),closureIntent(terminal)).get("state"));
@@ -1663,18 +1701,18 @@ class NativeTurnActivationIT {
         assertEquals(1L,count("enterprise_ai_generation_preparation"));assertEquals(1L,count("enterprise_ai_native_turn_activation"));
         assertEquals(1,new TaskExecutionLimitService(store,"3","120","2").snapshot(prepared.task()).unresolvedConsumedCalls());
         assertNull(jdbc.queryForObject("select retired_at from enterprise_ai_model_revision where model_id=200 and revision=1",Timestamp.class));
+        retirementBlockedByBusinessReferences();
     }
     @ParameterizedTest @ValueSource(strings={"OBSERVE","CONFIRM","SEND"})
-    void businessRetirementStopsNewNativePermissionButAllowsOriginalFinish(String step){
+    void businessRetirementBlockedByLiveOwnershipLeavesNativePermissionAvailable(String step){
         businessAuthority();Hold original=step.equals("OBSERVE")?null:businessObserve(uuid());if(step.equals("SEND"))confirm(original);
-        retirementOperation();String before=all("enterprise_ai_native_request_hold_event");
-        var failure=assertThrows(DataAccessException.class,()->{
-            if(step.equals("OBSERVE"))businessObserve(uuid());else if(step.equals("CONFIRM"))confirm(original);else holds.claim(principal,original.id());
-        });assertTrue(failure.getMessage().contains("retired or retiring mapping"));assertEquals(before,all("enterprise_ai_native_request_hold_event"));
-        assertEquals(step.equals("SEND")?"CONFIRMED":"PREPARED",step.equals("SEND")?holds.get(principal,original.id()).state():generation());
+        retirementBlockedByBusinessReferences();
+        if(step.equals("OBSERVE"))assertEquals("HELD",businessObserve(uuid()).state());
+        else if(step.equals("CONFIRM")){confirm(original);assertEquals("RUNNING",generation());}
+        else assertTrue(holds.claim(principal,original.id()).maySend());
     }
-    @Test void businessRetirementLatePhysicalFinishPreservesUnresolvedNativeResult(){
-        businessAuthority();var h=businessObserve(uuid());confirm(h);assertTrue(holds.claim(principal,h.id()).maySend());retirementOperation();
+    @Test void businessRetirementBlockedByClaimedSendRetainsUnknownAndTransportFinish(){
+        businessAuthority();var h=businessObserve(uuid());confirm(h);assertTrue(holds.claim(principal,h.id()).maySend());retirementBlockedByBusinessReferences();
         retirementDependency("NATIVE_HOLD",h.id(),"NATIVE_REQUEST_SEND_UNRESOLVED",true);
         holds.finish(principal,h.id(),false);assertEquals("UNKNOWN",holds.get(principal,h.id()).state());
         retirementDependency("NATIVE_HOLD",h.id(),"NATIVE_REQUEST_SEND_UNRESOLVED",true);
@@ -1682,76 +1720,90 @@ class NativeTurnActivationIT {
         retirementDependency("NATIVE_CALL",h.id(),"NATIVE_CALL_RESULT_UNRECONCILED",true);
         assertEquals(1,new TaskExecutionLimitService(store,"3","120","2").snapshot(prepared.task()).unresolvedConsumedCalls());
     }
-    @Test void businessRetirementUnsentCredentialCannotBeginIssue(){
-        retirementOperation();String before=all("enterprise_ai_native_credential");
-        var failure=assertThrows(DataAccessException.class,()->store.tx(()->{
-            jdbc.update("update enterprise_ai_native_credential set state='ISSUE_UNKNOWN',send_started_at=clock_timestamp(),cleanup_state='PENDING',version=version+1 where id=?::uuid",prepared.credential());credentialEvent();return null;
-        }));assertTrue(failure.getMessage().contains("retired or retiring mapping"));assertEquals(before,all("enterprise_ai_native_credential"));
+    @Test void businessRetirementUnsentCredentialBlocksRetirementAndCanBeginOriginalIssue(){
+        retirementBlockedByBusinessReferences();
+        store.tx(()->{jdbc.update("update enterprise_ai_native_credential set state='ISSUE_UNKNOWN',send_started_at=clock_timestamp(),cleanup_state='PENDING',version=version+1 where id=?::uuid",prepared.credential());credentialEvent();return null;});
+        assertEquals("ISSUE_UNKNOWN",jdbc.queryForObject("select state from enterprise_ai_native_credential where id=?::uuid",String.class,prepared.credential()));
+        retirementDependency("CREDENTIAL",prepared.credential(),"NATIVE_CREDENTIAL_NOT_CLEANED",true);
     }
-    @Test void businessRetirementUnsentSameTransactionCannotAcquireIssueThenRetire(){
-        String before=all("enterprise_ai_native_credential"),operations=all("enterprise_ai_operation");
-        var failure=assertThrows(org.springframework.transaction.TransactionSystemException.class,()->store.tx(()->{
-            jdbc.update("update enterprise_ai_native_credential set state='ISSUE_UNKNOWN',send_started_at=clock_timestamp(),cleanup_state='PENDING',version=version+1 where id=?::uuid",prepared.credential());credentialEvent();retirementOperation();return null;
-        }));assertTrue(failure.getRootCause().getMessage().contains("retired or retiring mapping"));assertEquals(before,all("enterprise_ai_native_credential"));assertEquals(operations,all("enterprise_ai_operation"));
+    @Test void businessRetirementUnsentSameTransactionCannotIssueAndMarkMappingRetired(){
+        String before=all("enterprise_ai_native_credential"),operations=all("enterprise_ai_operation"),model=all("enterprise_ai_model");
+        var failure=assertThrows(DataAccessException.class,()->store.tx(()->{
+            jdbc.update("update enterprise_ai_native_credential set state='ISSUE_UNKNOWN',send_started_at=clock_timestamp(),cleanup_state='PENDING',version=version+1 where id=?::uuid",prepared.credential());credentialEvent();rawRetireMapping();return null;
+        }));assertTrue(failure.getMostSpecificCause().getMessage().contains("authoritative dependency completion"));assertEquals(before,all("enterprise_ai_native_credential"));assertEquals(operations,all("enterprise_ai_operation"));assertEquals(model,all("enterprise_ai_model"));
     }
     @ParameterizedTest @ValueSource(strings={"AVAILABLE","CLAIMING"})
-    void businessRetirementDeliveryCannotClaimButCanInvalidate(String state){
+    void businessRetirementDeliveryBlocksRetirementButKeepsOriginalClaimAndInvalidation(String state){
         issueMetadata(NATIVE_AUTHENTICATION_FIXTURE_KEY);
         if(state.equals("CLAIMING"))store.tx(()->{jdbc.update("update enterprise_ai_native_delivery set state='CLAIMING',claim_nonce=?::uuid,claim_started_at=clock_timestamp(),version=version+1 where id=?::uuid",uuid(),prepared.delivery());deliveryEvent();return null;});
-        retirementOperation();String before=all("enterprise_ai_native_delivery");
-        var failure=assertThrows(DataAccessException.class,()->store.tx(()->{
+        String before=all("enterprise_ai_native_delivery");retirementBlockedByBusinessReferences();assertEquals(before,all("enterprise_ai_native_delivery"));
+        store.tx(()->{
             if(state.equals("AVAILABLE"))jdbc.update("update enterprise_ai_native_delivery set state='CLAIMING',claim_nonce=?::uuid,claim_started_at=clock_timestamp(),version=version+1 where id=?::uuid",uuid(),prepared.delivery());
             else jdbc.update("update enterprise_ai_native_delivery set state='CLAIMED',claimed_at=clock_timestamp(),version=version+1 where id=?::uuid",prepared.delivery());
             deliveryEvent();return null;
-        }));assertTrue(failure.getMessage().contains("retired or retiring mapping"));assertEquals(before,all("enterprise_ai_native_delivery"));
+        });
+        assertEquals(state.equals("AVAILABLE")?"CLAIMING":"CLAIMED",jdbc.queryForObject("select state from enterprise_ai_native_delivery where id=?::uuid",String.class,prepared.delivery()));
         store.tx(()->{jdbc.update("update enterprise_ai_native_delivery set state='INVALIDATED',version=version+1 where id=?::uuid",prepared.delivery());deliveryEvent();return null;});
         assertEquals("INVALIDATED",jdbc.queryForObject("select state from enterprise_ai_native_delivery where id=?::uuid",String.class,prepared.delivery()));
         assertTrue(retirementDependencies().stream().noneMatch(d->d.type().equals("NATIVE_DELIVERY")));
         assertTrue(retirementDependencies().stream().anyMatch(d->d.type().equals("CREDENTIAL")));
     }
-    @Test void businessRetirementUnsentLateOriginalIssueAckIsRetainedButCannotBeDelivered(){
+    @Test void businessRetirementUnsentLateOriginalIssueAckRemainsDeliverableAfterRetirementRejection(){
         store.tx(()->{jdbc.update("update enterprise_ai_native_credential set state='ISSUE_UNKNOWN',send_started_at=clock_timestamp(),cleanup_state='PENDING',version=version+1 where id=?::uuid",prepared.credential());credentialEvent();return null;});
-        retirementOperation();
+        retirementBlockedByBusinessReferences();
         store.tx(()->{
             jdbc.update("insert into enterprise_ai_native_delivery(id,credential_id,session_ref,execution_instance_id,ciphertext_hash,expires_at) select c.delivery_id,c.id,c.session_ref,c.execution_instance_id,repeat('e',64),least(clock_timestamp()+interval '30 seconds',l.expires_at) from enterprise_ai_native_credential c join enterprise_ai_binding_lease l on l.id=c.lease_id where c.id=?::uuid",prepared.credential());deliveryEvent();
             jdbc.update("update enterprise_ai_native_credential set state='ACTIVE',native_fingerprint=?,native_expires_at=clock_timestamp()+interval '240 seconds',cleanup_state='NOT_REQUESTED',version=version+1 where id=?::uuid",ExecutionProof.hash(NATIVE_AUTHENTICATION_FIXTURE_KEY.getBytes(java.nio.charset.StandardCharsets.US_ASCII)),prepared.credential());credentialEvent();return null;
         });
         assertNotNull(jdbc.queryForObject("select native_fingerprint from enterprise_ai_native_credential where id=?::uuid",String.class,prepared.credential()));
-        var failure=assertThrows(DataAccessException.class,()->store.tx(()->{jdbc.update("update enterprise_ai_native_delivery set state='CLAIMING',claim_nonce=?::uuid,claim_started_at=clock_timestamp(),version=version+1 where id=?::uuid",uuid(),prepared.delivery());deliveryEvent();return null;}));
-        assertTrue(failure.getMessage().contains("retired or retiring mapping"));assertEquals("AVAILABLE",jdbc.queryForObject("select state from enterprise_ai_native_delivery where id=?::uuid",String.class,prepared.delivery()));
-        retirementDependency("NATIVE_DELIVERY",prepared.delivery(),"NATIVE_KEY_DELIVERY_NOT_CLEANED",false);
+        store.tx(()->{jdbc.update("update enterprise_ai_native_delivery set state='CLAIMING',claim_nonce=?::uuid,claim_started_at=clock_timestamp(),version=version+1 where id=?::uuid",uuid(),prepared.delivery());deliveryEvent();return null;});
+        assertEquals("CLAIMING",jdbc.queryForObject("select state from enterprise_ai_native_delivery where id=?::uuid",String.class,prepared.delivery()));
+        retirementDependency("NATIVE_DELIVERY",prepared.delivery(),"NATIVE_KEY_DELIVERY_NOT_CLEANED",true);
         assertEquals("PREPARED",generation());assertEquals(0L,count("enterprise_ai_native_request_hold"));
     }
-    @Test void businessRetirementClaimDeadlineCannotEraseUnknownOriginalSend() throws Exception {
-        businessAuthority();var h=businessObserve(uuid());confirm(h);assertTrue(holds.claim(principal,h.id()).maySend());retirementOperation();
+    @Test void businessRetirementBlockedByClaimedSendDeadlineStillPreservesUnknown() throws Exception {
+        businessAuthority();var h=businessObserve(uuid());confirm(h);assertTrue(holds.claim(principal,h.id()).maySend());retirementBlockedByBusinessReferences();
         Thread.sleep(Math.max(1,Duration.between(Instant.now(),h.expiresAt()).toMillis()+100));
         assertEquals("SEND_CLAIMED",holds.get(principal,h.id()).state());retirementDependency("NATIVE_HOLD",h.id(),"NATIVE_REQUEST_SEND_UNRESOLVED",true);
         assertEquals(1,new TaskExecutionLimitService(store,"3","120","2").snapshot(prepared.task()).unresolvedConsumedCalls());
         holds.cancel(principal,h.id());assertEquals("UNKNOWN",holds.get(principal,h.id()).state());retirementDependency("NATIVE_HOLD",h.id(),"NATIVE_REQUEST_SEND_UNRESOLVED",true);
     }
     @ParameterizedTest @ValueSource(ints={org.springframework.transaction.TransactionDefinition.ISOLATION_REPEATABLE_READ,org.springframework.transaction.TransactionDefinition.ISOLATION_SERIALIZABLE})
-    void businessRetirementUnsentUnsupportedIsolationCannotAcquireIssue(int isolation){
+    void businessRetirementUnsentKeyAdmissionRejectsUnsupportedIsolation(int isolation){
         String before=all("enterprise_ai_native_credential");var tx=new TransactionTemplate(new DataSourceTransactionManager(data));tx.setIsolationLevel(isolation);
         var failure=assertThrows(DataAccessException.class,()->tx.execute(status->{jdbc.update("update enterprise_ai_native_credential set state='ISSUE_UNKNOWN',send_started_at=clock_timestamp(),cleanup_state='PENDING',version=version+1 where id=?::uuid",prepared.credential());credentialEvent();return null;}));
         assertTrue(failure.getMessage().contains("NATIVE_RETIREMENT_ISOLATION_UNSUPPORTED"));assertEquals(before,all("enterprise_ai_native_credential"));
     }
     @ParameterizedTest @ValueSource(ints={org.springframework.transaction.TransactionDefinition.ISOLATION_REPEATABLE_READ,org.springframework.transaction.TransactionDefinition.ISOLATION_SERIALIZABLE})
-    void businessRetirementUnsupportedIsolationCannotInsertFence(int isolation){
+    void businessRetirementOrphanOperationRejectsUnsupportedIsolation(int isolation){
         String command=uuid();store.command(ADMIN,command,"AI_RETIREMENT_LOCK_FIXTURE","200:1",Map.of(),()->Map.of("fixture",true));String before=all("enterprise_ai_operation");
         var tx=new TransactionTemplate(new DataSourceTransactionManager(data));tx.setIsolationLevel(isolation);
-        var failure=assertThrows(DataAccessException.class,()->tx.execute(status->insertRetirementOperation(command)));
+        var failure=assertThrows(DataAccessException.class,()->tx.execute(status->insertOrphanRetirementOperation(command)));
         assertTrue(failure.getMessage().contains("NATIVE_RETIREMENT_ISOLATION_UNSUPPORTED"));assertEquals(before,all("enterprise_ai_operation"));
     }
-    @Test void businessRetirementCommittedFenceWinsAgainstWaitingHold() throws Exception {
+    @Test void businessRetirementOrphanOperationCannotCommitOrCreateFence(){
+        String before=all("enterprise_ai_operation"),command=uuid();
+        var failure=assertThrows(org.springframework.transaction.TransactionSystemException.class,()->store.command(ADMIN,command,"AI_NATIVE_REVISION_RETIRE","200:1",Map.of(),()->Map.of("operationId",insertOrphanRetirementOperation(command))));
+        assertTrue(failure.getMostSpecificCause().getMessage().contains("native operation requires its matching durable intent"));
+        assertEquals(before,all("enterprise_ai_operation"));assertEquals(0L,count("enterprise_ai_native_model_retirement_intent"));
+        businessAuthority();assertEquals("HELD",businessObserve(uuid()).state());
+    }
+    @Test void businessRetirementOrphanOperationRollsBackBeforeWaitingHoldCanObserveIt() throws Exception {
         businessAuthority();String command=uuid();store.command(ADMIN,command,"AI_RETIREMENT_LOCK_FIXTURE","200:1",Map.of(),()->Map.of("fixture",true));
         var entered=new CountDownLatch(1);var release=new CountDownLatch(1);var pool=Executors.newFixedThreadPool(2);
         try{
-            // No Java root lock: the raw operation INSERT must acquire the migration's SQL lock.
-            var retiring=pool.submit(()->store.tx(()->{insertRetirementOperation(command);entered.countDown();try{assertTrue(release.await(15,TimeUnit.SECONDS));}catch(InterruptedException failure){Thread.currentThread().interrupt();throw new AssertionError(failure);}return null;}));
+            var retiring=pool.submit(()->assertThrows(org.springframework.transaction.TransactionSystemException.class,()->store.tx(()->{
+                // The real operation trigger acquires the root/control lock; its missing intent must prevent commit.
+                insertOrphanRetirementOperation(command);entered.countDown();
+                try{assertTrue(release.await(15,TimeUnit.SECONDS));}catch(InterruptedException failure){Thread.currentThread().interrupt();throw new AssertionError(failure);}
+                return null;
+            })));
             assertTrue(entered.await(15,TimeUnit.SECONDS));var observation=pool.submit(()->businessObserve(uuid()));
-            assertThrows(TimeoutException.class,()->observation.get(200,TimeUnit.MILLISECONDS));release.countDown();retiring.get(15,TimeUnit.SECONDS);
-            var failure=assertThrows(ExecutionException.class,()->observation.get(15,TimeUnit.SECONDS));assertInstanceOf(DataAccessException.class,failure.getCause());
-            assertEquals(0L,count("enterprise_ai_native_request_hold"));assertEquals("PREPARED",generation());
+            assertThrows(TimeoutException.class,()->observation.get(200,TimeUnit.MILLISECONDS));release.countDown();
+            assertTrue(retiring.get(15,TimeUnit.SECONDS).getMostSpecificCause().getMessage().contains("native operation requires its matching durable intent"));
+            assertEquals("HELD",observation.get(15,TimeUnit.SECONDS).state());assertEquals(1L,count("enterprise_ai_native_request_hold"));assertEquals("PREPARED",generation());
+            assertEquals(0,jdbc.queryForObject("select count(*) from enterprise_ai_operation where kind='REVISION_RETIRE'",Integer.class));
+            assertTrue(jdbc.queryForObject("select enabled and active_revision=1 and active_price_revision=2 from enterprise_ai_model where id=200",Boolean.class));
         }finally{release.countDown();pool.shutdownNow();}
     }
     private boolean winner(Hold held,CountDownLatch barrier) throws Exception {barrier.await();try{confirm(held);return true;}catch(EnterpriseException conflict){assertEquals("REQUEST_HOLD_CONFIRMATION_REPLAYED",conflict.code());return false;}}
@@ -1786,7 +1838,7 @@ class NativeTurnActivationIT {
         var beans=new DefaultListableBeanFactory();beans.registerSingleton("nativeCredentialApi",providerApi);
         var intents=new NativeCredentialIntentRepository(store,JSON);
         var operations=new AiOperationService(store,sessions,JSON,List.of(new NativeProviderCredentialHandler(intents,beans.getBeanProvider(NativeCredentialApiAdapter.class))));
-        var digest=new CommandDigest(MAPPER,"outer","outer:"+key);var metadata=new CredentialMetadataRepository(jdbc,JSON);
+        var digest=new CommandDigest(MAPPER,"outer","outer:"+key);var metadata=new NativeProviderCredentialQueryService(store);
         var impacts=new AiImpactService(store,JSON,digest,List.of(new ProviderCredentialImpactSource(store,JSON,new AiCatalogPolicy("api.deepseek.com","CNY"),metadata)));
         var credentials=new NativeProviderCredentialService(store,JSON,sessions,impacts,operations,new NativeSecretContentHmac("native-fixture","native-fixture:"+key),intents,beans.getBeanProvider(NativeCredentialApiAdapter.class));
         var preview=impacts.preview(ADMIN,JSON.read(JSON.write(Map.of("action","CREDENTIAL_REPLACE","targetId","30","expectedVersion","1","proposed",Map.of("fields",List.of(Map.of("name","apiKey","action","REPLACE"))))),AiContracts.PreviewRequest.class));

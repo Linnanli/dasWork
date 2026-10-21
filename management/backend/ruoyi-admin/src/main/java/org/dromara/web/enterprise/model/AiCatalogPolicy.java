@@ -94,8 +94,8 @@ public class AiCatalogPolicy {
         return values.stream().sorted().toList();
     }
     public Capabilities capabilities() {
-        // This is the historical draft contract; native input readiness is reported separately.
-        List<String> blocked = new ArrayList<>(List.of("LEGACY_EXECUTION_RETIRED"));
+        // Configuration input readiness is separate from native execution qualification.
+        List<String> blocked = new ArrayList<>(List.of("ONLINE_QUALIFICATION_NOT_CONNECTED"));
         if (hosts.isEmpty()) blocked.add("PROVIDER_EGRESS_NOT_CONFIGURED");
         if (settlementCurrency.isEmpty()) blocked.add("SETTLEMENT_CURRENCY_NOT_CONFIGURED");
         return new Capabilities(List.of(profile(PROTOCOL)), List.of(new CredentialField("apiKey", true)), profile(PROTOCOL).capabilities(),

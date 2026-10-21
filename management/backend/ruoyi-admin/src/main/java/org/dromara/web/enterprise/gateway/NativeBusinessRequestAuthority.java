@@ -67,8 +67,6 @@ public final class NativeBusinessRequestAuthority implements Authority {
                 and o.actor_id=p.runtime_actor_id and s.actor_id=p.runtime_actor_id and s.auth_version=p.runtime_auth_version
                 and p.policy_epoch=control.policy_epoch and g.policy_epoch=p.policy_epoch and p.catalog_version=control.catalog_version
                 and enterprise_ai_native_execution_key_is_current(c.id)
-                and not exists(select 1 from enterprise_ai_billing_model_pause where model_id=g.model_id)
-                and not exists(select 1 from enterprise_ai_request where task_id=p.task_id)
                 and ((a.hold_id is null and l.sequence=1 and enterprise_ai_prepared_credential_source_is_current(p.binding_id))
                     or (a.hold_id is not null and g.state='RUNNING' and b.state='ACTIVE' and t.state='RUNNING'
                         and t.version=a.task_version_after and g.thread_id=a.native_thread_id and g.native_turn_id=a.native_turn_id))

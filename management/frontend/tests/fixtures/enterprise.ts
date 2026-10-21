@@ -96,7 +96,7 @@ export class Deployment {
     this.backendURL = 'http://' + (await this.compose(['port', 'backend', '8080']));
     await this.waitReady();
     expect(await this.sql("select string_agg(version, ',' order by version) from enterprise_schema_history")).toBe(
-      'V001,V002,V003,V004,V005,V006,V007,V008,V009,V010,V011,V012,V013,V014,V015,V016,V017,V018,V019,V020,V021,V022,V023,V024,V025,V026,V027,V028,V029,V030,V031,V032,V033,V034,V035,V036,V037,V038,V039,V040,V041,V042,V043,V044,V045,V046,V047,V048,V049,V050,V051,V052,V053,V054,V055,V056,V057,V058,V059,V060,V061,V062,V065,V066,V067,V068,V069,V070,V071,V072,V073,V074,V075,V076,V077,V078,V079,V080,V081,V082'
+      'V001,V002,V003,V004,V005,V006,V007,V008,V009'
     );
   }
   async restartBackend() {
@@ -146,8 +146,8 @@ export class Deployment {
   }
   async reset() {
     await this
-      .sql(`truncate enterprise_ai_secret_volume,enterprise_ai_control_outbox,enterprise_ai_model_grant_item,enterprise_ai_model_grant,enterprise_ai_integration_outbox,enterprise_ai_operation,enterprise_ai_impact_item,enterprise_ai_impact_preview,enterprise_ai_origin_session,enterprise_ai_session_revocation,
-      enterprise_ai_price_source_ref,enterprise_ai_price_item,enterprise_ai_price_revision,enterprise_ai_price_source,
+      .sql(`truncate enterprise_ai_control_outbox,enterprise_ai_model_grant_item,enterprise_ai_model_grant,enterprise_ai_integration_outbox,enterprise_ai_operation,enterprise_ai_impact_item,enterprise_ai_impact_preview,enterprise_ai_origin_session,enterprise_ai_session_revocation,
+      enterprise_ai_price_source_ref,enterprise_ai_price_revision,enterprise_ai_price_source,
       enterprise_ai_model_revision,enterprise_ai_model,enterprise_ai_provider_config_revision,enterprise_ai_provider,enterprise_ai_task,
       enterprise_management_scope,enterprise_delivery,
       enterprise_command,enterprise_command_claim,enterprise_audit,enterprise_import_batch,

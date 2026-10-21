@@ -1,4 +1,3 @@
-import { registerTaskChatIpc } from './taskExecution/registerTaskChatIpc'
 import {
   app,
   shell,
@@ -14,7 +13,6 @@ import {
 } from 'electron'
 import { randomUUID } from 'node:crypto'
 import { ModelCatalogService } from './models/ModelCatalogService'
-import { registerModelCatalogIpc } from './models/registerModelCatalogIpc'
 import { mkdir, stat } from 'node:fs/promises'
 import { join } from 'path'
 import { electronApp, optimizer, is } from '@electron-toolkit/utils'
@@ -72,7 +70,6 @@ import { registerAuthIpc } from './auth/registerAuthIpc'
 import { TaskService } from './taskExecution/TaskService'
 import { ThreadOwnerStore } from './taskExecution/ThreadOwnerStore'
 import { NativeThreadHost } from './taskExecution/NativeThreadHost'
-import { registerTaskIpc } from './taskExecution/registerTaskIpc'
 import { ComposerContextCatalogService } from './composerContext/ComposerContextCatalogService'
 import { ComposerContextChangeBroker } from './composerContext/ComposerContextChangeBroker'
 import { ComposerContextSearchService } from './composerContext/ComposerContextSearchService'
@@ -221,9 +218,6 @@ let executionIdentity: ExecutionIdentity | undefined
 let authIpc: ReturnType<typeof registerAuthIpc> | undefined
 let taskService: TaskService | undefined
 let modelCatalog: ModelCatalogService | undefined
-let modelCatalogIpc: ReturnType<typeof registerModelCatalogIpc> | undefined
-let taskChatIpc: ReturnType<typeof registerTaskChatIpc> | undefined
-let taskIpc: ReturnType<typeof registerTaskIpc> | undefined
 let accountWindow: BrowserWindow | undefined
 let workbenchSession: PrivateSession | null = null
 let workbenchEpoch = 0
@@ -1170,29 +1164,6 @@ app.whenReady().then(async () => {
     windowForSender: (event) => BrowserWindow.fromWebContents(event.sender),
     devRendererUrl: is.dev ? process.env.ELECTRON_RENDERER_URL : undefined
   })
-  if (authService.configured) {
-    modelCatalogIpc = registerModelCatalogIpc({
-      ipcMain,
-      service: modelCatalog!,
-      windowForSender: (event) =>
-        accountWindow?.webContents === event.sender ? accountWindow : null,
-      devRendererUrl: is.dev ? process.env.ELECTRON_RENDERER_URL : undefined
-    })
-    taskIpc = registerTaskIpc({
-      ipcMain,
-      service: taskService!,
-      windowForSender: (event) =>
-        accountWindow?.webContents === event.sender ? accountWindow : null,
-      devRendererUrl: is.dev ? process.env.ELECTRON_RENDERER_URL : undefined
-    })
-    taskChatIpc = registerTaskChatIpc({
-      ipcMain,
-      service: taskService!,
-      windowForSender: (event) =>
-        accountWindow?.webContents === event.sender ? accountWindow : null,
-      devRendererUrl: is.dev ? process.env.ELECTRON_RENDERER_URL : undefined
-    })
-  }
   createWindow()
   app.on('activate', () => {
     if (BrowserWindow.getAllWindows().length === 0) createWindow(codexRuntime)
@@ -1875,9 +1846,6 @@ app.on(
   createBeforeQuitHandler({
     shutdown: async () => {
       authIpc?.dispose()
-      taskChatIpc?.dispose()
-      taskIpc?.dispose()
-      modelCatalogIpc?.dispose()
       await authService?.shutdown()
       await workbenchQueue.catch(() => undefined)
       await stopWorkbench()

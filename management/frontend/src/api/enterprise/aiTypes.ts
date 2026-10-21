@@ -96,7 +96,7 @@ export interface ModelView extends ModelFields {
   enabled: boolean;
   version: string;
   isDefault: boolean;
-  active: { revision: string; priceRevision: string; releaseId: string } | null;
+  active: { revision: string; priceRevision: string } | null;
   candidate: { revision: string; checkId: string | null; checkStatus: string | null } | null;
   configuration: {
     businessState: string;
@@ -217,7 +217,7 @@ export type OperationKind =
   | 'MODEL_CHECK'
   | 'MODEL_ACTIVATE'
   | 'MODEL_REGISTER'
-  | 'RESOURCE_CLEANUP';
+  | 'REVISION_RETIRE';
 export type OperationState =
   | 'ACCEPTED'
   | 'RUNNING'
@@ -237,8 +237,8 @@ export interface AiAccepted {
   pollAfterSeconds: number;
 }
 export interface OperationView {
-  executionBackend?: 'LEGACY_PACKAGE' | 'LITELLM_DB_API';
-  originCommandId?: string | null;
+  executionBackend: 'LITELLM_DB_API';
+  originCommandId: string;
   id: string;
   kind: OperationKind;
   targetId: string;
@@ -247,7 +247,6 @@ export interface OperationView {
   phase: string;
   desiredRevision: string | null;
   previousRevision: string | null;
-  releaseId: string | null;
   result: { appliedVersion: string | null; policyEpoch: string | null; appliedAt: string | null } | null;
   error: { code: string; message: string } | null;
   cleanupState: string;

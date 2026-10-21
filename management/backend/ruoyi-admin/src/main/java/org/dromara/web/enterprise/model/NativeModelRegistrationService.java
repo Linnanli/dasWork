@@ -35,7 +35,7 @@ public final class NativeModelRegistrationService {
         intents.requireSendable(model,mapping,cost,expected);String operation=UUID.randomUUID().toString();
         var specification=intents.resolve(model,mapping,cost,command,operation);var credential=specification.credential();
         var intent=new AiOperationService.Intent(String.valueOf(credential.providerId()),String.valueOf(model),String.valueOf(mapping),String.valueOf(cost),String.valueOf(credential.credentialVersion()),
-            String.valueOf(specification.providerConfigVersion()),null,List.of(),null,String.valueOf(expected),null);
+            String.valueOf(specification.providerConfigVersion()),List.of(),null,String.valueOf(expected));
         var accepted=operations.acceptNativeModel(actor,origin,command,String.valueOf(model),intent,reason,operation);
         intents.register(actor,expected,specification);return accepted;
     }

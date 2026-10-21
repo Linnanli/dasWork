@@ -56,7 +56,7 @@ class TaskExecutionCommitSourceIT {
     }
     @Test void generationCommittedFirstPreventsLateOwnerFromManufacturingMissingLimits() throws Exception {
         var owner=prepare(true);var workers=Executors.newSingleThreadExecutor();String label="waiting_owner_"+uuid();
-        try(var c=transaction("legacy_generation")){
+        try(var c=transaction("unfrozen_generation")){
             generation(template(c),owner,owner.thread());
             var result=workers.submit(()->{try(var contender=transaction(label)){own(template(contender),owner);contender.commit();return "COMMITTED";}catch(Exception failure){return messages(failure);} });
             awaitLock(label);assertFalse(result.isDone());c.commit();assertTrue(result.get(15,TimeUnit.SECONDS).contains("TASK_LIMITS_NOT_CONFIGURED"));
@@ -72,12 +72,11 @@ class TaskExecutionCommitSourceIT {
             assertEquals("COMMITTED",result.get(15,TimeUnit.SECONDS));assertEquals(1,count("enterprise_ai_desktop_task_owner"));assertEquals(1,count("enterprise_ai_task_generation_clock"));
         }finally{workers.shutdownNow();}
     }
-    @Test void originalNonDesktopRequestIsRetainedButCannotBeAdoptedAsCaplessDesktopHistory() throws Exception {
+    @Test void originalNonDesktopGenerationAndBindingCannotBeAdoptedAsCaplessDesktopHistory() throws Exception {
         var owner=prepare(true);generation(jdbc,owner,owner.thread());String binding=uuid();
         jdbc.update("insert into enterprise_ai_binding(id,task_id,generation,model_id,model_revision,purpose,state) values(?::uuid,?::uuid,1,100,1,'BUSINESS','PENDING')",binding,owner.task());
-        request(jdbc,owner,binding);
         denied("TASK_LIMITS_NOT_CONFIGURED",()->{try(var c=transaction("late_owner")){own(template(c),owner);c.commit();}});
-        assertEquals(1,count("enterprise_ai_request"));assertEquals(0,count("enterprise_ai_desktop_task_owner"));assertEquals(0,count("enterprise_ai_task_execution_limit"));
+        assertEquals(1,count("enterprise_ai_binding"));assertEquals(0,count("enterprise_ai_desktop_task_owner"));assertEquals(0,count("enterprise_ai_task_execution_limit"));
     }
     @Test void configuredDesktopOwnerThreadClockAndPointerCommitTogether() throws Exception {
         var owner=prepare(true);try(var c=transaction("configured")){var tx=template(c);limits(tx,owner);own(tx,owner);generation(tx,owner,owner.thread());c.commit();}
@@ -92,12 +91,12 @@ class TaskExecutionCommitSourceIT {
         assertEquals(0,count("enterprise_ai_desktop_task_owner"));assertEquals(1,count("enterprise_ai_task_generation_clock"));
         assertEquals("another-task-thread",jdbc.queryForObject("select native_thread_id from enterprise_ai_task_execution_pointer",String.class));
     }
-    @Test void sameTransactionCannotAttachCaplessOwnerAfterLegacyGenerationAndRequest() throws Exception {
+    @Test void sameTransactionCannotAttachCaplessOwnerAfterGenerationAndBinding() throws Exception {
         var owner=prepare(true);
         denied("TASK_LIMITS_NOT_CONFIGURED",()->{try(var c=transaction("late_same_tx")){var tx=template(c);generation(tx,owner,owner.thread());String binding=uuid();
             tx.update("insert into enterprise_ai_binding(id,task_id,generation,model_id,model_revision,purpose,state) values(?::uuid,?::uuid,1,100,1,'BUSINESS','PENDING')",binding,owner.task());
-            request(tx,owner,binding);own(tx,owner);c.commit();}});
-        for(String table:List.of("enterprise_ai_generation","enterprise_ai_request","enterprise_ai_binding","enterprise_ai_desktop_task_owner","enterprise_ai_task_thread"))assertEquals(0,count(table),table);
+            own(tx,owner);c.commit();}});
+        for(String table:List.of("enterprise_ai_generation","enterprise_ai_binding","enterprise_ai_desktop_task_owner","enterprise_ai_task_thread"))assertEquals(0,count(table),table);
     }
     @Test void staleRepeatableSnapshotsCannotWriteOrAdoptTaskExecutionSources() throws Exception {
         var owner=prepare(true);
@@ -139,7 +138,6 @@ class TaskExecutionCommitSourceIT {
         tx.update("insert into enterprise_ai_task_execution_limit(task_id,policy_ref,max_calls,max_active_millis,max_consecutive_failures) values(?::uuid,?,3,120000,2)",owner.task(),policy.policyRef());
         tx.update("insert into enterprise_ai_task_execution_pointer(task_id) values(?::uuid)",owner.task());}
     private void generation(JdbcTemplate tx,Owner owner,String thread){tx.update("insert into enterprise_ai_generation(task_id,generation,session_ref,execution_instance_id,model_id,model_revision,policy_epoch,state,thread_id) values(?::uuid,1,?::uuid,?::uuid,100,1,1,'READY',?)",owner.task(),owner.session(),owner.instance(),thread);}
-    private void request(JdbcTemplate tx,Owner owner,String binding){tx.update("insert into enterprise_ai_request(id,gateway_id,exchange_id,task_id,generation,binding_id,purpose,model_id,model_revision,received_at,payload_hash,admission_hash,organization_snapshot) values(?::uuid,'internal-source-fixture',?::uuid,?::uuid,1,?::uuid,'BUSINESS',100,1,clock_timestamp(),?,?,'{}')",uuid(),uuid(),owner.task(),binding,"a".repeat(64),"b".repeat(64));}
     private Connection transaction(String label) throws Exception {var c=source.getConnection();c.setAutoCommit(false);template(c).queryForObject("select set_config('application_name',?,false)",String.class,label);return c;}
     private JdbcTemplate template(Connection connection){return new JdbcTemplate(new SingleConnectionDataSource(connection,true));}
     private void awaitLock(String label) throws Exception {long end=System.nanoTime()+TimeUnit.SECONDS.toNanos(10);while(System.nanoTime()<end){

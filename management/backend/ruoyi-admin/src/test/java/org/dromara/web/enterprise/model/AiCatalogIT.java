@@ -41,15 +41,15 @@ class AiCatalogIT {
     @BeforeEach void setup(){
         var source=new DriverManagerDataSource("jdbc:postgresql://"+postgres.getHost()+":"+postgres.getMappedPort(5432)+"/ai_catalog_test","ai_catalog_test",PASSWORD);
         jdbc=new JdbcTemplate(source);
-        jdbc.execute("truncate enterprise_ai_control_outbox,enterprise_ai_model_grant_item,enterprise_ai_model_grant,enterprise_ai_price_source_ref,enterprise_ai_price_item,enterprise_ai_price_revision,enterprise_ai_price_source,enterprise_ai_model_revision,enterprise_ai_model,enterprise_ai_provider_config_revision,enterprise_ai_provider,enterprise_command,enterprise_command_claim,enterprise_audit,sys_oper_log,sys_user_role,sys_user restart identity cascade");
+        jdbc.execute("truncate enterprise_ai_control_outbox,enterprise_ai_model_grant_item,enterprise_ai_model_grant,enterprise_ai_price_revision,enterprise_ai_model_revision,enterprise_ai_model,enterprise_ai_provider_config_revision,enterprise_ai_provider,enterprise_command,enterprise_command_claim,enterprise_audit,sys_oper_log,sys_user_role,sys_user restart identity cascade");
         jdbc.update("insert into sys_user(user_id,user_name,nick_name,account_status) values (1,'fixture.admin','管理员','ACTIVE')");
         jdbc.update("insert into sys_user_role(user_id,role_id) select 1,role_id from sys_role where role_key='ENTERPRISE_ADMIN'");
         jdbc.update("update enterprise_instance set organization_version=1,version=1 where id=1");
         jdbc.update("update enterprise_ai_control_state set version=1,policy_epoch=1,catalog_version=1,organization_version=1 where instance_id=1");
         digest=new CommandDigest(JSON,"key","key:"+Base64.getEncoder().encodeToString(new byte[32]));
         store=new EnterpriseStore(jdbc,new DataSourceTransactionManager(source),digest);
-        impacts=new AiImpactService(store,json,digest,List.of(new ProviderImpactSource(store,json,policy)));
-        providers=new ProviderConfigurationService(store,json,policy,impacts,List.of(),new AiControlService(jdbc));models=new ModelCatalogService(store,json,List.of(),new AiControlService(jdbc));
+        impacts=new AiImpactService(store,json,digest,List.of(new ProviderImpactSource(store,json,policy,new org.dromara.web.enterprise.credential.NativeProviderCredentialQueryService(store))));
+        providers=new ProviderConfigurationService(store,json,policy,impacts,new org.dromara.web.enterprise.credential.NativeProviderCredentialQueryService(store),new AiControlService(jdbc));models=new ModelCatalogService(store,json,List.of(),new AiControlService(jdbc));
     }
     @Test void concurrentCommandsCreateOnceAndReplaysRetainTheirOriginalSnapshot(){
         var request=new CreateProvider(command(),"创建","供应商",null,AiCatalogPolicy.PROTOCOL,"https://api.provider.test/v1");

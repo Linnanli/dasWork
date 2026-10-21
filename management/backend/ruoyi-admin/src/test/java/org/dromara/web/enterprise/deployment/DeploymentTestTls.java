@@ -3,6 +3,7 @@ package org.dromara.web.enterprise.deployment;
 import javax.net.ssl.*;
 import java.io.*;
 import java.net.http.HttpClient;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.*;
 import java.nio.file.attribute.PosixFilePermissions;
 import java.security.*;
@@ -40,8 +41,20 @@ public final class DeploymentTestTls implements AutoCloseable {
     public X509Certificate certificate(String identity) throws Exception {return (X509Certificate)store(clients.get(identity)).getCertificate("service");}
     private KeyStore store(Path path) throws Exception {var result=KeyStore.getInstance("PKCS12");try(InputStream input=Files.newInputStream(path)){result.load(input,password.toCharArray());}return result;}
     private void command(String... args) throws Exception {
-        var process=new ProcessBuilder(args).directory(root.toFile()).redirectErrorStream(true).start();process.getInputStream().transferTo(OutputStream.nullOutputStream());
-        if(process.waitFor()!=0) throw new IllegalStateException("TLS test certificate command failed");
+        var process=new ProcessBuilder(args).directory(root.toFile()).redirectErrorStream(true).start();
+        var captured=new ByteArrayOutputStream(8192);byte[] buffer=new byte[4096];
+        try(var stream=process.getInputStream()){
+            for(int read;(read=stream.read(buffer))!=-1;)if(captured.size()<8192)captured.write(buffer,0,Math.min(read,8192-captured.size()));
+        }
+        int exit=process.waitFor();
+        if(exit!=0){
+            String stage=Path.of(args[0]).getFileName().toString().equals("keytool")?"keytool":switch(args[1]){case "req"->"req";case "x509"->"x509";case "pkcs12"->"pkcs12";default->"unknown";};
+            String output=captured.toString(StandardCharsets.UTF_8).replace(password,"[REDACTED]").replace(root.toString(),"[TLS_TEST_DIR]");
+            if(output.contains("-----BEGIN")||output.contains("-----END"))output="[PEM output omitted]";
+            var diagnostic=Files.createTempFile(root,"command-failure-",".txt",PosixFilePermissions.asFileAttribute(PosixFilePermissions.fromString("rw-------")));
+            Files.writeString(diagnostic,"stage="+stage+"\nexitCode="+exit+"\n"+output,StandardCharsets.UTF_8);
+            throw new IllegalStateException("TLS test certificate command failed; diagnostic="+diagnostic.getFileName());
+        }
     }
     @Override public void close() throws IOException {try(var files=Files.walk(root)){for(Path path:files.sorted(Comparator.reverseOrder()).toList())Files.delete(path);}}
 }

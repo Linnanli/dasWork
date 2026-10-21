@@ -178,6 +178,7 @@ type RuntimeRunDriverInput = {
 type RuntimeSession = {
   threadId: string
   turnId?: string
+  canInterruptBeforeTurn?: boolean
   isActive(): boolean
   steerMessage(...args: unknown[]): Promise<{ turnId: string }>
   setThreadGoal?(): Promise<unknown>
@@ -3812,6 +3813,134 @@ describe('CodexChatRuntimeService', () => {
     inactivityCallbacks[1]?.()
     await vi.waitFor(() => expect(interrupt).toHaveBeenCalledOnce())
     await running
+  })
+
+  it.each([false, true])(
+    'stops a capable session before its turn exists (stop before binding: %s)',
+    async (stopBeforeBinding) => {
+      const port = new FakePort()
+      const publishSession = deferred()
+      const sessionBound = deferred()
+      const completed = deferred()
+      const readCanonicalTurnOutcome = vi.fn(async () => undefined)
+      const interrupt = vi.fn(async () => completed.resolve())
+      const service = new CodexChatRuntimeService({
+        cwd: '/repo',
+        launch: {
+          command: '/bin/codex-app-server',
+          args: ['--listen', 'stdio://'],
+          displayBinary: '/bin/codex-app-server --listen stdio://'
+        },
+        readCanonicalTurnOutcome,
+        runDriver: async ({ onSessionCreated }) => {
+          await publishSession.promise
+          onSessionCreated?.({
+            threadId: 'thread-before-turn',
+            turnId: undefined,
+            canInterruptBeforeTurn: true,
+            isActive: () => false,
+            steerMessage: async () => {
+              throw new Error('No turn has started')
+            },
+            interrupt
+          })
+          sessionBound.resolve()
+          return { toUIMessageStream: () => waitThenEnd(completed.promise) }
+        }
+      })
+      const running = service.startChatStream(
+        {
+          chatId: 'chat-before-turn',
+          trigger: 'submit-message',
+          messages: [],
+          modelId: 'gpt-test',
+          body: { conversationId: 'conversation-before-turn' }
+        },
+        port
+      )
+      await vi.waitFor(() =>
+        expect(service.isConversationRunning('conversation-before-turn')).toBe(true)
+      )
+      if (stopBeforeBinding) {
+        service.interruptConversation('conversation-before-turn')
+        expect(interrupt).not.toHaveBeenCalled()
+      }
+      publishSession.resolve()
+      await sessionBound.promise
+      if (!stopBeforeBinding) service.interruptConversation('conversation-before-turn')
+
+      await vi.waitFor(() => expect(interrupt).toHaveBeenCalledOnce())
+      await running
+      expect(readCanonicalTurnOutcome).not.toHaveBeenCalled()
+      expect(port.messages.filter((message) => isTerminalMessage(message))).toEqual([
+        { type: 'error', error: '停止结果无法确认，请重新打开任务检查状态' }
+      ])
+    }
+  )
+
+  it('waits for a real turn before interrupting a session without the pre-turn capability', async () => {
+    const port = new FakePort()
+    const sessionBound = deferred()
+    const completed = deferred()
+    let lifecycle: RuntimeRunDriverInput['onTurnLifecycle']
+    const interrupt = vi.fn(async () => {
+      await lifecycle?.({
+        type: 'turn-completed',
+        sequence: 2,
+        threadId: 'thread-wait-turn',
+        turnId: 'actual-turn',
+        outcome: 'interrupted'
+      })
+      completed.resolve()
+    })
+    const service = new CodexChatRuntimeService({
+      cwd: '/repo',
+      launch: {
+        command: '/bin/codex-app-server',
+        args: ['--listen', 'stdio://'],
+        displayBinary: '/bin/codex-app-server --listen stdio://'
+      },
+      runDriver: async ({ onSessionCreated, onTurnLifecycle }) => {
+        lifecycle = onTurnLifecycle
+        onSessionCreated?.({
+          threadId: 'thread-wait-turn',
+          turnId: undefined,
+          isActive: () => false,
+          steerMessage: async () => {
+            throw new Error('No turn has started')
+          },
+          interrupt
+        })
+        sessionBound.resolve()
+        return { toUIMessageStream: () => waitThenEnd(completed.promise) }
+      }
+    })
+    const running = service.startChatStream(
+      {
+        chatId: 'chat-wait-turn',
+        trigger: 'submit-message',
+        messages: [],
+        modelId: 'gpt-test',
+        body: { conversationId: 'conversation-wait-turn' }
+      },
+      port
+    )
+    await sessionBound.promise
+    service.interruptConversation('conversation-wait-turn')
+    await flushAsyncWork()
+    expect(interrupt).not.toHaveBeenCalled()
+
+    await lifecycle?.({
+      type: 'turn-started',
+      sequence: 1,
+      threadId: 'thread-wait-turn',
+      turnId: 'actual-turn'
+    })
+    await vi.waitFor(() => expect(interrupt).toHaveBeenCalledOnce())
+    await running
+    expect(port.messages.filter((message) => isTerminalMessage(message))).toEqual([
+      { type: 'aborted' }
+    ])
   })
 
   it('interrupts a stop requested before session and turn binding once the session becomes available', async () => {

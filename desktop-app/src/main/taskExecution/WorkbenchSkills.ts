@@ -1,6 +1,5 @@
 import { isAbsolute, join } from 'node:path'
 import { z } from 'zod'
-import type { CodexContextCatalogClient } from '@daswork/codex-app-server-client'
 import type { SkillsExtraRootsSetParams } from '@daswork/codex-app-server-client/protocol/app-server-protocol/v2/SkillsExtraRootsSetParams'
 
 const absolutePath = z.string().refine(isAbsolute)
@@ -31,15 +30,5 @@ export function workbenchSkillsFromConfig(codexHome: string, skills: unknown): W
   return {
     extraRoots: [absolutePath.parse(join(codexHome, 'skills'))],
     settings: settingsSchema.parse(skills ?? {})
-  }
-}
-
-export function workbenchSkillsReader(
-  codexHome: string,
-  provider: Pick<CodexContextCatalogClient, 'readConfigForManagement'>
-): (cwd: string, signal: AbortSignal) => Promise<WorkbenchSkills> {
-  return async (cwd, signal) => {
-    const response = await provider.readConfigForManagement({ cwd }, { signal })
-    return workbenchSkillsFromConfig(codexHome, response.config.skills)
   }
 }

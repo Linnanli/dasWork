@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto'
 import { z } from 'zod'
 import { desktopTaskReceiptSchema } from './DesktopTaskProof'
-import { enterpriseGenerationReasonSchema } from '../../shared/enterpriseTaskApi'
+import { enterpriseGenerationReasonSchema } from './TaskControlContracts'
 
 const uuid = z
   .string()

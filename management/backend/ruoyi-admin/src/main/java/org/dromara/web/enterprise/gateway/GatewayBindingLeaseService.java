@@ -8,12 +8,12 @@ import java.util.*;
 /** PG-clock temporal ownership. The admission/execution owner must separately establish current identity, permission and runtime qualification. */
 public final class GatewayBindingLeaseService {
     public record Lease(String id,String bindingId,String taskId,long generation,String sessionRef,String executionInstanceId,long policyEpoch,long sequence,Instant issuedAt,Instant renewedAt,Instant expiresAt,String state) { }
-    private final EnterpriseStore store;private final GatewayResourceDependencyService resources;
-    public GatewayBindingLeaseService(EnterpriseStore store,AiJson json){this.store=store;this.resources=new GatewayResourceDependencyService(store,json);}
+    private final EnterpriseStore store;
+    public GatewayBindingLeaseService(EnterpriseStore store){this.store=store;}
     /** Internal authorized task owner only. This operation accepts no client clock or owner metadata and grants no dispatch permission. */
     public Lease issue(String bindingId,String leaseId) {
         AiJson.uuid(bindingId);AiJson.uuid(leaseId);
-        return store.tx(()-> {control();var context=context(bindingId,true);resources.reconcileBinding(bindingId);
+        return store.tx(()-> {control();var context=context(bindingId,true);
             var prior=store.jdbc().queryForList("select *,expires_at>clock_timestamp() fresh from enterprise_ai_binding_lease where binding_id=?::uuid for update",bindingId);
             if(!prior.isEmpty()){if(!leaseId.equals(prior.getFirst().get("id").toString()))throw conflict();requireLive(prior.getFirst());return lease(prior.getFirst());}
             store.jdbc().update("""
@@ -26,7 +26,7 @@ public final class GatewayBindingLeaseService {
     /** Expected sequence is a compare-and-set. Renewal cannot re-open an expired/revoked lease or change its owner. */
     public Lease renew(String leaseId,long expectedSequence) {
         AiJson.uuid(leaseId);if(expectedSequence<1)throw AiJson.invalid();
-        return store.tx(()->{control();var current=row(leaseId);if("PREPARED".equals(context(current.get("binding_id").toString(),true).get("generation_state")))throw stale();requireLive(current);resources.reconcileBinding(current.get("binding_id").toString());
+        return store.tx(()->{control();var current=row(leaseId);if("PREPARED".equals(context(current.get("binding_id").toString(),true).get("generation_state")))throw stale();requireLive(current);
             if(number(current,"sequence")!=expectedSequence)throw stale();
             if(store.jdbc().update("""
                 with moment as materialized (select clock_timestamp() now)
@@ -36,12 +36,12 @@ public final class GatewayBindingLeaseService {
     }
     /** Revocation commits before asynchronous Key deletion. Replays preserve original expiry and transition history. */
     public Lease revoke(String leaseId) {
-        AiJson.uuid(leaseId);return store.tx(()->{control();var current=row(leaseId);resources.reconcileBinding(current.get("binding_id").toString());if("LIVE".equals(current.get("state"))){
+        AiJson.uuid(leaseId);return store.tx(()->{control();var current=row(leaseId);if("LIVE".equals(current.get("state"))){
             store.jdbc().update("update enterprise_ai_binding_lease set state='REVOKED',revoked_at=clock_timestamp(),sequence=sequence+1 where id=?::uuid",leaseId);event(leaseId,"REVOKED");}return lease(row(leaseId));});
     }
     /** Marks elapsed time, never reconstructs a new lease on the original binding. */
     public Lease expire(String leaseId) {
-        AiJson.uuid(leaseId);return store.tx(()->{control();var current=row(leaseId);resources.reconcileBinding(current.get("binding_id").toString());
+        AiJson.uuid(leaseId);return store.tx(()->{control();var current=row(leaseId);
             if("LIVE".equals(current.get("state"))){if(Boolean.TRUE.equals(current.get("fresh")))throw stale();store.jdbc().update("update enterprise_ai_binding_lease set state='EXPIRED',sequence=sequence+1 where id=?::uuid",leaseId);event(leaseId,"EXPIRED");}return lease(row(leaseId));});
     }
     /** Admission and dispatch invoke this inside their transaction; matching a lease reference is only a necessary temporal condition. */
@@ -65,7 +65,7 @@ public final class GatewayBindingLeaseService {
             join enterprise_ai_generation g using(task_id,generation) join enterprise_ai_task t on t.id=b.task_id cross join enterprise_ai_control_state c
             where b.id=?::uuid and (b.state='ACTIVE' or (? and b.state='PENDING')) and (g.state in ('READY','RUNNING') or (? and g.state='PREPARED' and exists(
                     select 1 where enterprise_ai_prepared_credential_source_is_current(b.id)))) and t.state in ('READY','RUNNING') and c.instance_id=1
-                and not exists(select 1 from enterprise_ai_billing_model_pause p where p.model_id=b.model_id) for update of b,g,t
+                for update of b,g,t
             """,binding,preparing,preparing);
         if(rows.size()!=1)throw stale();return rows.getFirst();
     }

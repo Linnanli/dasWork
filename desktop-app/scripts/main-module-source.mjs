@@ -6,7 +6,7 @@ export function mainModuleSource(desktopRoot, name) {
   const directory =
     name === 'registerAuthIpc'
       ? 'auth'
-      : name === 'ModelCatalogService' || name === 'registerModelCatalogIpc'
+      : name === 'ModelCatalogService'
         ? 'models'
         : 'taskExecution'
   return join(desktopRoot, 'src/main', directory, `${name}.ts`)

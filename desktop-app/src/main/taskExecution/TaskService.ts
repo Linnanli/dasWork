@@ -10,7 +10,7 @@ import {
   type EnterpriseChatRejection,
   type EnterpriseChatRecoveryResult,
   type EnterpriseChatSubscriber
-} from '../../shared/enterpriseChatApi'
+} from './NativeChatContracts'
 import {
   nativeChatWorkflows,
   nativeChatBootstrapForPreparation,
@@ -38,7 +38,7 @@ import {
   enterpriseTaskCleanupSchema,
   type EnterpriseTaskResult,
   type EnterpriseTaskView
-} from '../../shared/enterpriseTaskApi'
+} from './TaskControlContracts'
 import type { PrivateSession } from '../auth/SessionStore'
 import { ExecutionIdentity } from './ExecutionIdentity'
 import {

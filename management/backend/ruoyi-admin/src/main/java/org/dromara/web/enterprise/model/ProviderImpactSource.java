@@ -1,6 +1,7 @@
 package org.dromara.web.enterprise.model;
 
 import org.dromara.web.enterprise.*;
+import org.dromara.web.enterprise.credential.NativeProviderCredentialQueryService;
 import org.dromara.web.enterprise.integration.*;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Component;
@@ -12,8 +13,8 @@ import static org.dromara.web.enterprise.integration.AiContracts.*;
 @Component
 @ConditionalOnProperty(name="enterprise.enabled",havingValue="true")
 public class ProviderImpactSource implements AiImpactSource {
-    private final EnterpriseStore store;private final AiJson json;private final AiCatalogPolicy policy;
-    public ProviderImpactSource(EnterpriseStore store,AiJson json,AiCatalogPolicy policy){this.store=store;this.json=json;this.policy=policy;}
+    private final EnterpriseStore store;private final AiJson json;private final AiCatalogPolicy policy;private final NativeProviderCredentialQueryService credentials;
+    public ProviderImpactSource(EnterpriseStore store,AiJson json,AiCatalogPolicy policy,NativeProviderCredentialQueryService credentials){this.store=store;this.json=json;this.policy=policy;this.credentials=credentials;}
     public Set<ImpactAction> actions(){return Set.of(ImpactAction.PROVIDER_CONFIG,ImpactAction.PROVIDER_DELETE);}
     public Snapshot inspect(EnterpriseActor actor,PreviewRequest request){
         long id=AiJson.version(request.targetId(),false);var rows=store.jdbc().queryForList("select * from enterprise_ai_provider where id=?",id);
@@ -29,12 +30,13 @@ public class ProviderImpactSource implements AiImpactSource {
             List.of(request.action()==ImpactAction.PROVIDER_CONFIG?"EXISTING_MAPPING_REMAINS_FROZEN":"REFERENCE_IN_USE"))).toList();
         long pending=store.jdbc().queryForObject("select count(*) from enterprise_ai_operation where target_type='PROVIDER' and target_id=? and (state in ('ACCEPTED','RUNNING','UNKNOWN','RECOVERY_REQUIRED') or cleanup_state in ('PENDING','RUNNING','UNKNOWN','FAILED'))",Long.class,id);
         List<String> blocked=new ArrayList<>();
-        if(pending>0)blocked.add("OPERATION_IN_PROGRESS");
-        if(request.action()==ImpactAction.PROVIDER_DELETE&&(!models.isEmpty()||row.get("current_credential_version")!=null))blocked.add("REFERENCE_IN_USE");
+        var nativeReferences=credentials.references(id);
+        if(pending>0||nativeReferences.businessOperations()>0)blocked.add("OPERATION_IN_PROGRESS");
+        if(request.action()==ImpactAction.PROVIDER_DELETE&&(!models.isEmpty()||nativeReferences.credentialVersions()>0||nativeReferences.nativeModelMappings()>0))blocked.add("REFERENCE_IN_USE");
         String control=store.jdbc().queryForObject("select version::text from enterprise_ai_control_state where instance_id=1",String.class);
         String org=store.jdbc().queryForObject("select organization_version::text from enterprise_instance where id=1",String.class);
         return new Snapshot(new Versions(null,row.get("version").toString(),null,control,org,List.of()),
             new Counts((long)models.size(),null,null,null,null,null,null,Instant.now().toString()),items,
-            List.of("TASK_AND_DEPLOYMENT_TRACKING_NOT_CONNECTED"),List.copyOf(blocked));
+            List.of("NATIVE_REFERENCE_CENSUS_UNAVAILABLE"),List.copyOf(blocked));
     }
 }

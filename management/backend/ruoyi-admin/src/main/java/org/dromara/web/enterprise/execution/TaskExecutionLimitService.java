@@ -13,7 +13,7 @@ import java.time.Instant;
 import java.time.Duration;
 import java.util.*;
 
-/** Task-wide frozen deployment limits. Counters come from original PG attempts and native holds, never Main self-report or a new login. */
+/** Task-wide frozen limits. Counters come from native holds and generation clocks, never Main self-report or a new login. */
 @Service
 @ConditionalOnProperty(name="enterprise.enabled",havingValue="true")
 public final class TaskExecutionLimitService {
@@ -78,16 +78,6 @@ public final class TaskExecutionLimitService {
         long originalGenerations=Objects.requireNonNull(store.jdbc().queryForObject("select count(*) from enterprise_ai_generation where task_id=?::uuid",Long.class,taskId));
         if(number(count,"clocks")!=originalGenerations || !Objects.equals(pointer.get("generation"),count.get("last_generation")))throw unavailable("TASK_COUNTERS_UNAVAILABLE");
         if(generation!=null && store.jdbc().queryForList("select generation from enterprise_ai_generation where task_id=?::uuid and generation=? and thread_id=?",taskId,generation,pointer.get("native_thread_id")).size()!=1)throw unavailable("TASK_COUNTERS_UNAVAILABLE");
-        var legacy=store.jdbc().queryForMap("""
-            select count(*) total,count(*) filter(where r.task_id<>c.task_id or r.generation<>c.generation
-                or (c.state='HELD' and a.dispatch_state<>'RESERVED')
-                or (c.state='CONSUMED' and a.dispatch_state not in ('DISPATCHED','UNKNOWN','SUCCEEDED','FAILED','CANCELLED'))
-                or (c.state='RELEASED' and (a.dispatch_state<>'REJECTED' or a.accounting_state<>'RELEASED'))) invalid
-            from enterprise_ai_task_attempt_call c join enterprise_ai_attempt a on a.id=c.attempt_id
-            join enterprise_ai_request r on r.id=a.request_id where c.task_id=?::uuid
-            """,taskId);
-        long originalAttempts=Objects.requireNonNull(store.jdbc().queryForObject("select count(*) from enterprise_ai_attempt a join enterprise_ai_request r on r.id=a.request_id where r.task_id=?::uuid",Long.class,taskId));
-        if(number(legacy,"invalid")!=0 || number(legacy,"total")!=originalAttempts)throw unavailable("TASK_COUNTERS_UNAVAILABLE");
         var rows=store.jdbc().queryForMap("select * from enterprise_ai_task_call_counts(?::uuid,?::timestamptz)",taskId,java.sql.Timestamp.from(moment));
         long active;
         try{active=((BigDecimal)count.get("active_millis")).longValueExact();if(active<0)throw new ArithmeticException();}catch(RuntimeException invalid){throw unavailable("TASK_COUNTERS_UNAVAILABLE");}
@@ -119,24 +109,6 @@ public final class TaskExecutionLimitService {
             var parts=micros.divideAndRemainder(BigInteger.valueOf(1000000));
             return opened.plusSeconds(parts[0].longValueExact()).plusNanos(parts[1].longValueExact()*1000);
         }catch(ArithmeticException|java.time.DateTimeException invalid){throw unavailable("TASK_COUNTERS_UNAVAILABLE");}
-    }
-    /** Legacy internal accounting fixtures are retained; this helper never qualifies their runtime or opens admission. */
-    public void requireReservationCommit(String taskId,long generation) {
-        transaction();control();task(taskId);
-        boolean configuredTask=!store.jdbc().queryForList("select task_id from enterprise_ai_task_execution_limit where task_id=?::uuid",taskId).isEmpty();
-        if(!configuredTask) {
-            if(!store.jdbc().queryForList("select task_id from enterprise_ai_desktop_task_owner where task_id=?::uuid",taskId).isEmpty())throw denied("TASK_LIMITS_NOT_CONFIGURED");
-            return;
-        }
-        runnable(taskId);requireRoom(snapshotCommit(taskId),generation,true);
-    }
-    /** A reserved slot consumes no second slot; missing/late sources still prohibit sending. No permit is returned. */
-    public void requireDispatchCommit(String attemptId) {
-        transaction();AiJson.uuid(attemptId);control();
-        var rows=store.jdbc().queryForList("select a.dispatch_state,r.task_id,r.generation from enterprise_ai_attempt a join enterprise_ai_request r on r.id=a.request_id where a.id=?::uuid",attemptId);
-        if(rows.size()!=1||!"RESERVED".equals(rows.getFirst().get("dispatch_state")))throw denied("TASK_CALL_RESERVATION_UNAVAILABLE");var row=rows.getFirst();
-        String taskId=row.get("task_id").toString();task(taskId);runnable(taskId);
-        requireRoom(snapshotCommit(taskId),number(row,"generation"),false);
     }
     /** Native holds use the same original frozen policy; PREPARED can reserve room without authorizing a send. */
     public void requireNativeHoldCommit(String taskId,long generation) {

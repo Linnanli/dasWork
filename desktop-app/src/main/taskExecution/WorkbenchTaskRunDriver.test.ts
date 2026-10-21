@@ -34,7 +34,7 @@ function fixture(): {
     chunk,
     reserved,
     options: WorkbenchChatOptions
-  ): Promise<{ phase: string; nativeTurnId: string }> => {
+  ): Promise<{ phase: string; nativeTurnId?: string }> => {
     reserved()
     await options.requireModelCurrent()
     await options.onThreadStarted({ threadId: 'owned-thread' })
@@ -75,6 +75,62 @@ function fixture(): {
 }
 
 describe('original workbench business task driver', () => {
+  it('persists a stop while credential issuance is pending without a native turn', async () => {
+    const f = fixture()
+    let releaseIssuance!: () => void
+    const issuance = new Promise<void>((resolve) => {
+      releaseIssuance = resolve
+    })
+    let session: CodexRunSession | undefined
+    f.input.onSessionCreated = (created) => {
+      session = created
+    }
+    f.tasks.startNativeChat.mockImplementation(async (_request, _chunk, reserved, options) => {
+      reserved()
+      await options.onThreadStarted({ threadId: 'owned-thread' })
+      await issuance
+      return { phase: 'STOP_REQUESTED' }
+    })
+
+    const result = await f.driver.start(f.input)
+    await vi.waitFor(() => expect(session).toBeDefined())
+    expect(session!.canInterruptBeforeTurn).toBe(true)
+    expect(session!.turnId).toBeUndefined()
+    expect(session!.isActive()).toBe(false)
+    try {
+      await session!.interrupt()
+      expect(f.tasks.stopNativeChat).toHaveBeenCalledOnce()
+      expect(f.tasks.stopNativeChat).toHaveBeenCalledWith({
+        requestId: expect.any(String),
+        workflowRequestId: f.tasks.startNativeChat.mock.calls[0][0].requestId
+      })
+      expect(f.input.onTurnLifecycle).not.toHaveBeenCalled()
+      expect(f.tasks.continueNativeChat).not.toHaveBeenCalled()
+    } finally {
+      releaseIssuance()
+    }
+    await expect(async () => {
+      for await (const chunk of result.toUIMessageStream()) void chunk
+    }).rejects.toThrow('本次调用未完成')
+  })
+
+  it('rejects ephemeral calls before reading capabilities, reserving a task or dispatching', async () => {
+    const f = fixture()
+    const readCapabilities = vi.fn()
+    const driver = new WorkbenchTaskRunDriver(
+      f.tasks as unknown as TaskService,
+      f.catalog as unknown as ModelCatalogService,
+      readCapabilities
+    )
+    f.input.ephemeral = true
+    await expect(driver.start(f.input)).rejects.toThrow('后台执行上下文尚未接通')
+    expect(f.catalog.currentGenerationSelection).not.toHaveBeenCalled()
+    expect(readCapabilities).not.toHaveBeenCalled()
+    expect(f.tasks.startNativeChat).not.toHaveBeenCalled()
+    expect(f.tasks.continueNativeChat).not.toHaveBeenCalled()
+    expect(f.tasks.listWorkbenchThreads).not.toHaveBeenCalled()
+  })
+
   it('starts one Goal workflow and exposes native goal controls through its existing session', async () => {
     const f = fixture()
     f.input.goalContinuous = true

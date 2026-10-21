@@ -37,9 +37,9 @@ class NativeModelCheckSpendFactsTest {
         var operations = mock(AiOperationService.class);
         when(operations.get(actor, operationId)).thenReturn(new AiContracts.OperationView(
             operationId, AiContracts.Kind.MODEL_CHECK, "100", "1", AiContracts.State.RUNNING,
-            AiContracts.Phase.CHECKING, "1", null, null, null, null,
+            AiContracts.Phase.CHECKING, "1", null, null, null,
             AiContracts.CleanupState.NOT_REQUIRED, observedAt.toString(), 2, List.of(),
-            NativeV1Contracts.ExecutionBackend.LITELLM_DB_API));
+            NativeV1Contracts.ExecutionBackend.LITELLM_DB_API, UUID.randomUUID().toString()));
         var key = new NativeDiagnosticKeyContract.Specification(checkId, "dw-model-100-r1-p1",
             LiteLlmAdminAdapter.Protocol.RESPONSES,
             new NativeV1Contracts.KeyBinding("dw-org", "dw-diagnostic-user-test", "dw-diagnostic-team-test",
@@ -91,9 +91,9 @@ class NativeModelCheckSpendFactsTest {
         var operations = mock(AiOperationService.class);
         when(operations.get(actor, operationId)).thenReturn(new AiContracts.OperationView(
             operationId, AiContracts.Kind.MODEL_CHECK, "100", "1", AiContracts.State.RUNNING,
-            AiContracts.Phase.CHECKING, "1", null, null, null, null,
+            AiContracts.Phase.CHECKING, "1", null, null, null,
             AiContracts.CleanupState.NOT_REQUIRED, now.toString(), 2, List.of(),
-            NativeV1Contracts.ExecutionBackend.LITELLM_DB_API));
+            NativeV1Contracts.ExecutionBackend.LITELLM_DB_API, UUID.randomUUID().toString()));
         var spec = new NativeDiagnosticKeyContract.Specification(checkId, "dw-model-100-r1-p1",
             LiteLlmAdminAdapter.Protocol.RESPONSES,
             new NativeV1Contracts.KeyBinding("dw-org", "dw-diagnostic-user-test", "dw-diagnostic-team-test",

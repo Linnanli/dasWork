@@ -9,15 +9,15 @@ import java.time.Instant;
 import java.util.*;
 import static org.dromara.web.enterprise.integration.AiContracts.*;
 
-/** Secret previews accept actions and names only. Runtime dependencies remain owned by the fixed-version registry. */
+/** Credential previews accept actions and names only; native metadata never establishes serving adoption. */
 @Component
 @ConditionalOnProperty(name="enterprise.enabled",havingValue="true")
 public class ProviderCredentialImpactSource implements AiImpactSource {
     private final EnterpriseStore store;
     private final AiJson json;
     private final AiCatalogPolicy policy;
-    private final CredentialMetadataRepository metadata;
-    public ProviderCredentialImpactSource(EnterpriseStore store,AiJson json,AiCatalogPolicy policy,CredentialMetadataRepository metadata) {
+    private final NativeProviderCredentialQueryService metadata;
+    public ProviderCredentialImpactSource(EnterpriseStore store,AiJson json,AiCatalogPolicy policy,NativeProviderCredentialQueryService metadata) {
         this.store=store;this.json=json;this.policy=policy;this.metadata=metadata;
     }
     public Set<ImpactAction> actions(){return Set.of(ImpactAction.CREDENTIAL_REPLACE);}
@@ -41,11 +41,9 @@ public class ProviderCredentialImpactSource implements AiImpactSource {
         var profile=policy.profile(row.get("protocol_profile_id").toString());
         if(!profile.credentialFields().stream().map(AiCatalogContracts.CredentialField::name).toList().containsAll(names))
             throw new EnterpriseException("UNSUPPORTED_FIELD",400,"该协议未声明此凭据字段");
-        CredentialMetadataRepository.References references=null;
+        NativeProviderCredentialContracts.VersionView existing=null;
         if(version!=null) {
-            var existing=metadata.version(id,version);
-            if(existing.state()!=CredentialMetadataRepository.VersionState.AVAILABLE)throw new EnterpriseException("CREDENTIAL_VERSION_UNAVAILABLE",409,"指定凭据版本尚不可使用");
-            references=metadata.references(id,version,null);
+            existing=metadata.version(id,version);
         }
         long pending=store.jdbc().queryForObject("select count(*) from enterprise_ai_operation where target_type='PROVIDER' and target_id=? and kind='CREDENTIAL_REPLACE' and state in ('ACCEPTED','RUNNING','UNKNOWN','RECOVERY_REQUIRED')",Long.class,id);
         List<String> blocked=new ArrayList<>();if(pending>0)blocked.add("OPERATION_IN_PROGRESS");
@@ -54,7 +52,7 @@ public class ProviderCredentialImpactSource implements AiImpactSource {
         String control=store.jdbc().queryForObject("select version::text from enterprise_ai_control_state where instance_id=1",String.class);
         String organization=store.jdbc().queryForObject("select organization_version::text from enterprise_instance where id=1",String.class);
         return new Snapshot(new Versions(null,row.get("version").toString(),null,control,organization,List.of()),
-            new Counts(references==null?0L:references.mappings(),null,null,null,null,references==null?0L:references.tasks(),references==null?0L:references.unknown(),Instant.now().toString()),
-            List.copyOf(items),List.of(),List.copyOf(blocked));
+            new Counts(existing==null?0L:existing.references().nativeModelMappings(),null,null,null,null,null,null,Instant.now().toString()),
+            List.copyOf(items),List.of("NATIVE_REFERENCE_CENSUS_UNAVAILABLE"),List.copyOf(blocked));
     }
 }

@@ -44,11 +44,11 @@ class NativeExecutionCredentialIT {
         .waitingFor(Wait.forLogMessage(".*database system is ready to accept connections.*\\n",2));
     @Container static final GenericContainer<?> redis=local(new GenericContainer<>("redis:7.4-alpine"),6379).withCommand("redis-server","--requirepass",PASSWORD);
     private static RedissonClient cache;
-    private JdbcTemplate jdbc;private EnterpriseStore store;private String database,directory;
+    private JdbcTemplate jdbc;private EnterpriseStore store;private String database;
     private GatewayBindingLeaseService leases;private GatewayBindingLeaseService.Lease lease;
     private NativeSubjectService subjects;private NativeKeyBindingResolver resolver;
     private NativeV1AdminAdapter api;private GatewayCredentialDeliveryStore copies;
-    private GatewayCredentialOwnership ownership;private GatewayCredentialService service;private String binding;private boolean rollbackVerified;
+    private GatewayCredentialOwnership ownership;private GatewayCredentialService service;private String binding;
     private final Map<String,LiteLlmAdminAdapter.NativeKey> nativeKeys=new ConcurrentHashMap<>();
     private final AtomicInteger sends=new AtomicInteger();private final AtomicReference<KeySpecification> sent=new AtomicReference<>();
     private final AtomicReference<Runnable> duringGenerate=new AtomicReference<>();
@@ -58,11 +58,10 @@ class NativeExecutionCredentialIT {
         cache=Redisson.create(config);
     }
     @AfterAll static void close(){if(cache!=null)cache.shutdown(0,2,TimeUnit.SECONDS);}
-    @BeforeEach void setup(TestInfo info) throws Exception {
-        database="key_"+uuid().replace("-","");directory="/tmp/"+database;
+    @BeforeEach void setup() throws Exception {
+        database="key_"+uuid().replace("-","");
         assertEquals(0,postgres.execInContainer("createdb","-U","native_execution",database).getExitCode());
-        var cp=shell("mkdir -p "+directory+"/migrations && cp /opt/enterprise-database/migrate.sh "+directory+"/ && cp /opt/enterprise-database/migrations/V0{01..46}__*.sql "+directory+"/migrations/");
-        assertEquals(0,cp.getExitCode(),cp.getStderr());migrate();
+        migrate();
         var data=new DriverManagerDataSource("jdbc:postgresql://"+postgres.getHost()+":"+postgres.getMappedPort(5432)+"/"+database,"native_execution",PASSWORD);
         jdbc=new JdbcTemplate(data);store=new EnterpriseStore(jdbc,new DataSourceTransactionManager(data),new CommandDigest(MAPPER,"outer","outer:"+Base64.getEncoder().encodeToString(new byte[32])));
         jdbc.update("insert into sys_dept(dept_id,parent_id,ancestors,dept_name,dept_code) values(100,0,'0','企业','ROOT'),(101,100,'0,100','父部门','PARENT'),(102,101,'0,100,101','当前部门','LEAF')");
@@ -70,7 +69,7 @@ class NativeExecutionCredentialIT {
         jdbc.update("insert into sys_user(user_id,user_name,nick_name,account_status,dept_id) values(2,'fixture.admin','管理员','ACTIVE',100),(1,'fixture.employee','员工','ACTIVE',102)");
         jdbc.update("insert into sys_user_role(user_id,role_id) select 2,role_id from sys_role where role_key='ENTERPRISE_ADMIN'");
         jdbc.update("insert into sys_user_role(user_id,role_id) select 1,role_id from sys_role where role_key='EMPLOYEE'");
-        leases=new GatewayBindingLeaseService(store,JSON);binding=GatewayPricingFixture.setup(store,JSON);
+        leases=new GatewayBindingLeaseService(store);binding=NativeGatewayFixture.setup(store,JSON);
         jdbc.update("update enterprise_ai_binding set state='PENDING' where id=?::uuid",binding);
         lease=leases.issue(binding,uuid());
         api=mock(NativeV1AdminAdapter.class);
@@ -90,44 +89,32 @@ class NativeExecutionCredentialIT {
         }).when(api).generate(any(),any());
         when(api.lookup(any())).thenAnswer(call->{assertFalse(TransactionSynchronizationManager.isActualTransactionActive());KeySpecification spec=call.getArgument(0);assertEquals(sent.get(),spec);return Optional.ofNullable(nativeKeys.get(spec.alias()));});
         when(api.delete(any(),any())).thenAnswer(call->{assertFalse(TransactionSynchronizationManager.isActualTransactionActive());KeySpecification spec=call.getArgument(0);assertEquals(sent.get(),spec);assertEquals(nativeKeys.get(spec.alias()).fingerprint(),call.getArgument(1));nativeKeys.remove(spec.alias());return true;});
-        if(info.getTestMethod().orElseThrow().getName().equals("lateDdlFailureRollsBackNewContractAndOriginalGuardBeforeRetry")){
-            String history=jdbc.queryForObject("select string_agg(version||':'||checksum,',' order by version) from enterprise_schema_history",String.class);
-            String guard=jdbc.queryForObject("select pg_get_functiondef('enterprise_ai_native_credential_guard()'::regprocedure)",String.class);
-            jdbc.execute("create function enterprise_ai_native_execution_key_guard() returns trigger language plpgsql as $$begin return new;end$$");
-            assertEquals(0,shell("cp /opt/enterprise-database/migrations/V047__ai_native_execution_key_contract.sql "+directory+"/migrations/").getExitCode());
-            var failed=shell("POSTGRES_HOST=/var/run/postgresql POSTGRES_USER=native_execution POSTGRES_DB="+database+" bash "+directory+"/migrate.sh");
-            assertNotEquals(0,failed.getExitCode());
-            assertEquals(history,jdbc.queryForObject("select string_agg(version||':'||checksum,',' order by version) from enterprise_schema_history",String.class));
-            assertEquals(guard,jdbc.queryForObject("select pg_get_functiondef('enterprise_ai_native_credential_guard()'::regprocedure)",String.class));
-            assertEquals(0,jdbc.queryForObject("select count(*) from information_schema.columns where table_name='enterprise_ai_native_credential' and column_name='contract_version'",Integer.class));
-            jdbc.execute("drop function enterprise_ai_native_execution_key_guard()");rollbackVerified=true;
-        }
-        upgrade();
     }
     @AfterEach void cleanCopies(){cache.getKeys().deleteByPattern("enterprise:ai-native-delivery:*");}
-    @Test void upgradeAndRepeatPreserveOldChecksumsAndUnsentOwnerWithoutInventingReadiness(){
-        assertEquals(54,jdbc.queryForObject("select count(*) from enterprise_schema_history",Integer.class));migrate();
+    @Test void nativeBaselineRepeatPreservesUnsentOwnerWithoutInventingReadiness(){
+        assertEquals(9,jdbc.queryForObject("select count(*) from enterprise_schema_history",Integer.class));migrate();
         assertEquals(0,jdbc.queryForObject("select count(*) from enterprise_ai_native_credential",Integer.class));
         assertEquals(0,jdbc.queryForObject("select count(*) from enterprise_ai_native_delivery",Integer.class));
         assertEquals(0,jdbc.queryForObject("select count(*) from enterprise_ai_native_subject",Integer.class));
         assertEquals("PENDING",jdbc.queryForObject("select state from enterprise_ai_binding",String.class));
     }
-    @Test void lateDdlFailureRollsBackNewContractAndOriginalGuardBeforeRetry(){assertTrue(rollbackVerified);migrate();assertEquals(54,jdbc.queryForObject("select count(*) from enterprise_schema_history",Integer.class));}
-    @Test void rejectsLegacyActivePriceEvenWithNativeCandidate(){
-        nativeSources();jdbc.update("update enterprise_ai_model set active_price_revision=1 where id=200");
-        assertCode("NATIVE_KEY_BINDING_UNAVAILABLE",this::prepare);
-        assertEquals(0,jdbc.queryForObject("select count(*) from enterprise_ai_native_credential",Integer.class));assertEquals(0,sends.get());
+    @Test void incompleteActiveNativeTupleIsRejectedAtTheSchemaBoundary(){
+        nativeSources();
+        assertThrows(org.springframework.dao.DataAccessException.class,()->jdbc.update("update enterprise_ai_model set active_price_revision=1 where id=200"));
+        assertEquals(2L,jdbc.queryForObject("select active_price_revision from enterprise_ai_model where id=200",Long.class));
+        assertEquals(0,sends.get());
     }
-    @Test void unsupportedStoredContractCannotBeReadIssuedRevokedOrReconciled(){
-        String id=uuid(),delivery=uuid();store.tx(()->{
+    @Test void incompleteStoredContractCannotAcquireNativeKeyAuthority(){
+        String id=uuid(),delivery=uuid();
+        assertThrows(org.springframework.dao.DataAccessException.class,()->store.tx(()->{
             jdbc.update("""
                 insert into enterprise_ai_native_credential(id,delivery_id,binding_id,lease_id,task_id,generation,session_ref,execution_instance_id,route,protocol,key_alias)
                 values(?::uuid,?::uuid,?::uuid,?::uuid,?::uuid,1,?::uuid,?::uuid,'m-200-r-1','RESPONSES',?)
-                """,id,delivery,binding,lease.id(),lease.taskId(),lease.sessionRef(),lease.executionInstanceId(),"dw-credential-"+id);event(id);return null;
-        });
-        for(Runnable action:List.<Runnable>of(()->service.prepare(id,delivery,binding,lease.id(),Protocol.RESPONSES),()->service.get(id),()->service.execute(id),()->service.revoke(id),()->service.reconcile(id)))
-            assertCode("NATIVE_KEY_BINDING_UNAVAILABLE",action);
-        assertEquals("ISSUING",row(id).get("state"));assertEquals(0,sends.get());verify(api,never()).generate(any(),any());verify(api,never()).lookup(any());verify(api,never()).delete(any(),any());
+                """,id,delivery,binding,lease.id(),lease.taskId(),lease.sessionRef(),lease.executionInstanceId(),"dw-credential-"+id);
+            event(id);return null;
+        }));
+        assertEquals(0,jdbc.queryForObject("select count(*) from enterprise_ai_native_credential",Integer.class));
+        assertEquals(0,sends.get());verify(api,never()).generate(any(),any());verify(api,never()).lookup(any());verify(api,never()).delete(any(),any());
     }
     @Test void recoveryCredentialCannotBecomeNativeKeyAuthority(){
         nativeSources();readySubjects();jdbc.update("update sys_user set credential_kind='RESET' where user_id=1");
@@ -152,12 +139,18 @@ class NativeExecutionCredentialIT {
         assertCode("NATIVE_SUBJECT_NOT_READY",this::prepare);
         assertEquals(0,jdbc.queryForObject("select count(*) from enterprise_ai_native_credential",Integer.class));
     }
-    @Test void unassociatedNativePriceCannotFallBackWhenItsRouteIsMissing(){
-        nativeSources();readySubjects();store.tx(()->{
+    @Test void unassociatedNativePriceCannotBecomeTheActiveTuple(){
+        nativeSources();readySubjects();
+        var failure=assertThrows(org.springframework.transaction.TransactionSystemException.class,()->store.tx(()->{
             jdbc.update("insert into enterprise_ai_price_revision(id,model_id,revision,model_revision,currency,effective_at,snapshot,cost_source) values(13,200,3,1,'CNY',clock_timestamp(),'{}'::jsonb,'LITELLM_NATIVE')");
             jdbc.update("update enterprise_ai_model set active_price_revision=3 where id=200");return null;
-        });
-        assertCode("NATIVE_KEY_BINDING_UNAVAILABLE",this::prepare);
+        }));
+        var cause=assertInstanceOf(java.sql.SQLException.class,failure.getMostSpecificCause());
+        assertEquals("23503",cause.getSQLState());assertTrue(cause.getMessage().contains("enterprise_ai_model_active_native_mapping"),cause.getMessage());
+        assertEquals(2L,jdbc.queryForObject("select active_price_revision from enterprise_ai_model where id=200",Long.class));
+        assertEquals(0,jdbc.queryForObject("select count(*) from enterprise_ai_price_revision where model_id=200 and revision=3",Integer.class));
+        assertEquals(1,jdbc.queryForObject("select count(*) from enterprise_ai_native_model_revision where model_id=200",Integer.class));
+        assertEquals(0,sends.get());verify(api,never()).generate(any(),any());
     }
     @Test void immutableSnapshotCannotChangeContractNativeOwnerRouteOrPrice(){
         nativeSources();readySubjects();var intent=prepare();
@@ -216,8 +209,23 @@ class NativeExecutionCredentialIT {
         assertCode("NATIVE_KEY_BINDING_UNAVAILABLE",()->service.execute(intent.id()));assertEquals(intent,service.get(intent.id()));assertEquals(0,sends.get());
     }
     @Test void activePriceChangeBeforeSendLeavesOriginalIntentUnsent(){
-        nativeSources();readySubjects();var intent=prepare();jdbc.update("update enterprise_ai_model set active_price_revision=1 where id=200");
+        nativeSources();readySubjects();var intent=prepare();store.tx(()->{
+            jdbc.update("insert into enterprise_ai_price_revision(id,model_id,revision,model_revision,currency,effective_at,snapshot,cost_source) values(13,200,3,1,'CNY',clock_timestamp(),'{}'::jsonb,'LITELLM_NATIVE')");
+            jdbc.update("""
+                insert into enterprise_ai_native_model_revision(model_id,model_revision,price_revision,deployment_id,route,cost_catalog_id,cost_catalog_version,cost_catalog_digest,effective_cost_digest,effective_cost_snapshot,currency)
+                select model_id,model_revision,3,?::uuid,'dw-model-200-r1-p3',cost_catalog_id,cost_catalog_version,cost_catalog_digest,effective_cost_digest,effective_cost_snapshot,currency
+                from enterprise_ai_native_model_revision where model_id=200 and model_revision=1 and price_revision=2
+                """,uuid());
+            jdbc.update("""
+                insert into enterprise_ai_native_model_credential(model_id,model_revision,price_revision,provider_id,credential_version,credential_operation_id)
+                select model_id,model_revision,3,provider_id,credential_version,credential_operation_id
+                from enterprise_ai_native_model_credential where model_id=200 and model_revision=1 and price_revision=2
+                """);
+            jdbc.update("update enterprise_ai_model set active_price_revision=3 where id=200");return null;
+        });
+        assertEquals(3L,jdbc.queryForObject("select active_price_revision from enterprise_ai_model where id=200",Long.class));
         assertCode("NATIVE_KEY_BINDING_UNAVAILABLE",()->service.execute(intent.id()));assertEquals(intent,service.get(intent.id()));assertEquals(0,sends.get());
+        verify(api,never()).generate(any(),any());
     }
     @Test void movementDuringNativeSendCannotActivateAndCleanupUsesOriginalFrozenBinding(){
         nativeSources();readySubjects();var intent=prepare();duringGenerate.set(()->jdbc.update("update sys_user set dept_id=101 where user_id=1"));
@@ -317,7 +325,7 @@ class NativeExecutionCredentialIT {
         jdbc.update("insert into enterprise_ai_price_revision(id,model_id,revision,model_revision,currency,effective_at,snapshot,cost_source) values(12,200,2,1,'CNY',clock_timestamp(),'{}'::jsonb,'LITELLM_NATIVE')");
         jdbc.update("insert into enterprise_ai_native_model_revision(model_id,model_revision,price_revision,deployment_id,route,cost_catalog_id,cost_catalog_version,cost_catalog_digest,effective_cost_digest,effective_cost_snapshot,currency) values(200,1,2,?::uuid,'dw-model-200-r1-p2','synthetic','1',repeat('a',64),repeat('b',64),'{\"price\":1}'::jsonb,'CNY')",uuid());
         new NativeModelCredentialReferences(store).bind(200,1,2,credential);
-        jdbc.update("update enterprise_ai_model set active_revision=1,active_price_revision=2,active_release_id=?::uuid where id=200",uuid());return null;
+        jdbc.update("update enterprise_ai_model set active_revision=1,active_price_revision=2 where id=200");return null;
     });}
     private NativeCredentialApiAdapter.Reference providerCredential(){
         String origin=uuid(),key=Base64.getEncoder().encodeToString(new byte[32]);
@@ -328,7 +336,7 @@ class NativeExecutionCredentialIT {
         var beans=new DefaultListableBeanFactory();beans.registerSingleton("nativeCredentialApi",providerApi);
         var intents=new NativeCredentialIntentRepository(store,JSON);
         var operations=new AiOperationService(store,sessions,JSON,List.of(new NativeProviderCredentialHandler(intents,beans.getBeanProvider(NativeCredentialApiAdapter.class))));
-        var digest=new CommandDigest(MAPPER,"outer","outer:"+key);var metadata=new CredentialMetadataRepository(jdbc,JSON);
+        var digest=new CommandDigest(MAPPER,"outer","outer:"+key);var metadata=new NativeProviderCredentialQueryService(store);
         var impacts=new AiImpactService(store,JSON,digest,List.of(new ProviderCredentialImpactSource(store,JSON,new AiCatalogPolicy("api.deepseek.com","CNY"),metadata)));
         var credentials=new NativeProviderCredentialService(store,JSON,sessions,impacts,operations,new NativeSecretContentHmac("native-fixture","native-fixture:"+key),intents,beans.getBeanProvider(NativeCredentialApiAdapter.class));
         var preview=impacts.preview(ADMIN,JSON.read(JSON.write(Map.of("action","CREDENTIAL_REPLACE","targetId","30","expectedVersion","1","proposed",Map.of("fields",List.of(Map.of("name","apiKey","action","REPLACE"))))),AiContracts.PreviewRequest.class));
@@ -341,11 +349,7 @@ class NativeExecutionCredentialIT {
     private void rawIntent(String id,String snapshot){jdbc.update("insert into enterprise_ai_native_credential(id,delivery_id,binding_id,lease_id,task_id,generation,session_ref,execution_instance_id,route,protocol,key_alias,contract_version,native_user_id,native_model_id,native_model_revision,native_price_revision,native_binding) values(?::uuid,?::uuid,?::uuid,?::uuid,?::uuid,1,?::uuid,?::uuid,'dw-model-200-r1-p2','RESPONSES',?,'LITELLM_NATIVE_V1',1,200,1,2,?::jsonb)",
         id,uuid(),binding,lease.id(),lease.taskId(),lease.sessionRef(),lease.executionInstanceId(),"dw-credential-"+id,snapshot);event(id);}
     private void event(String id){jdbc.update("insert into enterprise_ai_native_credential_event(credential_id,version,state,cleanup_state) select id,version,state,cleanup_state from enterprise_ai_native_credential where id=?::uuid",id);}
-    private void upgrade(){String history=jdbc.queryForObject("select string_agg(version||':'||checksum,',' order by version) from enterprise_schema_history",String.class);
-        assertEquals(0,shell("cp /opt/enterprise-database/migrations/V047__ai_native_execution_key_contract.sql "+directory+"/migrations/").getExitCode());migrate();
-        assertEquals(history,jdbc.queryForObject("select string_agg(version||':'||checksum,',' order by version) from enterprise_schema_history where version<>'V047'",String.class));
-        assertEquals(0,shell("cp /opt/enterprise-database/migrations/V0{48..54}__*.sql "+directory+"/migrations/").getExitCode());migrate();}
-    private void migrate(){var result=shell("POSTGRES_HOST=/var/run/postgresql POSTGRES_USER=native_execution POSTGRES_DB="+database+" bash "+directory+"/migrate.sh");assertEquals(0,result.getExitCode(),result.getStderr());}
+    private void migrate(){var result=shell("POSTGRES_HOST=/var/run/postgresql POSTGRES_USER=native_execution POSTGRES_DB="+database+" bash /opt/enterprise-database/migrate.sh");assertEquals(0,result.getExitCode(),result.getStderr());}
     private org.testcontainers.containers.Container.ExecResult shell(String command){try{return postgres.execInContainer("bash","-c",command);}catch(Exception failure){throw new AssertionError(failure);}}
     private static GenericContainer<?> local(GenericContainer<?> value,int port){return value.withExposedPorts(port).withCreateContainerCmdModifier(c->c.getHostConfig().withPortBindings(new com.github.dockerjava.api.model.PortBinding(com.github.dockerjava.api.model.Ports.Binding.bindIpAndPort("127.0.0.1",0),new com.github.dockerjava.api.model.ExposedPort(port))));}
     private static String uuid(){return UUID.randomUUID().toString();}

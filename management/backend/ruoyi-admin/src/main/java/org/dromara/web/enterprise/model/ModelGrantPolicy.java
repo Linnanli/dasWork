@@ -41,14 +41,13 @@ public class ModelGrantPolicy {
         });
         Map<String,List<DenialReason>> universe=new LinkedHashMap<>();Map<String,String> names=new HashMap<>();Map<String,String> providerIds=new HashMap<>();
         store.jdbc().queryForList("""
-            select m.*,r.provider_id,r.provider_config_version,r.credential_version,r.config_digest,r.retired_at,r.snapshot as mapping,
-              p.state as provider_state,p.current_credential_version,p.disable_epoch as provider_disable_epoch,
-              pr.snapshot as price,pr.cost_source,pr.effective_at,native_ref.credential_version as native_credential_version,
+            select m.*,r.provider_id,r.provider_config_version,r.config_digest,r.retired_at,r.snapshot as mapping,
+              p.state as provider_state,p.disable_epoch as provider_disable_epoch,
+              pr.snapshot as price,pr.effective_at,native_ref.credential_version as native_credential_version,
               exists(select 1 from enterprise_ai_native_provider_credential source join enterprise_ai_operation operation on operation.id=source.operation_id
                 where source.operation_id=native_ref.credential_operation_id and native_ref.provider_id=r.provider_id and source.provider_id=r.provider_id and source.credential_version=native_ref.credential_version and source.send_state='SEND_CLAIMED' and source.write_ack_at is not null
                 and not operation.cancel_requested and operation.state not in ('FAILED','CANCELLED')
-                and not exists(select 1 from enterprise_ai_native_credential_reference_fence fence where fence.provider_id=source.provider_id and fence.credential_version=source.credential_version)) as native_credential_current,
-              exists(select 1 from enterprise_ai_billing_model_pause bp where bp.model_id=m.id) as billing_paused
+                and not exists(select 1 from enterprise_ai_native_credential_reference_fence fence where fence.provider_id=source.provider_id and fence.credential_version=source.credential_version)) as native_credential_current
             from enterprise_ai_model m left join enterprise_ai_model_revision r on r.model_id=m.id and r.revision=m.active_revision
             left join enterprise_ai_provider p on p.id=r.provider_id
             left join enterprise_ai_price_revision pr on pr.model_id=m.id and pr.revision=m.active_price_revision
@@ -56,15 +55,13 @@ public class ModelGrantPolicy {
             """).forEach(row->{
             String id=row.get("id").toString();List<DenialReason> reasons=new ArrayList<>();names.put(id,row.get("display_name").toString());
             if(!(Boolean)row.get("enabled"))reasons.add(reason("MODEL_DISABLED","MODEL",id));
-            if(Boolean.TRUE.equals(row.get("billing_paused")))reasons.add(reason("BILLING_MODEL_PAUSED","MODEL",id));
             if(row.get("active_revision")==null)reasons.add(reason("ACTIVE_BINDING_MISSING","MODEL",id));
             else {
                 String provider=row.get("provider_id").toString();providerIds.put(id,provider);
                 if(row.get("retired_at")!=null)reasons.add(reason("MAPPING_RETIRED","MODEL",id));
                 if(!"ENABLED".equals(row.get("provider_state")))reasons.add(reason("PROVIDER_NOT_ENABLED","PROVIDER",provider));
-                boolean nativePrice="LITELLM_NATIVE".equals(row.get("cost_source"));
-                Object credential=nativePrice?row.get("native_credential_version"):row.get("credential_version");
-                if(nativePrice?!Boolean.TRUE.equals(row.get("native_credential_current")):credential==null||!Objects.equals(credential,row.get("current_credential_version")))
+                Object credential=row.get("native_credential_version");
+                if(!Boolean.TRUE.equals(row.get("native_credential_current")))
                     reasons.add(reason("CREDENTIAL_NOT_CURRENT","PROVIDER",provider));
                 if(!json.read(row.get("mapping").toString(),AiCatalogContracts.ModelRevisionSnapshot.class).missingFields().isEmpty())reasons.add(reason("MAPPING_INCOMPLETE","MODEL",id));
                 if(row.get("price")==null)reasons.add(reason("PRICE_INCOMPLETE","MODEL",id));
@@ -74,7 +71,7 @@ public class ModelGrantPolicy {
                 }
                 if(row.get("effective_at")==null||EnterpriseStore.instant(row.get("effective_at")).isAfter(Instant.now()))reasons.add(reason("PRICE_NOT_EFFECTIVE","MODEL",id));
                 if(qualification.size()==1) {
-                    var binding=new AiModelQualification.Binding(id,row.get("active_revision").toString(),row.get("active_price_revision").toString(),row.get("active_release_id").toString(),
+                    var binding=new AiModelQualification.Binding(id,row.get("active_revision").toString(),row.get("active_price_revision").toString(),
                         row.get("config_digest").toString(),provider,row.get("provider_config_version").toString(),text(credential),row.get("provider_disable_epoch").toString(),row.get("disable_epoch").toString());
                     List<String> blocked=qualification.getFirst().blockedReasons(binding);
                     if(blocked==null)throw new EnterpriseException("QUALIFICATION_UNAVAILABLE",503,"模型资格证据无法核对");

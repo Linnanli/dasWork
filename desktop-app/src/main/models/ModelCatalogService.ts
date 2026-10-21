@@ -6,7 +6,7 @@ import {
   enterpriseCatalogRefreshSchema,
   type EnterpriseCatalogResult,
   type EnterpriseCatalogSelection
-} from '../../shared/enterpriseCatalogApi'
+} from './ModelCatalogContracts'
 import { normalizeBackendBaseUrl } from '../auth/AuthService'
 import type { PrivateSession } from '../auth/SessionStore'
 import type { DesktopGenerationInput } from '../taskExecution/DesktopGenerationProof'

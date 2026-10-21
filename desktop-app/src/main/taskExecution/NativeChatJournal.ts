@@ -1,9 +1,6 @@
-import { enterpriseChatStartSchema } from '../../shared/enterpriseChatApi'
+import { enterpriseChatStartSchema } from './NativeChatContracts'
 import type { CodexChatStreamEnvelope, CodexChatStreamEvent } from '../../shared/codexIpcApi'
-import type {
-  EnterpriseChatSubscriber,
-  EnterpriseChatSnapshot
-} from '../../shared/enterpriseChatApi'
+import type { EnterpriseChatSubscriber, EnterpriseChatSnapshot } from './NativeChatContracts'
 
 /** Bounded process-local UI replay only. It never starts, recovers or authorizes native execution. */
 export class NativeChatJournal {

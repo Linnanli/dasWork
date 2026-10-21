@@ -1,5 +1,7 @@
 # LiteLLM A04 功能与接口映射
 
+2026-10-20 清理范围：当前分支收敛为 LiteLLM 原生服务端接入与完整企业桌面链路，保留统一工作台、Goal、steer、技能、插件、审批及账号隔离。删除旧 Java 计价、秘密卷、配置包发布及其生产依赖和重复企业聊天入口；数据库只提供原生专用新安装基线，不升级旧 AI 数据。通用 V001–V008 保持不变，旧 V009–V082 由新 V009 收录最终原生结构；下文旧迁移编号只用于追溯当时实现，不再是当前安装顺序。具体清理边界及验证见[分支拆分记录](litellm-native-branch-extraction.md)，初始化要求见[数据库说明](../../management/database/enterprise/README.md)。本轮不补模型检查、激活或资格来源；缺少能力继续拒绝，协议标识保持 `LITELLM_NATIVE_V1`。
+
 2026-10-16 首期准入决定：用户已确认允许按现有业务控制调用，独立设备/进程证明及客户端系统服务延期，不再作为首期正常调用前置。仍校验可信 Main 签名、当前会话/身份、受限 Key、完整组织与模型授权、任务限额、首请求真实 turn 确认及原生预算；认证异常中断，不改 Codex core。`runtimeQualified` 不因此变为 `true`；独立证明字段保持未取得。正式企业授权和 CNY 验收继续执行，历史报告不改写。具体合同见[首期准入边界](litellm-integration-architecture.md#522-首期业务控制与独立证明延期)。
 
 日期：2026-10-15。状态：企业及祖先部门预算采用企业版原生能力，接口实现与真实验收待完成。依据：[ADR](../adr/2026-10-14-litellm-oss-native-capabilities.md)、[接入架构](litellm-integration-architecture.md)和 [详细设计](litellm-a04-detailed-design.md)。本次不升级部署，旧选型及报告保留其版本范围；企业预算以[专项设计](litellm-enterprise-budget-design.md)为准。
@@ -32,7 +34,7 @@
 
 | 能力/方法 | 采用方式与限制 |
 | --- | --- |
-| POST `/model/new`；GET `/model/info`（含相应版本别名） | `NativeModelApiAdapter` 已接入单请求创建/严格原身份查回，ACK 与 PROCESS_LOCAL 观察分离；命令/持久发送占用、完整成本及采用仍待接线 |
+| POST `/model/new`；GET `/model/info`（含相应版本别名） | `NativeModelApiAdapter` 与 MODEL_REGISTER 命令已接入单次创建、持久发送占用及严格原身份查回，ACK 与 PROCESS_LOCAL 观察分离；完整实际成本、采用和资格仍未核验 |
 | GET `/v2/model/info` | 分页/搜索可作原生资源查询，企业目录仍是授权业务投影 |
 | PATCH `/model/{model_id}/update` 或 POST `/model/update` | 原生存在；只用于经验证的未使用资源修正，不原地改变已使用业务版本，两个入口不混用合同 |
 | POST `/model/block`、`/model/unblock` | 普通管理员 DB 模型控制；文件模型不适用，不证明业务撤权或上游取消 |
@@ -94,18 +96,22 @@ P05 已按显式原生版本头读取业务 PG 的脱敏意图/观测事实，�
 
 根 LICENSE 与 enterprise/LICENSE.md 区分普通代码和企业代码；Organization/Tag 预算纳入企业能力前提。开发测试 mock 只作有界行为证据，正式企业版验收使用有效试用或正式授权及原版授权检查，生产按有效企业许可执行；不把企业能力写成 OSS 无许可能力。详细边界见[专项设计第 2 节](litellm-enterprise-budget-design.md#2-版本许可与验收边界)。
 
-## 6 现有实现迁移
+## 6 当前实现归属
 
 | 现有部分 | 去向 |
 | --- | --- |
 | LiteLlmAdminAdapter、业务命令/版本/审计 | 复用并扩原生模型/凭据及主体预算关联，严格校验，不新建管理客户端体系 |
-| GatewayProviderUsage/GatewayPricing/GatewayPricedAccountingService | 停止新功能，原计费路径待迁移退出；历史来源保留 |
-| GatewayAccountingService | 金额/预算分支待退出；正文、容量、业务请求关联拆分后复用 |
-| Provider 独立加密卷 | 只作旧来源迁移/恢复，原生确认与引用核清后安全退役 |
-| deployment 包/容器/观察/接收集合 | 保存旧操作保护及历史证据；新模型 CRUD 不调用，不再扩大以替代原生 API |
-| Main/private owner、task/generation/binding/lease/资格 | 项目业务职责继续复用；真实原生采用与全入口验收仍待完成 |
+| GatewayProviderUsage/GatewayPricing/GatewayPricedAccountingService | 旧 Provider 用量解析、Java 计价和费用暂停生产依赖已撤下；不建立第二套费用/金额引擎 |
+| GatewayAccountingService | 旧金额、预算账本、request/attempt 及正文容量实现已撤下；本期调用次数由原生 hold、活动时长由 generation clock 控制，UNKNOWN 不因 HTTP 完成释放 |
+| Provider 独立加密卷 | 旧卷实现、部署挂载及数据库结构移出新安装；原生凭据只保留脱敏观测、版本与业务引用，不提供旧卷迁移 |
+| deployment 包/容器/观察/接收集合 | 旧配置包与物理资源协调移除；原生 deployment、服务端进程/worker/fleet、停流及退役来源继续保留 |
+| Main/private owner、task/generation/binding/lease/资格 | 继续承担业务归属、累计限额、签名、一次发送、回放和闭合；缺少真实资格仍拒绝，不以 ACK 放行 |
+| 统一工作台、Goal、steer、技能/插件/MCP | 保留原 Main/app-server 路径；技能与插件配置由 Main 交给原生执行进程，不由 LiteLLM 加载执行。移除独立企业聊天公开桥接，复用内部业务服务 |
+| 数据库与历史验证 | 新安装仅 V001–V008 与原生专用 V009；已有历史必须是当前清单校验和一致的连续前缀。旧 AI 库明确拒绝并需人工重建；旧报告保留日期和原有范围 |
 
 ## 7 接下来的验收
+
+本轮清理先验证新基线安装/重复/失败回滚和旧库预检拒绝，再验证服务端原生控制、统一工作台入口、管理前端及边界检查。旧独立聊天验收中的拒绝、丢回执、原结果核对、换号和真实 Java 场景迁至工作台验证入口；历史报告不作为新入口已通过的证明。当前模型检查、激活、实际成本/采用核验及临时 Git 推理仍未完成，不在清理中补做；以下实际 LiteLLM 全链验收继续单独跟踪。
 
 T08/X01 先对固定目标企业版镜像、真实 PG/Redis 运行原生 API/费用/预算合同；开发 mock 与正式有效授权的证据分列，增加 EB01–EB06；验证写后重载、原结果未知、费用事件关联、共享额度/适用层/未知估计/缓存失败。再 X03 真实采用/turn/dispatch，X02/T09 suite，T10/T11/T12/T13 完成全链。不存在以源码映射或旧 Java 测试代替新目标验收的阶段。
 
@@ -169,6 +175,10 @@ V046 与 M10 仅保留管理通道样本，不将声明 `dw_currency=CNY`、合�
 
 基线 `246c0e126b6ef09654af058a9f0cb966ad78c18d` 的 `ProxyConfig` 空列表路径（`proxy_server.py:7101`）省略 Router 参数，而 `router.py:1182–1194` 的非 null 分支才登记活跃回放。这个组合对首次空目录后新增 DB 模型不保留重载成本，不能把存在 replay 方法当作该路径已覆盖。集成补丁 `daswork-router-cost-replay-v1` 独立登记所有初始化完成列表的 Router；只对导出快照应用，完整清单与验证见 [runtime 补丁](../../management/litellm-runtime/cost-replay-v1/README.md)。该增量不属于未修改目标 C 的能力证据；固定 reference、企业授权、计价公式及币种门禁均保持。精确目标运行依赖、正式授权与全服务冻结/采用仍待验收。
 
+
+## 9 历史实施接续
+
+以下保留各日期当时的实现、夹具与验证范围。旧迁移编号、独立企业聊天接口及“下一步”描述用于追溯；当前入口、新安装基线和仍未完成的能力以第 6/7 节及分支拆分记录为准，不据历史通过结果认定本轮回归通过。
 
 ### 2026-10-16：M05/M06/M09/M10 原生只读展示
 

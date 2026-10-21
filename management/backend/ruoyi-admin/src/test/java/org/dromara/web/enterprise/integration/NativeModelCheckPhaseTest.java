@@ -32,7 +32,7 @@ class NativeModelCheckPhaseTest {
     private static boolean allowed(Phase current, Phase next) {
         var operation = new AiOperationService.Snapshot("operation", "command", 1, "actor", 1,
             "session", Kind.MODEL_CHECK, TargetType.MODEL, "1", 1, State.RUNNING, current,
-            CleanupState.NOT_REQUIRED, false, null, null, "1", null, null, null,
+            CleanupState.NOT_REQUIRED, false, null, null, "1", null, null,
             Instant.EPOCH, Instant.EPOCH, ExecutionBackend.LITELLM_DB_API);
         return AiOperationService.validPhase(operation, next);
     }

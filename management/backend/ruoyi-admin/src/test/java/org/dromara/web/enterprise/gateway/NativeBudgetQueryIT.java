@@ -44,7 +44,7 @@ class NativeBudgetQueryIT {
     private JdbcTemplate jdbc;private EnterpriseStore store;private NativeV1AdminAdapter api;private NativeSubjectService subjects;
     @BeforeEach void fixture(){
         jdbc=new JdbcTemplate(new DriverManagerDataSource("jdbc:postgresql://"+postgres.getHost()+":"+postgres.getMappedPort(5432)+"/budget_read","budget_read",PASSWORD));
-        assertEquals(48,jdbc.queryForObject("select count(*) from enterprise_schema_history",Integer.class));
+        assertEquals(9,jdbc.queryForObject("select count(*) from enterprise_schema_history",Integer.class));
         jdbc.execute("truncate enterprise_ai_native_subject,enterprise_command,enterprise_command_claim,enterprise_audit,sys_oper_log,enterprise_management_scope,sys_user_role,sys_user,sys_dept restart identity cascade");
         jdbc.update("insert into sys_dept(dept_id,parent_id,ancestors,dept_name,dept_code) values(100,0,'0','root-company','ROOT'),(101,100,'0,100','hidden-parent','PARENT'),(102,101,'0,100,101','visible-leaf','LEAF'),(103,100,'0,100','outside','OUTSIDE')");
         jdbc.update("update enterprise_instance set state='READY',root_dept_id=100,organization_version=1,version=1 where id=1");
@@ -67,7 +67,7 @@ class NativeBudgetQueryIT {
         assertEquals("CURRENT",view.cycleMode());assertNull(view.watermark());assertEquals("NOT_INTEGRATED",view.blockingSourcesStatus());
         for(var layer:view.layers()){assertNull(layer.cycle().start());assertNull(layer.availableAmount());assertNull(layer.reservationAmount());assertEquals("UNKNOWN",layer.sync().cacheState());}
         assertEquals(before,databaseState());verify(api,times(5)).observeBudget(any(),any());verify(api).verifyTeam(any(),any());verifyNoMoreInteractions(api);
-        assertEquals(0,jdbc.queryForObject("select count(*) from enterprise_ai_ledger_entry",Integer.class));assertEquals(0,jdbc.queryForObject("select count(*) from enterprise_ai_native_credential",Integer.class));
+        assertNull(jdbc.queryForObject("select to_regclass(\'public.enterprise_ai_ledger_entry\')",String.class));assertEquals(0,jdbc.queryForObject("select count(*) from enterprise_ai_native_credential",Integer.class));
     }
     @Test void departmentManagerGetsNoHiddenAncestorIdentitiesOrGlobalUserSpend(){
         var view=query(api).read(MANAGER,SubjectType.USER,2);

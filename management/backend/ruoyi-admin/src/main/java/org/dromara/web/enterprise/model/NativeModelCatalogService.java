@@ -51,7 +51,7 @@ public final class NativeModelCatalogService {
             inference.put("upstreamModel",upstream);inference.put("upstreamVersionOrAlias",upstreamVersion);inference.put("inputTypes",inputs);inference.put("requiredCapabilities",capabilities);
             String hash=hash("AI_NATIVE_INFERENCE_CONFIG",id,inference);
             var snapshot=new AiCatalogContracts.ModelRevisionSnapshot(id,String.valueOf(revision),request.providerId(),request.providerConfigVersion(),null,upstream,upstreamVersion,inputs,context,output,capabilities,hash,List.copyOf(missing),null);
-            store.jdbc().update("insert into enterprise_ai_model_revision(model_id,revision,provider_id,provider_config_version,credential_version,config_digest,snapshot) values(?,?,?,?,null,?,?::jsonb)",model,revision,provider,config,hash,json.write(snapshot));
+            store.jdbc().update("insert into enterprise_ai_model_revision(model_id,revision,provider_id,provider_config_version,config_digest,snapshot) values(?,?,?,?,?,?::jsonb)",model,revision,provider,config,hash,json.write(snapshot));
             store.jdbc().update("insert into enterprise_ai_native_model_mapping(model_id,model_revision,provider_id,credential_version,credential_operation_id,origin_command_id,actor_id) values(?,?,?,?,?::uuid,?,?)",model,revision,provider,credential,source.operationId(),request.commandId(),actor.userId());
             store.jdbc().update("update enterprise_ai_model set next_revision=next_revision+1,version=version+1,updated_at=now() where id=?",model);control.catalogChanged();
             var result=new RevisionResult(VERSION,LITELLM_DB_API,String.valueOf(number(current,"version")+1),revision(model,revision));

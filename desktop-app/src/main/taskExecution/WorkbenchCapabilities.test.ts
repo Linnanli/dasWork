@@ -16,6 +16,7 @@ describe('Main account capability projection', () => {
       config: {
         model_provider: 'never-copy',
         model_providers: { secret: 'never-copy' },
+        skills: { config: [{ name: 'demo', enabled: true }] },
         features: { plugins: true, apps: true, multi_agent: true },
         plugins: {
           'demo@local': {
@@ -39,7 +40,10 @@ describe('Main account capability projection', () => {
     const signal = new AbortController().signal
     const value = await reader('/repo', signal)
     expect(value).toEqual({
-      skills: { extraRoots: ['/account/codex/skills'], settings: {} },
+      skills: {
+        extraRoots: ['/account/codex/skills'],
+        settings: { config: [{ name: 'demo', enabled: true }] }
+      },
       plugins: {
         root: '/account/codex/plugins',
         enabled: true,
@@ -57,16 +61,20 @@ describe('Main account capability projection', () => {
     readConfigForManagement.mockResolvedValueOnce({
       config: {
         features: { plugins: false },
+        skills: { config: [{ name: 'demo', enabled: false }] },
         plugins: { 'demo@local': { enabled: false } },
         mcp_servers: {}
       }
     })
     expect(await reader('/repo', signal)).toMatchObject({
+      skills: { settings: { config: [{ name: 'demo', enabled: false }] } },
       plugins: { enabled: false, settings: { 'demo@local': { enabled: false } } },
       mcpServers: {}
     })
     expect(readConfigForManagement).toHaveBeenCalledTimes(2)
     expect(readConfigForManagement).toHaveBeenLastCalledWith({ cwd: '/repo' }, { signal })
+    readConfigForManagement.mockRejectedValueOnce(new Error('catalog unavailable'))
+    await expect(reader('/repo', signal)).rejects.toThrow('catalog unavailable')
   })
 
   it('shares only the selected account plugin store and rejects rebinding to a foreign store', async () => {

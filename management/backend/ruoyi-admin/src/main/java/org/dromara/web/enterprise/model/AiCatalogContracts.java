@@ -20,7 +20,7 @@ public final class AiCatalogContracts {
     public record ModelRevisionSnapshot(String modelId, String revision, String providerId, String providerConfigVersion, String credentialVersion,
         String upstreamModel, String upstreamVersionOrAlias, List<String> inputTypes, Long contextTokens, Long maxOutputTokens,
         List<String> requiredCapabilities, String configDigest, List<String> missingFields, String retiredAt) { }
-    public record Active(String revision, String priceRevision, String releaseId) { }
+    public record Active(String revision, String priceRevision) { }
     public record Candidate(String revision, String checkId, String checkStatus) { }
     public record Configuration(String businessState, String candidateState, String syncState, String operationId, List<String> blockedReasons) { }
     public record Availability(String state, String observedAt, boolean stale, List<String> reasonCodes) { }

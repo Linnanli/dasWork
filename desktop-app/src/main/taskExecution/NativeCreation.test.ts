@@ -34,7 +34,12 @@ const mocks = vi.hoisted(() => ({
     terminate?: () => void
   }>,
   request: undefined as
-    | ((method: string, params: { threadId?: string }, index: number) => Promise<unknown>)
+    | ((
+        method: string,
+        params: { threadId?: string },
+        index: number,
+        timeoutMs?: number
+      ) => Promise<unknown>)
     | undefined,
   acquire: undefined as (() => Promise<void>) | undefined,
   start: undefined as (() => Promise<string>) | undefined
@@ -54,14 +59,21 @@ vi.mock('../codexRun/HostCodexConnection', () => ({
       const id = randomUUID()
       this.host = {
         launch,
-        request: vi.fn(async (method: string, params: { threadId?: string }): Promise<unknown> => {
-          if (mocks.request) return mocks.request(method, params, mocks.hosts.indexOf(this.host))
-          return {
-            thread: {
-              id: method === 'thread/start' ? await (mocks.start?.() ?? id) : params.threadId
+        request: vi.fn(
+          async (
+            method: string,
+            params: { threadId?: string },
+            timeoutMs?: number
+          ): Promise<unknown> => {
+            if (mocks.request)
+              return mocks.request(method, params, mocks.hosts.indexOf(this.host), timeoutMs)
+            return {
+              thread: {
+                id: method === 'thread/start' ? await (mocks.start?.() ?? id) : params.threadId
+              }
             }
           }
-        }),
+        ),
         release: vi.fn(async () => undefined),
         shutdown: vi.fn(async () => undefined),
         notify: async (method: string, params: unknown): Promise<void> => {
@@ -1401,7 +1413,7 @@ describe('original native connection turn entry', () => {
   })
 })
 
-async function resumeFixture(): Promise<{
+async function resumeFixture(workbench = false): Promise<{
   f: Awaited<ReturnType<typeof fixture>>
   manager: NativeThreadHost
   thread: string
@@ -1422,6 +1434,7 @@ async function resumeFixture(): Promise<{
   ): NativeCreationResume
 }> {
   const f = await fixture()
+  if (workbench) f.input.workbench = { cwd: f.root, clientUserMessageId: randomUUID() }
   const thread = randomUUID()
   const history: Array<{
     id: string
@@ -1437,6 +1450,7 @@ async function resumeFixture(): Promise<{
   const resumed = new Set<number>()
   mocks.request = async (method, params, index) => {
     const host = mocks.hosts[index]
+    const cwd = f.input.workbench?.cwd ?? host.launch.cwd
     if (method === 'thread/start') return { thread: { id: thread } }
     if (method === 'thread/resume') {
       resumed.add(index)
@@ -1444,7 +1458,7 @@ async function resumeFixture(): Promise<{
         thread: { id: thread },
         model: 'enterprise-unqualified',
         modelProvider: 'daswork_enterprise',
-        cwd: host.launch.cwd,
+        cwd,
         approvalPolicy: 'never',
         sandbox: { type: 'readOnly', networkAccess: false }
       }
@@ -1461,8 +1475,8 @@ async function resumeFixture(): Promise<{
             ? [
                 {
                   environmentId: 'local',
-                  cwd: host.launch.cwd,
-                  runtimeWorkspaceRoots: [host.launch.cwd]
+                  cwd,
+                  runtimeWorkspaceRoots: [cwd]
                 }
               ]
             : [],
@@ -1577,7 +1591,7 @@ describe('fresh native cache with original-thread resume', () => {
         sandbox: 'read-only',
         excludeTurns: true
       },
-      5_000
+      30_000
     )
     await expect(f.manager.recipient(f.thread, f.f.source)).rejects.toThrow()
     await f.manager.read(f.thread, f.f.source)
@@ -1593,6 +1607,70 @@ describe('fresh native cache with original-thread resume', () => {
     const third = f.successor([first.activitySnapshot, second.activitySnapshot!])
     await expect(f.manager.resume(third)).resolves.toBe(f.thread)
     expect(mocks.hosts[1].shutdown).toHaveBeenCalledTimes(1)
+  })
+
+  it('keeps a slow workbench resume pending without starting or duplicating a turn', async () => {
+    const f = await resumeFixture(true)
+    const first = await f.manager.turn(f.thread, f.f.source, f.input())
+    expect(first.activitySnapshot?.schemaVersion).toBe(2)
+    const next = f.successor([first.activitySnapshot!])
+    const original = mocks.request!
+    const entered = deferred<void>()
+    const scheduled = deferred<void>()
+    const response = deferred<void>()
+    mocks.request = async (method, params, index, timeoutMs) => {
+      if (method !== 'thread/resume') return original(method, params, index, timeoutMs)
+      entered.resolve()
+      await scheduled.promise
+      let timer: ReturnType<typeof setTimeout> | undefined
+      return Promise.race([
+        response.promise.then(() => original(method, params, index, timeoutMs)),
+        new Promise<never>((_, reject) => {
+          if (timeoutMs)
+            timer = setTimeout(
+              () => reject(new Error('Native resume deadline exceeded')),
+              timeoutMs
+            )
+        })
+      ]).finally(() => clearTimeout(timer))
+    }
+    let settled = false
+    const pending = f.manager.resume(next).finally(() => {
+      settled = true
+    })
+    void pending.catch(() => undefined)
+    await entered.promise
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+    try {
+      scheduled.resolve()
+      await vi.advanceTimersByTimeAsync(6_000)
+      expect(settled).toBe(false)
+      expect(mocks.hosts).toHaveLength(2)
+      expect(mocks.hosts[0].shutdown).toHaveBeenCalledTimes(1)
+      expect(mocks.hosts[1].request.mock.calls.map(([method]) => method)).toEqual(['thread/resume'])
+      expect(mocks.hosts[1].request.mock.calls[0][2]).toBe(30_000)
+      expect(f.history).toHaveLength(1)
+      response.resolve()
+      await expect(pending).resolves.toBe(f.thread)
+    } finally {
+      response.resolve()
+      vi.useRealTimers()
+      await pending.catch(() => undefined)
+    }
+    expect(mocks.hosts[1].request.mock.calls.map(([method]) => method)).toEqual([
+      'thread/resume',
+      'thread/read',
+      'thread/turns/list',
+      'thread/read'
+    ])
+    const second = await f.manager.turn(f.thread, next.bootstrap, f.input())
+    expect(second.id).not.toBe(first.id)
+    expect(second.activitySnapshot?.schemaVersion).toBe(2)
+    expect(f.history).toHaveLength(2)
+    await expect(f.manager.turn(f.thread, next.bootstrap, f.input())).rejects.toThrow()
+    expect(
+      mocks.hosts[1].request.mock.calls.filter(([method]) => method === 'turn/start')
+    ).toHaveLength(1)
   })
 
   it.each([

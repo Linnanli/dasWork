@@ -196,8 +196,8 @@ class NativeManagementPublicHttpIT {
         assertEquals(1L,nativeJdbc.queryForObject("select count(*) from \"LiteLLM_CredentialsTable\"",Long.class));
         assertEquals(1L,nativeJdbc.queryForObject("select count(*) from \"LiteLLM_ProxyModelTable\"",Long.class));
         assertEquals(1L,jdbc.queryForObject("select count(*) from enterprise_ai_native_model_cost_sample",Long.class));
-        assertEquals(0L,jdbc.queryForObject("select count(*) from enterprise_ai_price_item",Long.class));
-        assertEquals(0L,jdbc.queryForObject("select count(*) from enterprise_ai_provider_secret_version",Long.class));
+        assertNull(jdbc.queryForObject("select to_regclass(\'public.enterprise_ai_price_item\')",String.class));
+        assertNull(jdbc.queryForObject("select to_regclass(\'public.enterprise_ai_provider_secret_version\')",String.class));
         String nativeName=nativeJdbc.queryForObject("select credential_name from \"LiteLLM_CredentialsTable\"",String.class);
         String encrypted=nativeJdbc.queryForObject("select credential_values->>'api_key' from \"LiteLLM_CredentialsTable\"",String.class);
         assertNotNull(encrypted);assertFalse(encrypted.contains(secret));

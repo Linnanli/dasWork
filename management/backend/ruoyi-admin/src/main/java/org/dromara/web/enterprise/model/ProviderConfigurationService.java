@@ -1,6 +1,7 @@
 package org.dromara.web.enterprise.model;
 
 import org.dromara.web.enterprise.*;
+import org.dromara.web.enterprise.credential.NativeProviderCredentialQueryService;
 import org.dromara.web.enterprise.integration.*;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Service;
@@ -18,11 +19,11 @@ public class ProviderConfigurationService {
     private final AiJson json;
     private final AiCatalogPolicy policy;
     private final AiImpactService impacts;
-    private final List<AiCredentialReferences> credentials;
+    private final NativeProviderCredentialQueryService credentials;
     private final AiControlService control;
     public ProviderConfigurationService(EnterpriseStore store, AiJson json, AiCatalogPolicy policy, AiImpactService impacts,
-                                        List<AiCredentialReferences> credentials, AiControlService control) {
-        this.store=store; this.json=json; this.policy=policy; this.impacts=impacts; this.credentials=List.copyOf(credentials);
+                                        NativeProviderCredentialQueryService credentials, AiControlService control) {
+        this.store=store; this.json=json; this.policy=policy; this.impacts=impacts; this.credentials=credentials;
         this.control=control;
     }
     public ProviderView create(EnterpriseActor actor, CreateProvider request) {
@@ -64,8 +65,10 @@ public class ProviderConfigurationService {
         return command(actor,request.commandId(),"AI_PROVIDER_DELETE",id,request,()->{
             ProviderView before=view(target); mutable(before); version(before.version(),request.expectedVersion());
             // Recompute references before confirmation to retain the contract's specific conflict code.
-            if (references(target)>0 || pending(target)>0 || before.credentialSummary().credentialVersion()!=null)
-                throw new EnterpriseException("REFERENCE_IN_USE",409,"Provider 仍有映射、秘密或未决操作引用");
+            var nativeReferences=credentials.references(target);
+            if (references(target)>0 || pending(target)>0 || nativeReferences.credentialVersions()>0
+                || nativeReferences.businessOperations()>0 || nativeReferences.nativeModelMappings()>0)
+                throw new EnterpriseException("REFERENCE_IN_USE",409,"Provider 仍有模型、凭据历史或未决操作引用");
             impacts.confirm(actor,request.previewId(),deletePreview(id,request.expectedVersion()));
             store.jdbc().update("update enterprise_ai_provider set state='ARCHIVED',version=version+1,updated_at=now() where id=?",target);
             changed(); ProviderView result=view(target);
@@ -100,12 +103,7 @@ public class ProviderConfigurationService {
     public ProviderView view(long id) {
         Map<String,Object> row=row(id);
         Long credential=row.get("current_credential_version")==null?null:EnterpriseStore.number(row.get("current_credential_version"));
-        CredentialSummary summary;
-        if(credential==null)summary=new CredentialSummary(false,"尚未配置凭据",null,null,List.of());
-        else {
-            if(credentials.size()!=1)throw new EnterpriseException("SECRET_STORE_NOT_CONNECTED",503,"凭据摘要尚未接入");
-            summary=credentials.getFirst().summary(id,credential);
-        }
+        CredentialSummary summary=credentials.summary(id,credential);
         long total=store.jdbc().queryForObject("select count(distinct model_id) from enterprise_ai_model_revision where provider_id=? and retired_at is null",Long.class,id);
         long enabled=store.jdbc().queryForObject("select count(*) from enterprise_ai_model m join enterprise_ai_model_revision r on r.model_id=m.id and r.revision=m.active_revision where r.provider_id=? and m.enabled",Long.class,id);
         return new ProviderView(String.valueOf(id),row.get("name").toString(),row.get("description").toString(),row.get("protocol_profile_id").toString(),

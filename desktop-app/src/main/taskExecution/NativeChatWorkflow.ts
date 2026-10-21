@@ -6,7 +6,7 @@ import {
   enterpriseChatStartSchema,
   enterpriseChatStopSchema,
   type EnterpriseChatSnapshot
-} from '../../shared/enterpriseChatApi'
+} from './NativeChatContracts'
 export const nativeChatStartSchema = enterpriseChatStartSchema
 
 /** Immutable Main-only intent. Message bodies and credential material never enter this journal. */

@@ -1,9 +1,6 @@
 import { randomUUID } from 'node:crypto'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import type {
-  EnterpriseCatalog,
-  EnterpriseCatalogSelection
-} from '../../shared/enterpriseCatalogApi'
+import type { EnterpriseCatalog, EnterpriseCatalogSelection } from './ModelCatalogContracts'
 import type { PrivateSession } from '../auth/SessionStore'
 import { ModelCatalogService } from './ModelCatalogService'
 

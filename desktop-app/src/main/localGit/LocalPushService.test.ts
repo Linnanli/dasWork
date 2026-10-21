@@ -416,6 +416,6 @@ async function createBareRemote(): Promise<string> {
   const parent = await mkdtemp(join(tmpdir(), 'daswork-local-git-remote-'))
   onTestFinished(() => rm(parent, { recursive: true, force: true }))
   const remote = join(parent, 'remote.git')
-  execFileSync('git', ['init', '--bare', remote], { encoding: 'utf8' })
+  execFileSync('git', ['init', '--bare', '-b', 'master', remote], { encoding: 'utf8' })
   return remote
 }

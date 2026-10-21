@@ -40,7 +40,7 @@ class NativeSubjectManagementContractsTest {
     @Test void originalMutationRequiresExactNativeContractAndPositiveVersion(){
         validate(new Mutation(VERSION,ExecutionBackend.LITELLM_DB_API,UUID.randomUUID().toString(),"核对原生主体","1"));
         for(String contract:List.of("LEGACY_PACKAGE_V1","", "LITELLM_NATIVE_V2"))assertThrows(EnterpriseException.class,()->validate(new Mutation(contract,ExecutionBackend.LITELLM_DB_API,UUID.randomUUID().toString(),"核对原生主体","1")));
-        assertThrows(EnterpriseException.class,()->validate(new Mutation(VERSION,ExecutionBackend.LEGACY_PACKAGE,UUID.randomUUID().toString(),"核对原生主体","1")));
+        assertThrows(EnterpriseException.class,()->JSON.read(JSON.write(new Mutation(VERSION,ExecutionBackend.LITELLM_DB_API,UUID.randomUUID().toString(),"核对原生主体","1")).replace("LITELLM_DB_API","LEGACY_PACKAGE"),Mutation.class));
         assertThrows(EnterpriseException.class,()->validate(new Mutation(VERSION,ExecutionBackend.LITELLM_DB_API,UUID.randomUUID().toString(),"核对原生主体","0")));
     }
     private static Create create(Subject subject,String id,BudgetAction action,String amount){return new Create(VERSION,ExecutionBackend.LITELLM_DB_API,UUID.randomUUID().toString(),"初始化原生预算主体",subject,id,action,amount);}

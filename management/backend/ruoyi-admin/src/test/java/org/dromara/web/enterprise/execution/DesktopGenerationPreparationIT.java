@@ -5,10 +5,12 @@ import cn.hutool.extra.spring.SpringUtil;
 import org.dromara.web.enterprise.*;
 import org.dromara.web.enterprise.command.CommandDigest;
 import org.dromara.web.enterprise.gateway.*;
+import org.dromara.web.enterprise.credential.*;
 import org.dromara.web.enterprise.integration.AiJson;
 import org.springframework.beans.factory.support.DefaultListableBeanFactory;
 import tools.jackson.databind.json.JsonMapper;
 import java.time.Instant;
+import java.math.BigDecimal;
 import java.sql.Timestamp;
 import static org.dromara.web.enterprise.execution.DesktopGenerationProof.*;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -21,6 +23,7 @@ import java.nio.file.Path;
 import java.security.*;
 import org.dromara.web.enterprise.model.DesktopModelCatalogService;
 import static org.mockito.Mockito.*;
+import static org.dromara.web.enterprise.gateway.NativeV1Contracts.*;
 import java.sql.Connection;
 import java.util.*;
 import java.util.concurrent.*;
@@ -45,15 +48,40 @@ class DesktopGenerationPreparationIT {
         source=new DriverManagerDataSource("jdbc:postgresql://"+postgres.getHost()+":"+postgres.getMappedPort(5432)+"/generation_preparation_test","generation_preparation_test",PASSWORD);jdbc=new JdbcTemplate(source);
         store=new EnterpriseStore(jdbc,new DataSourceTransactionManager(source),new CommandDigest(JSON,"outer","outer:"+Base64.getEncoder().encodeToString(new byte[32])));
         policy=new TaskExecutionLimitService(store,"3","120","2");preparation=DesktopGenerationPreparationFixture.service(store,policy,new AiJson(JSON));
-        jdbc.execute("truncate enterprise_ai_task,enterprise_ai_desktop_session,enterprise_ai_provider,enterprise_ai_gateway_service_identity restart identity cascade");
+        jdbc.execute("truncate enterprise_ai_task,enterprise_ai_desktop_session,enterprise_ai_provider,enterprise_ai_gateway_service_identity,enterprise_ai_operation,enterprise_ai_origin_session,enterprise_ai_impact_preview,enterprise_ai_native_subject restart identity cascade");
         jdbc.update("insert into sys_user(user_id,user_name,nick_name,account_status) values(42,'commit.source','Commit Source','ACTIVE') on conflict(user_id) do nothing");
         jdbc.update("insert into enterprise_ai_gateway_service_identity(id,gateway_id,certificate_fingerprint) values('internal-source-fixture','internal-source-fixture',?)","d".repeat(64));
         try(var c=transaction("fixture_model")){var tx=template(c);
             tx.update("insert into enterprise_ai_provider(id,name,current_config_version) values(20,'fixture',1)");
             tx.update("insert into enterprise_ai_provider_config_revision(provider_id,revision,protocol_profile_id,endpoint) values(20,1,'OPENAI_CHAT_COMPLETIONS_V1','https://provider.test/v1')");
             tx.update("insert into enterprise_ai_model(id,alias,display_name) values(100,'fixture','模型')");
-            tx.update("insert into enterprise_ai_model_revision(model_id,revision,provider_id,provider_config_version,config_digest,snapshot) values(100,1,20,1,?,'{}')","a".repeat(64));tx.update("insert into enterprise_ai_price_revision(id,model_id,revision,model_revision,currency,effective_at,snapshot) values(1,100,1,1,'CNY',clock_timestamp(),'{}')");
-            tx.update("update enterprise_ai_model set active_revision=1,active_price_revision=1,active_release_id=?::uuid where id=100",uuid());c.commit();
+            tx.update("insert into enterprise_ai_model_revision(model_id,revision,provider_id,provider_config_version,config_digest,snapshot) values(100,1,20,1,?,'{}')","a".repeat(64));c.commit();
+        }
+        var nativeCredential=NativeProviderCredentialFixture.acknowledged(store,new AiJson(JSON),20,"provider.test");
+        readySubjects();
+        store.tx(()->{
+            jdbc.update("insert into enterprise_ai_price_revision(id,model_id,revision,model_revision,currency,effective_at,snapshot,cost_source) values(1,100,1,1,'CNY',clock_timestamp(),'{}'::jsonb,'LITELLM_NATIVE')");
+            jdbc.update("insert into enterprise_ai_native_model_revision(model_id,model_revision,price_revision,deployment_id,route,cost_catalog_id,cost_catalog_version,cost_catalog_digest,effective_cost_digest,effective_cost_snapshot,currency) values(100,1,1,?::uuid,'dw-model-100-r1-p1','synthetic','1',repeat('a',64),repeat('b',64),'{\"price\":1}'::jsonb,'CNY')",uuid());
+            new NativeModelCredentialReferences(store).bind(100,1,1,nativeCredential);
+            jdbc.update("update enterprise_ai_model set active_revision=1,active_price_revision=1 where id=100");return null;
+        });
+    }
+    private void readySubjects(){
+        jdbc.update("insert into sys_dept(dept_id,parent_id,ancestors,dept_name,dept_code) values(100,0,'0','企业','ROOT') on conflict(dept_id) do nothing");
+        jdbc.update("update enterprise_instance set root_dept_id=100,state='READY' where id=1");
+        jdbc.update("update sys_user set dept_id=100,account_status='ACTIVE',credential_kind=null,status='0',del_flag='0',auth_version=1 where user_id in(2,42)");
+        jdbc.update("insert into sys_user_role(user_id,role_id) select 42,role_id from sys_role where role_key='EMPLOYEE' on conflict do nothing");
+        var nativeApi=mock(NativeV1AdminAdapter.class);
+        when(nativeApi.observeBudget(any(),any())).thenAnswer(call->{
+            Subject type=call.getArgument(0);String id=call.getArgument(1);var row=jdbc.queryForMap("select * from enterprise_ai_native_subject where native_id=?",id);
+            return new NativeV1AdminAdapter.BudgetObservation(type,id,(String)row.get("budget_id"),(BigDecimal)row.get("initial_limit"),EnterpriseStore.instant(row.get("initial_reset_at")),"1mo",null,Presence.SOURCE_UNAVAILABLE,Instant.now());
+        });
+        var subjects=new NativeSubjectService(store,new AiJson(JSON),nativeApi);
+        var admin=new EnterpriseActor(2,"fixture.admin",EnterpriseActor.ADMIN,EnterpriseActor.NORMAL,1,EnterpriseActor.WEB);
+        for(var type:Subject.values()){
+            long id=type==Subject.ORGANIZATION?1:type==Subject.DEPARTMENT?100:42;
+            var plan=subjects.plan(admin,uuid(),type,id,type==Subject.ORGANIZATION?new BigDecimal("100"):null,"明确的原生主体测试夹具");
+            assertEquals("VERIFIED",subjects.provision(admin,plan.id()).state());
         }
     }
     /** Token login and catalog are explicit fixtures; original PG proof, Main signatures, preparation and receipts are real. */
@@ -88,7 +116,7 @@ class DesktopGenerationPreparationIT {
         assertEquals("TRUSTED_MAIN_V1",original.get("admission_profile"));assertNull(original.get("runtime_reference"));assertNull(original.get("runtime_version"));assertNull(original.get("runtime_qualified_at"));assertNotNull(original.get("business_checked_at"));
         assertTrue(jdbc.queryForObject("select enterprise_ai_prepared_credential_source_is_current(?::uuid)",Boolean.class,original.get("binding_id").toString()));
         assertEquals("PREPARED",jdbc.queryForObject("select state from enterprise_ai_generation",String.class));
-        assertEquals(0,count("enterprise_ai_native_delivery"));assertEquals(0,count("enterprise_ai_attempt"));
+        assertEquals(0,count("enterprise_ai_native_delivery"));assertEquals(0,count("enterprise_ai_native_request_hold"));
         denied("immutable",()->jdbc.update("update enterprise_ai_generation_preparation set admission_profile='INDEPENDENT_RUNTIME_V1'"));
     }
     @Test void trustedMainScopeCannotOutliveSessionOrCarryFakeIndependentEvidence() throws Exception {
@@ -104,13 +132,13 @@ class DesktopGenerationPreparationIT {
         execute(input,evidence);
         assertEquals("PREPARED",jdbc.queryForObject("select state from enterprise_ai_generation",String.class));
         assertEquals(2L,jdbc.queryForObject("select version from enterprise_ai_task",Long.class));
-        for(String table:List.of("enterprise_ai_generation_preparation","enterprise_ai_binding","enterprise_ai_binding_lease","enterprise_ai_binding_lease_event","enterprise_ai_native_credential","enterprise_ai_native_credential_event","enterprise_ai_task_generation_clock","enterprise_ai_gateway_resource_requirement"))assertEquals(1,count(table),table);
+        for(String table:List.of("enterprise_ai_generation_preparation","enterprise_ai_binding","enterprise_ai_binding_lease","enterprise_ai_binding_lease_event","enterprise_ai_native_credential","enterprise_ai_native_credential_event","enterprise_ai_native_credential_gateway","enterprise_ai_task_generation_clock"))assertEquals(1,count(table),table);
         assertEquals("PENDING",jdbc.queryForObject("select state from enterprise_ai_binding",String.class));
         assertEquals("ISSUING",jdbc.queryForObject("select state from enterprise_ai_native_credential",String.class));
         assertTrue(jdbc.queryForObject("select send_started_at is null and native_fingerprint is null from enterprise_ai_native_credential",Boolean.class));
         assertTrue(jdbc.queryForObject("select native_turn_id is null from enterprise_ai_generation",Boolean.class));
         assertTrue(jdbc.queryForObject("select expires_at=issued_at+interval '300 seconds' from enterprise_ai_binding_lease",Boolean.class));
-        for(String table:List.of("enterprise_ai_native_delivery","enterprise_ai_request","enterprise_ai_attempt","enterprise_ai_task_attempt_call"))assertEquals(0,count(table),table);
+        for(String table:List.of("enterprise_ai_native_delivery","enterprise_ai_native_request_hold"))assertEquals(0,count(table),table);
         var snapshot=policy.snapshot(owner.task());assertEquals(1L,snapshot.currentGeneration());assertEquals(2,snapshot.pointerVersion());assertEquals(0,snapshot.consumedCalls());assertEquals(0,snapshot.heldCalls());
         assertTrue(snapshot.activeTimeUpperBoundMillis()>=0);assertEquals(owner.thread(),snapshot.currentThread());
         String before=retained();var reconstructed=DesktopGenerationPreparationFixture.service(store,new TaskExecutionLimitService(store,"99","999","99"),new AiJson(JSON));
@@ -153,22 +181,20 @@ class DesktopGenerationPreparationIT {
             jdbc.update("insert into enterprise_ai_native_credential_event(credential_id,version,state,cleanup_state) select id,version,state,cleanup_state from enterprise_ai_native_credential");return null;
         }));emptyPreparation(input);
     }
-    @Test void preparationDoesNotActivateLeaseRenewalTurnBindingOrAttemptReservation() throws Exception {
+    @Test void preparationDoesNotActivateLeaseRenewalTurnBindingOrDispatch() throws Exception {
         var owner=owned(true);execute(challenge(owner),evidence(owner,3600));var p=jdbc.queryForMap("select * from enterprise_ai_generation_preparation");
-        var leases=new GatewayBindingLeaseService(store,new AiJson(JSON));String lease=p.get("lease_id").toString(),binding=p.get("binding_id").toString();
+        var leases=new GatewayBindingLeaseService(store);String lease=p.get("lease_id").toString(),binding=p.get("binding_id").toString();
         assertEquals("BINDING_LEASE_UNAVAILABLE",assertThrows(EnterpriseException.class,()->store.tx(()->{leases.requireCurrent(lease,binding,owner.session(),owner.instance());return null;})).code());
         assertEquals("BINDING_LEASE_UNAVAILABLE",assertThrows(EnterpriseException.class,()->leases.renew(lease,1)).code());
         denied("GENERATION_ACTIVATION_UNAVAILABLE",()->jdbc.update("update enterprise_ai_generation set state='RUNNING',native_turn_id='invented-turn'"));
-        denied("TASK_EXECUTION_POINTER_SOURCE_UNAVAILABLE",()->store.tx(()->{
-            String request=uuid();jdbc.update("insert into enterprise_ai_request(id,gateway_id,exchange_id,task_id,generation,binding_id,purpose,model_id,model_revision,received_at,payload_hash,admission_hash,organization_snapshot) values(?::uuid,'internal-source-fixture',?::uuid,?::uuid,1,?::uuid,'BUSINESS',100,1,clock_timestamp(),?,?,'{}')",request,uuid(),owner.task(),binding,"a".repeat(64),"b".repeat(64));
-            jdbc.update("insert into enterprise_ai_attempt(id,request_id,ordinal,model_id,model_revision,price_revision,period,currency,upper_bound) values(?::uuid,?::uuid,1,100,1,1,'2026-10','CNY',0)",uuid(),request);return null;
-        }));assertEquals(0,count("enterprise_ai_request"));assertEquals(0,count("enterprise_ai_task_attempt_call"));
+        assertEquals("TASK_NATIVE_HOLD_SOURCE_UNAVAILABLE",assertThrows(EnterpriseException.class,()->store.tx(()->{policy.requireNativeDispatchCommit(uuid());return null;})).code());
+        assertEquals(0,count("enterprise_ai_native_request_hold"));
         assertEquals(1L,jdbc.queryForObject("select sequence from enterprise_ai_binding_lease",Long.class));
     }
     @Test void logoutClosesPreparingAccessWithoutResettingOriginalLeaseOrIntent() throws Exception {
         var owner=owned(true);execute(challenge(owner),evidence(owner,3600));var p=jdbc.queryForMap("select * from enterprise_ai_generation_preparation");String before=retained();
         jdbc.update("update enterprise_ai_desktop_session set revoked_at=clock_timestamp() where ref=?::uuid",owner.session());
-        var leases=new GatewayBindingLeaseService(store,new AiJson(JSON));
+        var leases=new GatewayBindingLeaseService(store);
         assertEquals("BINDING_LEASE_UNAVAILABLE",assertThrows(EnterpriseException.class,()->store.tx(()->{leases.requirePreparing(p.get("lease_id").toString(),p.get("binding_id").toString(),owner.session(),owner.instance());return null;})).code());
         assertEquals(before,retained());assertEquals(0,count("enterprise_ai_native_delivery"));
     }
@@ -176,7 +202,7 @@ class DesktopGenerationPreparationIT {
         var owner=owned(true);execute(challenge(owner),evidence(owner,2));var p=jdbc.queryForMap("select * from enterprise_ai_generation_preparation");String before=retained();
         long end=System.nanoTime()+TimeUnit.SECONDS.toNanos(5);
         while(Boolean.TRUE.equals(jdbc.queryForObject("select runtime_expires_at>clock_timestamp() from enterprise_ai_generation_preparation",Boolean.class))){assertTrue(System.nanoTime()<end);Thread.sleep(20);}
-        var leases=new GatewayBindingLeaseService(store,new AiJson(JSON));
+        var leases=new GatewayBindingLeaseService(store);
         assertEquals("BINDING_LEASE_UNAVAILABLE",assertThrows(EnterpriseException.class,()->store.tx(()->{leases.requirePreparing(p.get("lease_id").toString(),p.get("binding_id").toString(),owner.session(),owner.instance());return null;})).code());
         assertEquals(before,retained());
     }
@@ -186,7 +212,7 @@ class DesktopGenerationPreparationIT {
         emptyPreparation(input);assertEquals(0,count("enterprise_ai_task_execution_limit"));
     }
     @Test void originalModelMappingChangeRollsBackSignedPreparation() throws Exception {
-        var owner=owned(true);var input=challenge(owner);jdbc.update("update enterprise_ai_model set active_revision=null,active_price_revision=null,active_release_id=null where id=100");
+        var owner=owned(true);var input=challenge(owner);jdbc.update("update enterprise_ai_model set active_revision=null,active_price_revision=null where id=100");
         denied("GENERATION_PREPARATION_CURRENT_SOURCE_INVALID",()->execute(input,evidence(owner,3600)));emptyPreparation(input);
     }
     @Test void concurrentFirstPreparationsCannotConsumeTwoSignaturesOrCreateTwoGenerations() throws Exception {
@@ -219,7 +245,7 @@ class DesktopGenerationPreparationIT {
     private void consume(Intent input){jdbc.update("update enterprise_ai_generation_challenge set consumed_at=clock_timestamp() where operation_id=?::uuid",input.operationId());}
     private void execute(Intent input,ExecutionRuntimeQualification.Evidence evidence){store.tx(()->{consume(input);preparation.prepareCommit(input,evidence);return null;});}
     private void emptyPreparation(Intent input){
-        for(String table:List.of("enterprise_ai_generation","enterprise_ai_generation_preparation","enterprise_ai_binding","enterprise_ai_binding_lease","enterprise_ai_native_credential","enterprise_ai_native_delivery","enterprise_ai_task_generation_clock","enterprise_ai_gateway_resource_requirement","enterprise_ai_generation_control_receipt"))assertEquals(0,count(table),table);
+        for(String table:List.of("enterprise_ai_generation","enterprise_ai_generation_preparation","enterprise_ai_binding","enterprise_ai_binding_lease","enterprise_ai_native_credential","enterprise_ai_native_credential_gateway","enterprise_ai_native_delivery","enterprise_ai_task_generation_clock","enterprise_ai_generation_control_receipt"))assertEquals(0,count(table),table);
         assertEquals(1L,jdbc.queryForObject("select version from enterprise_ai_task where id=?::uuid",Long.class,input.taskId()));
         assertTrue(jdbc.queryForObject("select consumed_at is null from enterprise_ai_generation_challenge where operation_id=?::uuid",Boolean.class,input.operationId()));
     }

@@ -19,11 +19,25 @@ import { _electron, expect } from '@playwright/test'
 import electronExecutable from 'electron'
 import { binaryPath } from './verify-native-provider-key-refresh.mjs'
 import { mainModuleSource } from './main-module-source.mjs'
-import { createEnterpriseNativeChatFixture } from './fixtures/enterprise-native-chat-fixture.mjs'
+import { createWorkbenchNativeChatFixture } from './fixtures/workbench-native-chat-fixture.mjs'
+import { createWorkbenchNativeJavaFixture } from './fixtures/workbench-native-java-fixture.mjs'
+import {
+  executionEffects,
+  verifyWorkbenchJavaRefusal,
+  verifyWorkbenchTerminal
+} from './fixtures/workbench-native-assertions.mjs'
 import protocolManifest from '../vendors/codex-app-server-client/protocol-manifest.json' with { type: 'json' }
 
 /* eslint-disable @typescript-eslint/explicit-function-return-type -- Explicit local network fixture; the complete production Electron entry is unchanged. */
 const desktop = resolve(dirname(fileURLToPath(import.meta.url)), '..'),
+  javaControl = process.env.DASWORK_NATIVE_CHAT_JAVA_CONFIG
+    ? JSON.parse(readFileSync(process.env.DASWORK_NATIVE_CHAT_JAVA_CONFIG, 'utf8'))
+    : undefined,
+  javaRefusal = process.argv.includes('--java-refusal'),
+  scenarioIndex = process.argv.indexOf('--scenario'),
+  scenario =
+    javaControl?.scenario ?? (scenarioIndex >= 0 ? process.argv[scenarioIndex + 1] : 'success'),
+  singleProbe = javaRefusal || Boolean(javaControl) || scenarioIndex >= 0,
   steer = process.argv.includes('--steer'),
   goal = process.argv.includes('--goal') || process.argv.includes('--goal-existing'),
   goalRound = process.argv.includes('--goal-existing') ? 2 : 1,
@@ -39,6 +53,9 @@ const desktop = resolve(dirname(fileURLToPath(import.meta.url)), '..'),
     generatedAt: new Date().toISOString(),
     scope: 'complete-production-main-preload-original-app-native-local-network-authority',
     completedTurns: 0,
+    scenario,
+    javaRefusal,
+    scenarios: [],
     steerProbe: steer,
     goalProbe: goal,
     ...(goal ? { goalRound } : {}),
@@ -46,6 +63,7 @@ const desktop = resolve(dirname(fileURLToPath(import.meta.url)), '..'),
     skillsProbe: skills,
     pluginsProbe: plugins,
     checks: [],
+    ownerSnapshotReadRetries: 0,
     failures: [],
     resourcesClosed: false,
     paidCalls: 0,
@@ -77,6 +95,14 @@ const alive = (pid) => {
   }
 }
 try {
+  assert(
+    !singleProbe || !(steer || tools || skills || plugins || goal),
+    'TERMINAL_SCENARIOS_ARE_SEPARATE_PROBES'
+  )
+  assert(
+    !javaRefusal || process.env.DASWORK_NATIVE_JAVA_CONFIG,
+    'JAVA_REFUSAL_REQUIRES_ACTUAL_JAVA_CONFIGURATION'
+  )
   assert(!(steer && tools), 'STEER_AND_TOOLS_ARE_SEPARATE_PROBES')
   assert(!(plugins && (steer || tools || skills || goal)), 'PLUGINS_ARE_A_SEPARATE_PROBE')
   assert(!(goal && (steer || tools || skills)), 'GOAL_IS_A_SEPARATE_PROBE')
@@ -106,15 +132,13 @@ try {
   assert.equal(report.runtimeVersion, `codex-cli ${protocolManifest.schemaGenerator.version}`)
   const entry = join(root, 'production.ts'),
     names = [
-      'TaskService',
       'ThreadOwnerStore',
-      'NativeThreadHost',
       'NativeCreation',
       'ExecutionIdentity',
-      'ModelCatalogService',
       'DesktopTaskProof',
       'DesktopGenerationProof',
       'DesktopCredentialProof',
+      'DesktopCredentialCleanupProof',
       'NativeRequestHoldProof',
       'GenerationLifecycle',
       'GenerationClosure'
@@ -123,6 +147,9 @@ try {
     entry,
     names
       .map((name) => `export * from ${JSON.stringify(mainModuleSource(desktop, name))};`)
+      .concat(
+        `export { readWorkbenchOwnerSnapshot } from ${JSON.stringify(join(desktop, 'scripts/fixtures/workbench-owner-snapshot.mjs'))};`
+      )
       .join('\n')
   )
   await build({
@@ -133,81 +160,102 @@ try {
     format: 'cjs',
     logLevel: 'silent'
   })
-  fixture = await createEnterpriseNativeChatFixture({
-    production: createRequire(import.meta.url)(output),
-    root: join(root, 'authority'),
-    profileRoot: userData,
-    nativeBinary,
-    helperPath: join(desktop, 'resources/enterprise-native/credential-helper.mjs'),
-    nodeExecutable: process.execPath,
-    // The fixture's unused service never writes owner data. Production Main owns encryption.
-    codec: {
-      isEncryptionAvailable: () => true,
-      encryptString: (value) => Buffer.from(value),
-      decryptString: (value) => value.toString()
-    },
-    multiTurn: true,
-    steerProbe: steer,
-    goalProbe: goal,
-    goalGeneration: goalRound,
-    ...(tools ? { workbenchTools: { cwd: workspace } } : {}),
-    workbenchMcp: plugins,
-    enableDesktopLogin: true,
-    ...(plugins
-      ? {
-          verifyProviderBody: (body, generation) => {
-            const names = (body.tools ?? []).map((tool) => tool.name ?? '')
-            const pluginTool = names.some((name) => name.includes('workbench_plugin'))
-            const accountTool = names.some((name) => name.includes('workbench_account'))
-            assert.equal(pluginTool, generation !== 2, 'PLUGIN_ENABLEMENT_NOT_REFRESHED')
-            assert.equal(accountTool, generation !== 2, 'ACCOUNT_MCP_ENABLEMENT_NOT_REFRESHED')
-            assert(
-              JSON.stringify(body).includes('WORKBENCH_PLUGIN_SKILL_CATALOG'),
-              'PLUGIN_SKILL_MISSING'
-            )
-            const toolResults = (body.input ?? [])
-              .filter((item) => item.type?.endsWith('_call_output'))
-              .map((item) => ({ type: item.type, output: item.output }))
-            pluginRequests.push({ generation, pluginTool, accountTool, toolResults })
-          }
-        }
-      : {}),
-    ...(skills
-      ? {
-          verifyProviderBody: (body, generation) => {
-            const text = JSON.stringify(body)
-            skillRequests.push({
-              generation,
-              catalogVisible: text.includes(skillCatalogMarker),
-              bodyVisible: text.includes(skillBodyMarker),
-              catalogMessages: (body.input ?? [])
-                .filter((entry) => JSON.stringify(entry).includes(skillCatalogMarker))
-                .map((entry) => ({ role: entry.role, type: entry.type }))
-            })
-            if (generation === 1)
-              assert(text.includes(skillCatalogMarker), 'ACCOUNT_SKILL_NOT_IN_NATIVE_PROMPT')
-            if (generation === 1)
-              assert(text.includes(skillBodyMarker), 'EXPLICIT_SKILL_BODY_NOT_IN_NATIVE_PROMPT')
-            const catalogBlocks = skillRequests
-              .at(-1)
-              .catalogMessages.filter((entry) => entry.role === 'developer').length
-            // Native history keeps the old catalog/body. Only a re-enabled catalog adds a new block.
-            assert.equal(catalogBlocks, generation === 3 ? 2 : 1, 'SKILL_ENABLEMENT_NOT_REFRESHED')
-          }
-        }
-      : {}),
-    readOwners: async () => {
-      assert(application, 'PRODUCTION_MAIN_NOT_STARTED')
-      return application.evaluate(
-        async ({ safeStorage }, args) => {
-          const require = process.getBuiltinModule('node:module').createRequire(args.module)
-          const { ThreadOwnerStore } = require(args.module)
-          return new ThreadOwnerStore(args.userData, safeStorage).read()
-        },
-        { module: output, userData }
-      )
-    }
-  })
+  const readOwners = async () => {
+    assert(application, 'PRODUCTION_MAIN_NOT_STARTED')
+    const snapshot = await application.evaluate(
+      async ({ safeStorage }, args) => {
+        const { ThreadOwnerStore, readWorkbenchOwnerSnapshot } = process
+          .getBuiltinModule('node:module')
+          .createRequire(args.module)(args.module)
+        return readWorkbenchOwnerSnapshot(() =>
+          new ThreadOwnerStore(args.userData, safeStorage).read()
+        )
+      },
+      { module: output, userData }
+    )
+    report.ownerSnapshotReadRetries += snapshot.retries
+    return snapshot.owners
+  }
+  fixture = javaRefusal
+    ? await createWorkbenchNativeJavaFixture({
+        root: join(root, 'authority'),
+        nativeBinary,
+        readOwners,
+        config: JSON.parse(readFileSync(process.env.DASWORK_NATIVE_JAVA_CONFIG, 'utf8'))
+      })
+    : await createWorkbenchNativeChatFixture({
+        production: createRequire(import.meta.url)(output),
+        root: join(root, 'authority'),
+        nativeBinary,
+        multiTurn: !singleProbe,
+        scenario,
+        javaControl,
+        steerProbe: steer,
+        goalProbe: goal,
+        goalGeneration: goalRound,
+        ...(tools ? { workbenchTools: { cwd: workspace } } : {}),
+        workbenchMcp: plugins,
+        enableDesktopLogin: true,
+        ...(plugins
+          ? {
+              verifyProviderBody: (body, generation) => {
+                const names = (body.tools ?? []).map((tool) => tool.name ?? '')
+                const pluginTool = names.some((name) => name.includes('workbench_plugin'))
+                const accountTool = names.some((name) => name.includes('workbench_account'))
+                assert.equal(pluginTool, generation !== 2, 'PLUGIN_ENABLEMENT_NOT_REFRESHED')
+                assert.equal(accountTool, generation !== 2, 'ACCOUNT_MCP_ENABLEMENT_NOT_REFRESHED')
+                assert(
+                  JSON.stringify(body).includes('WORKBENCH_PLUGIN_SKILL_CATALOG'),
+                  'PLUGIN_SKILL_MISSING'
+                )
+                const toolResults = (body.input ?? [])
+                  .filter((item) => item.type?.endsWith('_call_output'))
+                  .map((item) => ({ type: item.type, output: item.output }))
+                pluginRequests.push({ generation, pluginTool, accountTool, toolResults })
+              }
+            }
+          : {}),
+        ...(skills
+          ? {
+              verifyProviderBody: (body, generation) => {
+                const text = JSON.stringify(body)
+                skillRequests.push({
+                  generation,
+                  catalogVisible: text.includes(skillCatalogMarker),
+                  bodyVisible: text.includes(skillBodyMarker),
+                  catalogMessages: (body.input ?? [])
+                    .filter((entry) => JSON.stringify(entry).includes(skillCatalogMarker))
+                    .map((entry) => ({ role: entry.role, type: entry.type }))
+                })
+                if (generation === 1)
+                  assert(text.includes(skillCatalogMarker), 'ACCOUNT_SKILL_NOT_IN_NATIVE_PROMPT')
+                if (generation === 1)
+                  assert(text.includes(skillBodyMarker), 'EXPLICIT_SKILL_BODY_NOT_IN_NATIVE_PROMPT')
+                const catalogBlocks = skillRequests
+                  .at(-1)
+                  .catalogMessages.filter((entry) => entry.role === 'developer').length
+                // Native history keeps the old catalog/body. Only a re-enabled catalog adds a new block.
+                assert.equal(
+                  catalogBlocks,
+                  generation === 3 ? 2 : 1,
+                  'SKILL_ENABLEMENT_NOT_REFRESHED'
+                )
+              }
+            }
+          : {}),
+        readOwners
+      })
+  if (javaControl || javaRefusal) {
+    report.scope =
+      'complete-production-workbench-native-java-http-pg-with-explicit-login-and-inference-fixtures'
+    report.limitations = [
+      'Complete production Main, preload and original App run without replacing IPC handlers. Login bearer transport is a fixture; signed task/preparation/lifecycle services and PostgreSQL are actual Java.',
+      javaRefusal
+        ? 'Actual native LiteLLM key management rejects the enterprise Key. No claim, inference, successful enterprise entitlement or CNY acceptance is claimed. The proxy holds the committed refusal until the original visible Stop button is used.'
+        : 'Bootstrap, credentials, holds, TLS gateway and Provider are local fixtures. Actual Java closure must reject their unavailable provenance; no business execution or paid budget acceptance is claimed.',
+      'No independent process attestation, production CA deployment or public release gate is claimed.'
+    ]
+  }
   application = await _electron.launch({
     executablePath: electronExecutable,
     args: ['.'],
@@ -224,7 +272,7 @@ try {
   application.process().stderr?.on('data', (bytes) => {
     for (const line of bytes.toString('utf8').split('\n'))
       if (
-        /^\[workbench-(native|task|activity)\] [A-Z_]+_FAILED$/.test(line) &&
+        /^\[workbench-(native|task|activity)\] [A-Z0-9_]+_FAILED$/.test(line) &&
         mainFailureStages.length < 32
       )
         mainFailureStages.push(line)
@@ -232,13 +280,30 @@ try {
   const page = await application.firstWindow(),
     errors = []
   page.on('pageerror', (error) => errors.push(error.message))
-  await page.getByLabel('账号', { exact: true }).fill('integration.employee')
+  await page
+    .getByLabel('账号', { exact: true })
+    .fill(
+      javaControl?.session.user.login ??
+        (javaRefusal
+          ? JSON.parse(readFileSync(process.env.DASWORK_NATIVE_JAVA_CONFIG, 'utf8')).session.user
+              .login
+          : 'integration.employee')
+    )
   await page.getByLabel('密码', { exact: true }).fill('fixture-login-only')
   await page.getByRole('button', { name: '登录', exact: true }).click()
   await expect(page.getByRole('button', { name: '账户', exact: true })).toBeVisible({
     timeout: 30_000
   })
   await expect(page.locator('[data-slot="codex-sidebar"]')).toBeVisible()
+  assert.equal(
+    await page.evaluate(() =>
+      ['enterpriseChat', 'enterpriseCatalog', 'enterpriseTasks'].every(
+        (name) => !(name in window.desktopApp)
+      )
+    ),
+    true,
+    'LEGACY_PUBLIC_BRIDGE_STILL_EXPOSED'
+  )
   await expect(page.getByRole('button', { name: '插件', exact: true })).toBeVisible()
   await expect(page.getByText('企业聊天', { exact: true })).toHaveCount(0)
   await expect(page.getByText('企业模型', { exact: true })).toHaveCount(0)
@@ -353,11 +418,12 @@ lines.on('line', line => {
     )
   }
   await page.locator('[data-slot="model-selector-trigger"]').click()
-  await page
-    .locator('[data-slot="model-selector-item"]')
-    .filter({ hasText: '隔离联调模型' })
-    .click()
-  await expect(page.locator('[data-slot="model-selector-trigger"]')).toContainText('隔离联调模型')
+  const modelItems = page.locator('[data-slot="model-selector-item"]')
+  if (javaControl || javaRefusal) await modelItems.first().click()
+  else {
+    await modelItems.filter({ hasText: '隔离联调模型' }).click()
+    await expect(page.locator('[data-slot="model-selector-trigger"]')).toContainText('隔离联调模型')
+  }
   const composer = page.locator('.aui-composer-input [contenteditable="true"]')
   let permanent
   for (let round = 1; round <= 3; round++) {
@@ -398,6 +464,16 @@ lines.on('line', line => {
         : '原工作台明确追问 ' + round
     )
     await page.getByRole('button', { name: '发送消息', exact: true }).click()
+    if (singleProbe) {
+      const observed = await (javaRefusal
+        ? verifyWorkbenchJavaRefusal({ fixture, page, report })
+        : verifyWorkbenchTerminal({ fixture, page, report, scenario, javaControl }))
+      ownedPids = observed.nativePids
+      report.executionNativeProcessCount = observed.executionNativeProcessCount ?? 0
+      report.stats = observed.stats
+      report.completedTurns = observed.nativeState === 'COMPLETED' ? 1 : 0
+      break
+    }
     if (tools && round === 1) {
       const panel = page.locator('[data-slot="server-request-panel"]')
       await expect(panel).toContainText('是否允许执行以下命令？', { timeout: 20_000 })
@@ -588,7 +664,11 @@ lines.on('line', line => {
   await page.reload()
   await expect(page.getByRole('button', { name: '账户', exact: true })).toBeVisible()
   await page.waitForTimeout(500)
-  assert.deepEqual((await fixture.observe()).stats, before, 'RELOAD_CREATED_MODEL_EFFECTS')
+  assert.deepEqual(
+    executionEffects((await fixture.observe()).stats),
+    executionEffects(before),
+    'RELOAD_CREATED_EXECUTION_EFFECTS'
+  )
   report.checks.push({
     loginToOriginalWorkbench: true,
     backendModelSelectedInOriginalSelector: true,
@@ -608,7 +688,19 @@ lines.on('line', line => {
         stats: observed.stats,
         fixtureFailures: observed.failures,
         nativeState: observed.nativeState,
-        activitySnapshotAvailable: Boolean(observed.activitySnapshot)
+        activitySnapshotAvailable: Boolean(observed.activitySnapshot),
+        nativeProcessCount: observed.nativePids.length,
+        liveNativeProcessCount: observed.nativePids.filter(alive).length,
+        gatewayOpenConnections: observed.gatewayOpenConnections ?? null,
+        turnExpiresAt: observed.turnExpiresAt ?? null,
+        deadlineTimes: {
+          observedAt: observed.deadlineObservation?.original?.observedAt ?? null,
+          expiresAt: observed.deadlineObservation?.original?.expiresAt ?? null,
+          gatewayConnectedAt: observed.deadlineObservation?.gatewayConnectedAt ?? null,
+          gatewayClosedAt: observed.deadlineObservation?.gatewayClosedAt ?? null,
+          pendingHoldEnteredAt: observed.deadlineObservation?.pendingHoldEnteredAt ?? null,
+          pendingHoldClosedAt: observed.deadlineObservation?.pendingHoldClosedAt ?? null
+        }
       }
     }
     report.rendererText = (
@@ -620,12 +712,24 @@ lines.on('line', line => {
     ).slice(0, 5000)
   }
 } finally {
+  if (javaRefusal) fixture?.releaseIssue()
   if (application) await application.close().catch(() => undefined)
   if (fixture) await fixture.shutdown().catch((error) => report.failures.push(error.message))
+  if (fixture) ownedPids = fixture.ownedNativePids()
   for (const pid of ownedPids)
     if (alive(pid)) report.failures.push('ORIGINAL_NATIVE_PROCESS_STILL_LIVE')
+  report.ownedNativeProcesses = ownedPids.length
   report.resourcesClosed = !ownedPids.some(alive)
+  for (const observed of report.scenarios) {
+    delete observed.nativePids
+    delete observed.executionNativePids
+  }
   rmSync(root, { recursive: true, force: true })
 }
+if (mainFailureStages.length) report.mainFailureStages = mainFailureStages
+if (process.env.DASWORK_NATIVE_CHAT_REPORT)
+  writeFileSync(process.env.DASWORK_NATIVE_CHAT_REPORT, JSON.stringify(report, null, 2) + '\n', {
+    mode: 0o600
+  })
 console.log(JSON.stringify(report, null, 2))
 if (report.failures.length) process.exitCode = 1

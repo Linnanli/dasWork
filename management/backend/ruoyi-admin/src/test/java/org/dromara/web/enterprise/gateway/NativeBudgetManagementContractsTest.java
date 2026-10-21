@@ -36,7 +36,7 @@ class NativeBudgetManagementContractsTest {
     }
     @Test void explicitNativeVersionAndBackendAreRequired(){
         assertThrows(EnterpriseException.class,()->validate(new Proposal(null,ExecutionBackend.LITELLM_DB_API,"1",BudgetAction.LIMIT,"1"),SubjectType.USER));
-        assertThrows(EnterpriseException.class,()->validate(new Proposal(VERSION,ExecutionBackend.LEGACY_PACKAGE,"1",BudgetAction.LIMIT,"1"),SubjectType.USER));
+        assertThrows(EnterpriseException.class,()->json.read(json.write(new Proposal(VERSION,ExecutionBackend.LITELLM_DB_API,"1",BudgetAction.LIMIT,"1")).replace("LITELLM_DB_API","LEGACY_PACKAGE"),Proposal.class));
         assertThrows(EnterpriseException.class,()->validate(new Proposal(VERSION,ExecutionBackend.LITELLM_DB_API,"0",BudgetAction.LIMIT,"1"),SubjectType.USER));
     }
     @Test void previewBindsBusinessSubjectAndExactIntent(){

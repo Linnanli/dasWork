@@ -3348,9 +3348,7 @@ describe('private Main original employee chat workflow', () => {
     const messages: unknown[] = [],
       terminal = deferred<void>(),
       subscriber = {
-        send: (
-          message: import('../../shared/enterpriseChatApi').EnterpriseChatPortMessage
-        ): void => {
+        send: (message: import('./NativeChatContracts').EnterpriseChatPortMessage): void => {
           messages.push(message)
           if (message.type === 'event' && message.envelope.event.type === 'finish')
             terminal.resolve(undefined)

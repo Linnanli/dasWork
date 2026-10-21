@@ -22,7 +22,7 @@ public final class DesktopGenerationPreparationService {
     @Autowired
     public DesktopGenerationPreparationService(EnterpriseStore store,TaskExecutionLimitService limits,AiJson json,ObjectProvider<NativeKeyBindingResolver> bindings,ObjectProvider<GatewayCredentialOwnership> ownership){this(store,limits,json,bindings.getIfUnique(),ownership.getIfUnique());}
     private DesktopGenerationPreparationService(EnterpriseStore store,TaskExecutionLimitService limits,AiJson json,NativeKeyBindingResolver resolver,GatewayCredentialOwnership ownership) {
-        this.store=store;this.limits=limits;this.leases=new GatewayBindingLeaseService(store,json);
+        this.store=store;this.limits=limits;this.leases=new GatewayBindingLeaseService(store);
         this.credentials=new GatewayCredentialIntentService(store,leases,resolver,ownership);
     }
     /** Retains the independent profile for internal callers that already checked that evidence. */

@@ -1,9 +1,6 @@
 import { randomUUID } from 'node:crypto'
 import { describe, expect, it, vi } from 'vitest'
-import type {
-  EnterpriseChatSubscriber,
-  EnterpriseChatPortMessage
-} from '../../shared/enterpriseChatApi'
+import type { EnterpriseChatSubscriber, EnterpriseChatPortMessage } from './NativeChatContracts'
 import { NativeChatJournal } from './NativeChatJournal'
 const event = {
   type: 'chunk' as const,

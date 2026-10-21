@@ -182,6 +182,8 @@ export type NativeCreationPaths = {
 }
 const unavailable = (): Error => new Error('Enterprise native creation unavailable')
 const threadId = z.string().regex(/^[A-Za-z0-9._:-]{1,128}$/)
+// Cold resume reloads native tool history and configuration before replying.
+const nativeThreadResumeTimeoutMs = 30_000
 function configuration(source: NativeCreationSource): NativeThreadBootstrapConfig {
   const value = localNativeThreadBootstrapSchema.parse(source)
   if (!value.receipt) throw unavailable()
@@ -563,7 +565,7 @@ export class NativeCreation {
           const response = await creation.lease.client.request<ThreadResumeResponse>(
             'thread/resume',
             params,
-            5_000
+            nativeThreadResumeTimeoutMs
           )
           requireIdle()
           stage = 'RESUME_SETTINGS'

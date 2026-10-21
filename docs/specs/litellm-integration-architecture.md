@@ -2,6 +2,8 @@
 
 状态：2026-10-15 企业及祖先部门额度改用 LiteLLM 企业版 Organization/Tag 原生预算；实现迁移与真实验收待完成。本文替代旧设计中“Java 自建通用计费/预算、配置包驱动日常模型发布”的要求，决策见 [ADR](../adr/2026-10-14-litellm-oss-native-capabilities.md)。历史实现与报告保留，不能据此认定新方案通过。
 
+2026-10-20 原生专用清理决定：保留完整企业工作台、Goal、steer、技能、插件与审批，移除旧计价/秘密卷/配置包及重复企业聊天公开入口。数据库采用通用 V001–V008 加原生专用 V009 的新安装基线，不提供旧 AI 数据升级，不自动删库或删卷；旧迁移编号和下方日期记录只保留追溯含义。本轮不补模型检查、激活或资格来源，缺失能力继续明确拒绝；协议标识保持 `LITELLM_NATIVE_V1`。实际清理及验证范围见[分支拆分记录](litellm-native-branch-extraction.md)。
+
 核心方案：LiteLLM 拥有 Provider 接入、模型及凭据管理、Virtual Key、费用计算及原生预算；企业额度使用企业版 Organization，任意深度部门额度使用完整祖先 Tag 集，员工额度使用 User。Java 拥有身份、组织、业务授权、受信预算映射与任务编排；Main 管理本机归属与私有凭据，Codex app-server 发起全部桌面推理。Java 不维护第二套通用计费、预算或模型部署引擎。完整规则见[企业预算设计](litellm-enterprise-budget-design.md)。
 
 产品依据为 [PRD](../product/v1.0/prd.md)、[冻结规则](../product/v1.0/source-v0.9.md)、[研发交接](../product/v1.0/implementation-readiness.md)及[企业接口合同](../../management/enterprise-contract.md)。产品差异及用户已确认的五项调整在第 12.3 节逐项列出。自本次修订起，这五项按新规则实施，替代旧 D02 的对应要求；D01 和其余未决项保持。企业及任意祖先部门额度本次改用企业版原生联合约束，不再要求 Java/PG 全层同事务金额预留；原生估算不承诺实际费用绝不超额，接入及产品验收仍待完成。
@@ -26,7 +28,7 @@ Main 通过 `WorkbenchCapabilities` 只提取技能设置、插件启停及工�
 
 工作台使用 `MAIN_NATIVE_WORKBENCH_ACTIVITY_V2` 保存父线程条目编号、类型及后台终端编号元数据，V081 迁移兼容原 V1 签名合同；完整历史、实际观察与已接受闭合链仍须一致。这不证明子进程或上游停止，也不证明费用结清。
 
-运行中追加输入现经原输入适配器和 Main 任务归属检查，调用原连接的 `turn/steer`，固定实际 thread/turn 和客户端消息编号；不创建另一个业务 generation。追加输入导致的后续模型请求仍须各自完成 hold 确认。RPC 回复与实际输入交付分开；队列须收到同一消息编号的原生 `userMessage` 完成事件，才确认交付，事件由 AI-free client 标准化并经 Main 转发。已结束、停止或授权变化的调用拒绝接收；回复丢失时保留未知结果，不自动重发。真实固定版本原生进程与明确本地网络夹具的三轮验证通过，见[报告](../../management/testing/results/workbench-native-steer-20261019.json)。完整生产 Main/preload/原 App 另经登录、原模型选择器、三轮聊天及原“引导”按钮验证，追加输入正常呈现和确认，刷新没有新增调用，见[界面报告](../../management/testing/results/workbench-native-steer-ui-20261019.json)与[截图](../../management/testing/results/workbench-native-steer-ui-20261019.png)。连续目标自动推进的实现与验证见 5.3.3；旧独立聊天脚本中的拒绝、丢回执和 Java 场景迁移仍未完成；本机、隔离后台及原生夹具验证不能代替实际 LiteLLM 授权与预算验收。
+运行中追加输入现经原输入适配器和 Main 任务归属检查，调用原连接的 `turn/steer`，固定实际 thread/turn 和客户端消息编号；不创建另一个业务 generation。追加输入导致的后续模型请求仍须各自完成 hold 确认。RPC 回复与实际输入交付分开；队列须收到同一消息编号的原生 `userMessage` 完成事件，才确认交付，事件由 AI-free client 标准化并经 Main 转发。已结束、停止或授权变化的调用拒绝接收；回复丢失时保留未知结果，不自动重发。真实固定版本原生进程与明确本地网络夹具的三轮验证通过，见[报告](../../management/testing/results/workbench-native-steer-20261019.json)。完整生产 Main/preload/原 App 另经登录、原模型选择器、三轮聊天及原“引导”按钮验证，追加输入正常呈现和确认，刷新没有新增调用，见[界面报告](../../management/testing/results/workbench-native-steer-ui-20261019.json)与[截图](../../management/testing/results/workbench-native-steer-ui-20261019.png)。连续目标自动推进的实现与验证见 5.3.3；旧独立聊天脚本的拒绝、丢回执、原结果核对、换号及 Java 场景现以统一工作台为验收入口，命令与来源边界见[管理端测试说明](../../management/testing/README.md)，本轮结果单独记录；本机、隔离后台及原生夹具验证不能代替实际 LiteLLM 授权与预算验收。
 
 ## 1 现状与设计前提
 
@@ -36,8 +38,8 @@ Main 通过 `WorkbenchCapabilities` 只提取技能设置、插件启停及工�
 | --- | --- | --- |
 | 管理底座与 A04 M1 | React、RuoYi Java、企业 PG；T02–T07 的草稿、授权、命令与页面有隔离验收 | 复用业务和交互；Provider 秘密、价格和发布的执行归属按新方案迁移 |
 | LiteLLM | 原 1.104.2 OSS 的 Key/User/Team 周期及通知证据保留；core 1.106.0 + enterprise 0.1.76 已有 Organization、多 Tag 及共享预占开发测试 | 设计目标调整至企业版验证组合，固定镜像/配置后重新验收；本次未升级部署，许可及证据边界见[企业预算设计第 2/8 节](litellm-enterprise-budget-design.md#2-版本许可与验收边界) |
-| T08 旧发布链 | V016 起的配置包、Docker 加载、观察和资源权威已有部分实测 | 保存为旧方案证据与迁移保护，不再要求每次模型变更创建替代容器 |
-| X01 旧计费链 | Java 用量解析、PRICE_V1 计算与 PG 预留/账本有局部隔离证据 | 通用金额计算和预算分支待退出；正文及业务关联按职责复用 |
+| T08 旧发布链 | 配置包、Docker 加载、观察和资源权威的历史实测保留日期范围 | 旧执行与物理资源协调移出当前代码及新基线；原生进程/worker/fleet 和退役来源保留 |
+| X01 旧计费链 | Java 用量解析、PRICE_V1 计算与 PG 预留/账本只有历史局部证据 | 旧执行与数据库依赖已撤下；调用次数使用原生 hold，时长使用 generation clock，A11 继续延期 |
 | Desktop | 实际员工 Electron/Main/Codex 至 Java/PG 的签名准备与原生 Key 签发拒绝已联验；正常 hold/发送另有真实原生/Java 分段证据 | 仍须用实际受限业务 Key 完成同一次正向链，分段证据不拼成全链验收 |
 | 首期准入与在线费用 | TRUSTED_MAIN_V1 按现有业务控制准入；独立设备/进程证明延期，runtimeQualified=false；受限业务 Key 正向全链与正式企业/CNY 预算未验收 | 当前必要业务/原生授权缺失仍拒绝；累计付费 0 / CNY0.00，原 CNY1.00 上限不重置，无部署 |
 
@@ -117,9 +119,9 @@ API schema、许可边界及固定源码见 [功能映射](litellm-a04-feature-a
 
 业务账号/角色/部门继续来自 RuoYi；服务身份独立于人类角色。Desktop 会话为 Main 私有 `audience=DESKTOP`，Web 管理会话不能代替。初始密码/重置码只授改密目的，改密换发保留 audience；退出/改密/禁用撤销旧授权。
 
-执行实例继续采用后台挑战、Main Ed25519 持有证明和防重放。私钥留 Main，build/platform 自报不授资格；独立可信资格来源仍暂无，生产默认拒绝。
+执行实例继续采用后台挑战、Main Ed25519 持有证明和防重放。私钥留 Main，build/platform 自报不授资格。独立设备/进程证明按首期决定延期，`runtimeQualified=false`；模型检查、激活及生产模型资格来源仍未接通，缺少必需来源的操作继续拒绝，不新增默认放行实现。首期业务控制范围见 5.2.2。
 
-Provider 凭据只由受控输入经服务端送往 LiteLLM 原生加密存储；`LITELLM_SALT_KEY` 由部署秘密提供并纳入恢复，不能随意更换。原 Java Provider 凭据卷只作旧版本迁移来源，验收前不删除。Main 会话秘密及短期 Key 交付属于不同用途，可继续使用各自受保护存储；不是第二份 Provider Key 库。
+Provider 凭据只由受控输入经服务端送往 LiteLLM 原生加密存储；`LITELLM_SALT_KEY` 由部署秘密提供并纳入恢复，不能随意更换。原 Java Provider 凭据卷实现及结构不进入当前原生专用基线，不提供旧卷迁移或恢复入口；本轮不操作真实历史卷。Main 会话秘密及短期 Key 交付属于不同用途，可继续使用各自受保护存储；不是第二份 Provider Key 库。
 
 新秘密命令须有用途隔离的内容 HMAC/原意图、NOT_STARTED/SEND_CLAIMED 持久发送边界和 WAITING_FOR_SECRET 同值重输合同，见[详细设计 3.2.1](litellm-a04-detailed-design.md#321-原生凭据意图与同值重输)。普通 outbox 不存秘密，也不能自动重发未知写；查询到掩码或一次 404 均不能证明原值或未发送。
 
@@ -145,7 +147,7 @@ Key 自然到期、租约续期、原生停止、Provider 停止和最终收费�
 
 Java 保留 provider/model 的稳定业务身份、展示信息、修订/配置期望摘要、检查报告、default/grant、policyEpoch、operation/outbox/审计；价格记录转为完整有效原生成本的来源/版本元数据，不再供 Java 运行时计费。记录 `nativeDeploymentId/nativeCredentialName/nativeConfigDigest/effectiveCostDigest/costCatalogRevision/syncState`，凭据名称只用于服务端。
 
-LiteLLM DB 是部署参数、加密 Provider 值、Virtual Key、预算配置与 spend 的持久化权威；在途预占另受原生协调机制管理，不能从 DB 的额度减 spend 推出准确可用余额。Java 不保存可用 Provider Key，也不双写原生余额。新逻辑字段和增量迁移由实施任务确定，禁止改写已执行迁移。
+LiteLLM DB 是部署参数、加密 Provider 值、Virtual Key、预算配置与 spend 的持久化权威；在途预占另受原生协调机制管理，不能从 DB 的额度减 spend 推出准确可用余额。Java 不保存可用 Provider Key，也不双写原生余额。当前企业 PG 使用原生专用新安装基线：通用 V001–V008 字节不变，新 V009 收录最终原生结构；锁内先核对全部历史，旧基线库在 DDL 前拒绝，需显式重建。此决定不授权修改已部署数据库的历史记录，后续已执行的新基线迁移仍保持不可变。初始化和拒绝条件见[数据库说明](../../management/database/enterprise/README.md)。
 
 ### 4.2 主体、任务与凭据
 
@@ -421,7 +423,7 @@ Java 业务授权不可核对即拒绝新 dispatch；LiteLLM DB/预算缓存不�
 
 ## 历史实施接续（保留原文，不作为新方案通过依据）
 
-以下记录对应变更前的实现和当时验收范围。涉及 Java 计价/金额账本、秘密卷、配置包及容器协调的内容仅供兼容与迁移追溯；后续目标以本文上方原生方案为准。原签名、业务身份、正文和已授权历史操作仍按各自原合同核对。
+以下记录对应变更前的实现和当时验收范围。涉及 Java 计价/金额账本、秘密卷、配置包及容器协调的内容仅供历史追溯，不表示当前提供旧库升级或旧合同执行；当前目标以本文上方原生方案为准。原签名、业务身份及操作结果的核对规则不能由新基线决定改写。
 
 ## 2026-10-14：原凭据签名清理控制（V039，当前范围已验证）
 

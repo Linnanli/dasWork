@@ -56,16 +56,7 @@ beforeEach(() => {
   }
   Object.defineProperty(window, 'desktopApp', {
     value: {
-      enterprise: api,
-      enterpriseChat: { list: vi.fn().mockResolvedValue({ ok: true, snapshots: [] }) },
-      enterpriseCatalog: {
-        refresh: vi.fn().mockResolvedValue({
-          ok: true,
-          catalog: { models: [] },
-          selectedModelId: null,
-          selection: 'UNSELECTED'
-        })
-      }
+      enterprise: api
     },
     configurable: true
   })

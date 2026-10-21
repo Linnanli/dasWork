@@ -42,7 +42,7 @@ final class NativeRequestHoldCredentialFixture {
     static void prepare(EnterpriseStore store,String id,String binding,String lease) {
         var ownership=new GatewayCredentialOwnership(store,"hold-fixture","https://native.fixture.invalid","e".repeat(64));
         var resolver=new NativeKeyBindingResolver(store,new NativeSubjectService(store,JSON,mock(NativeV1AdminAdapter.class)));
-        new GatewayCredentialIntentService(store,new GatewayBindingLeaseService(store,JSON),resolver,ownership)
+        new GatewayCredentialIntentService(store,new GatewayBindingLeaseService(store),resolver,ownership)
             .prepare(id,uuid(),binding,lease,LiteLlmAdminAdapter.Protocol.RESPONSES);
     }
     private void readySubjects(){for(var subject:Subject.values()){
@@ -55,25 +55,10 @@ final class NativeRequestHoldCredentialFixture {
         jdbc.update("insert into enterprise_ai_price_revision(id,model_id,revision,model_revision,currency,effective_at,snapshot,cost_source) values(12,200,2,1,'CNY',clock_timestamp(),'{}'::jsonb,'LITELLM_NATIVE')");
         jdbc.update("insert into enterprise_ai_native_model_revision(model_id,model_revision,price_revision,deployment_id,route,cost_catalog_id,cost_catalog_version,cost_catalog_digest,effective_cost_digest,effective_cost_snapshot,currency) values(200,1,2,?::uuid,'dw-model-200-r1-p2','synthetic','1',repeat('a',64),repeat('b',64),'{\"price\":1}'::jsonb,'CNY')",uuid());
         new NativeModelCredentialReferences(store).bind(200,1,2,credential);
-        jdbc.update("update enterprise_ai_model set active_revision=1,active_price_revision=2,active_release_id=?::uuid where id=200",uuid());return null;
+        jdbc.update("update enterprise_ai_model set active_revision=1,active_price_revision=2 where id=200");return null;
     });}
     private NativeCredentialApiAdapter.Reference providerCredential(){
-        String origin=uuid(),key=Base64.getEncoder().encodeToString(new byte[32]);
-        jdbc.update("insert into enterprise_ai_origin_session(ref,token_fingerprint,actor_id,auth_version,expires_at,last_activity) values(?::uuid,?,2,1,now()+interval '1 hour',now())",origin,AiContentHash.sha256(origin.getBytes(java.nio.charset.StandardCharsets.UTF_8)));
-        var sessions=spy(new EnterpriseSessions(store));doReturn(ADMIN).when(sessions).requireAiOrigin(2,1,origin);doReturn(origin).when(sessions).aiOriginReference();
-        var providerApi=mock(NativeCredentialApiAdapter.class);when(providerApi.createApiKey(any(),any())).thenAnswer(call->new NativeCredentialApiAdapter.WriteAcknowledgement(call.getArgument(0),Instant.now()));
-        when(providerApi.lookup(any())).thenAnswer(call->Optional.of(new NativeCredentialApiAdapter.Observation(call.getArgument(0),List.of("api_key"),Instant.now())));
-        var beans=new DefaultListableBeanFactory();beans.registerSingleton("nativeCredentialApi",providerApi);
-        var intents=new NativeCredentialIntentRepository(store,JSON);
-        var operations=new AiOperationService(store,sessions,JSON,List.of(new NativeProviderCredentialHandler(intents,beans.getBeanProvider(NativeCredentialApiAdapter.class))));
-        var digest=new CommandDigest(MAPPER,"outer","outer:"+key);var metadata=new CredentialMetadataRepository(jdbc,JSON);
-        var impacts=new AiImpactService(store,JSON,digest,List.of(new ProviderCredentialImpactSource(store,JSON,new AiCatalogPolicy("api.deepseek.com","CNY"),metadata)));
-        var credentials=new NativeProviderCredentialService(store,JSON,sessions,impacts,operations,new NativeSecretContentHmac("native-fixture","native-fixture:"+key),intents,beans.getBeanProvider(NativeCredentialApiAdapter.class));
-        var preview=impacts.preview(ADMIN,JSON.read(JSON.write(Map.of("action","CREDENTIAL_REPLACE","targetId","30","expectedVersion","1","proposed",Map.of("fields",List.of(Map.of("name","apiKey","action","REPLACE"))))),AiContracts.PreviewRequest.class));
-        var accepted=credentials.replace(ADMIN,origin,"30",new NativeProviderCredentialContracts.Replace(VERSION,ExecutionBackend.LITELLM_DB_API,uuid(),"建立明确的原生凭据测试来源","1",null,preview.previewId(),
-            List.of(new NativeProviderCredentialContracts.Field("apiKey",AiContracts.FieldAction.REPLACE,"synthetic-native-key".toCharArray()))));
-        try(var worker=new AiOperationWorker(operations)){for(int i=0;i<16;i++){var work=operations.claim(UUID.randomUUID());if(work.isPresent())worker.process(work.get());}}
-        var plan=intents.get(accepted.operationId());assertNotNull(plan.writeAckAt());return plan.reference();
+        return NativeProviderCredentialFixture.acknowledged(store,JSON,30,"api.deepseek.com");
     }
     private static String uuid(){return UUID.randomUUID().toString();}
 }

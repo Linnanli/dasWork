@@ -35,7 +35,7 @@ test('空目录显示真实接入门禁和唯一管理员入口', async ({ page,
   await expect(page.getByRole('tab', { name: 'Provider', exact: true })).toBeVisible();
   await expect(page.getByRole('tab', { name: '授权', exact: true })).toBeVisible();
   await expect(page.getByText('企业默认：无', { exact: false })).toBeVisible();
-  await expect(page.getByText('历史执行实现已退役，请使用 LiteLLM 原生功能', { exact: false })).toBeVisible();
+  await expect(page.getByText('在线资格尚未接入', { exact: false })).toBeVisible();
   await expect(page.getByRole('button', { name: '新增模型', exact: true })).toBeEnabled();
   expect((await admin.get('/enterprise/ai/capabilities')).readiness.activationReady).toBe(false);
 });

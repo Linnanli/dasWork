@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto'
 import { z } from 'zod'
-import { enterpriseCredentialReasonSchema } from '../../shared/enterpriseTaskApi'
+import { enterpriseCredentialReasonSchema } from './TaskControlContracts'
 
 // The Java/PG contract accepts canonical UUID strings, including fixed vectors without RFC version bits.
 const uuid = z.string().regex(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/)

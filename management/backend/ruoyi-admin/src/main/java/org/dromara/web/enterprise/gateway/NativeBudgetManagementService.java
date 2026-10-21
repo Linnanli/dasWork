@@ -34,7 +34,7 @@ public final class NativeBudgetManagementService {
             var occupied=budgets.active(context.mapping().id());
             if(occupied.isPresent())throw new EnterpriseException("BUDGET_OPERATION_IN_PROGRESS",409,"Reconcile the original budget operation",Map.of("operationId",occupied.get()));
             String operation=UUID.randomUUID().toString();
-            var intent=new AiOperationService.Intent(null,null,null,null,null,null,null,List.of(),null,input.expectedVersion(),null);
+            var intent=new AiOperationService.Intent(null,null,null,null,null,null,List.of(),null,input.expectedVersion());
             var accepted=operations.acceptNativeBudget(actor,origin,command,TargetType.valueOf(type.name()),id,intent,input.reason(),operation);
             budgets.register(operation,command,actor.userId(),input.previewId(),context,input.action(),input.maxBudget());return json.map(accepted);
         });

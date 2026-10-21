@@ -47,8 +47,7 @@ public final class NativeProviderCredentialService {
                         requireApi();var row=currentProvider(provider,input.expectedVersion(),base,null);
                         String profile=row.get("protocol_profile_id").toString();if(!"OPENAI_CHAT_COMPLETIONS_V1".equals(profile))throw AiJson.invalid();
                         impacts.confirm(actor,input.previewId(),preview(providerId,input.expectedVersion(),base));
-                        var operationIntent=new AiOperationService.Intent(providerId,null,null,null,String.valueOf(content.credentialVersion()),row.get("current_config_version").toString(),
-                            null,List.of("apiKey"),null,input.expectedVersion(),null);
+                        var operationIntent=new AiOperationService.Intent(providerId,null,null,null,String.valueOf(content.credentialVersion()),row.get("current_config_version").toString(),List.of("apiKey"),null,input.expectedVersion());
                         Accepted accepted=operations.acceptNativeCredential(actor,origin,command,providerId,operationIntent,input.baseCredentialVersion(),input.reason(),content.operationId());
                         intents.register(content,stamp,EnterpriseStore.number(row.get("current_config_version")));acceptedNew.set(accepted.operationId());return json.map(accepted);
                     });return json.read(json.write(result),Accepted.class);

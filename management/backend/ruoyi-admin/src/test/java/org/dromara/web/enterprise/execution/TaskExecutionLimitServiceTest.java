@@ -24,8 +24,6 @@ class TaskExecutionLimitServiceTest {
         var service=new TaskExecutionLimitService(null,"","","");String id=UUID.randomUUID().toString();
         assertThrows(IllegalStateException.class,()->service.freezeConfigured(id));
         assertThrows(IllegalStateException.class,()->service.snapshotCommit(id));
-        assertThrows(IllegalStateException.class,()->service.requireReservationCommit(id,1));
-        assertThrows(IllegalStateException.class,()->service.requireDispatchCommit(id));
         assertThrows(IllegalStateException.class,()->service.requireNativeHoldCommit(id,1));
         assertThrows(IllegalStateException.class,()->service.requireNativeDispatchCommit(id));
     }

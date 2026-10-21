@@ -7,6 +7,7 @@ import org.dromara.web.enterprise.gateway.NativeV1Contracts;
 import org.dromara.web.enterprise.gateway.NativeV1Contracts.ExecutionBackend;
 import org.dromara.web.enterprise.integration.AiContracts;
 import org.dromara.web.enterprise.integration.AiJson;
+import org.dromara.web.enterprise.model.AiCatalogContracts;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Service;
 import java.util.List;
@@ -17,6 +18,21 @@ import static org.dromara.web.enterprise.credential.NativeProviderCredentialCont
 @Service
 @ConditionalOnProperty(name="enterprise.enabled",havingValue="true")
 public final class NativeProviderCredentialQueryService {
+    public record ProviderReferences(long credentialVersions,long businessOperations,long nativeModelMappings) { }
+    private static final String METADATA_SQL="""
+        select c.credential_version,c.provider_config_version,c.send_state,c.write_ack_at,c.observed_presence,c.observed_at,c.created_at,c.updated_at,
+               o.id as operation_id,o.state as operation_state,o.phase as operation_phase,o.cancel_requested,
+               ((select count(*) from enterprise_ai_native_model_credential m
+                  where m.provider_id=c.provider_id and m.credential_version=c.credential_version)
+                +(select count(*) from enterprise_ai_native_model_mapping m where m.provider_id=c.provider_id and m.credential_version=c.credential_version
+                  and not exists(select 1 from enterprise_ai_native_model_credential d where d.model_id=m.model_id and d.model_revision=m.model_revision))) as native_model_mappings,
+               (select count(*) from enterprise_ai_operation r where r.execution_backend='LITELLM_DB_API'
+                  and r.intent->>'providerId'=c.provider_id::text
+                  and (r.intent->>'credentialVersion'=c.credential_version::text or (r.kind ='CREDENTIAL_REPLACE' and r.previous_revision=c.credential_version))
+                  and (r.state in ('ACCEPTED','RUNNING','UNKNOWN','RECOVERY_REQUIRED')
+                       or r.cleanup_state in ('PENDING','RUNNING','UNKNOWN','FAILED'))) as business_operations
+          from enterprise_ai_native_provider_credential c join enterprise_ai_operation o on o.id=c.operation_id
+        """;
     private final EnterpriseStore store;
     public NativeProviderCredentialQueryService(EnterpriseStore store){this.store=store;}
 
@@ -29,23 +45,49 @@ public final class NativeProviderCredentialQueryService {
             String asOf=store.jdbc().queryForObject("select clock_timestamp()",java.sql.Timestamp.class).toInstant().toString();
             Long total=store.jdbc().queryForObject("select count(*) from enterprise_ai_native_provider_credential where provider_id=?",Long.class,provider);
             // Select only public facts; never load a content HMAC, key id, native name, original session or raw native response here.
-            var items=store.jdbc().queryForList("""
-                select c.credential_version,c.provider_config_version,c.send_state,c.write_ack_at,c.observed_presence,c.observed_at,c.created_at,c.updated_at,
-                       o.id as operation_id,o.state as operation_state,o.phase as operation_phase,o.cancel_requested,
-                       ((select count(*) from enterprise_ai_native_model_credential m
-                          where m.provider_id=c.provider_id and m.credential_version=c.credential_version)
-                        +(select count(*) from enterprise_ai_native_model_mapping m where m.provider_id=c.provider_id and m.credential_version=c.credential_version
-                          and not exists(select 1 from enterprise_ai_native_model_credential d where d.model_id=m.model_id and d.model_revision=m.model_revision))) as native_model_mappings,
-                       (select count(*) from enterprise_ai_operation r where r.execution_backend='LITELLM_DB_API'
-                          and r.intent->>'providerId'=c.provider_id::text
-                          and (r.intent->>'credentialVersion'=c.credential_version::text or (r.kind ='CREDENTIAL_REPLACE' and r.previous_revision=c.credential_version))
-                          and (r.state in ('ACCEPTED','RUNNING','UNKNOWN','RECOVERY_REQUIRED')
-                               or r.cleanup_state in ('PENDING','RUNNING','UNKNOWN','FAILED'))) as business_operations
-                  from enterprise_ai_native_provider_credential c join enterprise_ai_operation o on o.id=c.operation_id
-                 where c.provider_id=? order by c.credential_version desc limit ? offset ?
-                """,provider,pageSize,(page-1)*pageSize).stream().map(NativeProviderCredentialQueryService::view).toList();
+            var items=store.jdbc().queryForList(METADATA_SQL+" where c.provider_id=? order by c.credential_version desc limit ? offset ?",
+                provider,pageSize,(page-1)*pageSize).stream().map(NativeProviderCredentialQueryService::view).toList();
             return new AiContracts.Page<>(items,total,page,pageSize,asOf);
         });
+    }
+    /** Local metadata under the caller's existing authorization and transaction; it never qualifies serving adoption. */
+    public VersionView version(long provider,long credentialVersion){
+        var rows=store.jdbc().queryForList(METADATA_SQL+" where c.provider_id=? and c.credential_version=?",provider,credentialVersion);
+        if(rows.size()!=1)throw new EnterpriseException("CREDENTIAL_VERSION_UNAVAILABLE",409,"指定原生凭据版本不存在或无法核对");
+        return view(rows.getFirst());
+    }
+    public AiCatalogContracts.CredentialSummary summary(long provider,Long credentialVersion){
+        VersionView value;
+        if(credentialVersion==null){
+            var rows=store.jdbc().queryForList(METADATA_SQL+" where c.provider_id=? order by c.credential_version desc limit 1",provider);
+            if(rows.isEmpty())return new AiCatalogContracts.CredentialSummary(false,"尚未配置凭据",null,null,List.of());
+            value=view(rows.getFirst());
+        }else value=version(provider,credentialVersion);
+        String state=switch(value.state()){
+            case NOT_SENT -> "尚未发送";
+            case CANCELLED_NOT_SENT -> "已取消且未发送";
+            case WRITE_UNCONFIRMED -> "写入未确认";
+            case VERIFICATION_PENDING -> "等待核验";
+            case ADOPTION_UNVERIFIED -> "采用未核验";
+            case CLEANUP_REQUIRED -> "需要清理核对";
+        };
+        // The base version remains the actual current pointer, not the latest pending intent.
+        String label=(credentialVersion==null?"尚未配置当前凭据；":"")+"凭据版本"+value.credentialVersion()+"，"+state;
+        return new AiCatalogContracts.CredentialSummary(false,label,value.updatedAt(),credentialVersion==null?null:value.credentialVersion(),value.fieldNames());
+    }
+    /** History is a retained reference even after cancellation; incomplete runtime census cannot authorize deletion. */
+    public ProviderReferences references(long provider){
+        var row=store.jdbc().queryForMap("""
+            select (select count(*) from enterprise_ai_native_provider_credential where provider_id=?) credential_versions,
+                (select count(*) from enterprise_ai_operation where execution_backend='LITELLM_DB_API'
+                  and (target_type='PROVIDER' and target_id=? or intent->>'providerId'=?::text)
+                  and (state in ('ACCEPTED','RUNNING','UNKNOWN','RECOVERY_REQUIRED') or cleanup_state in ('PENDING','RUNNING','UNKNOWN','FAILED'))) business_operations,
+                (select count(*) from (
+                    select model_id,model_revision from enterprise_ai_native_model_credential where provider_id=?
+                    union select model_id,model_revision from enterprise_ai_native_model_mapping where provider_id=?
+                ) mappings) native_model_mappings
+            """,provider,provider,provider,provider,provider);
+        return new ProviderReferences(EnterpriseStore.number(row.get("credential_versions")),EnterpriseStore.number(row.get("business_operations")),EnterpriseStore.number(row.get("native_model_mappings")));
     }
     private static VersionView view(Map<String,Object> row){
         var operationState=AiContracts.State.valueOf(row.get("operation_state").toString());

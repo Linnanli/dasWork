@@ -141,7 +141,6 @@ for (const changed of [false, true])
             phase: 'WAITING_FOR_SECRET',
             desiredRevision: '3',
             previousRevision: null,
-            releaseId: null,
             result: null,
             error: null,
             cleanupState: 'NOT_REQUIRED',

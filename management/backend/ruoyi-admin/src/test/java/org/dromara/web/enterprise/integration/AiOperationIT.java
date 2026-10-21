@@ -3,6 +3,9 @@ package org.dromara.web.enterprise.integration;
 import cn.hutool.extra.spring.SpringUtil;
 import org.dromara.web.enterprise.*;
 import org.dromara.web.enterprise.command.CommandDigest;
+import org.dromara.web.enterprise.credential.*;
+import org.dromara.web.enterprise.gateway.NativeV1Contracts.ExecutionBackend;
+import org.dromara.web.enterprise.model.AiCatalogPolicy;
 import org.junit.jupiter.api.*;
 import org.springframework.beans.factory.support.DefaultListableBeanFactory;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -37,8 +40,10 @@ class AiOperationIT {
     private EnterpriseSessions sessions;
     private AiOperationService operations;
     private AiImpactService impacts;
+    private AiImpactService credentialImpacts;
     private final AtomicInteger performs = new AtomicInteger();
     private final AiOperationHandler handler = new AiOperationHandler() {
+        public ExecutionBackend executionBackend() { return ExecutionBackend.LITELLM_DB_API; }
         public Set<Kind> kinds() { return Set.of(Kind.CREDENTIAL_REPLACE); }
         public Set<String> allowedActions(AiOperationService.Snapshot op) { return Set.of("RECONCILE", "RETRY", "CLEANUP", "CANCEL"); }
         public Transition perform(AiOperationService.Work work, LeaseControl lease) {
@@ -61,17 +66,24 @@ class AiOperationIT {
     @BeforeEach void setup() {
         var source = new DriverManagerDataSource("jdbc:postgresql://" + postgres.getHost() + ":" + postgres.getMappedPort(5432) + "/ai_operation_test", "ai_operation_test", PASSWORD);
         jdbc = new JdbcTemplate(source);
-        jdbc.execute("truncate enterprise_ai_integration_outbox,enterprise_ai_operation,enterprise_ai_impact_item,enterprise_ai_impact_preview,enterprise_ai_origin_session,enterprise_ai_session_revocation,enterprise_command,enterprise_command_claim,enterprise_audit,sys_oper_log,sys_user_role,sys_user restart identity cascade");
+        jdbc.execute("truncate enterprise_ai_provider,enterprise_ai_integration_outbox,enterprise_ai_operation,enterprise_ai_impact_item,enterprise_ai_impact_preview,enterprise_ai_origin_session,enterprise_ai_session_revocation,enterprise_command,enterprise_command_claim,enterprise_audit,sys_oper_log,sys_user_role,sys_user restart identity cascade");
         jdbc.update("insert into sys_user(user_id,user_name,nick_name,account_status) values (1,'fixture.admin','管理员','ACTIVE')");
         jdbc.update("insert into sys_user_role(user_id,role_id) select 1,role_id from sys_role where role_key='ENTERPRISE_ADMIN'");
         jdbc.update("update enterprise_instance set organization_version=1,version=1 where id=1");
         var digest = new CommandDigest(JSON, "key", "key:" + Base64.getEncoder().encodeToString(new byte[32]));
         store = new EnterpriseStore(jdbc, new DataSourceTransactionManager(source), digest);
+        store.tx(() -> {
+            jdbc.update("insert into enterprise_ai_provider(id,name,current_config_version) values(42,'原生操作夹具',1)");
+            jdbc.update("insert into enterprise_ai_provider_config_revision(provider_id,revision,protocol_profile_id,endpoint) values(42,1,'OPENAI_CHAT_COMPLETIONS_V1','https://api.provider.test/v1')");
+            return null;
+        });
         sessions = spy(new EnterpriseSessions(store));
         doReturn(origin).when(sessions).aiOriginReference();
         doReturn(actor).when(sessions).requireAiOrigin(1, 1, origin);
         jdbc.update("insert into enterprise_ai_origin_session(ref,token_fingerprint,actor_id,auth_version,expires_at,last_activity) values (?::uuid,repeat('a',64),1,1,now()+interval '8 hours',now())", origin);
         operations = new AiOperationService(store, sessions, json, List.of(handler));
+        credentialImpacts = new AiImpactService(store, json, digest, List.of(new ProviderCredentialImpactSource(
+            store, json, new AiCatalogPolicy("api.provider.test", "CNY"), new NativeProviderCredentialQueryService(store))));
         AiImpactSource impactSource = new AiImpactSource() {
             public Set<ImpactAction> actions() { return Set.of(ImpactAction.PROVIDER_DISABLE); }
             public Snapshot inspect(EnterpriseActor actor, PreviewRequest input) {
@@ -91,7 +103,7 @@ class AiOperationIT {
         assertCount(1, "enterprise_audit");
         assertEquals(result.get("operationId"), store.commandResult(actor, commandId).get("result") instanceof Map<?, ?> receipt ? receipt.get("operationId") : null);
         Map<String, Object> changed = Map.of("reason", "changed");
-        assertCode("COMMAND_CONFLICT", () -> store.command(actor, commandId, "AI_CREDENTIAL_REPLACE", "42", changed, () -> fail("must not run")));
+        assertCode("COMMAND_CONFLICT", () -> store.command(actor, commandId, "AI_NATIVE_CREDENTIAL_REPLACE", "42", changed, () -> fail("must not run")));
     }
     @Test void auditFailureRollsBackOperationOutboxAndReceiptTogether() {
         jdbc.execute("create function ai_audit_fault() returns trigger language plpgsql as $$ begin raise exception 'injected'; end; $$");
@@ -186,45 +198,42 @@ class AiOperationIT {
     }
     @org.junit.jupiter.params.ParameterizedTest
     @org.junit.jupiter.params.provider.ValueSource(booleans={false,true})
-    void unsupportedWorkKeepsOriginalPendingOrExpiredStateAndCannotBlockSupportedWork(boolean expired) {
-        String legacy=accept(UUID.randomUUID().toString()).get("operationId").toString();
+    void missingExecutorPreservesPendingOrExpiredWorkUntilInstalled(boolean expired) {
+        String unsupported=accept(UUID.randomUUID().toString()).get("operationId").toString();
         if(expired) {
             operations.claim(UUID.randomUUID()).orElseThrow();
-            jdbc.update("update enterprise_ai_integration_outbox set lease_until=now()-interval '1 second' where operation_id=?::uuid",legacy);
+            jdbc.update("update enterprise_ai_integration_outbox set lease_until=now()-interval '1 second' where operation_id=?::uuid",unsupported);
         }
-        var original=jdbc.queryForMap("select * from enterprise_ai_operation where id=?::uuid",legacy);
-        var event=jdbc.queryForMap("select * from enterprise_ai_integration_outbox where operation_id=?::uuid",legacy);
+        var original=jdbc.queryForMap("select * from enterprise_ai_operation where id=?::uuid",unsupported);
+        var event=jdbc.queryForMap("select * from enterprise_ai_integration_outbox where operation_id=?::uuid",unsupported);
         var empty=new AiOperationService(store,sessions,json,List.of());
         assertTrue(empty.claim(UUID.randomUUID()).isEmpty());
-        AiOperationHandler nativeHandler=new AiOperationHandler(){
-            public org.dromara.web.enterprise.gateway.NativeV1Contracts.ExecutionBackend executionBackend(){return org.dromara.web.enterprise.gateway.NativeV1Contracts.ExecutionBackend.LITELLM_DB_API;}
-            public Set<Kind> kinds(){return Set.of(Kind.CREDENTIAL_REPLACE);}
-            public Set<String> allowedActions(AiOperationService.Snapshot op){return Set.of();}
-            public Transition perform(AiOperationService.Work work,LeaseControl lease){throw new AssertionError("not executed by claim");}
-        };
-        var nativeOnly=new AiOperationService(store,sessions,json,List.of(nativeHandler));
-        // Matching kind on a different backend must leave the historical row untouched.
-        assertTrue(nativeOnly.claim(UUID.randomUUID()).isEmpty());
-        AiOperationHandler retainedHandler=new AiOperationHandler(){
-            public Set<Kind> kinds(){return Set.of(Kind.MODEL_CHECK);}
-            public Set<String> allowedActions(AiOperationService.Snapshot op){return Set.of();}
-            public Transition perform(AiOperationService.Work work,LeaseControl lease){throw new AssertionError("not executed by claim");}
-        };
-        var supported=new AiOperationService(store,sessions,json,List.of(nativeHandler,retainedHandler));
-        String command=UUID.randomUUID().toString();
-        var receipt=store.command(actor,command,"AI_MODEL_CHECK","43",Map.of("reason","测试"),()->json.map(supported.accept(
-            actor,origin,command,Kind.MODEL_CHECK,TargetType.MODEL,"43",Phase.CHECK_DEPLOYING,
-            new AiOperationService.Intent("43",null,null,null,"1","1",null,List.of("apiKey"),null,null,null),null,"测试")));
-        assertEquals(receipt.get("operationId"),supported.claim(UUID.randomUUID()).orElseThrow().operation().id());
-        assertTrue(supported.claim(UUID.randomUUID()).isEmpty());
-        assertEquals(original,jdbc.queryForMap("select * from enterprise_ai_operation where id=?::uuid",legacy));
-        assertEquals(event,jdbc.queryForMap("select * from enterprise_ai_integration_outbox where operation_id=?::uuid",legacy));
-        assertTrue(nativeOnly.get(actor,legacy).allowedActions().isEmpty());
+        assertEquals(original,jdbc.queryForMap("select * from enterprise_ai_operation where id=?::uuid",unsupported));
+        assertEquals(event,jdbc.queryForMap("select * from enterprise_ai_integration_outbox where operation_id=?::uuid",unsupported));
+        assertTrue(empty.get(actor,unsupported).allowedActions().isEmpty());
+        var installed=new AiOperationService(store,sessions,json,List.of(handler));
+        var work=installed.claim(UUID.randomUUID()).orElseThrow();
+        assertEquals(unsupported,work.operation().id());
+        assertEquals(expired?WorkAction.RECONCILE:WorkAction.EXECUTE,work.action());
+        assertTrue(installed.claim(UUID.randomUUID()).isEmpty());
     }
     private Map<String, Object> accept(String commandId) {
-        return store.command(actor, commandId, "AI_CREDENTIAL_REPLACE", "42", Map.of("reason", "测试"), () -> json.map(operations.accept(actor, origin,
-            commandId, Kind.CREDENTIAL_REPLACE, TargetType.PROVIDER, "42", Phase.VERIFYING_SECRET,
-            new AiOperationService.Intent("42", null, null, null, "2", "1", "opaque-reference", List.of("apiKey"), null, "1", null), "1", "测试")));
+        return store.command(actor, commandId, "AI_NATIVE_CREDENTIAL_REPLACE", "42", Map.of("reason", "测试"), () -> {
+            var preview=credentialImpacts.preview(actor,NativeProviderCredentialFixture.replacementPreview("42","1",null));
+            var receipt=operations.acceptNativeCredential(actor,origin,commandId,"42",
+                new AiOperationService.Intent("42",null,null,null,"1","1",List.of("apiKey"),null,"1"),
+                null,"测试",UUID.randomUUID().toString());
+            var content=new NativeSecretContentHmac.Intent(1,actor.userId(),commandId,receipt.operationId(),42,1,null,"1",preview.previewId(),
+                List.of(new NativeSecretContentHmac.FieldPlan("apiKey",NativeSecretContentHmac.Action.REPLACE)));
+            String key=Base64.getEncoder().encodeToString(new byte[32]);
+            var hmac=new NativeSecretContentHmac("operation-fixture","operation-fixture:"+key);
+            try(var material=new NativeSecretContentHmac.Input(Map.of("apiKey","synthetic-operation-fixture".toCharArray()))) {
+                new NativeCredentialIntentRepository(store,json).register(content,hmac.create(content,material),1);
+            }
+            // Synthetic worker lifecycle fixture starts after the external verification phase.
+            jdbc.update("update enterprise_ai_operation set phase='VERIFYING_NATIVE' where id=?::uuid",receipt.operationId());
+            return json.map(receipt);
+        });
     }
     private static Proposed emptyProposed() { return new Proposed(null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null); }
     private static AiOperationHandler.Transition outcome(State state, boolean applies) { return new AiOperationHandler.Transition(state, Phase.COMMITTING, CleanupState.NOT_REQUIRED, null, null, applies); }

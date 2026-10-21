@@ -29,30 +29,16 @@ public class AiOperationService {
     }
     /** Server-only frozen references. Never put raw keys, arbitrary headers or request objects in this intent. */
     public record Intent(String providerId, String modelId, String modelRevision, String priceRevision, String credentialVersion,
-        String providerConfigVersion, String secretRef, List<String> fieldNames, String checkId, String baseVersion, String cleanupOf) { }
+        String providerConfigVersion, List<String> fieldNames, String checkId, String baseVersion) { }
     public record Snapshot(String id, String originCommandId, long actorId, String actorLogin, long actorAuthVersion, String originSessionRef,
         Kind kind, TargetType targetType, String targetId, long version, State state, Phase phase, CleanupState cleanupState,
-        boolean cancelRequested, Intent intent, OperationResult result, String desiredRevision, String previousRevision, String releaseId,
-        String errorCode, Instant createdAt, Instant updatedAt, ExecutionBackend executionBackend) {
-        public Snapshot(String id,String originCommandId,long actorId,String actorLogin,long actorAuthVersion,String originSessionRef,
-            Kind kind,TargetType targetType,String targetId,long version,State state,Phase phase,CleanupState cleanupState,
-            boolean cancelRequested,Intent intent,OperationResult result,String desiredRevision,String previousRevision,String releaseId,
-            String errorCode,Instant createdAt,Instant updatedAt) {
-            this(id,originCommandId,actorId,actorLogin,actorAuthVersion,originSessionRef,kind,targetType,targetId,version,state,phase,
-                cleanupState,cancelRequested,intent,result,desiredRevision,previousRevision,releaseId,errorCode,createdAt,updatedAt,ExecutionBackend.LEGACY_PACKAGE);
-        }
-    }
+        boolean cancelRequested, Intent intent, OperationResult result, String desiredRevision, String previousRevision,
+        String errorCode, Instant createdAt, Instant updatedAt, ExecutionBackend executionBackend) { }
     /** The original acceptor remains immutable; a recovery can pin a new, separately audited live authority. */
     public record Authorization(String id, String commandId, long actorId, long actorAuthVersion, String sessionRef) { }
     public record Work(String eventId, UUID workerId, long fence, long operationVersion, WorkAction action, Snapshot operation,
                        Authorization authorization) { }
 
-    /** Called only inside EnterpriseStore.command after domain version and preview checks. */
-    public Accepted accept(EnterpriseActor actor, String originRef, String commandId, Kind kind, TargetType targetType,
-                           String targetId, Phase phase, Intent intent, String previousRevision, String reason) {
-        return accept(actor,originRef,commandId,kind,targetType,targetId,phase,intent,previousRevision,reason,
-            UUID.randomUUID().toString(),ExecutionBackend.LEGACY_PACKAGE);
-    }
     /** Native callers allocate a stable operation identity before computing their separate content proof. */
     public Accepted acceptNativeCredential(EnterpriseActor actor,String originRef,String commandId,String targetId,Intent intent,
         String previousRevision,String reason,String operationId) {
@@ -84,9 +70,8 @@ public class AiOperationService {
         var occupied = store.jdbc().queryForList("""
             select id from enterprise_ai_operation where target_type=? and target_id=?
               and state in ('ACCEPTED','RUNNING','UNKNOWN','RECOVERY_REQUIRED')
-              and ((? in ('CREDENTIAL_REPLACE') and kind in ('CREDENTIAL_REPLACE'))
-                or (?='MODEL_ACTIVATE' and kind='MODEL_ACTIVATE') or (?='BUDGET_ADJUST' and kind='BUDGET_ADJUST'))
-            """, targetType.name(), Long.parseLong(targetId), kind.name(), kind.name(),kind.name());
+              and kind=? and kind in ('CREDENTIAL_REPLACE','BUDGET_ADJUST')
+            """, targetType.name(), Long.parseLong(targetId), kind.name());
         if (!occupied.isEmpty()) throw new EnterpriseException("OPERATION_IN_PROGRESS", 409, "此目标已有待完成操作",
             Map.of("operationId", occupied.getFirst().get("id").toString()));
         String id = AiJson.uuid(operationId).toString(); Instant now = Instant.now();
@@ -165,7 +150,7 @@ public class AiOperationService {
         if (!org.springframework.transaction.support.TransactionSynchronizationManager.isActualTransactionActive())
             throw new IllegalStateException("停用意图必须在业务事务中执行");
         List<Map<String,Object>> rows=store.jdbc().queryForList("""
-            select * from enterprise_ai_operation where kind in ('MODEL_ACTIVATE','MODEL_CHECK','MODEL_REGISTER')
+            select * from enterprise_ai_operation where kind in ('MODEL_CHECK','MODEL_REGISTER')
               and state in ('ACCEPTED','RUNNING','UNKNOWN','RECOVERY_REQUIRED') and not cancel_requested
               and ((?='MODEL' and target_type='MODEL' and target_id=?) or (?='PROVIDER' and intent->>'providerId'=?))
             order by id for update
@@ -287,7 +272,7 @@ public class AiOperationService {
     private OperationView view(Snapshot row) {
         SafeError error = row.errorCode() == null ? null : new SafeError(row.errorCode(), "操作需要核对，请查看恢复动作和接入状态");
         return new OperationView(row.id(), row.kind(), row.targetId(), String.valueOf(row.version()), row.state(), row.phase(), row.desiredRevision(),
-            row.previousRevision(), row.releaseId(), row.result(), error, row.cleanupState(), row.updatedAt().toString(),
+            row.previousRevision(), row.result(), error, row.cleanupState(), row.updatedAt().toString(),
             row.state() == State.ACCEPTED || row.state() == State.RUNNING ? 2 : 0, allowed(row),row.executionBackend(),row.originCommandId());
     }
     private List<String> allowed(Snapshot operation) {
@@ -300,8 +285,6 @@ public class AiOperationService {
         if (operation.executionBackend()==ExecutionBackend.LITELLM_DB_API && operation.state()==State.RUNNING
             && operation.phase()==Phase.WAITING_FOR_SECRET && !operation.cancelRequested() && domain.contains("RESUBMIT_SECRET")) actions.add("RESUBMIT_SECRET");
         if (!TERMINAL.contains(operation.state()) && !operation.cancelRequested()
-            && (operation.kind() != Kind.MODEL_CHECK || operation.executionBackend()==ExecutionBackend.LITELLM_DB_API)
-            && operation.kind() != Kind.RESOURCE_CLEANUP
             && domain.contains("CANCEL")) actions.add("CANCEL");
         return List.copyOf(actions);
     }
@@ -315,8 +298,6 @@ public class AiOperationService {
             throw new IllegalStateException("非法操作状态转换");
     }
     static boolean validPhase(Snapshot current,Phase next) {
-        if(current.executionBackend()==ExecutionBackend.LEGACY_PACKAGE)
-            return phases(current.kind(),current.executionBackend()).indexOf(next)>=phases(current.kind(),current.executionBackend()).indexOf(current.phase());
         if(current.phase()==next)return true;
         if(current.kind()==Kind.MODEL_CHECK) return switch(current.phase()) {
             case CHECK_DEPLOYING -> next==Phase.CHECK_READY || next==Phase.CLEANUP;
@@ -341,14 +322,7 @@ public class AiOperationService {
             case MODEL_CHECK -> List.of(Phase.CHECK_DEPLOYING,Phase.CHECK_READY,Phase.CHECKING,Phase.CLEANUP);
             default -> List.of();
         };
-        return switch (kind) {
-            case CREDENTIAL_REPLACE -> List.of(Phase.STAGING_SECRET, Phase.VERIFYING_SECRET, Phase.COMMITTING, Phase.CLEANUP);
-            case MODEL_CHECK -> List.of(Phase.CHECK_DEPLOYING, Phase.CHECK_READY, Phase.CHECKING, Phase.CLEANUP);
-            case MODEL_ACTIVATE -> List.of(Phase.VALIDATING, Phase.BUILDING, Phase.STAGING, Phase.VERIFYING, Phase.COMMITTING, Phase.DRAINING, Phase.CLEANUP);
-            case REVISION_RETIRE -> List.of(Phase.VALIDATING, Phase.DRAINING, Phase.CLEANUP, Phase.COMMITTING);
-            case RESOURCE_CLEANUP -> List.of(Phase.CLEANUP);
-            case MODEL_REGISTER, BUDGET_ADJUST -> List.of();
-        };
+        return List.of();
     }
     private Snapshot lock(String id) {
         var rows = store.jdbc().queryForList("select * from enterprise_ai_operation where id=? for update", AiJson.uuid(id));
@@ -378,7 +352,7 @@ public class AiOperationService {
             State.valueOf(row.get("state").toString()), Phase.valueOf(row.get("phase").toString()), CleanupState.valueOf(row.get("cleanup_state").toString()),
             (Boolean) row.get("cancel_requested"), json.read(row.get("intent").toString(), Intent.class),
             row.get("result") == null ? null : json.read(row.get("result").toString(), OperationResult.class), text(row.get("desired_revision")),
-            text(row.get("previous_revision")), text(row.get("release_id")), text(row.get("error_code")), EnterpriseStore.instant(row.get("created_at")), EnterpriseStore.instant(row.get("updated_at")),ExecutionBackend.valueOf(row.get("execution_backend").toString()));
+            text(row.get("previous_revision")), text(row.get("error_code")), EnterpriseStore.instant(row.get("created_at")), EnterpriseStore.instant(row.get("updated_at")),ExecutionBackend.valueOf(row.get("execution_backend").toString()));
     }
     private void enqueue(String operationId, long version, WorkAction action) {
         store.jdbc().update("insert into enterprise_ai_integration_outbox(id,operation_id,aggregate_version,event_type) values (?::uuid,?::uuid,?,?)",

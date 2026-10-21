@@ -10,7 +10,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import java.util.Set;
 
-/** Explicit version opt-in; the legacy DTO and secret-volume semantics remain on the header-free endpoint. */
+/** Native credential endpoints require the explicit versioned contract. */
 @RestController @SaIgnore
 @RequestMapping("/enterprise/ai")
 @ConditionalOnProperty(name="enterprise.enabled",havingValue="true")
