@@ -205,9 +205,6 @@ export interface AiCapabilities {
 }
 export interface AiIntegrationStatus {
   state: string;
-  qualificationGates: string[];
-  coordinator: { state: string; observedAt: string | null; stale: boolean };
-  servingSet: string[];
   unresolvedOperations: number;
   asOf: string;
 }
@@ -215,7 +212,6 @@ export type OperationKind =
   | 'BUDGET_ADJUST'
   | 'CREDENTIAL_REPLACE'
   | 'MODEL_CHECK'
-  | 'MODEL_ACTIVATE'
   | 'MODEL_REGISTER'
   | 'REVISION_RETIRE';
 export type OperationState =

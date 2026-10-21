@@ -77,7 +77,7 @@ public final class DesktopGenerationService {
         var now=Objects.requireNonNull(store.jdbc().queryForObject("select clock_timestamp()",Timestamp.class)).toInstant();
         final ExecutionAdmissionPolicy.Admission admission;
         try {
-            admission=admissionPolicy.prepare(new ExecutionRuntimeQualification.Scope(origin.enterpriseId(),origin.userId(),origin.authVersion(),origin.reference(),input.executionInstanceId(),proof.get("key_fingerprint").toString(),now),
+            admission=admissionPolicy.prepare(new ExecutionAdmissionPolicy.Scope(origin.enterpriseId(),origin.userId(),origin.authVersion(),origin.reference(),input.executionInstanceId(),proof.get("key_fingerprint").toString(),now),
                 origin.expiresAt().isBefore(EnterpriseStore.instant(proof.get("expires_at")))?origin.expiresAt():EnterpriseStore.instant(proof.get("expires_at")));
         }catch(EnterpriseException failure){return rejected(failure.code(),failure.status());}
         var choice=input.selection();

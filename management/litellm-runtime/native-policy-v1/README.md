@@ -62,7 +62,7 @@ Java/PG 联验作为显式可选集成项运行。先按本目录 Dockerfile 构
 
 ## 首期 Java 业务归属核验
 
-`enterprise.ai.execution.admission-profile` 缺省或明确为 `TRUSTED_MAIN_V1` 时，网关配置装配 `NativeBusinessRequestAuthority`。它从原准备、已领取凭据、冻结网关和当前 PG 来源核对 NORMAL 会话、Main 持有证明、任务/generation、完整组织路径、Key 绑定、模型/价格/能力与授权版本、租约及累计限额，不读取请求正文中的业务归属。确认和发送还经过已有的真实 turn 激活事务及最终数据库约束。选择 `INDEPENDENT_RUNTIME_V1` 不会自动取得本组件或独立证明来源。
+当前仅支持 `TRUSTED_MAIN_V1`，网关装配 `NativeBusinessRequestAuthority`。它从原准备、已领取凭据、冻结网关和当前 PG 来源核对 NORMAL 会话、Main 持有证明、任务/generation、完整组织路径、Key 绑定、模型/价格/能力与授权版本、租约及累计限额，不读取请求正文中的业务归属。确认和发送还经过已有的真实 turn 激活事务及最终数据库约束。`enterprise.ai.execution.admission-profile` 只保留过时配置检测用途：缺省或明确为 `TRUSTED_MAIN_V1` 可启动，`INDEPENDENT_RUNTIME_V1` 等其他值使启动失败；独立证明接口及 Gate 已删除，后续方案不由本期补做。当前范围见[第二版分支范围](../../../docs/specs/litellm-native-current-scope.md)。
 
 业务模式的 `processGeneration` 明确序列化为 `null`，参与原 owner 规范 JSON 摘要和 Main 签名；Java、Python、Main 三端均保留该值，不能省略或填造编号。历史非空合法值仍可解析，但非空本身不代表独立证明通过。首个 hold 保留激活前的任务版本和原有效期；激活后的新 HTTP 请求使用当前任务版本，同一原请求的查询不另占调用次数。认证异常仍永久关闭原 generation 的新调用。
 

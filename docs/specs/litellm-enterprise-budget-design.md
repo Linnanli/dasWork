@@ -1,5 +1,7 @@
 # LiteLLM 企业及祖先部门额度设计
 
+> 2026-10-21 当前范围以[第二版分支范围](litellm-native-current-scope.md)为准：保留完整企业桌面及必要授权控制；AGT、治理产品、可靠正文/完整采集与独立进程证明不属本期。本文后部按日期追加的旧方案、迁移编号和验证记录只作历史证据。
+
 2026-10-16 首期准入决定：用户已确认允许按现有业务控制调用，独立设备/进程证明及客户端系统服务延期，不再作为首期正常调用前置。仍校验可信 Main 签名、当前会话/身份、受限 Key、完整组织与模型授权、任务限额、首请求真实 turn 确认及原生预算；认证异常中断，不改 Codex core。`runtimeQualified` 不因此变为 `true`；独立证明字段保持未取得。正式企业授权和 CNY 验收继续执行，历史报告不改写。具体合同见[首期准入边界](litellm-integration-architecture.md#522-首期业务控制与独立证明延期)。
 
 日期：2026-10-15。状态：按用户要求采用 LiteLLM 企业版原生预算能力；开发测试已有有界证据，Java 适配、正式授权环境及真实 Desktop 全链待验收。本文细化[接入架构](litellm-integration-architecture.md)的 D02-GAP-01，替代此前“仅开源版、企业及祖先额度无原生落点”的设计。历史 ADR 与报告保留原结论。
@@ -137,7 +139,7 @@ V048 与专用版本化预算入口接入原 command/preview/operation/outbox。
 
 当前预算调整仅有后端开发证据，管理页仍只读；真实固定运行时的原生企业额度修改、有效授权 EB01–EB06、完整 CNY 费用与全服务采用未通过，不能据此签 Key 或授执行。本轮共 195 项不同用例通过：45 项单元、143 项 PG 集成及 7 项真实 HTTP，含 53 项新增；重复单元运行不重复计数。首轮 SQL 失败、测试预期修正和 HTTP 旧迁移断言均保留原记录。测试、首轮迁移失败修复及资源回收见 [本轮报告](../../management/testing/results/litellm-native-v1-budget-adjustment-20261016.json)。未修改企业授权校验、Desktop 或 app-server；付费推理仍 0 / CNY0.00，原 CNY1.00 上限不变。
 
-完整 HTTP/金额/恢复合同见 [T01 2.7](litellm-a04-t01-contract-checklist.md#27-当前原生预算调整后端)。
+完整 HTTP/金额/恢复合同见 [T01 2.7](litellm-a04-t01-contract-checklist.md#27-当前原生预算调整合同)。
 
 
 ### 2026-10-16：当前预算调额页面与原命令查回（开发验证）

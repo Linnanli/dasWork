@@ -1,5 +1,7 @@
 # 管理端自动化测试
 
+当前开发范围以[第二版范围](../../docs/specs/litellm-native-current-scope.md)为准。本页下方注明日期的实验记录保留当时边界，不将旧独立准入、旧 SQL 迁移或 AGT 规划当作当前执行入口。
+
 测试由 JUnit 5、Maven Surefire/Failsafe、Testcontainers 和 Playwright Test 管理。`verification/` 保存验收说明及 PRD I02 取证兼容入口；`scripts/` 继续负责部署、迁移、导出和管理员恢复操作。
 
 当前 LiteLLM 接入目标采用企业版原生模型/凭据、费用与预算，固定参考 core 1.106.0 + enterprise 0.1.76，以[管理项目边界](../AGENTS.md)、[接入架构](../../docs/specs/litellm-integration-architecture.md)和[实施计划](../../docs/specs/litellm-a04-implementation-plan.md)为准。[2026-10-14 OSS ADR](../../docs/adr/2026-10-14-litellm-oss-native-capabilities.md)及下方旧批次结果保留历史含义；旧 Java 账本/秘密卷/配置包通过不能代替当前原生方案验收。正式验收仍需对应企业版环境、真实 DB/Redis/API、预算/费用故障与当前 Electron/app-server 证据，不把本地夹具作为生产能力。不调用 Provider，不重置累计 CNY 1.00 上限。
@@ -471,7 +473,7 @@ node scripts/verify-native-provider-auth-cache.mjs /absolute/path/to/auth-cache-
 ```sh
 cd management/backend
 ./mvnw -B -ntp -Pdev,gen,integration-tests -pl ruoyi-admin -am \
-  -Dtest=DesktopCredentialProofTest,ExecutionRuntimeQualificationGateTest \
+  -Dtest=DesktopCredentialProofTest,ExecutionAdmissionPolicyTest \
   -Dsurefire.failIfNoSpecifiedTests=false \
   -Dit.test=GatewayRequestHoldIT,GatewayRequestHoldMigrationIT,GatewayBindingLeaseIT,TaskExecutionLimitIT verify
 ```
@@ -491,7 +493,7 @@ V050 将原生暂扣与旧调用合并计入同一份任务冻结策略，Java �
 
 ```bash
 ./mvnw -B -ntp -Pdev,gen,integration-tests -pl ruoyi-admin -am \
-  -Dtest=TaskExecutionLimitServiceTest,DesktopCredentialProofTest,ExecutionRuntimeQualificationGateTest \
+  -Dtest=TaskExecutionLimitServiceTest,DesktopCredentialProofTest,ExecutionAdmissionPolicyTest \
   -Dsurefire.failIfNoSpecifiedTests=false \
   -Dit.test=GatewayRequestHoldIT,GatewayNativeHoldLimitMigrationIT,GatewayRequestHoldMigrationIT,GatewayBindingLeaseIT,TaskExecutionLimitIT verify
 ```
@@ -511,7 +513,7 @@ NativeTurnActivationService 是内部激活 owner，未注册请求 Authority �
 
 ```bash
 ./mvnw -B -ntp -Pdev,gen,integration-tests -pl ruoyi-admin -am \
-  -Dtest=TaskExecutionLimitServiceTest,DesktopCredentialProofTest,ExecutionRuntimeQualificationGateTest \
+  -Dtest=TaskExecutionLimitServiceTest,DesktopCredentialProofTest,ExecutionAdmissionPolicyTest \
   -Dsurefire.failIfNoSpecifiedTests=false \
   -Dit.test=NativeTurnActivationIT,NativeTurnActivationMigrationIT,GatewayRequestHoldIT,GatewayNativeHoldLimitMigrationIT,GatewayRequestHoldMigrationIT,GatewayBindingLeaseIT,TaskExecutionLimitIT,ModelGrantIT,DesktopGenerationPreparationIT,GatewayNativeCredentialIT verify
 ```
@@ -555,13 +557,19 @@ V054 只追加拒绝记录和发送/交付保护，不提供认证成功、turn 
 
 业务、运行端、价格准备和 Java 侧 Key 映射仍为明确内部夹具；原生 Key 由实际原生管理 API 创建。该结果不代表 Java 真实 Key 签发/交付、独立运行端资格、正常首请求确认/发送、Main/native 完整链或正式企业 CNY 预算验收。生产正常推理继续默认拒绝。Codex core/app-server、参考源码与企业授权检查未改；付费推理累计仍为 0 / CNY0.00，原上限 CNY1.00 不重置。命令、回归结果、失败记录与清理结果见[联合验证报告](results/litellm-native-authentication-mtls-20261016.json)。
 
-## 首期可信 Main 业务准入（V055）
+## 当前可信 Main 业务准入（2026-10-21 清理后）
 
-用户已确认首期按现有业务控制调用，独立客户端系统服务与设备/OS/进程证明延期。服务端 `enterprise.ai.execution.admission-profile` 默认为 `TRUSTED_MAIN_V1`；客户端无模式选择入口。原 preparation 冻结准入模式和范围，首期独立证明字段为空，`runtimeQualified` 继续为 false；原独立模式记录保留且不重分类，配置切换不会升级旧意图。
+当前仅支持 `TRUSTED_MAIN_V1`；独立运行时接口、Gate、模式分支和正向夹具已删除。旧配置键仅用于拒绝过时值启动，不是可选模式。原 preparation 冻结当前业务范围与有效期，独立证明字段为空，`runtimeQualified=false`。数据库基线未改；旧独立记录不能被当前代码转换或复用。范围见[本期合同](../../docs/specs/litellm-native-current-scope.md)。
 
-针对性检查包括 `ExecutionAdmissionPolicyTest`、`ExecutionRuntimeQualificationGateTest`、`DesktopGenerationPreparationIT`、`TrustedMainAdmissionMigrationIT`、`NativeTurnActivationIT` 的 `business*` 与独立模式/撤权/提交前复核用例，以及 `EnterpriseContractIT` 的原签名准备/凭据拒绝合同。按既有 integration-tests profile 在独立 PG/Redis 中运行；`EnterpriseContractIT` 显式配置独立模式，以保留原严格来源拒绝的回归。V054→V055 验证真实迁移、重复执行和晚期 DDL 失败回滚，不改历史 SQL。
+针对性检查是 `ExecutionAdmissionPolicyTest`、`DesktopGenerationPreparationIT`、`NativeTurnActivationIT` 与 `EnterpriseContractIT`。公开合同测试使用当前业务模式，缺少合法模型选择时持久拒绝为 `MODEL_RESELECT_REQUIRED`，继续验证防重放、原结果查回、撤权及回滚。真实 PG 的限额/签名/来源/一次发送断言保留；原生主体、价格、外部 Key 发行和模型资格仍是明确夹具，不声明生产全链通过。
 
-签名准备的 token 登录和目录、签名凭据的外部 Key coordinator、原生 Key/价格及独立模式正向证据均有明确测试夹具；PG 所有权/约束、签名、防重放、当前授权、turn 激活与一次占用是真实组件。测试不表示实际 Key 签发/领取、生产正常 hook/Main 接线或正式企业 CNY 预算验收完成。命令、精确去重计数、失败与修复记录见[本轮记录](results/litellm-trusted-main-admission-20261016.json)。付费推理累计仍为 0 / CNY0.00，原 CNY1.00 累计上限保留。
+```sh
+PATH="/usr/local/bin:$PATH" ./mvnw -B -ntp -Pdev,gen,integration-tests -pl ruoyi-admin -am verify \
+  '-Dit.test=DesktopGenerationPreparationIT,NativeTurnActivationIT,EnterpriseContractIT' \
+  -Dfailsafe.failIfNoSpecifiedTests=false
+```
+
+该命令在 `management/backend` 执行，运行单元及选定容器集成测试；opt-in 的实际 Electron/原生镜像场景默认跳过，不计通过。V054→V055 与独立模式的旧验证见[原日期报告](results/litellm-trusted-main-admission-20261016.json)，不是当前执行入口。AGT、A11 和独立设备/进程证明不补测、不据历史报告宣称完成。
 
 
 ## 员工界面至真实 Codex 的隔离 TLS 联调
@@ -586,7 +594,7 @@ DASWORK_NATIVE_CHAT_REPORT=/absolute/path/to/native-chat-report.json \
 
 ```bash
 ./mvnw -B -ntp -Pdev,gen,integration-tests -pl ruoyi-admin -am \
-  -Dtest=ExecutionAdmissionPolicyTest,ExecutionRuntimeQualificationGateTest \
+  -Dtest=ExecutionAdmissionPolicyTest \
   -Dsurefire.failIfNoSpecifiedTests=false \
   -Ddaswork.native.normal-calls=true \
   -Ddaswork.native.normal-image=daswork/litellm-native-runtime@sha256:c6e287d728a74543ca635eff63fe5cdaea89890ec43a72dd02cc6b7b1cfddb7c \

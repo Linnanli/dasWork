@@ -102,7 +102,7 @@ public final class DesktopCredentialService {
         if(!origin.reference().equals(p.get("runtime_session_ref").toString())||!input.executionInstanceId().equals(p.get("runtime_execution_instance_id").toString())
             ||!input.expectedVersion().equals(p.get("task_version").toString())
             ||!Boolean.TRUE.equals(store.jdbc().queryForObject("select enterprise_ai_prepared_credential_source_is_current(?::uuid)",Boolean.class,p.get("binding_id").toString())))throw denied("CREDENTIAL_SOURCE_UNAVAILABLE",410);
-        admissionPolicy.requireCurrent(new ExecutionRuntimeQualification.Scope(origin.enterpriseId(),origin.userId(),origin.authVersion(),origin.reference(),input.executionInstanceId(),proof.get("key_fingerprint").toString(),now),p);
+        admissionPolicy.requireCurrent(new ExecutionAdmissionPolicy.Scope(origin.enterpriseId(),origin.userId(),origin.authVersion(),origin.reference(),input.executionInstanceId(),proof.get("key_fingerprint").toString(),now),p);
         final DesktopModelCatalogService.Catalog current;
         try{current=catalog.currentCommit(origin);}catch(EnterpriseException failure){if(failure.status()==401)throw failure;throw denied("MODEL_CATALOG_UNAVAILABLE",503);}
         var model=current.models().stream().filter(item->item.id().equals(p.get("model_id").toString())).findFirst();

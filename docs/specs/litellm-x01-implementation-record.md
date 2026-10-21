@@ -10,10 +10,10 @@
 
 | 文件 | 本批职责 |
 | --- | --- |
-| [V023](../../management/database/enterprise/migrations/V023__ai_gateway_accounting.sql) | 共同业务关系和严格 FK；每个实际 exchange 的请求事实、每个 attempt 的冻结周期/价格/币种/范围；预算、预留、只追加账本与事件；二进制正文、序号/偏移/摘要、容量；不可改写关联与提交时汇总核对 |
+| V023（历史文件，当前分支已删除） | 共同业务关系和严格 FK；每个实际 exchange 的请求事实、每个 attempt 的冻结周期/价格/币种/范围；预算、预留、只追加账本与事件；二进制正文、序号/偏移/摘要、容量；不可改写关联与提交时汇总核对 |
 | GatewayAccountingService（旧实现已删除） | 受控内部账本原语；企业必配、服务有限预算、可选部门/用户预算的整月回填；同事务保存请求/范围、预留全部适用预算/正文容量并保存请求字节；UNKNOWN 保留、可信核定费用结算、防重复及冲突留痕；可靠正文确认 |
 | GatewayAccountingIT（旧实现已删除） | 真实 PG 并发、1 元月预算不超预留、可选层回填、迟到结算、冻结归属、重复/冲突、UNKNOWN、上界失效、跨月缺配置、UTF-8 跨字节片段、超限和重启；其他 SQL writer 不能伪造汇总或改写身份 |
-| [GatewayAccountingMigrationIT](../../management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/gateway/GatewayAccountingMigrationIT.java) | 真实 V022→V023 升级、重复校验、晚期 DDL 冲突导致整份回滚后恢复；保留旧用户/checksum，不自动登记预算、绑定、服务或调用许可 |
+| GatewayAccountingMigrationIT（历史文件，当前分支已删除） | 真实 V022→V023 升级、重复校验、晚期 DDL 冲突导致整份回滚后恢复；保留旧用户/checksum，不自动登记预算、绑定、服务或调用许可 |
 
 `GatewayAccountingService` 是供准入/用量拥有者复用的内部事务原语，当前未绑定 HTTP，也不返回 Provider dispatch permit。`recordReservation` 的调用者仍必须先建立独立网关服务身份、原生 Key/binding、当前业务或诊断授权、运行资格、冻结价格/保守上界及物理空间/WAL 可用性；`settleVerified` 只接受拥有者已核定的金额及证据引用，不能直接接客户端金额字段。测试使用显式可信元数据及核定费用夹具，实际 PG 事务有效，不表示真实身份、计价或 dispatch 验收。
 
@@ -25,7 +25,7 @@
 
 ## 独立网关服务入口
 
-新增 [V024](../../management/database/enterprise/migrations/V024__ai_gateway_service_identity.sql)、`GatewayServiceIdentity`、`GatewayTlsTransport`、`GatewayServiceFilter`、`GatewayExchangeService/Controller/Configuration`。底层 [ServiceTlsTransport](../../management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/transport/ServiceTlsTransport.java) 复用实际 Jetty TLS 校验；部署和网关分别持有自己的 connector，只有实际连接生成的私有 owner/证书可以通过对应入口。普通端口、伪造证书头、Web token、仅登记部署身份的证书均不能取得网关身份。网关 connector 同样拒绝普通 Web 与部署路由；两条内部认证链不互相回退。
+新增 V024（历史文件，当前分支已删除）、`GatewayServiceIdentity`、`GatewayTlsTransport`、`GatewayServiceFilter`、`GatewayExchangeService/Controller/Configuration`。底层 [ServiceTlsTransport](../../management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/transport/ServiceTlsTransport.java) 复用实际 Jetty TLS 校验；部署和网关分别持有自己的 connector，只有实际连接生成的私有 owner/证书可以通过对应入口。普通端口、伪造证书头、Web token、仅登记部署身份的证书均不能取得网关身份。网关 connector 同样拒绝普通 Web 与部署路由；两条内部认证链不互相回退。
 
 证书 leaf SHA-256 与不可变 gatewayId 在独立 PG 表登记。启用需受控宿主配置，不开放 Web 身份登记接口，不自动登记或授予模型权限。身份撤销不可恢复、历史不可改写；每次正文/恢复事务重新核验当前身份和证书期限，并持有共享身份锁至事务结束。request 的 gatewayId 固定关联所有者；新请求必须引用已登记身份。V023 历史记录和 checksum 原值保留，不自动为历史 gatewayId 建身份；迁移的 `NOT VALID` 外键只容纳旧记录，新增写入仍受约束。既有记录要按真实宿主归属显式配置，不能由外部请求认领。当前尚无证书轮换或跨实例恢复授权接口。
 
@@ -37,7 +37,7 @@ XAPI06 已绑定真实 HTTP：`GET /enterprise/internal/ai/attempts/{id}/recover
 
 ## 累计验收费用与计价计算
 
-新增 [V025](../../management/database/enterprise/migrations/V025__ai_acceptance_envelope_and_money_precision.sql)、GatewayAcceptanceEnvelope（旧实现已删除） 和 GatewayPricing（旧实现已删除）。累计额度是原 attempt 的只读费用投影及固定归属引用，费用结算仍沿原 reservation/ledger/accounting event；没有第二套业务收费账本或按月重置入口。宿主将同一隔离验收环境全部 gatewayId 登记到一个固定授权；首次登记回填其全部保留 attempt，已有归属、币种、范围和金额不可更换。启动重放、新月及 Java 对象重建不重置占用；新的副本必须加入原授权。UNKNOWN/REVIEW_REQUIRED 继续占用原上界，只有原 attempt 可靠结算或确实未派发的释放才改变占用。
+新增 V025（历史文件，当前分支已删除）、GatewayAcceptanceEnvelope（旧实现已删除） 和 GatewayPricing（旧实现已删除）。累计额度是原 attempt 的只读费用投影及固定归属引用，费用结算仍沿原 reservation/ledger/accounting event；没有第二套业务收费账本或按月重置入口。宿主将同一隔离验收环境全部 gatewayId 登记到一个固定授权；首次登记回填其全部保留 attempt，已有归属、币种、范围和金额不可更换。启动重放、新月及 Java 对象重建不重置占用；新的副本必须加入原授权。UNKNOWN/REVIEW_REQUIRED 继续占用原上界，只有原 attempt 可靠结算或确实未派发的释放才改变占用。
 
 `recordReservation` 在共同控制锁下先检查累计剩余额度，再与月预算、原请求、attempt、固定范围和正文容量一起提交。迟到/重复/冲突结算复用原事件幂等规则，在同一事务重新投影；数据库延迟约束拒绝遗漏已登记网关 attempt、伪造汇总、错误所有者或币种。只有宿主可配置授权，没有员工/Web/网关请求自报额度或选择“跳过累计限制”的字段。`ENTERPRISE_AI_ACCEPTANCE_REQUIRED=true` 时，未配置授权拒绝新预留；Spring 启动按受控身份清单登记全部网关，缺配置或与既有授权冲突则启动失败。
 
@@ -49,7 +49,7 @@ V023 原账本用了 18 位小数，与既有设计的 PRICE_V1 金额 12 位不
 
 ## 原价格、终态用量与超界暂停
 
-新增 [V026](../../management/database/enterprise/migrations/V026__ai_attempt_pricing_evidence.sql)、GatewayPricedAccountingService（旧实现已删除） 和 GatewayProviderUsage（旧实现已删除）。内部预留入口从 binding 所属模型和所引用的不可变价格读取原 snapshot，核对价格明细、来源引用及固定映射，按完整声明的输入/输出边界计算预留；不接受金额或更小的 prompt 估计。原 attempt 固定价格 snapshot SHA-256、configDigest、wire/usage/quantity/rounding profile 和原模型边界，新价不追改旧费用。该入口仍需准入拥有者提供实际运行资格、完整边界证据、正式适用时段价格和可信主体范围，不授 dispatch。
+新增 V026（历史文件，当前分支已删除）、GatewayPricedAccountingService（旧实现已删除） 和 GatewayProviderUsage（旧实现已删除）。内部预留入口从 binding 所属模型和所引用的不可变价格读取原 snapshot，核对价格明细、来源引用及固定映射，按完整声明的输入/输出边界计算预留；不接受金额或更小的 prompt 估计。原 attempt 固定价格 snapshot SHA-256、configDigest、wire/usage/quantity/rounding profile 和原模型边界，新价不追改旧费用。该入口仍需准入拥有者提供实际运行资格、完整边界证据、正式适用时段价格和可信主体范围，不授 dispatch。
 
 XAPI04 终态取证部分已绑定独立网关 mTLS：`POST /enterprise/internal/ai/attempts/{id}/usage-events`。严格信封仅有 `schemaVersion:1,eventId,providerRequestId,source:{responseHash,terminalSequence,capturedThrough}`，最多 8 KiB，包括 chunked 输入；金额、独立 usage 和自报 gatewayId 不能进入。事务重验当前服务身份及所属 attempt，读取已提交且未到期的完整 RESPONSE，按原序号拼接字节并核对整体摘要和水位。数据库也核对原会计事件、terminal/COMPLETE 水位及实际字节摘要；价格/用量证据只追加且不可改写。
 
@@ -93,7 +93,7 @@ V025→V026 对旧 REVIEW_REQUIRED 只登记所属模型暂停及控制事件，
 
 ## 300 秒租约与固定原生 Key 协议
 
-新增 [V027](../../management/database/enterprise/migrations/V027__ai_binding_leases.sql) 和 [GatewayBindingLeaseService](../../management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/gateway/GatewayBindingLeaseService.java)。原 binding 只允许一个固定 lease，task/generation/session/execution 归属、首次签发时间不可改写；issued/renewed/expires 使用 PG 时钟，每次有效期严格为 300 秒。重放不改期限，续租按 sequence 做 CAS，并重新核验任务/代次/binding 的活动状态及模型费用暂停。过期或撤销后不能借原 binding 新建租约。转换事件只追加且提交时须完整；外部 SQL writer 也不能延长期限、倒填时钟、换主体或省略事件。V027 同时把共同 SQL 控制锁统一为实例→AI 控制，覆盖此前只在 Java 修正的顺序。
+新增 V027（历史文件，当前分支已删除） 和 [GatewayBindingLeaseService](../../management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/gateway/GatewayBindingLeaseService.java)。原 binding 只允许一个固定 lease，task/generation/session/execution 归属、首次签发时间不可改写；issued/renewed/expires 使用 PG 时钟，每次有效期严格为 300 秒。重放不改期限，续租按 sequence 做 CAS，并重新核验任务/代次/binding 的活动状态及模型费用暂停。过期或撤销后不能借原 binding 新建租约。转换事件只追加且提交时须完整；外部 SQL writer 也不能延长期限、倒填时钟、换主体或省略事件。V027 同时把共同 SQL 控制锁统一为实例→AI 控制，覆盖此前只在 Java 修正的顺序。
 
 该服务是内部时间约束原语，没有 Web 入口。它没有建立真实员工/诊断会话、操作系统执行实例或当前有效权限，也没有给模型运行资格和 dispatch 许可。正式任务拥有者和 XAPI01/02/05 仍须接入；租约撤销提交后，原生 Key 删除及核对要由持久凭据协调链执行，不能把租约转换当成远端删除成功。
 
@@ -109,7 +109,7 @@ V025→V026 对旧 REVIEW_REQUIRED 只登记所属模型暂停及控制事件，
 
 ## 持久签发与一次性交付
 
-新增 [V028](../../management/database/enterprise/migrations/V028__ai_native_credential_intents.sql)、[GatewayCredentialService](../../management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/gateway/GatewayCredentialService.java) 和 [GatewayCredentialDeliveryStore](../../management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/gateway/GatewayCredentialDeliveryStore.java)。固定原 credential/delivery、task/generation/binding/lease、session/execution、协议、路由及 alias；PG 只保留原生摘要和交付密文摘要，没有 Key 明文或密文材料。只追加事件及提交时完整历史核对约束其他 SQL writer，不能改归属、延长期限、复活或编造转换。V028 允许 PENDING binding 先准备原租约；正式当前租约核验仍要求 ACTIVE。
+新增 V028（历史文件，当前分支已删除）、[GatewayCredentialService](../../management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/gateway/GatewayCredentialService.java) 和 [GatewayCredentialDeliveryStore](../../management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/gateway/GatewayCredentialDeliveryStore.java)。固定原 credential/delivery、task/generation/binding/lease、session/execution、协议、路由及 alias；PG 只保留原生摘要和交付密文摘要，没有 Key 明文或密文材料。只追加事件及提交时完整历史核对约束其他 SQL writer，不能改归属、延长期限、复活或编造转换。V028 允许 PENDING binding 先准备原租约；正式当前租约核验仍要求 ACTIVE。
 
 签发者先提交 ISSUING→ISSUE_UNKNOWN 和原 sendStartedAt，再在 PG 事务外调用一次原生 create；并发或重建 Java 对象都不能重新取得发送机会。未知结果经过原 PG 时钟的 30 秒等待，只查原 alias；查无对象仍保留未知，不代表请求从未执行。查询找回 Key 时只能保留原哈希、撤销并核对删除，不能找回明文或重新激活。正常签发核实有限原生期限、原上下文及实际临时密文发布后，才在同一事务登记交付、将 PENDING binding 转 ACTIVE 并保存凭据状态；PG 提交失败不开放 binding，并删除临时副本。
 
@@ -141,7 +141,7 @@ Desktop lint、类型检查及最终脚本 lint 均通过。首次 `npm test` �
 
 ## 2026-10-13 Desktop 后台会话来源
 
-新增 [DesktopAuthController](../../management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/DesktopAuthController.java) 的六个固定 `/desktop/auth/*` 入口和 [V029](../../management/database/enterprise/migrations/V029__ai_desktop_session_authority.sql)。普通/重置码登录继续复用现有密码、RESET 校验和限流，由服务端固定 DESKTOP audience 与实际 Sa-Token device；客户端不能选择 audience、主体或会话引用。即使管理员通过 Desktop 登录也不能调用 Web 配置及模板接口。普通会话保留原 8 小时绝对期限，无空闲续期；受限会话保留原临时凭据批次/期限，只允许 me、改密、退出。
+新增 [DesktopAuthController](../../management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/DesktopAuthController.java) 的六个固定 `/desktop/auth/*` 入口和 V029（历史文件，当前分支已删除）。普通/重置码登录继续复用现有密码、RESET 校验和限流，由服务端固定 DESKTOP audience 与实际 Sa-Token device；客户端不能选择 audience、主体或会话引用。即使管理员通过 Desktop 登录也不能调用 Web 配置及模板接口。普通会话保留原 8 小时绝对期限，无空闲续期；受限会话保留原临时凭据批次/期限，只允许 me、改密、退出。
 
 持久企业公开标识与每次会话引用分开保存，PG 只存 token 指纹、原主体、认证版本、期限及永久撤销历史；明文留在 Sa-Token/私有 Redis。Desktop 签发在 PG 事务外操作 Redis，再在短 PG 事务内核对原版本并登记来源。后台原语先查实际活会话，再在提交事务内核对 PG 原来源与当前账号，不能以客户端 UUID 代替身份。来源登记失败不返回 token，并清理已创建会话；退出先提交撤销再清理 Redis。
 
@@ -267,7 +267,7 @@ T08 已证明已停止节点的精确条件删除，仍须实际业务引用、�
 
 V034 新增任务级不可变限额、当前代次/thread 指针、PG 计时来源及每个原 attempt 的 HELD/CONSUMED/RELEASED 占用。三个部署正整数同新任务 owner/thread/回执/审计事务冻结，规范摘要由 PG 独立核对；缺全部配置只登记元数据，部分缺失或非法值拒绝。新会话、重建服务和改变部署配置都保留原限额；已有代次或请求而缺计数来源的任务不能补零。原 exchange 重读不占第二个名额；首次派发按 PG 原时间和单调任务序号消费一次，仅确认未派发且已释放账务的拒绝能释放 HELD。失败、取消、UNKNOWN 和结算不减少已消费次数，较晚成功也不能抹掉较早未知调用的失败额度。
 
-次数、失败额度及 PG 活动时长上界在新预留和原 HELD 派发时重算，按控制和 task 锁提交；关闭 task 后，即使 generation 仍 READY，也不能派发。真实正文写入故障回滚原 request/attempt、调用名额、预算与正文。数据库约束禁止重置/重新派发、历史删除、指针改绑和半写来源。当前活动时长是包含准备、等待与 UNKNOWN 的保守上界，尚不是实际 native 活动区间；负时间/溢出不可核对。CLOSED 元数据只保留 UNKNOWN，不能关闭区间或授权下一代次，权威未启动/停止来源及顺序恢复仍待接入。详见 [限额合同](litellm-execution-proof-v1.md#task_limits_v1任务冻结限额与原调用记录)。
+次数、失败额度及 PG 活动时长上界在新预留和原 HELD 派发时重算，按控制和 task 锁提交；关闭 task 后，即使 generation 仍 READY，也不能派发。真实正文写入故障回滚原 request/attempt、调用名额、预算与正文。数据库约束禁止重置/重新派发、历史删除、指针改绑和半写来源。当前活动时长是包含准备、等待与 UNKNOWN 的保守上界，尚不是实际 native 活动区间；负时间/溢出不可核对。CLOSED 元数据只保留 UNKNOWN，不能关闭区间或授权下一代次，权威未启动/停止来源及顺序恢复仍待接入。详见 [限额合同](litellm-execution-proof-v1-history.md#task_limits_v1任务冻结限额与原调用记录)。
 
 首轮 4 项单元、10 项真实 PG 检查通过；扩大回归为 11 项单元和 149 项真实集成。随后复核补齐负时间拒绝、未知调用不因后续成功消失、关闭 task 拦截原派发及完整消费字段约束；最终受影响范围 11 项单元、43 项真实集成全部通过，无跳过。分批去重共 152 项真实集成，包含最终 TaskExecutionLimit 11、限额迁移 2、GatewayAccounting 30，及本批未受末轮修改影响的 EnterpriseContract 57、代次迁移 2、DeploymentPackage 28、GatewayServiceHttp 19、资源迁移 3。未把扩大回归声称为末轮完整源码全套重跑，原任务总行数断言和生产约束未降低。
 
@@ -279,7 +279,7 @@ V034 新增任务级不可变限额、当前代次/thread 指针、PG 计时来�
 
 最终 11 项相关 Java 单元、两批共 167 项不同的真实 PG/HTTP/迁移/部署协调检查全通过，无跳过。新增 10 项组件用例用真实 PostgreSQL 锁等待和两种提交顺序验证并发，不以睡眠或模拟结果代替提交事实；3 项迁移用例验证升级、重复执行、晚期 DDL 完整回滚和旧不一致历史保留。首轮 9 项夹具初始化错误、第二轮原网关身份缺失的一错一失败均保留，修复夹具同事务和身份来源后复跑，原生产外键与断言未降低。
 
-最新测试 JAR/独立 V035 的真实 Electron/native/系统 safeStorage 用例及生产 Main/真实后台 Node 用例各 1 项通过；原任务限额、持久拒绝、账号切换与实际 Main 重启均核对，缺零 turn 历史仍明确不可用。Java 生产代码和桌面生产代码未改，JAR 为相同可复现 SHA，当前真实数据库单独加载 V035；未重复未改动的 Desktop 全量单元/构建。严格 E2E 类型、修改 fixture lint 通过，290 项源码/构建匹配，33 个 Java 容器与两个隔离项目无残留，部署 JAR 未改。见 [本轮提交来源报告](../../management/testing/results/x01-task-execution-commit-sources-20261013.json) 与 [固定合同](litellm-execution-proof-v1.md#v035提交时-owner-与累计来源)。
+最新测试 JAR/独立 V035 的真实 Electron/native/系统 safeStorage 用例及生产 Main/真实后台 Node 用例各 1 项通过；原任务限额、持久拒绝、账号切换与实际 Main 重启均核对，缺零 turn 历史仍明确不可用。Java 生产代码和桌面生产代码未改，JAR 为相同可复现 SHA，当前真实数据库单独加载 V035；未重复未改动的 Desktop 全量单元/构建。严格 E2E 类型、修改 fixture lint 通过，290 项源码/构建匹配，33 个 Java 容器与两个隔离项目无残留，部署 JAR 未改。见 [本轮提交来源报告](../../management/testing/results/x01-task-execution-commit-sources-20261013.json) 与 [固定合同](litellm-execution-proof-v1-history.md#v035提交时-owner-与累计来源)。
 
 本轮不构成正向 PREPARED、运行资格、原生 turn 绑定、Key 采用或一次性 dispatch 验收。独立可信资格来源仍暂无，完整原生费用上界仍未合格；累计调用 0、费用 CNY 0.00，原 CNY 1.00 上限不重置。继续正向拥有者事务、权威关闭/恢复、检查、激活、退役、页面和全链，T08–T13、X01–X03 与 Goal 未完成。
 
@@ -291,7 +291,7 @@ V036 保留旧迁移和原拒绝，生产签名服务在原 NORMAL/session/insta
 
 提交来源由 PG 立即与延迟约束核对，晚期回执/审计失败连挑战和版本一起回滚；第二个首次准备不能占用活动代次槽位。原资格期限、当前会话/实例和策略失效后不可继续准备查询。PREPARED 尚不能 requireCurrent、续租、预留 attempt、写 turn、激活或关闭；原租约 revocation/expiry 保留，查询原回执固定返回原 issuedAt 加 300 秒，不按当前 lease 状态刷新。实际凭据单次副作用继续由 V028 拥有者执行，后续必须连接真实采用与权威 native 事实。
 
-Main 严格校验有界准备回执、原显式首次 REUSE 意图及完整来源，持久保存原 operation；Renderer 只收到 PREPARED/无执行权限，不能取得租约、凭据 ID、Key 或配置。原 operation 查询不重新 POST、不创建 thread、不改变历史拒绝，详细合同见 [固定协议](litellm-execution-proof-v1.md#v036首次-prepared-事务与原准备回执)。
+Main 严格校验有界准备回执、原显式首次 REUSE 意图及完整来源，持久保存原 operation；Renderer 只收到 PREPARED/无执行权限，不能取得租约、凭据 ID、Key 或配置。原 operation 查询不重新 POST、不创建 thread、不改变历史拒绝，详细合同见 [固定协议](litellm-execution-proof-v1-history.md#v036首次-prepared-事务与原准备回执)。
 
 本批当前源码 13 项不同 Java 单元、176 项不同真实集成通过，无跳过；含 12 项新增实际 PG 组件和 2 项迁移，原合同、记账、HTTP、部署、限额及提交来源回归保留。组件明确标记 `pg-component-fixture:no-runtime-attestation`，未接测试资格 bean；只验证生产准备事务及约束。前三轮的 PG regex、跨表触发器字段及并发夹具错误码提取失败均保留原 SQL/源码/XML/JAR/日志，分别修复并复跑，未放宽原约束或断言。
 

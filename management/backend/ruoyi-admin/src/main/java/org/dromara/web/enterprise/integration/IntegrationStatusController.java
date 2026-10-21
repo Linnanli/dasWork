@@ -8,7 +8,6 @@ import org.dromara.web.enterprise.credential.NativeProviderCredentialCapabilitie
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.web.bind.annotation.*;
 import java.time.Instant;
-import java.util.List;
 import java.util.Set;
 import static org.dromara.web.enterprise.model.AiCatalogContracts.*;
 
@@ -28,8 +27,7 @@ public class IntegrationStatusController {
         AiJson.query(Set.of());EnterpriseActor actor=sessions.requireAiAdmin();return R.ok(store.tx(()->{
             store.lockInstance();store.requireCurrentActor(actor);
             long unresolved=store.jdbc().queryForObject("select count(*) from enterprise_ai_operation where state in ('ACCEPTED','RUNNING','UNKNOWN','RECOVERY_REQUIRED') or cleanup_state in ('PENDING','RUNNING','UNKNOWN','FAILED')",Long.class);
-            return new IntegrationStatus(policy.capabilities().readiness().state(),List.of("LEGACY_EXECUTION_RETIRED"),
-                new Coordinator("RETIRED",null,true),List.of(),unresolved,Instant.now().toString());
+            return new IntegrationStatus(policy.capabilities().readiness().state(),unresolved,Instant.now().toString());
         }));
     }
     @PostMapping({"/providers/{id}/enable","/models/{id}/activate","/models/{id}/checks"})

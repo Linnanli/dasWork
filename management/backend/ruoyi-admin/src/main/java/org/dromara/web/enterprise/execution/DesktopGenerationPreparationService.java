@@ -25,14 +25,12 @@ public final class DesktopGenerationPreparationService {
         this.store=store;this.limits=limits;this.leases=new GatewayBindingLeaseService(store);
         this.credentials=new GatewayCredentialIntentService(store,leases,resolver,ownership);
     }
-    /** Retains the independent profile for internal callers that already checked that evidence. */
-    void prepareCommit(Intent input,ExecutionRuntimeQualification.Evidence evidence) {prepareCommit(input,Admission.independent(evidence));}
     /** Only the signed owner supplies the server-selected admission scope and current catalog selection. */
     void prepareCommit(Intent input,Admission admission) {
         if(!TransactionSynchronizationManager.isActualTransactionActive())throw new IllegalStateException("Preparation requires the control owner's transaction");
         var plan=limits.requirePreparationCommit(input.taskId(),input.resumeFromGeneration(),input.nativeThreadId());var current=plan.snapshot();var choice=input.selection();
         if(choice==null||admission==null)throw AiJson.invalid();
-        var scope=admission.scope();var evidence=admission.evidence();
+        var scope=admission.scope();
         long expected=AiJson.version(input.expectedVersion(),false);
         if(store.jdbc().update("update enterprise_ai_task set state='READY',version=version+1 where id=?::uuid and version=? and state=?",input.taskId(),expected,input.resumeFromGeneration()==null?"READY":"CLOSED")!=1)
             throw new EnterpriseException("TASK_VERSION_CONFLICT",409,"任务版本已变化");
@@ -51,9 +49,9 @@ public final class DesktopGenerationPreparationService {
             values(?::uuid,?::uuid,?,?,?::uuid,?::uuid,?::uuid,?::uuid,?,?,?,?,?,?,?,?,?::uuid,?,?,?::uuid,?::uuid,?,?,?,?,?,?::uuid)
             """,input.operationId(),input.taskId(),plan.generation(),Math.addExact(expected,1),binding,lease,credential,delivery,input.executionMode()==null?"TURN":input.executionMode(),AiJson.version(choice.priceRevision(),false),
             AiJson.version(choice.policyEpoch(),false),AiJson.version(choice.catalogVersion(),false),choice.capabilityDigest(),current.limits().policyRef(),
-            evidence==null?null:evidence.reference(),evidence==null?null:AiJson.version(evidence.version(),false),scope.enterpriseId(),scope.actorId(),scope.authVersion(),scope.sessionRef(),
-            scope.executionInstanceId(),scope.keyFingerprint(),evidence==null?null:Timestamp.from(evidence.qualifiedAt()),Timestamp.from(admission.expiresAt()),
-            admission.profile().name(),evidence==null?Timestamp.from(admission.checkedAt()):null,plan.predecessorClosureOperationId());
+            null,null,scope.enterpriseId(),scope.actorId(),scope.authVersion(),scope.sessionRef(),
+            scope.executionInstanceId(),scope.keyFingerprint(),null,Timestamp.from(admission.expiresAt()),
+            admission.profile().name(),Timestamp.from(admission.checkedAt()),plan.predecessorClosureOperationId());
         leases.issue(binding,lease);
         credentials.prepare(credential,delivery,binding,lease,LiteLlmAdminAdapter.Protocol.RESPONSES);
         store.jdbc().update("insert into enterprise_ai_generation_control_receipt(operation_id,task_id,task_version,state,http_status,generation) values(?::uuid,?::uuid,?,'PREPARED',200,?)",

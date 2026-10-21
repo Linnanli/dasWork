@@ -27,7 +27,6 @@ public class GatewayServiceConfiguration {
     @Bean WebServerFactoryCustomizer<JettyServletWebServerFactory> gatewayConnector(GatewayTlsTransport transport){return factory->factory.addServerCustomizers(transport::install);}
     @Bean GatewayServiceIdentity gatewayServiceIdentity(EnterpriseStore store){return new GatewayServiceIdentity(store);}
     @Bean
-    @ConditionalOnProperty(name="enterprise.ai.execution.admission-profile",havingValue="TRUSTED_MAIN_V1",matchIfMissing=true)
     NativeBusinessRequestAuthority nativeBusinessRequestAuthority(EnterpriseStore store,EnterpriseSessions sessions,ExecutionInstanceService instances,
         ExecutionAdmissionPolicy admission,DesktopModelCatalogService catalog,TaskExecutionLimitService limits,NativeTurnActivationService activation,AiJson json){
         return new NativeBusinessRequestAuthority(store,sessions,instances,admission,catalog,limits,activation,json);

@@ -80,7 +80,7 @@ public final class NativeBusinessRequestAuthority implements Authority {
         var origin=sessions.requireDesktopOriginCommit(actor,auth,p.get("runtime_session_ref").toString());
         instances.requireCurrentProofCommit(actor,auth,origin.reference(),p.get("runtime_execution_instance_id").toString());
         Instant now=Objects.requireNonNull(store.jdbc().queryForObject("select clock_timestamp()",Timestamp.class)).toInstant();
-        admission.requireCurrent(new ExecutionRuntimeQualification.Scope(origin.enterpriseId(),actor,auth,origin.reference(),
+        admission.requireCurrent(new ExecutionAdmissionPolicy.Scope(origin.enterpriseId(),actor,auth,origin.reference(),
             p.get("runtime_execution_instance_id").toString(),p.get("runtime_key_fingerprint").toString(),now),p);
         var allowed=catalog.currentCommit(origin);var model=allowed.models().stream().filter(m->m.id().equals(p.get("model_id").toString())).findFirst();
         if(model.isEmpty()||!allowed.policyEpoch().equals(p.get("policy_epoch").toString())||!allowed.catalogVersion().equals(p.get("catalog_version").toString())

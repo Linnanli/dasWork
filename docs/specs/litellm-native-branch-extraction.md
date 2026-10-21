@@ -1,5 +1,34 @@
 # LiteLLM 原生接入分支拆分记录
 
+## 2026-10-21 当前清理范围
+
+按用户确认保留完整企业桌面、Goal/steer、skills/plugins/MCP、审批及必要授权控制。AGT 引擎、八阶段治理、治理控制台/自检、企业制品扫描批准平台及 SLO 产品移出当前开发/验收要求，统一入口为[第二版当前范围](litellm-native-current-scope.md)。原产品规划、实验和报告仅作历史证据。
+
+本轮删除无生产来源的独立运行时准入接口、Gate、可选模式及准备重载；准备、凭据和 turn 确认只核对 TRUSTED_MAIN_V1 业务范围，过时配置拒绝启动。Main 签名、会话/实例/任务归属、完整组织/模型授权、受限 Key、请求暂扣/确认、一次发送、撤权、任务限额与 UNKNOWN 原查询均保留。IntegrationStatus 删除旧 coordinator、servingSet、qualificationGates 占位；持久操作类型删除未支持的 MODEL_ACTIVATE，激活目标仍明确不可用。
+
+已冻结 V001–V009 不改字节；旧证明字段/约束保留为数据库历史合同，当前代码不创建或执行独立模式。通用 LEGACY_JSON_V1 命令摘要及历史登记工具仍用于原组织/账号管理。当前执行协议与旧阶段记录分开，失效的历史源码链接改为历史文件说明；未补模型检查、激活、生产资格或真实付费链。
+
+本轮未修改 desktop-app、AI-free client 或 app-server；下方 2026-10-20 及更早测试数量保留原含义，本轮结果另记。
+
+## 2026-10-21 清理验证
+
+使用本机 Java 21、离线 Maven、独立 Testcontainers PostgreSQL/Redis 和 Playwright Chromium；不连接 Provider，不变更真实部署。命令入口见[测试说明](../../management/testing/README.md)，本轮结果不与旧报告累加。
+
+| 检查 | 本轮结果 |
+| --- | --- |
+| 后端编译、单元与打包 | 368 项：367 通过、1 项原有跳过，0 failure/error；生产 JAR 无独立证明接口/Gate、旧 Java 账本或旧部署协调器类 |
+| 准备事务集成 | `DesktopGenerationPreparationIT` 16 项通过，包含当前业务范围、期限、归属与事务回滚 |
+| 企业 HTTP 合同 | `EnterpriseContractIT` 73 项通过，包含精确状态字段、授权失效、签名回放与未接入口拒绝 |
+| turn 激活与执行保护集成 | `NativeTurnActivationIT` 158 项：154 通过、4 项显式门禁跳过，0 failure/error；三组 IT 合计 247 项：243 通过、4 跳过，Maven BUILD SUCCESS |
+| 管理前端 | lint、源码/测试类型检查、77 项单元及生产构建通过；模型管理 Chromium 回归 9 项通过 |
+| 范围与文档 | 生产源码无 AGT 接入或已删除独立证明类型引用；签名向量摘要不变，本轮 Markdown 本地链接/锚点与差异检查通过；冻结 V001–V009、Desktop/client/app-server 源码无改动 |
+
+全局 pnpm 启动器尝试获取项目固定版本失败，改用当前 node_modules 中与 scripts 对应的 oxlint、max setup、tsc、Playwright 和 max build 完成前端验证，未改依赖或锁文件。后端首次编译发现一个残留夹具参数，修正后重新完整运行上述选择；最终结果以本表为准。
+
+本轮未重跑 Desktop/client 基线、显式门禁控制的真实 Electron/原生镜像联验，也未验证真实企业授权、员工同次请求、实际模型资格或 CNY 付费预算。这些缺口继续开放；本轮只完成清理，不授予模型检查、激活或生产运行资格。
+
+## 2026-10-20 清理范围（历史记录）
+
 当前范围为“LiteLLM 原生服务端接入＋完整企业桌面链路”。统一工作台、Goal、后续输入（steer）、技能、插件、审批和账号隔离继续保留；清理对象是被替代的 Java 计价、Provider 秘密卷、配置包发布及其生产合同、数据库依赖和重复桌面入口。技能与插件由 Main 和 Codex 原生运行时加载执行，不属于 LiteLLM 的模型请求处理；传递账号配置是企业桌面接线。
 
 2026-10-20 用户确认采用原生专用新安装基线，不提供旧 AI 数据升级；本轮只做清理与收口，不补模型检查、激活、资格核验或 Git 临时推理。缺少能力仍明确拒绝，不以原生 API ACK 或开发夹具代替资格。原生协议继续使用 `LITELLM_NATIVE_V1`，不因“第二版设计”改名。以下历史提交和历史验证按当时范围保留，不代表本轮验证。

@@ -46,7 +46,5 @@ public final class AiCatalogContracts {
             this(protocolProfiles,credentialFields,modelCapabilities,checkSuites,limits,readiness,null);
         }
     }
-    public record Coordinator(String state, String observedAt, boolean stale) { }
-    public record IntegrationStatus(String state, List<String> qualificationGates, Coordinator coordinator,
-        List<String> servingSet, long unresolvedOperations, String asOf) { }
+    public record IntegrationStatus(String state, long unresolvedOperations, String asOf) { }
 }

@@ -10,14 +10,14 @@ import java.time.Instant;
 import java.util.*;
 import static org.dromara.web.enterprise.execution.DesktopGenerationProof.*;
 
-/** Real preparation owner with explicitly internal PG evidence, never a trusted issuer or public qualification bean. */
+/** Real preparation owner with explicit Main business scope, never independent process evidence. */
 public final class DesktopPreparedCredentialFixture {
     public record Prepared(String task,String session,String instance,String binding,String lease,String credential,String delivery) { }
     private DesktopPreparedCredentialFixture() { }
-    public static Prepared prepare(EnterpriseStore store,AiJson json,long qualificationSeconds,String maxActiveSeconds,KeyPair signingKey,NativeKeyBindingResolver resolver,GatewayCredentialOwnership ownership,boolean business,String maxCalls,String maxFailures) throws Exception {
-        return prepare(store,json,qualificationSeconds,maxActiveSeconds,signingKey,resolver,ownership,business,maxCalls,maxFailures,null);
+    public static Prepared prepare(EnterpriseStore store,AiJson json,long scopeSeconds,String maxActiveSeconds,KeyPair signingKey,NativeKeyBindingResolver resolver,GatewayCredentialOwnership ownership,String maxCalls,String maxFailures) throws Exception {
+        return prepare(store,json,scopeSeconds,maxActiveSeconds,signingKey,resolver,ownership,maxCalls,maxFailures,null);
     }
-    public static Prepared prepare(EnterpriseStore store,AiJson json,long qualificationSeconds,String maxActiveSeconds,KeyPair signingKey,NativeKeyBindingResolver resolver,GatewayCredentialOwnership ownership,boolean business,String maxCalls,String maxFailures,String executionMode) throws Exception {
+    public static Prepared prepare(EnterpriseStore store,AiJson json,long scopeSeconds,String maxActiveSeconds,KeyPair signingKey,NativeKeyBindingResolver resolver,GatewayCredentialOwnership ownership,String maxCalls,String maxFailures,String executionMode) throws Exception {
         var jdbc=store.jdbc();String task=uuid(),session=uuid(),instance=uuid(),createOperation=uuid(),client=uuid(),thread="prepared-native-fixture-"+uuid();
         String key=Base64.getEncoder().encodeToString(signingKey.getPublic().getEncoded());
         var limits=new TaskExecutionLimitService(store,maxCalls,maxActiveSeconds,maxFailures);
@@ -43,9 +43,8 @@ public final class DesktopPreparedCredentialFixture {
             jdbc.update("with moment as materialized(select clock_timestamp() now) insert into enterprise_ai_generation_challenge(id,operation_id,task_id,session_ref,execution_instance_id,actor_id,native_thread_id,expected_version,intent,body_hash,nonce,issued_at,expires_at) select ?::uuid,?::uuid,?::uuid,?::uuid,?::uuid,42,?,1,?::jsonb,?,?,now,now+interval '60 seconds' from moment",uuid(),intent.operationId(),task,session,instance,thread,canonical(intent),bodyHash(intent),"b".repeat(64));
             jdbc.update("update enterprise_ai_generation_challenge set consumed_at=clock_timestamp() where operation_id=?::uuid",intent.operationId());
             Instant now=EnterpriseStore.instant(jdbc.queryForObject("select clock_timestamp()",Timestamp.class));
-            var evidence=new ExecutionRuntimeQualification.Evidence("pg-component-fixture:no-runtime-attestation","1",jdbc.queryForObject("select public_id::text from enterprise_ai_desktop_identity where instance_id=1",String.class),42,1,session,instance,ExecutionProof.fingerprint(key),now,now.plusSeconds(qualificationSeconds));
-            var admission=business?new ExecutionAdmissionPolicy(new ExecutionRuntimeQualificationGate(List.of()),"TRUSTED_MAIN_V1").prepare(
-                new ExecutionRuntimeQualification.Scope(evidence.enterpriseId(),42,1,session,instance,evidence.keyFingerprint(),now),now.plusSeconds(qualificationSeconds)):ExecutionAdmissionPolicy.Admission.independent(evidence);
+            var scope=new ExecutionAdmissionPolicy.Scope(jdbc.queryForObject("select public_id::text from enterprise_ai_desktop_identity where instance_id=1",String.class),42,1,session,instance,ExecutionProof.fingerprint(key),now);
+            var admission=new ExecutionAdmissionPolicy("TRUSTED_MAIN_V1").prepare(scope,now.plusSeconds(scopeSeconds));
             {var beans=new org.springframework.beans.factory.support.DefaultListableBeanFactory();beans.registerSingleton("nativeKeyBindingResolver",resolver);if(ownership!=null)beans.registerSingleton("gatewayCredentialOwnership",ownership);new DesktopGenerationPreparationService(store,limits,json,beans.getBeanProvider(NativeKeyBindingResolver.class),beans.getBeanProvider(GatewayCredentialOwnership.class)).prepareCommit(intent,admission);}
             var p=jdbc.queryForMap("select * from enterprise_ai_generation_preparation where task_id=?::uuid",task);
             return new Prepared(task,session,instance,p.get("binding_id").toString(),p.get("lease_id").toString(),p.get("credential_id").toString(),p.get("delivery_id").toString());

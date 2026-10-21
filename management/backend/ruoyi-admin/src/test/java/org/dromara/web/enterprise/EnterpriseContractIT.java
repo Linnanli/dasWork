@@ -66,7 +66,6 @@ class EnterpriseContractIT {
 
     @DynamicPropertySource
     static void services(DynamicPropertyRegistry properties) {
-        properties.add("enterprise.ai.execution.admission-profile", () -> "INDEPENDENT_RUNTIME_V1");
         properties.add("spring.datasource.dynamic.datasource.master.url", () -> "jdbc:postgresql://" + postgres.getHost() + ":" + postgres.getMappedPort(5432) + "/enterprise_test");
         properties.add("spring.datasource.dynamic.datasource.master.username", () -> "enterprise_test");
         properties.add("spring.datasource.dynamic.datasource.master.password", () -> SERVICE_PASSWORD);
@@ -552,9 +551,7 @@ class EnterpriseContractIT {
         assertEquals(503,request("POST","/enterprise/ai/models/"+model.get("id")+"/checks",admin,Map.of()).status());
         assertEquals(503,request("POST","/enterprise/ai/models/"+model.get("id")+"/activate",admin,Map.of()).status());
         var status=data("GET","/enterprise/ai/integration-status",admin,null);
-        assertEquals(Set.of("state","qualificationGates","coordinator","servingSet","unresolvedOperations","asOf"),status.keySet());
-        assertEquals("RETIRED",map(status.get("coordinator")).get("state"));
-        assertEquals(true,map(status.get("coordinator")).get("stale"));
+        assertEquals(Set.of("state","unresolvedOperations","asOf"),status.keySet());
         assertEquals(404,request("GET","/enterprise/ai/providers/42/operations",admin,null).status());
         assertEquals(404,request("GET","/enterprise/ai/models/42/operations",admin,null).status());
     }
@@ -1147,9 +1144,9 @@ class EnterpriseContractIT {
         String admin=initialize();var desktop=taskDesktop("it.admin");var created=registeredTask(desktop,"generation-denial-thread");
         var intent=generationIntent(desktop,created);String path=generationPath(created);var challenge=data("POST",path+"/challenges",desktop.token(),intent);
         assertEquals(challenge,data("POST",path+"/challenges",desktop.token(),intent));
-        var rejected=request("POST",path,desktop.token(),generationBody(desktop,intent,challenge));assertEquals(409,rejected.status());assertEquals("RUNTIME_NOT_QUALIFIED",rejected.body().get("errorCode"));
+        var rejected=request("POST",path,desktop.token(),generationBody(desktop,intent,challenge));assertEquals(409,rejected.status());assertEquals("MODEL_RESELECT_REQUIRED",rejected.body().get("errorCode"));
         String operation=intent.get("operationId").toString();var original=data("GET","/desktop/ai/operations/"+operation,desktop.token(),null);
-        assertEquals("REJECTED",original.get("state"));assertEquals("RUNTIME_NOT_QUALIFIED",original.get("errorCode"));assertEquals(false,original.get("executionAuthorized"));assertEquals(false,original.get("runtimeQualified"));
+        assertEquals("REJECTED",original.get("state"));assertEquals("MODEL_RESELECT_REQUIRED",original.get("errorCode"));assertEquals(false,original.get("executionAuthorized"));assertEquals(false,original.get("runtimeQualified"));
         assertEquals(desktop.proof().get("sessionRef"),original.get("sessionRef"));assertEquals(desktop.proof().get("executionInstanceId"),original.get("executionInstanceId"));assertEquals("1",original.get("version"));
         assertEquals("GENERATION_SIGNATURE_REPLAYED",request("POST",path,desktop.token(),generationBody(desktop,intent,challenge)).body().get("errorCode"));
         assertEquals(challenge,data("POST",path+"/challenges",desktop.token(),intent));assertNoTaskExecutionGrant();
@@ -1191,13 +1188,13 @@ class EnterpriseContractIT {
         try {assertEquals(503,request("POST",path,desktop.token(),generationBody(desktop,intent,challenge)).status());}
         finally {jdbc.execute("drop trigger generation_audit_failure on enterprise_audit");jdbc.execute("drop function generation_audit_failure()");}
         assertEquals(0,jdbc.queryForObject("select count(*) from enterprise_ai_generation_control_receipt",Integer.class));assertEquals(0,jdbc.queryForObject("select count(*) from enterprise_ai_generation_challenge where consumed_at is not null",Integer.class));
-        assertEquals("RUNTIME_NOT_QUALIFIED",request("POST",path,desktop.token(),generationBody(desktop,intent,challenge)).body().get("errorCode"));assertNoTaskExecutionGrant();
+        assertEquals("MODEL_RESELECT_REQUIRED",request("POST",path,desktop.token(),generationBody(desktop,intent,challenge)).body().get("errorCode"));assertNoTaskExecutionGrant();
     }
     @Test
     void concurrentGenerationSignatureIsConsumedOnceAndSeparateRefusalsDoNotAdvanceTask() throws Exception {
         initialize();var desktop=taskDesktop("it.admin");var task=registeredTask(desktop,"generation-concurrent-thread");var intent=generationIntent(desktop,task);String path=generationPath(task);var challenge=data("POST",path+"/challenges",desktop.token(),intent);var body=generationBody(desktop,intent,challenge);
         var one=CompletableFuture.supplyAsync(()->uncheckedRequest("POST",path,desktop.token(),body));var two=CompletableFuture.supplyAsync(()->uncheckedRequest("POST",path,desktop.token(),body));
-        assertEquals(Set.of("RUNTIME_NOT_QUALIFIED","GENERATION_SIGNATURE_REPLAYED"),Set.of(one.get().body().get("errorCode"),two.get().body().get("errorCode")));
+        assertEquals(Set.of("MODEL_RESELECT_REQUIRED","GENERATION_SIGNATURE_REPLAYED"),Set.of(one.get().body().get("errorCode"),two.get().body().get("errorCode")));
         assertEquals(1,jdbc.queryForObject("select count(*) from enterprise_ai_generation_control_receipt",Integer.class));assertEquals(1,jdbc.queryForObject("select count(*) from enterprise_audit where action='REJECT_DESKTOP_GENERATION'",Integer.class));
         var next=generationIntent(desktop,task);var nextChallenge=data("POST",path+"/challenges",desktop.token(),next);assertEquals(409,request("POST",path,desktop.token(),generationBody(desktop,next,nextChallenge)).status());
         assertEquals(2,jdbc.queryForObject("select count(*) from enterprise_ai_generation_control_receipt",Integer.class));assertEquals(1L,jdbc.queryForObject("select version from enterprise_ai_task",Long.class));assertNoTaskExecutionGrant();

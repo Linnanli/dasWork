@@ -1,14 +1,16 @@
 # LiteLLM 管理前端覆盖与字段合同
 
+> 2026-10-21 当前范围以[第二版分支范围](litellm-native-current-scope.md)为准：保留完整企业桌面及必要授权控制；AGT、治理产品、可靠正文/完整采集与独立进程证明不属本期。本文后部按日期追加的旧方案、迁移编号和验证记录只作历史证据。
+
 2026-10-16 首期准入决定：用户已确认允许按现有业务控制调用，独立设备/进程证明及客户端系统服务延期，不再作为首期正常调用前置。仍校验可信 Main 签名、当前会话/身份、受限 Key、完整组织与模型授权、任务限额、首请求真实 turn 确认及原生预算；认证异常中断，不改 Codex core。`runtimeQualified` 不因此变为 `true`；独立证明字段保持未取得。正式企业授权和 CNY 验收继续执行，历史报告不改写。具体合同见[首期准入边界](litellm-integration-architecture.md#522-首期业务控制与独立证明延期)。
 
 日期：2026-10-15。范围：核对本项目当前 RuoYi React、Java API 与固定 LiteLLM 源码，补齐管理页面设计。**本文是设计与静态核对结果，不是运行验收报告。** 本次未启动服务、调用模型、升级部署或修改业务代码。企业版现有测试使用模拟授权、本地上游及真实 PostgreSQL/Redis，尚无官方企业授权，不能据此宣布企业能力正式可用。
 
 业务规则以[接入架构](litellm-integration-architecture.md)、[企业预算设计](litellm-enterprise-budget-design.md)和已确认的用户决定为准；页面行为见[交互规格](../product/v1.0/interaction-spec.md)。不复刻 LiteLLM Dashboard，不开放普通管理员直连原生管理 API。以下新增 DTO/API 都是**待实现合同**，不得当作当前 Controller 已支持的接口。
 
-2026-10-15 范围调整：历史预算快照与人工费用核对工单继续从当前设计和任务删除。**A11 可靠正文链与模型调用的跨系统可信事件采集保留设计，延后开发，不纳入本期实现、验收或发布门禁。** 本期保留当前周期预算、历史用量及原请求/操作的只读来源核对；只用已核验原生 API/日志及现有受信业务记录。预算/Key 受信绑定、授权/撤权、一次 dispatch、业务 UNKNOWN 查回与原有 AGT 安全治理职责继续执行。历史原型、fixture 和验证报告保留原文，不作为新合同通过依据。
+2026-10-15 范围调整：历史预算快照与人工费用核对工单继续从当前设计和任务删除。**A11 可靠正文链与模型调用的跨系统可信事件采集保留设计，延后开发，不纳入本期实现、验收或发布门禁。** 本期保留当前周期预算、历史用量及原请求/操作的只读来源核对；只用已核验原生 API/日志及现有受信业务记录。预算/Key 受信绑定、授权/撤权、一次 dispatch、业务 UNKNOWN 查回继续执行。AGT 引擎及治理产品移出本期，必要授权与执行安全控制继续保留。历史原型、fixture 和验证报告保留原文，不作为新合同通过依据。
 
-本期不新建正文 manifest/chunk、可靠暂存/归档、容量接纳、正文下载/TTL 链，也不新建用于完整统计追踪的事件队列、重放、全量 retry hooks、采集水位或完整性证明链。没有这些来源的逻辑结果、完整 Provider 尝试/重试、业务端到端百分位及跨系统关联返回 `null` 和 `NOT_INTEGRATED/UNSUPPORTED`，不承诺采集齐全。若原生日志已提供并实测确认网关耗时、TTFT，可独立展示。已有安全治理事件及执行幂等记录不属于本次延期的新采集链。
+本期不新建正文 manifest/chunk、可靠暂存/归档、容量接纳、正文下载/TTL 链，也不新建用于完整统计追踪的事件队列、重放、全量 retry hooks、采集水位或完整性证明链。没有这些来源的逻辑结果、完整 Provider 尝试/重试、业务端到端百分位及跨系统关联返回 `null` 和 `NOT_INTEGRATED/UNSUPPORTED`，不承诺采集齐全。若原生日志已提供并实测确认网关耗时、TTFT，可独立展示。现有审计、撤权及执行幂等记录保留；不据此要求补建 AGT 治理事件链。
 
 ## 1 核对基线与证据
 
@@ -20,10 +22,10 @@ LiteLLM 固定提交为 `246c0e126b6ef09654af058a9f0cb966ad78c18d`，`pyproject.
 | --- | --- | --- |
 | P1 | [ai-catalog](../../management/frontend/src/pages/admin/ai-catalog/index.tsx)、[ModelDetail](../../management/frontend/src/pages/admin/ai-catalog/ModelDetail.tsx)、[ProviderDetail](../../management/frontend/src/pages/admin/ai-catalog/ProviderDetail.tsx) | 模型目录/Provider/授权三页签及编辑页面存在；检查、激活/切换、设为默认仍禁用，Provider 启用同样受阻 |
 | P2 | [ai.ts](../../management/frontend/src/api/enterprise/ai.ts)、[aiTypes.ts](../../management/frontend/src/api/enterprise/aiTypes.ts)、[Java DTO](../../management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/model/AiCatalogContracts.java) | 页面请求 Java `/enterprise/ai/*`；现有 DTO 没有本文的完整原生观测字段 |
-| P3 | [ModelCatalogService](../../management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/model/ModelCatalogService.java)、[IntegrationStatusController](../../management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/integration/IntegrationStatusController.java) | 草稿/价格版本查业务 PG；模型同步仍返回 NOT_DEPLOYED、健康 UNKNOWN；检查/启用返回未接入，不能当实时原生状态 |
-| P4 | [PriceEditor](../../management/frontend/src/pages/admin/ai-catalog/PriceEditor.tsx) | 仍可选 CNY/USD/EUR/GBP/JPY，仍提交 upperBoundProfile/roundingProfile，和新目标有差距 |
+| P3 | [ModelCatalogService](../../management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/model/ModelCatalogService.java)、[IntegrationStatusController](../../management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/integration/IntegrationStatusController.java) | 草稿/价格版本查业务 PG；同步/健康 UNKNOWN，并列明检查及在线资格未接入；状态接口仅返回 state、unresolvedOperations、asOf，不能当实时原生探测 |
+| P4 | [NativePriceEditor](../../management/frontend/src/pages/admin/ai-catalog/NativePriceEditor.tsx) | 当前原生价格表单，仅 CNY；不再提交旧 Java 计价上界/舍入合同 |
 | P5 | [人员详情](../../management/frontend/src/pages/system/user/detail.tsx)、[首页](../../management/frontend/src/pages/index.tsx) | A03 有效模型预算/模型使用统计为 NOT_INTEGRATED；首页为 RuoYi 项目介绍，A01 尚未落地 |
-| P6 | [LiteLlmAdminAdapter](../../management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/gateway/LiteLlmAdminAdapter.java) | 已有有限 Key 创建/查回/删除；当前 lookup 明确拒绝非空 user_id/team_id/organization_id，尚未迁移为企业预算绑定合同 |
+| P6 | [NativeV1AdminAdapter](../../management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/gateway/NativeV1AdminAdapter.java)、[NativeKeyBindingResolver](../../management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/gateway/NativeKeyBindingResolver.java) | 已接入受信业务映射的企业 Key 创建/查回/删除；核对 User、Team、Organization、完整 Tags 与允许路由。真实企业授权及全层预算/同次请求验收仍开放 |
 | P7 | [M1 历史证据](../../management/releases/enterprise-ai-m1-20261012.json)、[实施计划历史接续](litellm-a04-implementation-plan.md#历史实施接续保留原文不作为新方案通过依据) | 旧 Java 配置管理/页面有隔离测试记录；本轮没有重新运行，不证明原生模型/预算/观测链已接通 |
 
 下列 L 编号均指固定提交的可读源码，前端列是能力/数据消费证据，后端列才用于确定来源。源码存在不证明许可证、配置、路由或运行结果合格。
@@ -52,24 +54,24 @@ LiteLLM 固定提交为 `246c0e126b6ef09654af058a9f0cb966ad78c18d`，`pyproject.
 
 | 页面/原生能力 | 当前本项目覆盖 | 必须补齐或保留缺口 | 状态/责任 |
 | --- | --- | --- | --- |
-| A04 模型目录/Provider/授权 | R：Java PG 草稿、映射/价格版本、业务 D01、操作查询；旧凭据路径仍在 | 原生部署关联、候选/实际采用、原生成本与能力版本；原生凭据迁移 | G/V，T04/T06/T08/T12 |
+| A04 模型目录/Provider/授权 | R：Java PG 草稿、原生映射/价格版本、业务 D01、原生凭据元数据与操作查询；旧秘密卷路径已移除 | 原生候选实际采用、完整有效成本与能力版本的验收 | G/V，T04/T06/T08/T12 |
 | A04 检查/激活/默认 | D：入口存在，检查/激活/设默认受阻；清默认是独立已有动作 | 真实诊断及失败原因、有限调用、停止/清理、CAS 激活，PASSED 与 QUALIFIED 分列 | G/V，T09/T10/X02 |
-| A04 价格编辑 | R：旧版本数据；P4 仍多币种和旧上界 | 固定 CNY、原生费项/完整有效成本及依据、实际采用，停止新写旧 PRICE_V1 字段 | G/V，T04/T08/X01 |
-| A04 健康与接入 | R：明确 NOT_DEPLOYED/UNKNOWN/阻塞原因，占位有事实但没有探测数据 | 按 deployment 的最近检查/成功时间、失败类型、新鲜度、目标/实际版本及许可就绪 | G/V，T08/T09 |
+| A04 价格编辑 | R：P4 已采用原生 CNY 表单，旧价格编辑器已删除 | 完整适用原生费项/成本及依据、实际采用验收；不能把表单声明当完整成本证明 | G/V，T04/T08/X01 |
+| A04 健康与接入 | R：明确 UNKNOWN/阻塞原因，没有伪造探测数据 | 按 deployment 的最近检查/成功时间、失败类型、新鲜度、目标/实际版本及许可就绪 | G/V，T08/T09 |
 | A03 有效模型/预算、人员统计 | D：设计已有，P5 为 NOT_INTEGRATED | 接 D01 和多层预算投影，复用统一用量口径；不得复用演示数据作真实零使用 | G，T05/X01/T12 |
 | A01 AI 概览 | D：已有请求/token/费用/延迟等设计；当前首页尚未实现 | 统一统计、范围、覆盖率、趋势及钻取，与 A05 同快照 | G，X01/T12 |
 | A05 企业/祖先/当前部门/员工预算 | D：新主体方案已有；开发 mock 有部分运行证据 | 稳定主体及周期、额度/spend/限制来源/同步，Tag spend 查询缺口见 5 节 | G/V，EB01–EB06 |
 | A01/A05 原生 Usage/Spend 页面能力 | D：费用、成功失败、输入输出/缓存 token、延迟/TTFT 已有设计 | Java 受权投影与原生来源，业务请求和原生调用分层，未知/遗漏/异步数据不可补零 | G/V，MF04–MF07 |
 | A09 追踪和原生日志/session | D：业务时间线设计已有；完整真实关联未完成 | 本期仅已有受信关联和脱敏原生日志；无法关联则 UNLINKED，完整跨系统采集延后 | G/V：MF08 现有来源及缺口；完整采集为 D/延后 |
 | A11 正文查询/下载 | D：完整性/归档/期限设计保留，延后开发 | 本期隐藏入口，不接正文/下载 API；原生 messages 不替代可靠正文链 | D/延后，MF09 不属本期门禁 |
-| 执行 Key 诊断 | R：服务端有限 Key 生命周期局部实现；无企业绑定诊断页 | 只读绑定/允许模型/到期/撤销及缺失，旧无主体适配必须迁移 | G/V，MF10 |
+| 执行 Key 诊断 | R：服务端已有企业绑定的有限 Key 生命周期；无企业绑定诊断页 | 只读绑定/允许模型/到期/撤销及缺失；正式企业授权、预算与真实请求验收仍待完成 | G/V，MF10 |
 | CSV 和错误/待核对 | D：快照/权限/期限已有设计 | 只导出已授权统计与缺口；待核对仅查看关联、查询结果和刷新来源，不建立人工核对工单或开放金额调整 | G，MF11/MF13 |
 | Organization/Team/User/Tag 原生管理页 | N：无需照搬 | 企业/部门/员工页面维护业务对象，Java 独占受管绑定；原生 UI 限运维诊断 | N，MF02/MF12 |
 | 自由生成长期 Key、团队自助模型授权 | N | 员工只领取受管短期 Key；D01 为业务授权，无通用 Key 新建/延期/复制按钮 | N |
 | Playground、公开 Model Hub、任意 Provider/JSON | N | 诊断经 A04 受控 suite；只开放核对过人民币结算/协议的国内模型 | N |
 | 自动路由、复杂 fallback 编辑、A/B/实验 | N | 首期稳定业务模型对应受控原生 deployment，可配置 retry/fallback 关闭；401 恢复和实际发送次数仍须验证，不能以关闭配置推定无重复发送 | N/V |
 | 响应缓存管理/flush、Redis 控制台 | N | 首期响应缓存关闭，基础设施由运维配置；鉴权预算广播另验，不能用缓存清理按钮修预算 | N/V |
-| 原生 Guardrails/策略市场/原生 Audit UI | N：不作为 A08/A10/A11 的替代交付 | 保持原业务治理范围；运维只诊断已配置原生能力，不新增规则产品 | N |
+| 原生 Guardrails/策略市场/原生 Audit UI | N：不作为 A08/A10/A11 的替代交付 | AGT 与治理产品移出本期；运维只诊断已配置原生能力，不新增规则产品 | N |
 | 客户/项目/Agent、MCP/工具消费、压缩/路由节省、发票/订阅 | N | 首期模型用量统计按已核对来源，不能把所有原生 spend 或“节省”都归为员工模型费用 | N |
 
 ## 3 公共 API、权限与状态
@@ -89,7 +91,7 @@ LiteLLM 固定提交为 `246c0e126b6ef09654af058a9f0cb966ad78c18d`，`pyproject.
 
 路径与 DTO 名在实现前纳入 T01 schema，能力响应明确新合同版本 `LITELLM_NATIVE_V1`。旧接口不能静默接受新 payload；只读查询失败不授权重试原写动作。新视图统一返回 `contractVersion, source, evidenceStatus, asOf, watermark, stale, missingFields, reasonCodes`；分页/汇总另含 `snapshotId, scope, timezone, coverage`。asOf 是读取时间，watermark 是来源已接收/已落库进度，不能互相冒充。来源不给完整水位时返回 null，并注明“无法确认采集完整”。
 
-待核对列表只是既有请求/操作的来源缺口筛选，`UsageReconciliationView` 返回 `businessRefs, sourceRefs, businessResultState, costEvidenceState, lastCheckedAt, reasonCodes` 和来源已有的历史记录；`{id}` 定位原请求/操作，不新建工单编号、工单表或独立状态机。`refresh` 仅查询原结果/重读原生来源，没有人工备注、原因/证据录入、指派或结案 payload。自动到达的证据沿原请求/操作幂等关联，来源不提供历史时明确缺失。业务结果与费用证据分别由原权威来源推进，金额释放不解除业务 UNKNOWN，管理员不能手改为已解决。旧来源的人工记录只读保留；A07/A10 的治理复核/处置流程保持原范围。
+待核对列表只是既有请求/操作的来源缺口筛选，`UsageReconciliationView` 返回 `businessRefs, sourceRefs, businessResultState, costEvidenceState, lastCheckedAt, reasonCodes` 和来源已有的历史记录；`{id}` 定位原请求/操作，不新建工单编号、工单表或独立状态机。`refresh` 仅查询原结果/重读原生来源，没有人工备注、原因/证据录入、指派或结案 payload。自动到达的证据沿原请求/操作幂等关联，来源不提供历史时明确缺失。业务结果与费用证据分别由原权威来源推进，金额释放不解除业务 UNKNOWN，管理员不能手改为已解决。旧来源的人工记录只读保留；A07/A10 的治理复核/处置仅为原规划，非本期建设范围。
 
 金额为十进制字符串或 null，token/次数为非负整数或 null（超 JS 安全整数以字符串传输），时间为 UTC ISO 字符串、界面显示 Asia/Shanghai。`KNOWN/PARTIAL/UNKNOWN/CONFLICT` 描述证据，`UNSUPPORTED/NOT_INTEGRATED/NOT_AUTHORIZED` 描述字段缺失原因，不能混为成功零值。字段级覆盖与总体覆盖分开，API 500/超时保留旧值及截至时间。每 60 秒前台刷新、汇总目标延迟最多 5 分钟是交互目标，未实测达成前显示真实延迟，不声明 SLA。
 
@@ -99,7 +101,7 @@ LiteLLM 固定提交为 `246c0e126b6ef09654af058a9f0cb966ad78c18d`，`pyproject.
 
 ## 4 A04 字段映射
 
-本节扩展现有 ModelView/RevisionView/PriceView/CheckView/IntegrationStatus，均需新合同上线；P3 的现有占位不得直接改成“已同步”。权限列“企”均指正常 Web 企业管理员。
+当前 IntegrationStatus 仅有 state、unresolvedOperations、asOf，旧 coordinator/servingSet/qualificationGates 已删除。下表描述 ModelView/RevisionView/PriceView/CheckView/IntegrationStatus 的目标扩展，尚未接通字段不能视为当前 API；P3 的现有占位不得直接改成“已同步”。权限列“企”均指正常 Web 企业管理员。
 
 | 页面字段 | Java DTO/API | LiteLLM 数据来源 | 权限范围 | 时效/未知状态 | 验收 |
 | --- | --- | --- | --- | --- | --- |

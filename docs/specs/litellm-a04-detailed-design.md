@@ -1,12 +1,14 @@
 # A04 页面与接口详细设计
 
+> 2026-10-21 当前范围以[第二版分支范围](litellm-native-current-scope.md)为准：保留完整企业桌面及必要授权控制；AGT、治理产品、可靠正文/完整采集与独立进程证明不属本期。本文后部按日期追加的旧方案、迁移编号和验证记录只作历史证据。
+
 2026-10-16 首期准入决定：用户已确认允许按现有业务控制调用，独立设备/进程证明及客户端系统服务延期，不再作为首期正常调用前置。仍校验可信 Main 签名、当前会话/身份、受限 Key、完整组织与模型授权、任务限额、首请求真实 turn 确认及原生预算；认证异常中断，不改 Codex core。`runtimeQualified` 不因此变为 `true`；独立证明字段保持未取得。正式企业授权和 CNY 验收继续执行，历史报告不改写。具体合同见[首期准入边界](litellm-integration-architecture.md#522-首期业务控制与独立证明延期)。
 
 状态：2026-10-15 企业及祖先部门预算改为 LiteLLM 企业版原生能力；代码迁移和本方案验收待完成。依据：[ADR](../adr/2026-10-14-litellm-oss-native-capabilities.md)、[接入架构](litellm-integration-architecture.md)、[功能映射](litellm-a04-feature-api-mapping.md)。已有 M1 和文末历史记录保留，不代表本次原生接口已验收。
 
 目标：管理员通过现有 A04 管理业务模型、凭据、原生成本配置和授权；日常模型/秘密变更调用 LiteLLM 原生 API，预算与费用使用原生能力。Java 不再实现 Provider 用量解析、计费、预算预留或按模型变更构建部署包。原产品差异按架构第 12.3 节处理；用户已确认的五项调整为当前实施规则，替代旧 D02 对应要求，D01 和其余未决项保持；企业及祖先额度按[企业预算设计](litellm-enterprise-budget-design.md)采用 Organization/Tag 原生联合约束。
 
-2026-10-15 本期范围：A11 可靠正文链与模型调用跨系统可信事件采集保留设计，延后开发；正文可靠保存/容量接纳/归档/TTL/下载及完整重试、业务百分位、采集水位证明不计本期门禁。本期使用已核验原生查询和现有受信业务记录，缺项明确未接入；不新建采集链填满页面。预算/Key 受信绑定、业务授权/撤权、一次 dispatch、UNKNOWN 原结果查回及原有 AGT 安全治理职责保留。历史预算快照和人工费用核对工单继续删除；历史实施记录不改写。分期与后续完整合同见[管理前端设计](litellm-management-frontend-design.md)。
+2026-10-15 本期范围：A11 可靠正文链与模型调用跨系统可信事件采集保留设计，延后开发；正文可靠保存/容量接纳/归档/TTL/下载及完整重试、业务百分位、采集水位证明不计本期门禁。本期使用已核验原生查询和现有受信业务记录，缺项明确未接入；不新建采集链填满页面。预算/Key 受信绑定、业务授权/撤权、一次 dispatch、UNKNOWN 原结果查回保留。AGT 引擎及治理产品移出本期，必要授权与执行安全控制继续保留。历史预算快照和人工费用核对工单继续删除；历史实施记录不改写。分期与后续完整合同见[管理前端设计](litellm-management-frontend-design.md)。
 
 ## 1 范围、所有权和发布方式
 
@@ -45,7 +47,7 @@ endpoint 最大 2048 字，拒绝 userinfo、秘密 query/fragment、控制字�
 
 Provider 保存后只返回 configured、版本、字段名和不可反推值的描述；不回传 Key 片段、敏感 headers、credential name/原始响应或盐。秘密值只存在受控提交和原生写入所需内存，不能放普通命令 JSON、outbox、审计或日志。新意图的内容 HMAC、同值重输入口与发送占用按 [3.2.1](#321-原生凭据意图与同值重输)实现；不存新 Provider 密文库。只有持久证据证明从未取得发送机会的原意图才允许重输；已可能发送的意图先核对，不能以重输覆盖 UNKNOWN。
 
-已有 T06 加密卷及命令恢复按旧来源保留；迁移前不删除。新原生模式的 KEEP/部分替换是否可完全实现必须实际验证，不能因为旧卷可读就继续双写。
+旧 T06 加密卷及专属恢复实现已删除，不提供旧卷迁移。原生模式的 KEEP/部分替换是否可完全实现必须实际验证；未支持时明确拒绝，不恢复卷读写或秘密双写。
 
 ### 2.3 模型、成本配置与默认
 
@@ -114,13 +116,13 @@ D01 沿用 ENTERPRISE/DEPARTMENT/USER、INHERIT/EXPLICIT、显式空集、拒绝
 
 路径仍相对 `/enterprise/ai`，浏览器经 `/api/enterprise/ai`。现有 A04 路径沿用正常 Web 企业管理员权限、用途/版本/理由/预览、UUID 操作编号、ID 字符串、UTC 时间、脱敏错误信封；部门管理员、员工和 Desktop token 拒绝。新增 A01/A03/A05 的获准范围统计读取单独逐路径授权，见[管理前端公共合同](litellm-management-frontend-design.md#3-公共-api权限与状态)，不放宽 A04 通配权限。
 
-现有 M1 DTO/旧操作不能被静默重解释。T01 为原生模式增加明确后端/合同版本与 native refs；旧 operation 标 `LEGACY_PACKAGE`，新操作标 `LITELLM_DB_API`，费用来源为 LEGACY_JAVA 或 LITELLM_NATIVE。迁移窗口的字段兼容/拒绝规则由严格 schema 固定，新客户端不能直接向未迁移旧 Controller 提交新字段。
+现有 M1 DTO/旧操作不能被静默重解释。当前分支只安装原生专用基线，operation 后端仅 `LITELLM_DB_API`、费用来源仅 `LITELLM_NATIVE`；旧 AI 数据不升级，`LEGACY_PACKAGE`/`LEGACY_JAVA` 仅是历史说明。原生合同版本与 native refs 由严格 schema 固定，无版本头或旧 payload 不能落入原生写入。
 
 ### 3.2 命令、秘密与外部动作
 
 业务 PG 事务只包含授权/版本/预览、原命令回执、operation/outbox/审计，外部管理请求在事务外。企业库和 LiteLLM 库不承诺同一事务。管理写使用确定的资源 ID/名称及原操作关联；结果未知先查同一资源，不能因查询一次 404 就盲目重做。
 
-既有命令 HMAC keyId/算法/canonicalVersion 与历史核对继续复用；缺旧密钥返回 COMMAND_VERIFICATION_UNAVAILABLE。历史内层秘密指纹/卷恢复只用于旧来源兼容；新原生意图另按下节固定内容合同，不能认为旧外层命令 HMAC 已覆盖实际秘密值。
+既有通用命令 HMAC keyId/算法/canonicalVersion 与历史核对继续复用；缺旧密钥返回 COMMAND_VERIFICATION_UNAVAILABLE。旧秘密卷及恢复实现已删除；当前原生意图按下节固定内容合同，不能认为外层命令 HMAC 已覆盖实际秘密值。
 
 ### 3.2.1 原生凭据意图与同值重输
 
@@ -138,7 +140,7 @@ D01 沿用 ENTERPRISE/DEPARTMENT/USER、INHERIT/EXPLICIT、显式空集、拒绝
 
 O06 的 RECONCILE/RETRY/CLEANUP 不接收秘密；若恢复发现 NOT_STARTED 且内存丢失，只进入等待并返回允许动作。只有 CAS 成功持有者可在内存中发送，使用后销毁内存引用；元数据 outbox 仅负责查询/清理。取消等待意图须证明 NOT_STARTED；SEND_CLAIMED 不可假称“取消成功、从未发送”，先撤业务许可并核对/清理。上述恢复授权、摘要密钥轮换、发送占用和异常路径均须实测，不依赖原生 create 天然幂等。
 
-当前 P08/O08 入口使用 `X-Daswork-AI-Contract: LITELLM_NATIVE_V1`，且请求体同时包含 `contractVersion=LITELLM_NATIVE_V1`、`executionBackend=LITELLM_DB_API`。P08 保留 commandId/reason/expectedVersion/baseCredentialVersion/previewId，原生字段为 `fields:[{name:"apiKey",action:"REPLACE",value:"本次输入"}]`；O08 使用新 commandId、originCommandId、operation expectedVersion/reason 和相同字段。仅完整非空 apiKey REPLACE 已支持；KEEP/部分替换返回 REQUIREMENT_GAP，空值不沿用旧 DTO 的 KEEP 语义。无版本头仍走旧合同；显式原生请求不能落入旧 P05/P09 查询或卷删除。
+当前 P08/O08 入口使用 `X-Daswork-AI-Contract: LITELLM_NATIVE_V1`，且请求体同时包含 `contractVersion=LITELLM_NATIVE_V1`、`executionBackend=LITELLM_DB_API`。P08 保留 commandId/reason/expectedVersion/baseCredentialVersion/previewId，原生字段为 `fields:[{name:"apiKey",action:"REPLACE",value:"本次输入"}]`；O08 使用新 commandId、originCommandId、operation expectedVersion/reason 和相同字段。仅完整非空 apiKey REPLACE 已支持；KEEP/部分替换返回 REQUIREMENT_GAP，空值不沿用旧 DTO 的 KEEP 语义。旧 P05/P08/P09 处理器与卷删除已撤下，缺少版本头不能切回旧合同。
 
 V042 的 `enterprise_ai_native_provider_credential` 仅保存原关联、用途隔离内容 HMAC、一次发送占用、直接回执及掩码存在性观察。普通 outbox 无秘密、无 create 权限；NOT_STARTED 丢内存进入 RUNNING/WAITING_FOR_SECRET 后不自动再入队。O08 当前管理员独立授权/审计，原 actor 保留，恢复命令自己的外层摘要绑定已验证的内容证明。原生 GET 的存在性永不补造直接写回执。当前已有直接回执且本地对象匹配时停在 RECOVERY_REQUIRED/VERIFYING_NATIVE、NATIVE_ADOPTION_UNVERIFIED，尚不切换生效凭据指针。OperationView 已返回 executionBackend，Accepted 暂沿原回执字段。
 
@@ -272,9 +274,9 @@ A01/A03/A05 本期原生统计和多层预算、A09 现有来源及 Key 只读�
 
 Java 复用 model/grant/control、operation/preview/outbox/audit、execution、task/binding/lease；新增必要 native refs/非秘密配置摘要、查询来源及迁移标识。正文模块和新可靠事件采集的扩展延后，历史数据保留。LiteLLM DB 自管模型、凭据、Key、预算与费用。
 
-停止扩展 GatewayPricing/GatewayProviderUsage/GatewayPricedAccountingService 和 GatewayAccountingService 的钱/预留分支；业务关联按本期必要边界复用，正文模块的拆分扩展留后续。停止新增 Provider 加密卷和按模型的包/容器发布能力；已有代码、迁移、旧操作和原证据保留，验收后再做受控退役。
+GatewayPricing/GatewayProviderUsage/GatewayPricedAccountingService、旧 GatewayAccountingService、Provider 加密卷和按模型的包/容器发布生产实现已删除；业务归属、原生 hold/时钟、一次发送及引用保护继续保留，正文模块扩展留后续。旧代码和旧 AI 迁移仅从 Git 历史追溯，不作为待恢复的开发任务。
 
-不修改历史 SQL/checksum，不清库，不把 LEGACY_JAVA 金额覆盖或补写成 LITELLM_NATIVE spend。新写路径单一；原生秘密迁移确认前旧卷只读保留，确认后清理需独立引用与备份恢复证据。本次文档不执行任何迁移或部署。
+当前冻结 V001–V009 的 SQL/checksum 不变，仅提供原生专用新安装，不提供旧 AI 库/秘密卷升级。迁移前拒绝不兼容历史，重建由人工明确执行，不自动清库；不把 LEGACY_JAVA 金额补写为原生 spend。本次清理不执行真实系统的数据或部署变更。
 
 ## 8 错误与验收
 
@@ -297,7 +299,7 @@ Java 复用 model/grant/control、operation/preview/outbox/audit、execution、t
 | A04-13/19 | 原生模型/凭据退役、在途/UNKNOWN 依赖、回退复用与旧清理计划失效 |
 | A04-16 | LiteLLM DB+salt 重启/备份恢复、创建/删除未知核对，不再新增 Java 卷故障引擎 |
 | A04-17 | Provider 泄露处置/停用/新原生凭据/单次诊断/逐模型恢复，旧业务路由不能借用 |
-| A04-18 | 复用业务命令历史 HMAC，原生秘密写无重复副作用；旧卷两层轮换只作兼容证据 |
+| A04-18 | 复用业务命令历史 HMAC，原生秘密写无重复副作用；旧卷两层轮换只作历史证据，不恢复兼容实现 |
 
 测试使用固定企业版目标、真实 PG/Redis/API、实际故障和当前源码；正式企业能力验收使用有效授权与原版授权检查，开发 mock 结果单列；桌面正向验收必须是真实 Electron/native thread。历史用例编号保留但本方案条件改变，不能转记已通过。
 
@@ -362,7 +364,7 @@ V048 与专用版本化预算入口接入原 command/preview/operation/outbox。
 
 当前预算调整仅有后端开发证据，管理页仍只读；真实固定运行时的原生企业额度修改、有效授权 EB01–EB06、完整 CNY 费用与全服务采用未通过，不能据此签 Key 或授执行。本轮共 195 项不同用例通过：45 项单元、143 项 PG 集成及 7 项真实 HTTP，含 53 项新增；重复单元运行不重复计数。首轮 SQL 失败、测试预期修正和 HTTP 旧迁移断言均保留原记录。测试、首轮迁移失败修复及资源回收见 [本轮报告](../../management/testing/results/litellm-native-v1-budget-adjustment-20261016.json)。未修改企业授权校验、Desktop 或 app-server；付费推理仍 0 / CNY0.00，原 CNY1.00 上限不变。
 
-公开合同见 [T01 2.7](litellm-a04-t01-contract-checklist.md#27-当前原生预算调整后端)；当前桌面启动采用 [架构 5.2](litellm-integration-architecture.md#52-桌面登录与任务) 已接受的网关首请求确认顺序，缺原生 turn 前确认不再作为待决架构问题，真实实现和采用验收仍开放。
+公开合同见 [T01 2.7](litellm-a04-t01-contract-checklist.md#27-当前原生预算调整合同)；当前桌面启动采用 [架构 5.2](litellm-integration-architecture.md#52-桌面登录与任务) 已接受的网关首请求确认顺序，缺原生 turn 前确认不再作为待决架构问题，真实实现和采用验收仍开放。
 
 
 ### 2026-10-16：当前预算调额页面与原命令查回（开发验证）

@@ -6,7 +6,7 @@ import java.util.List;
 /** A04 public contracts. Runtime identifiers and all versions remain JSON strings. */
 public final class AiContracts {
     private AiContracts() { }
-    public enum Kind { CREDENTIAL_REPLACE, MODEL_CHECK, MODEL_ACTIVATE, MODEL_REGISTER, BUDGET_ADJUST, REVISION_RETIRE }
+    public enum Kind { CREDENTIAL_REPLACE, MODEL_CHECK, MODEL_REGISTER, BUDGET_ADJUST, REVISION_RETIRE }
     public enum State { ACCEPTED, RUNNING, UNKNOWN, RECOVERY_REQUIRED, SUCCEEDED, FAILED, CANCELLED }
     public enum Phase { COMMITTING, CLEANUP, CHECK_DEPLOYING, CHECK_READY, CHECKING,
         VALIDATING, DRAINING, WAITING_FOR_SECRET, APPLYING_NATIVE, VERIFYING_NATIVE }

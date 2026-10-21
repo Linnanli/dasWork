@@ -1,5 +1,7 @@
 # A04 实施任务与顺序
 
+> 2026-10-21 当前范围以[第二版分支范围](litellm-native-current-scope.md)为准：保留完整企业桌面及必要授权控制；AGT、治理产品、可靠正文/完整采集与独立进程证明不属本期。本文后部按日期追加的旧方案、迁移编号和验证记录只作历史证据。
+
 日期：2026-10-15。状态：企业及祖先部门额度采用 LiteLLM 企业版原生能力。设计已更新，实现迁移与真实验收未完成。依据为原生能力 [ADR](../adr/2026-10-14-litellm-oss-native-capabilities.md)、当前[架构](litellm-integration-architecture.md)、[企业预算设计](litellm-enterprise-budget-design.md)、[详细设计](litellm-a04-detailed-design.md)和 [T01 合同](litellm-a04-t01-contract-checklist.md)。
 
 M1（T02–T07）旧目标已完成隔离验收：[原交付证据](../../management/releases/enterprise-ai-m1-20261012.json)记录 126 项通过单元/1 项原有跳过、122 项真实集成、前端 24 项单元与 65 项分批去重 API/浏览器检查。该证据保留，不改成新原生模型/秘密/预算链已通过。现有部署未升级。
@@ -8,7 +10,7 @@ M1（T02–T07）旧目标已完成隔离验收：[原交付证据](../../manage
 
 本次改变后续实现顺序：先验证/接入原生模型、凭据、费用和预算，随后接真实 Main/app-server 正向链，再完成诊断、激活、退役与页面。停止扩大 Java 通用计费/预算和按模型配置包/容器发布实现。已暂存/未暂存代码、历史 SQL、失败报告和原操作均保留，迁移后再做受控退役。
 
-2026-10-15 本期范围：A11 可靠正文链与模型调用跨系统可信事件采集保留设计，延后开发；正文可靠保存/容量接纳/归档/TTL/下载及完整重试、业务百分位、采集水位证明不计本期门禁。本期使用已核验原生查询和现有受信业务记录，缺项明确未接入；不新建采集链填满页面。预算/Key 受信绑定、业务授权/撤权、一次 dispatch、UNKNOWN 原结果查回及原有 AGT 安全治理职责保留。历史预算快照和人工费用核对工单继续删除；历史实施记录不改写。分期与后续完整合同见[管理前端设计](litellm-management-frontend-design.md)。
+2026-10-15 本期范围：A11 可靠正文链与模型调用跨系统可信事件采集保留设计，延后开发；正文可靠保存/容量接纳/归档/TTL/下载及完整重试、业务百分位、采集水位证明不计本期门禁。本期使用已核验原生查询和现有受信业务记录，缺项明确未接入；不新建采集链填满页面。预算/Key 受信绑定、业务授权/撤权、一次 dispatch、UNKNOWN 原结果查回保留。AGT 引擎及治理产品移出本期，必要授权与执行安全控制继续保留。历史预算快照和人工费用核对工单继续删除；历史实施记录不改写。分期与后续完整合同见[管理前端设计](litellm-management-frontend-design.md)。
 
 后续工作包保留但不排入本期 T08–T13/X01–X03：模型调用可信事件采集、关联/重试/样本/水位取证 → A11 可靠正文接纳/暂存/归档/容量/保留/下载 → 完整业务指标与追踪、A11 页面及延期 MF/V 验收。无计划日期，后续单独安排。
 
@@ -33,10 +35,10 @@ M1（T02–T07）旧目标已完成隔离验收：[原交付证据](../../manage
 | --- | --- | --- |
 | T01 合同 | 固定原生所有权、企业 Organization/祖先 Tags 映射、薄适配 API/DTO/来源/后端标识与差异；后续代码按严格合同调整 | 文档一致性；新 DTO、原生 schema 与旧协议切换尚需实现验证 |
 | T02 命令/迁移底座 | 复用既有 keyId/canonicalVersion、幂等/审计与历史升级规则 | 原证据保留；新增迁移不得改历史 checksum，适用变更回归 |
-| T03 operation/预览 | 复用业务受理/CAS/outbox，区分 LEGACY_PACKAGE 与 LITELLM_DB_API；新凭据意图/发送占用/WAITING_FOR_SECRET 与 O08 | 原操作不改义；同值重输仅 NOT_STARTED，SEND_CLAIMED 崩溃不重发，原生网络写在 PG 事务外 |
+| T03 operation/预览 | 复用业务受理/CAS/outbox，仅执行 LITELLM_DB_API；原生凭据意图/发送占用/WAITING_FOR_SECRET 与 O08 | 不恢复 LEGACY_PACKAGE；同值重输仅 NOT_STARTED，SEND_CLAIMED 崩溃不重发，原生网络写在 PG 事务外 |
 | T04 草稿 | 保留稳定业务模型/Provider/版本；价格记录完整有效原生成本及目录身份，不实现计费器 | 原草稿/校验可复用，新增 native refs/币种/成本字段/effectiveCostDigest 实测 |
 | T05 授权/default | 保留 D01、policyEpoch、企业默认与当前业务撤销 | 当前权限、空集、组织变动与原生 Key 范围/真实 dispatch 一致 |
-| T06 凭据迁移 | 原独立加密卷转旧来源兼容；新秘密只由 LiteLLM 加密持久化，Java 仅隔离用途内容 HMAC/原意图 | 受控迁移/引用/脱敏/DB+salt 恢复及 O08 同值重输/密钥轮换/发送占用故障；不新增秘密双写 |
+| T06 原生凭据 | 旧独立加密卷及迁移路径已删除；秘密只由 LiteLLM 加密持久化，Java 仅保存隔离用途内容 HMAC/原意图 | 引用/脱敏/DB+salt 恢复及 O08 同值重输/密钥轮换/发送占用故障；不新增秘密双写 |
 | T07 页面复用 | 保留现有页面，接新原生来源与差异显示；价格固定 CNY，移除新来源的 Java 上界/舍入字段 | 原页面结果保留；改变的提交/状态针对真实后端重验，原生部署/有效价格/同步/健康按 MF01–MF03 |
 | T08 原生管理 API 与资源关联 | 依赖 T03/T04/T06；扩 LiteLlmAdminAdapter，原生 credential/model CRUD/block/delete、发送占用、固定成本目录/完整有效摘要、采用及引用删除保护 | 固定 core 1.106.0 + enterprise 0.1.76/真实 DB API，企业能力正式有效授权；凭据内存/回执丢失、两价并存/目录刷新/重启/迟到成本身份、部分采用；旧包协调器不作前置 |
 | T09 受限诊断与报告 | 依赖 T05/T08/X01/X02；诊断 Key/原生预算、次数/期限、真实子项及清理/费用来源 | 首模型候选可检查，员工/其他 check 拒绝；功能 PASSED 不等于 QUALIFIED；不以 Java 计费或普通连接检查代替 |
@@ -53,17 +55,17 @@ M1（T02–T07）旧目标已完成隔离验收：[原交付证据](../../manage
 | X02 原生诊断执行器 | Main → client → app-server → LiteLLM；真实中文/工具/多轮/流式及次数/期限/停止证据 | 当前真实 native 链和 LiteLLM 来源，不能用 Node 中 Main 类/HTTP 连接/合成成功取代 |
 | X03 真实 Desktop 受管链 | 创建前可信非秘密 bootstrap/auth.command 私有通道；真实 thread/owner 后建立 task/当前业务准入/binding、领取 Key；启动真实 turn 后网关暂扣首个已认证请求，Main 签名绑定真实 turn 并确认权限后才允许原 attempt 上游发送；复用原签名操作 | 真实 Electron/native；command 上下文/Main 业务来源/并发任务隔离、缓存/正常轮换、认证异常终止且无重发、所有模型入口/恢复及非金额任务限额；当前业务来源或必要授权缺失保持拒绝；独立 OS 证明后补 |
 
-当前 LiteLlmAdminAdapter 的原有限 Key 合同要迁移：User、Team/Organization 及完整祖先 Tags 来自 Java 受信组织映射，生成后查询核对，客户端不可指定或覆盖。T08 接入 Organization/Tag/Budget API，T05/X03 同步组织版本和旧 Key 撤权，T12 展示写入与缓存同步状态；不得用无主体/漏祖先 Key 声称共享预算已执行。详见[企业预算设计](litellm-enterprise-budget-design.md)。
+当前 NativeV1AdminAdapter/NativeKeyBindingResolver 已按受信组织映射绑定 User、Team/Organization 及完整祖先 Tags，生成后查询核对，客户端不可指定或覆盖。Organization/Tag/Budget API 已有薄适配及局部证据；T05/X03 的真实组织变动/旧 Key 撤权与正式全层预算验收继续跟踪，T12 展示写入与缓存同步状态。不得用无主体/漏祖先 Key 或局部回归声称共享预算已正式执行。详见[企业预算设计](litellm-enterprise-budget-design.md)。
 
-X01 停止扩展 GatewayPricing、GatewayProviderUsage、GatewayPricedAccountingService 及 GatewayAccountingService 的通用金额/预算分支。task/attempt 幂等、已有来源与业务 UNKNOWN 按职责保留；body/capacity 和模型调用完整可信采集延后。原生查询/现有来源只作投影，不触发 Java 第二次结算。
+GatewayPricing、GatewayProviderUsage、GatewayPricedAccountingService 及旧 GatewayAccountingService 已删除，不作为 X01 待迁移模块。task/原生 hold 幂等、已有来源与业务 UNKNOWN 按职责保留；body/capacity 和模型调用完整可信采集延后。原生查询/现有来源只作投影，不触发 Java 第二次结算。
 
 ## 4 推荐执行顺序与代码落点
 
-1. **冻结新边界**：完成本次文档/许可核对，列出原生预算与 D02 差异；清点旧实现和未决 operation，不删代码或数据。
+1. **冻结当前边界**：以原生专用新基线及当前范围为准，列出原生预算与 D02 差异；旧实现已从生产路径删除，不恢复兼容运行或自动处理旧库。
 2. **最小原生互操作**：T08 与 X01，在隔离固定镜像/PG/Redis 中验证 credentials/model/keys、原生成本/预算及故障；不得继续扩大自研发布体系。
 3. **真实正向链**：X03，创建前固定可信网关/Provider 非秘密配置和受认证取密通道 → 真实 thread/owner → task/当前业务准入/generation/binding/lease → 受限 Key 领取并证明实际采用 → turn/真实绑定 → 一次上游发送 → 原生费用来源。bootstrap 不依赖尚不存在的 thread ID，也不授运行；不先建占位 Provider 后切换。必要预算规则、当前业务授权及受限付费验收累计费用控制未齐备时只实现拒绝与独立部分，不用内部测试来源冒充；产品侧原生估算不要求 Java 另建保守上界算法。
 4. **诊断/业务激活**：X02/T09，再 T10；应用新原生契约，不搭简化账本。
-5. **退役与页面**：T11/T12；按原生资源 ID 和最新引用清理，最后才退役旧卷/包运行资源。
+5. **退役与页面**：T11/T12；按原生资源 ID 和最新引用清理。当前分支不提供旧卷/配置包运行或迁移能力，真实旧资源处置不由开发脚本自动执行。
 6. **全链封存**：T13；记录当前源码/镜像/数据库/前端产物、原命令、失败修复和实际清理。未通过项不关闭。
 
 2026-10-16 首期准入决定：用户已确认允许按现有业务控制调用，独立设备/进程证明及客户端系统服务延期，不再作为首期正常调用前置。仍校验可信 Main 签名、当前会话/身份、受限 Key、完整组织与模型授权、任务限额、首请求真实 turn 确认及原生预算；认证异常中断，不改 Codex core。`runtimeQualified` 不因此变为 `true`；独立证明字段保持未取得。正式企业授权和 CNY 验收继续执行，历史报告不改写。具体合同见[首期准入边界](litellm-integration-architecture.md#522-首期业务控制与独立证明延期)。
@@ -75,14 +77,14 @@ X01 停止扩展 GatewayPricing、GatewayProviderUsage、GatewayPricedAccounting
 | 详细设计编号 | 任务 | 本方案真实证据 |
 | --- | --- | --- |
 | A04-01/02/04/06/07/10/15 | T02–T07/T08/T10/T12/X03 | 可复用不变的业务/页面行为；新增原生来源、资源关联与真实权限链重新验证 |
-| A04-03/16/18 | T06/T08 | 原生 credentials、DB+salt 恢复、无秘密双写、原命令核对；旧卷测试只作迁移兼容 |
+| A04-03/16/18 | T06/T08 | 原生 credentials、DB+salt 恢复、无秘密双写、原命令核对；旧卷测试只作历史证据 |
 | A04-05/08/09 | X01/X02/T09 | 人民币原生费用/预算及已确认五项语义、Organization/Tag 原生缓存核验与必要补发、受限检查与真实 native 链；独立付费验收控制及其余 D02 差异逐项记录 |
 | A04-11/12/14/17 | T08–T10/T12 | 原生 API/实际采用/业务 CAS/停用/事故恢复，不采用旧包阶段证明 |
 | A04-13/19 | T08/T11/T12 | native deployment/credential 退役、在途与未知依赖、回退重用及清理竞态 |
 
 另须覆盖 Organization + User + 全部祖先 Tags 的联合执行、Team/Key 归属、未知成本/非正估计、`apply_user_budget_to_team_keys`、共享 coordination Redis 故障、TTL/释放、多 Key 并发、跨月/调岗/后设预算与费用来源冲突。按[EB01–EB06](litellm-enterprise-budget-design.md#8-证据与完成条件)验收，开发 mock、多 Tag 并发单一负载或旧 OSS 报告不能算全部产品条件通过；不恢复旧 Java/PG 全层金额事务要求。
 
-本次范围调整：删除历史预算快照及人工费用核对工单的设计、数据模型/API 和开发任务，不保留延期任务。T01 冻结当前预算与历史用量分区、原请求/操作的只读来源查询/刷新和员工整体消费字段权限；T08/X01 核对原生来源及历史范围可表达性；T12 按 MF04/MF11/MF13 验证历史期间参数拒绝、切换日期不改当前预算、同月调岗及迟到费用不泄漏、重复刷新不重发请求。本管理端部门管理员的 User.spend 固定隐藏，授权范围用量单独查询。A11 可靠正文链和模型调用可信事件采集保留设计、延后开发，不计本期门禁；既有来源/操作历史及 A07/A10 治理处置保持原范围；历史验证资产不改写为当前验收结果。
+本次范围调整：删除历史预算快照及人工费用核对工单的设计、数据模型/API 和开发任务，不保留延期任务。T01 冻结当前预算与历史用量分区、原请求/操作的只读来源查询/刷新和员工整体消费字段权限；T08/X01 核对原生来源及历史范围可表达性；T12 按 MF04/MF11/MF13 验证历史期间参数拒绝、切换日期不改当前预算、同月调岗及迟到费用不泄漏、重复刷新不重发请求。本管理端部门管理员的 User.spend 固定隐藏，授权范围用量单独查询。A11 可靠正文链和模型调用可信事件采集保留设计、延后开发，不计本期门禁；既有来源/操作历史、必要审计和撤权继续保留，不扩展 AGT 治理处置；历史验证资产不改写为当前验收结果。
 
 审查新增的必要证据：新凭据意图发送占用前丢内存、同值/异值及并发 O08、旧验证密钥缺失、占用后发送前崩溃和发送后丢回执均不重发；两价并存/目录刷新/重启后旧完整有效成本保持且迟到事件归原身份；各预算层零/null/正值/REMOVE/刚好耗尽的真实 API/缓存/共享消费行为；创建前 bootstrap、auth.command 多任务隔离/缓存轮换、认证异常终止及原 turn 后续拒绝的上游计数。用例归属见 T01 F03–F05/F09，当前均待实现验收。
 
@@ -90,7 +92,7 @@ X01 停止扩展 GatewayPricing、GatewayProviderUsage、GatewayPricedAccounting
 
 ## 6 当前状态、差异和完成规则
 
-- 本次企业预算方案已选定，设计目标为 core 1.106.0 + enterprise 0.1.76；开发行为测试部分通过，API 薄适配、秘密迁移、正式授权企业预算及真实正向链尚未按新目标验收，未升级部署。
+- 本次企业预算方案已选定，设计目标为 core 1.106.0 + enterprise 0.1.76；原生 API 薄适配已有局部实现/开发测试，正式授权企业预算及真实正向链尚未完成验收，未升级部署。不提供旧秘密迁移。
 - 旧方案验证记录（已随旧实现删除，可从 Git 历史恢复）记录了审计时 WIP：34 项定向集成中 33 项通过、1 项物理加载 readiness 失败。它属于旧发布链当前失败，不会因文档改变被记作通过，也不自动成为新模型 API 前置。
 - 已有 M1、持有证明及分段 Electron/Key 管理结果保留；没有证明 Main/app-server 已完成真实企业模型推理采用，完整检查/激活/退役/页面仍未完成。
 - G01/G02/G04–G07 和 [D02 差异清单](litellm-integration-architecture.md#123-原生能力与产品规则差异)各自跟踪。G03 独立证明转后续，首期以服务端核验的 Main 会话、签名与当前业务授权准入；不能将其标成独立 OS 证明。
@@ -241,7 +243,7 @@ V035 关闭 V034 插入前检查看不到未提交 owner 的缺口，并拒绝�
 
 ## 2026-10-14 接续进度：首次准备事务
 
-V036 将独立资格、当前显式模型选择及原冻结限额核对后的首次 PREPARED 接入生产签名控制事务。原挑战、task 版本、generation、PENDING binding、PG 原租约、ISSUING 凭据申请、计时/指针/资源引用、不可变原回执和审计一同提交或回滚。Main 严格核对并保存原私有准备回执，Renderer 只收到 PREPARED 和 `executionAuthorized=false`。原准备结果不能刷新期限、改写旧拒绝或作为运行许可，见 [固定合同](litellm-execution-proof-v1.md#v036首次-prepared-事务与原准备回执)。
+V036 将独立资格、当前显式模型选择及原冻结限额核对后的首次 PREPARED 接入生产签名控制事务。原挑战、task 版本、generation、PENDING binding、PG 原租约、ISSUING 凭据申请、计时/指针/资源引用、不可变原回执和审计一同提交或回滚。Main 严格核对并保存原私有准备回执，Renderer 只收到 PREPARED 和 `executionAuthorized=false`。原准备结果不能刷新期限、改写旧拒绝或作为运行许可，见 [固定合同](litellm-execution-proof-v1-history.md#v036首次-prepared-事务与原准备回执)。
 
 本轮当前源码 13 项不同 Java 单元、176 项不同真实集成、完整 Desktop 2836 项及发布合同 44/参考分析 10/原生 verifier 23 项通过；Desktop 仅保留原有 3 项跳过。类型、严格 E2E 类型、构建通过，lint 0 错误/584 项既有警告。当前 V036/JAR 的真实 Electron/native/系统 safeStorage 和生产 Main/真实后台 Node 用例各 1 项通过；这些端到端验证生产默认资格拒绝及原元数据恢复，PG 组件正向 PREPARED 不代表可信资格或原生采用。295 项源码/构建哈希一致，33 个 Java 容器和两个项目独立确认无残留。首三轮 PG/夹具失败及受 sandbox/并行负载影响而停止的初轮 Desktop 运行均保留，最终修复复跑，原断言和生产约束未降低。详见 [首次准备阶段报告](../../management/testing/results/x03-generation-preparation-20261014.json)。
 
