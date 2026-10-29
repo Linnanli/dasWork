@@ -93,6 +93,15 @@ def host_snapshot(runner=None, document=None, index=0):
 
 
 class FleetTest(unittest.TestCase):
+    def test_local_image_content_id_is_an_exact_pin_without_registry_digest_claim(self):
+        document = manifest(); document['hosts'][0]['services'][0]['imageDigest'] = IMAGE
+        run = DockerFixture(); run.digests = []
+        result = snapshot(run, document)
+        self.assertEqual('OBSERVED', result['hosts'][0]['state'])
+        self.assertEqual([], result['hosts'][0]['containers'][0]['repoDigests'])
+        run.rows[0]['imageId'] = DIGEST
+        self.assertIn('IMAGE_DIGEST_NOT_VERIFIED', snapshot(run, document)['hosts'][0]['issues'])
+
     def test_process_census_links_original_host_snapshot_and_retains_both_samples(self):
         document = manifest(); run = DockerFixture(); source = host_snapshot(run, document)
         result = fleet.census_host(document, 'e' * 64, binding(document), 'f' * 64, source, 'a' * 64, run)

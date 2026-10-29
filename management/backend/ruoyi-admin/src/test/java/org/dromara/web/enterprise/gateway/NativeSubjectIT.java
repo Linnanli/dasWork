@@ -65,7 +65,7 @@ class NativeSubjectIT {
         String before=sql("select row_to_json(x)::text from enterprise_ai_native_model_revision x");
         migrate();migrate();
         assertEquals(before,sql("select row_to_json(x)::text from enterprise_ai_native_model_revision x"));
-        assertEquals("9",sql("select count(*) from enterprise_schema_history"));
+        assertEquals("14",sql("select count(*) from enterprise_schema_history"));
         assertEquals("0",sql("select count(*) from enterprise_ai_native_model_credential"));
         assertEquals("0",sql("select count(*) from enterprise_ai_native_provider_credential"));
         assertEquals("NATIVE_MODEL_SOURCE_UNRECONCILED:true",sql("select reason||':'||unknown from enterprise_ai_revision_retirement_dependency where model_id=901 and revision=1"));
@@ -227,6 +227,42 @@ class NativeSubjectIT {
         verifyNoInteractions(api);assertEquals("0",sql("select count(*) from enterprise_command where command_type='AI_NATIVE_SUBJECT_PROVISION'"));
         assertEquals("0",sql("select count(*) from enterprise_ai_native_write where state<>'NOT_STARTED'"));
     }
+    @Test void diagnosticBudgetPathUsesEveryCurrentControlAndRefusesChangesDuringNativeReads() throws Exception {
+        businessIdentity();jdbc.update("update enterprise_instance set state='READY' where id=1");
+        var store=store();var api=mock(NativeV1AdminAdapter.class);nativeObservations(api);
+        var subjects=new NativeSubjectService(store,JSON,api);
+        var organization=ready(subjects,Subject.ORGANIZATION,1,new BigDecimal("100"));
+        for(long id:List.of(100L,101L,102L))ready(subjects,Subject.DEPARTMENT,id,null);
+        var path=java.nio.file.Files.createTempFile("diagnostic-subject-",".json");
+        try {
+            java.nio.file.Files.writeString(path,JSON.write(Map.of("schemaVersion",1,"kind","DASWORK_LITELLM_DIAGNOSTIC_SUBJECT_V1",
+                "departmentId",102,"organizationId",organization.nativeId(),"userId","dw-diagnostic-user-fixed",
+                "teamId","dw-diagnostic-team-fixed","maxCheckBudgetCny",new BigDecimal("1.00"))));
+            String hash=HexFormat.of().formatHex(java.security.MessageDigest.getInstance("SHA-256").digest(java.nio.file.Files.readAllBytes(path)));
+            var resolver=new NativeDiagnosticSubjectResolver(store,subjects,api,NativeDiagnosticSubjectPin.load(path.toString(),hash,JSON));
+            clearInvocations(api);
+            var result=resolver.resolve();
+            assertTrue(result.budgetPathVerified());assertEquals(4,result.budgetControls().size());
+            assertEquals(List.of("1","1","1","1"),result.budgetControls().stream().map(NativeDiagnosticSubjectResolver.BudgetControl::version).toList());
+            verify(api,times(4)).observeBudget(any(),any());
+            assertDoesNotThrow(()->store.tx(()->{resolver.requireCurrentSnapshot(result);return null;}));
+            // Fixture change models an intervening budget control generation, without bumping organization version.
+            doAnswer(call->{
+                assertFalse(TransactionSynchronizationManager.isActualTransactionActive());
+                store.tx(()->{
+                    jdbc.execute("set local session_replication_role=replica");
+                    jdbc.update("update enterprise_ai_native_budget_control set version=version+1 where subject_ref=?::uuid",organization.id());
+                    return null;
+                });return null;
+            }).when(api).verifyTeam("dw-diagnostic-team-fixed",organization.nativeId());
+            assertEquals("NATIVE_DIAGNOSTIC_SUBJECT_UNAVAILABLE",assertThrows(EnterpriseException.class,resolver::resolve).code());
+            var changed=assertThrows(EnterpriseException.class,()->store.tx(()->{resolver.requireCurrentSnapshot(result);return null;}));
+            assertEquals("NATIVE_DIAGNOSTIC_SUBJECT_UNAVAILABLE",changed.code());
+            assertEquals(0,jdbc.queryForObject("select count(*) from enterprise_ai_native_model_check_intent",Integer.class));
+            assertEquals(0,jdbc.queryForObject("select count(*) from enterprise_ai_native_credential",Integer.class));
+        } finally {java.nio.file.Files.deleteIfExists(path);}
+    }
+
     private NativeSubjectManagementService publicSubjects(EnterpriseStore store,NativeSubjectService runtime){
         var beans=new DefaultListableBeanFactory();if(runtime!=null)beans.registerSingleton("nativeSubjects",runtime);
         return new NativeSubjectManagementService(store,JSON,beans.getBeanProvider(NativeSubjectService.class));

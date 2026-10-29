@@ -1,0 +1,121 @@
+{
+  "status": "PARTIAL",
+  "overallGoalComplete": false,
+  "incrementStatus": "PASS",
+  "task": "L22 task-scoped execution credential readonly API and Web query",
+  "asOf": "2026-10-22T11:11:39.213676+00:00",
+  "scope": "Web enterprise admin only. Task/generation paged PG metadata; one selected credential lookup through its original configured native gateway, with session and version rechecks. No mutation or inference.",
+  "changedSourceSha256": {
+    "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/gateway/GatewayCredentialService.java": "462c457436a8fb30e57b35bb7ccac468f82a5e865f7559ef52085f75ac6dec51",
+    "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/gateway/NativeTaskKeyDiagnosticService.java": "f4f66de5e4613a77f34af8d419d760d36ee1d932ba1f550748db6eca45594c86",
+    "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/gateway/NativeTaskKeyDiagnosticController.java": "339964f14617c8ec5918199d6e1819643c97273f336960c4e95cf162000f265b",
+    "management/frontend/src/api/enterprise/taskKeys.ts": "7704d9785afc0302e5486f7659c65b41045ff942a662bd1ee14b42d74e17d16e",
+    "management/frontend/src/api/enterprise/taskKeyTypes.ts": "4db8ef5f28f611abb733b0eaf3daae78a0e9069f865cd1c3d018ef899cc9b04c",
+    "management/frontend/src/pages/admin/task-keys/index.tsx": "ff973d2a6da780ceaed932e343f3ff2e47432a198088f5fe8b233b119710ea7b",
+    "management/frontend/src/pages/admin/task-keys/TaskKeyDetail.tsx": "18c34bc947dd579d4ff1e216c6773ec4660567eddc7a6ceff61b8e2329f07d51",
+    "management/frontend/src/utils/enterpriseMenus.ts": "2ac3d0d0a26bb54ae10386e004eb1c37107ca30c95ac668eb30c094b89b69fbf",
+    "management/frontend/config/config.ts": "6ad6b360a621db8c7a6fc0e517c688272895686c9beb4ec9fd283e49ba628d63"
+  },
+  "results": {
+    "javaUnit": {
+      "tests": 1,
+      "failures": 0,
+      "errors": 0,
+      "attempt": 2
+    },
+    "postgresRedisIntegration": {
+      "tests": 2,
+      "failures": 0,
+      "errors": 0,
+      "attempt": 2,
+      "nativeAdapter": "explicit source fixture; original PG/Redis execution and ownership/session/version checks retained"
+    },
+    "chromium": {
+      "tests": 2,
+      "failures": 0,
+      "errors": 0,
+      "attempt": 2,
+      "scope": "One actual Java HTTP empty-task list/authenticated route test; one explicit response-fixture UI scenario with actual Java login and isolated PG/Redis shell; DB credentials remain zero"
+    },
+    "frontend": [
+      "source/test lint",
+      "source types",
+      "test types",
+      "production build"
+    ]
+  },
+  "covered": [
+    "Task and generation scope/pagination, missing task or credential",
+    "Matched native identity, native failure UNKNOWN without raw exception, MISSING without business mutation",
+    "Independent business revocation and native pending/confirmed cleanup",
+    "Concurrent original credential revoke produces VERSION_CONFLICT instead of stale facts",
+    "Wrong runtime owner never queries native source",
+    "Original Web session lost during native lookup is denied",
+    "Employee Web and admin Desktop denied",
+    "API/header/method/query allowlists",
+    "UI clears stale expiry on UNKNOWN/MISSING, hides wrong task/ID/generation, hides on read failure and access loss"
+  ],
+  "failuresRetained": [
+    "Backend attempt01: controller and original issuance regression passed; new read integration failed because Mockito when() invoked its previous strict answer with a null matcher. Corrected to doThrow(), production guards unchanged.",
+    "Frontend test typecheck01 failed because browser test imported value-bearing API module under NodeNext. Separated pure type contract; application/test types and lint passed afterwards.",
+    "Browser attempt01: actual HTTP case passed; UI case stopped on duplicate responsive table title text. Scoped assertion to columnheader. Both cases fully passed in attempt02.",
+    "Resource audit preparation PATH and case-sensitive absent-object parsing errors recorded in final audit; no resources modified."
+  ],
+  "boundaries": [
+    "No real LiteLLM/supplier request in this increment; native lookup is an explicit integration fixture.",
+    "Issued subjects and allowed models are original snapshots; current subjects and execution authorization remain NOT_OBSERVED/NOT_CHECKED.",
+    "Native creation time has no source; createdAt is business-record creation. List nativeExpiresAt is historical acknowledgement; detail expiry is only current matched native observation.",
+    "MISSING does not prove no prior execution, UNKNOWN never reuses a historical expiry as a current observation.",
+    "A09 full trace/native-log association, CSV and full MF10 remain open. The temporary task-scoped query entry will be reused from task detail.",
+    "Only selected NativeExecutionCredentialIT methods ran; stale migration count in its unselected baseline method is not resolved by this report.",
+    "No Desktop/app-server or migration changes. Formal enterprise license/CNY budget acceptance and historical unrelated failures remain open."
+  ],
+  "binary": {
+    "path": "/Users/nallylin/Documents/code/dasCowork/management/backend/ruoyi-admin/target/ruoyi-admin.jar",
+    "sha256": "a3a782d5e824853f53f4a673f524cb00b2487b8f1846a85f967a843b26195e16",
+    "size": 144163007,
+    "asOf": "2026-10-22T11:04:53.893823+00:00"
+  },
+  "resourceAudit": "All six exact backend container IDs absent. Both browser invocation labels empty across containers/networks/volumes. This is not a full fleet/history audit.",
+  "cost": {
+    "supplierCalls": 0,
+    "addedCny": "0.00",
+    "cumulativeCapCny": "1.00",
+    "capReset": false
+  },
+  "evidence": [
+    {
+      "path": "/tmp/litellm-a04-task-key-backend-attempt-01-20261022/manifest.json",
+      "sha256": "e5e8cb4651c4453781c537626c28de9eee55710382f67ffc792f4b99555821d8",
+      "entries": 256
+    },
+    {
+      "path": "/tmp/litellm-a04-task-key-backend-attempt-02-20261022/manifest.json",
+      "sha256": "d0d11196328a34687a7da38e76c4340e1ba9e9f48b3cda017997ef18d406eec6",
+      "entries": 256
+    },
+    {
+      "path": "/tmp/litellm-a04-task-key-frontend-check-attempt-01-20261022/manifest.json",
+      "sha256": "fc3aa05db44d4ae70dc75aee1794b998ffdf02bc5f560bf30b838550a8443e22",
+      "entries": 10
+    },
+    {
+      "path": "/tmp/litellm-a04-task-key-ui-attempt-01-20261022/manifest.json",
+      "sha256": "31f903eb837be04ecfa2a227a3c3b32ad10c9ed810f999226720cb2b1f585666",
+      "entries": 541
+    },
+    {
+      "path": "/tmp/litellm-a04-task-key-ui-attempt-02-20261022/manifest.json",
+      "sha256": "04d40554645c3d90d58640410f5b99630df315b4a9e7ed5ebecb760da1b5cd8e",
+      "entries": 539
+    },
+    {
+      "path": "/tmp/litellm-a04-task-key-resource-audit-20261022-01.json",
+      "sha256": "e421b9ec7fdd7d4f6308e8fda2ea9409f240aa6648275ea89e5f644f672eae09"
+    },
+    {
+      "path": "/tmp/litellm-a04-task-key-resource-audit-20261022-02.json",
+      "sha256": "91ac0352f9463d0505da7d4cb86c76836af605093a13d6b93bd4e751560c7963"
+    }
+  ]
+}

@@ -23,48 +23,63 @@ public final class NativeHostPidMapService {
     public NativeHostPidMapService(EnterpriseStore store,NativeFleetTrust trust){this.store=store;this.trust=trust;}
 
     public NativeHostPidMap.Receipt ingest(EnterpriseActor actor,String collector,String signature,byte[] raw) {
-        actor.requireAiAdmin();require(raw!=null && raw.length<=MAX_SNAPSHOT);
+        actor.requireAiAdmin();
         if(org.springframework.transaction.support.TransactionSynchronizationManager.isActualTransactionActive())
             throw new IllegalStateException("Host PID map import requires its own commit boundary");
-        var verified=trust.verifyPidMap(enterprise(),collector,signature,raw,now());var d=verified.pidMap();
-        return store.tx(()->{
-            store.lockInstance();store.requireCurrentActor(actor);actor.requireAiAdmin();
-            Instant checked=now();if(!"AVAILABLE".equals(trust.state(enterprise(),checked)))throw NativeFleetTrust.unavailable();
-            var rows=store.jdbc().queryForList("select "+METADATA+" from enterprise_ai_native_host_pid_map where capture_id=?::uuid",d.captureId());
-            if(!rows.isEmpty()){
-                var row=rows.getFirst();
-                if(!collector.equals(row.get("collector_id")) || !verified.digest().equals(row.get("pid_map_sha256"))
-                    || !d.censusCaptureId().equals(row.get("source_census_id").toString())
-                    || !trust.manifestHash().equals(row.get("manifest_sha256")) || !trust.trustHash().equals(row.get("trust_sha256"))
-                    || !Arrays.equals(verified.signature(),(byte[])row.get("signature")))throw conflict();
-                return receipt(row);
-            }
-            var parent=parent(collector,d,checked);
-            Instant until=trust.usableUntil(time(d.finishedAt()));
-            if(until.isAfter(parent.usableUntil()))until=parent.usableUntil();
-            if(!checked.isBefore(until))throw stale();
-            var latest=store.jdbc().queryForList("select finished_at from enterprise_ai_native_host_pid_map where collector_id=? and manifest_sha256=? and host_id=?::uuid order by finished_at desc limit 1",
-                collector,trust.manifestHash(),d.hostId());
-            if(!latest.isEmpty() && !time(d.startedAt()).isAfter(((Timestamp)latest.getFirst().get("finished_at")).toInstant()))throw conflict();
-            store.jdbc().update("""
-                insert into enterprise_ai_native_host_pid_map(capture_id,source_census_id,enterprise_id,environment,manifest_sha256,trust_sha256,
-                    collector_id,public_key_sha256,host_id,source_snapshot_sha256,source_census_sha256,pid_map_sha256,signature,
-                    pid_map_bytes,scope,started_at,finished_at,usable_until)
-                values(?::uuid,?::uuid,?::uuid,?,?,?,?,?,?::uuid,?,?,?,?,?,?,?::timestamptz,?::timestamptz,?::timestamptz)
-                """,d.captureId(),d.censusCaptureId(),trust.manifest().enterpriseId(),trust.manifest().environment(),
-                trust.manifestHash(),trust.trustHash(),collector,hash(Base64.getDecoder().decode(verified.publicKey())),
-                d.hostId(),d.sourceSnapshotSha256(),d.censusSha256(),verified.digest(),verified.signature(),
-                verified.raw(),NativeHostPidMap.SCOPE,d.startedAt(),d.finishedAt(),until.toString());
-            return getLocked(d.captureId());
-        });
+        var verified=prepare(actor,collector,signature,raw);
+        return store.tx(()->commit(actor,verified));
+    }
+    NativeFleetTrust.VerifiedPidMap prepare(EnterpriseActor actor,String collector,String signature,byte[] raw) {
+        actor.requireAiAdmin();require(raw!=null && raw.length<=MAX_SNAPSHOT);
+        return trust.verifyPidMap(enterprise(),collector,signature,raw,now());
+    }
+    NativeHostPidMap.Receipt commit(EnterpriseActor actor,NativeFleetTrust.VerifiedPidMap verified) {
+        if(!org.springframework.transaction.support.TransactionSynchronizationManager.isActualTransactionActive())
+            throw new IllegalStateException("Verified observation requires a publication transaction");
+        store.lockInstance();store.requireCurrentActor(actor);actor.requireAiAdmin();
+        String collector=verified.collectorId();var d=verified.pidMap();
+        Instant checked=now();if(!"AVAILABLE".equals(trust.state(enterprise(),checked)))throw NativeFleetTrust.unavailable();
+        var rows=store.jdbc().queryForList("select "+METADATA+" from enterprise_ai_native_host_pid_map where capture_id=?::uuid",d.captureId());
+        if(!rows.isEmpty()){
+            var row=rows.getFirst();
+            if(!collector.equals(row.get("collector_id")) || !verified.digest().equals(row.get("pid_map_sha256"))
+                || !d.censusCaptureId().equals(row.get("source_census_id").toString())
+                || !trust.manifestHash().equals(row.get("manifest_sha256")) || !trust.trustHash().equals(row.get("trust_sha256"))
+                || !Arrays.equals(verified.signature(),(byte[])row.get("signature")))throw conflict();
+            return receipt(row);
+        }
+        var parent=parent(collector,d,checked);
+        Instant until=trust.usableUntil(time(d.finishedAt()));
+        if(until.isAfter(parent.usableUntil()))until=parent.usableUntil();
+        if(!checked.isBefore(until))throw stale();
+        var latest=store.jdbc().queryForList("select finished_at from enterprise_ai_native_host_pid_map where collector_id=? and manifest_sha256=? and host_id=?::uuid order by finished_at desc limit 1",
+            collector,trust.manifestHash(),d.hostId());
+        if(!latest.isEmpty() && !time(d.startedAt()).isAfter(((Timestamp)latest.getFirst().get("finished_at")).toInstant()))throw conflict();
+        store.jdbc().update("""
+            insert into enterprise_ai_native_host_pid_map(capture_id,source_census_id,enterprise_id,environment,manifest_sha256,trust_sha256,
+                collector_id,public_key_sha256,host_id,source_snapshot_sha256,source_census_sha256,pid_map_sha256,signature,
+                pid_map_bytes,scope,started_at,finished_at,usable_until)
+            values(?::uuid,?::uuid,?::uuid,?,?,?,?,?,?::uuid,?,?,?,?,?,?,?::timestamptz,?::timestamptz,?::timestamptz)
+            """,d.captureId(),d.censusCaptureId(),trust.manifest().enterpriseId(),trust.manifest().environment(),
+            trust.manifestHash(),trust.trustHash(),collector,hash(Base64.getDecoder().decode(verified.publicKey())),
+            d.hostId(),d.sourceSnapshotSha256(),d.censusSha256(),verified.digest(),verified.signature(),
+            verified.raw(),NativeHostPidMap.SCOPE,d.startedAt(),d.finishedAt(),until.toString());
+        return getLocked(d.captureId());
     }
     public NativeHostPidMap.Receipt get(EnterpriseActor actor,String id) {
         actor.requireAiAdmin();uuid(id);return store.tx(()->{store.lockInstance();store.requireCurrentActor(actor);return getLocked(id);});
     }
     /** Reverify each map, current census and current original V065 observation under one root lock. */
     public CurrentMaps currentMaps(){
-        return store.tx(()->{
-            store.lockInstance();Instant checked=now();String enterprise=enterprise();
+        return currentMaps(true);
+    }
+    /** Background observation only; never an execution, publication or retirement authority. */
+    public CurrentMaps observeCurrentMaps(){
+        return currentMaps(false);
+    }
+    private CurrentMaps currentMaps(boolean locked){
+        java.util.function.Supplier<CurrentMaps> work=()->{
+            if(locked)store.lockInstance();Instant checked=now();String enterprise=enterprise();
             if(!"AVAILABLE".equals(trust.state(enterprise,checked)))throw currentUnavailable();
             var hosts=new ArrayList<HostMap>();
             for(var host:trust.manifest().hosts()){
@@ -95,11 +110,31 @@ public final class NativeHostPidMapService {
                 }catch(Exception failure){throw currentUnavailable();}
             }
             return new CurrentMaps(trust.manifestHash(),trust.trustHash(),checked,List.copyOf(hosts),"UNVERIFIED");
-        });
+        };
+        return locked?store.tx(work):store.readSnapshot(work);
     }
     private Parent parent(String collector,NativeHostPidMap.Document d,Instant checked){
         try{
-            var rows=store.jdbc().queryForList("select census_bytes,signature,census_sha256,collector_id,manifest_sha256,trust_sha256,usable_until,scope,observation_complete,source_capture_id,source_snapshot_sha256,public_key_sha256 from enterprise_ai_native_process_census where capture_id=?::uuid",d.censusCaptureId());
+            var rows=store.jdbc().queryForList("""
+                select c.census_bytes,c.signature,c.census_sha256,c.collector_id,c.manifest_sha256,c.trust_sha256,
+                    c.usable_until,c.scope,c.observation_complete,c.source_capture_id,c.source_snapshot_sha256,c.public_key_sha256,
+                    i.public_id::text enterprise_id,s.snapshot_bytes parent_snapshot_bytes,s.signature parent_signature,
+                    s.snapshot_sha256 parent_snapshot_sha256,s.collector_id parent_collector_id,
+                    s.manifest_sha256 parent_manifest_sha256,s.trust_sha256 parent_trust_sha256,
+                    s.usable_until parent_usable_until,s.scope parent_scope,s.observation_complete parent_observation_complete,
+                    (select capture_id from enterprise_ai_native_process_census latest
+                        where latest.collector_id=c.collector_id and latest.manifest_sha256=c.manifest_sha256
+                            and latest.trust_sha256=c.trust_sha256 and latest.host_id=?::uuid
+                        order by finished_at desc limit 1) latest_census_id,
+                    (select capture_id from enterprise_ai_native_fleet_observation latest
+                        where latest.collector_id=c.collector_id and latest.manifest_sha256=c.manifest_sha256
+                            and latest.trust_sha256=c.trust_sha256
+                        order by finished_at desc limit 1) latest_source_id
+                from enterprise_ai_native_process_census c
+                join enterprise_ai_native_fleet_observation s on s.capture_id=c.source_capture_id
+                cross join enterprise_ai_desktop_identity i
+                where c.capture_id=?::uuid and i.instance_id=1
+                """,d.hostId(),d.censusCaptureId());
             require(rows.size()==1);var row=rows.getFirst();
             require(Boolean.TRUE.equals(row.get("observation_complete")) && collector.equals(row.get("collector_id"))
                 && trust.manifestHash().equals(row.get("manifest_sha256")) && trust.trustHash().equals(row.get("trust_sha256"))
@@ -107,31 +142,26 @@ public final class NativeHostPidMapService {
                 && NativeProcessCensus.SCOPE.equals(row.get("scope")) && checked.isBefore(((Timestamp)row.get("usable_until")).toInstant()));
             if(!(row.get("census_bytes") instanceof byte[] raw) || !(row.get("signature") instanceof byte[] sig))
                 throw sourceUnavailable();
-            var verified=trust.verifyCensus(enterprise(),collector,Base64.getEncoder().encodeToString(sig),raw,checked);
+            String enterprise=row.get("enterprise_id").toString();
+            var verified=trust.verifyCensus(enterprise,collector,Base64.getEncoder().encodeToString(sig),raw,checked);
             require(hash(Base64.getDecoder().decode(verified.publicKey())).equals(row.get("public_key_sha256")));
             var census=verified.census();require(census.captureId().equals(d.censusCaptureId())
                 && census.sourceCaptureId().equals(row.get("source_capture_id").toString())
                 && census.hostId().equals(d.hostId()) && verified.digest().equals(d.censusSha256()));
             NativeHostPidMap.linked(d,census,verified.digest());
-            var latest=store.jdbc().queryForList("select capture_id from enterprise_ai_native_process_census where collector_id=? and manifest_sha256=? and trust_sha256=? and host_id=?::uuid order by finished_at desc limit 1",
-                collector,trust.manifestHash(),trust.trustHash(),d.hostId());
-            require(latest.size()==1 && d.censusCaptureId().equals(latest.getFirst().get("capture_id").toString()));
-            var sources=store.jdbc().queryForList("select snapshot_bytes,signature,snapshot_sha256,collector_id,manifest_sha256,trust_sha256,usable_until,scope,observation_complete from enterprise_ai_native_fleet_observation where capture_id=?::uuid",census.sourceCaptureId());
-            require(sources.size()==1);var source=sources.getFirst();
-            require(Boolean.TRUE.equals(source.get("observation_complete")) && collector.equals(source.get("collector_id"))
-                && trust.manifestHash().equals(source.get("manifest_sha256")) && trust.trustHash().equals(source.get("trust_sha256"))
-                && census.sourceSnapshotSha256().equals(source.get("snapshot_sha256"))
-                && "HOST_CONTAINER_METADATA_ONLY".equals(source.get("scope"))
-                && checked.isBefore(((Timestamp)source.get("usable_until")).toInstant()));
-            var sourceLatest=store.jdbc().queryForList("select capture_id from enterprise_ai_native_fleet_observation where collector_id=? and manifest_sha256=? and trust_sha256=? order by finished_at desc limit 1",
-                collector,trust.manifestHash(),trust.trustHash());
-            require(sourceLatest.size()==1 && census.sourceCaptureId().equals(sourceLatest.getFirst().get("capture_id").toString()));
-            if(!(source.get("snapshot_bytes") instanceof byte[] original) || !(source.get("signature") instanceof byte[] sourceSig))
+            require(d.censusCaptureId().equals(Objects.toString(row.get("latest_census_id"),null)));
+            require(Boolean.TRUE.equals(row.get("parent_observation_complete")) && collector.equals(row.get("parent_collector_id"))
+                && trust.manifestHash().equals(row.get("parent_manifest_sha256")) && trust.trustHash().equals(row.get("parent_trust_sha256"))
+                && census.sourceSnapshotSha256().equals(row.get("parent_snapshot_sha256"))
+                && "HOST_CONTAINER_METADATA_ONLY".equals(row.get("parent_scope"))
+                && checked.isBefore(((Timestamp)row.get("parent_usable_until")).toInstant()));
+            require(census.sourceCaptureId().equals(Objects.toString(row.get("latest_source_id"),null)));
+            if(!(row.get("parent_snapshot_bytes") instanceof byte[] original) || !(row.get("parent_signature") instanceof byte[] sourceSig))
                 throw sourceUnavailable();
-            var parent=trust.verify(enterprise(),collector,Base64.getEncoder().encodeToString(sourceSig),original,checked);
+            var parent=trust.verify(enterprise,collector,Base64.getEncoder().encodeToString(sourceSig),original,checked);
             NativeProcessCensus.linked(census,parent.snapshot(),parent.digest());
             Instant until=((Timestamp)row.get("usable_until")).toInstant();
-            Instant sourceUntil=((Timestamp)source.get("usable_until")).toInstant();
+            Instant sourceUntil=((Timestamp)row.get("parent_usable_until")).toInstant();
             if(until.isAfter(sourceUntil))until=sourceUntil;
             return new Parent(census,until);
         }catch(Exception failure){throw sourceUnavailable();}

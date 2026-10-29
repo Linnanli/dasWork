@@ -7,8 +7,6 @@ import type {
   NativeDiagnosticPreflight,
   NativeRevisionView
 } from '@/api/enterprise/aiTypes';
-import { errorText } from '@/api/enterprise/request';
-import { useEnterpriseStore } from '@/stores/enterpriseStore';
 import {
   getAiNativeDiagnosticPreflight,
   getAiNativePrice,
@@ -16,9 +14,12 @@ import {
   listAiNativePrices,
   listAiNativeRevisions
 } from '@/api/enterprise/ai';
-import AiTable from './AiTable';
+import { errorText } from '@/api/enterprise/request';
+import { useEnterpriseStore } from '@/stores/enterpriseStore';
 import { aiSessionCurrent, denied, useAiAccess } from './access';
+import AiTable from './AiTable';
 import { joinedReasons } from './labels';
+import NativeModelCheckEditor from './NativeModelCheckEditor';
 import NativeModelRevisionEditor from './NativeModelRevisionEditor';
 import NativePriceEditor from './NativePriceEditor';
 import { useAiRead } from './useAiRead';
@@ -142,7 +143,15 @@ function NativeCostObservation({ value }: { value: NativeCostObservationView }) 
   );
 }
 
-function NativeDiagnosticPreflight({ modelId, priceRevision }: { modelId: string; priceRevision: string }) {
+function NativeDiagnosticPreflight({
+  modelId,
+  priceRevision,
+  onOperation
+}: {
+  modelId: string;
+  priceRevision: string;
+  onOperation: (id: string) => void;
+}) {
   const generation = useEnterpriseStore(state => state.generation);
   const invalidate = useAiAccess();
   const [result, setResult] = useState<{
@@ -161,8 +170,7 @@ function NativeDiagnosticPreflight({ modelId, priceRevision }: { modelId: string
     } catch (failure) {
       if (!aiSessionCurrent(generation)) return;
       if (denied(failure)) invalidate();
-      if (aiSessionCurrent(generation))
-        setResult({ generation, loading: false, error: errorText(failure) });
+      if (aiSessionCurrent(generation)) setResult({ generation, loading: false, error: errorText(failure) });
     }
   };
   return (
@@ -183,38 +191,102 @@ function NativeDiagnosticPreflight({ modelId, priceRevision }: { modelId: string
           </Typography.Paragraph>
           <Typography.Paragraph>
             声明容器进程通道：
-            {current.data.workerProjection.state === 'CURRENT_DECLARED_MODEL_ADOPTED'
-              ? `${current.data.workerProjection.declaredContainerProcesses} 个当前匹配，进程内路由已采用此模型映射`
-              : current.data.workerProjection.state === 'CURRENT_DECLARED'
-                ? `${current.data.workerProjection.declaredContainerProcesses} 个当前匹配，模型映射仍待核对`
-                : '无法核对'}
+            {current.data.workerProjection.state === 'CURRENT_DECLARED_CONFIGURATION_ADOPTED'
+              ? `${current.data.workerProjection.declaredContainerProcesses} 个当前匹配，进程内路由、原凭据内容及实际加载价格已核对`
+              : current.data.workerProjection.state === 'CURRENT_DECLARED_PRICING_ADOPTED'
+                ? `${current.data.workerProjection.declaredContainerProcesses} 个当前匹配，进程内路由及实际加载价格已核对`
+                : current.data.workerProjection.state === 'CURRENT_DECLARED_CREDENTIAL_ADOPTED'
+                  ? `${current.data.workerProjection.declaredContainerProcesses} 个当前匹配，进程内路由及原凭据内容已核对`
+                  : current.data.workerProjection.state === 'CURRENT_DECLARED_MODEL_ADOPTED'
+                    ? `${current.data.workerProjection.declaredContainerProcesses} 个当前匹配，进程内路由已采用此模型映射`
+                    : current.data.workerProjection.state === 'CURRENT_DECLARED'
+                      ? `${current.data.workerProjection.declaredContainerProcesses} 个当前匹配，模型映射仍待核对`
+                      : '无法核对'}
           </Typography.Paragraph>
           {current.data.workerProjection.manifestSha256 && (
-            <Descriptions size="small" column={1} items={[
-              { key: 'fleet', label: '当前声明清单摘要', children: <Typography.Text code copyable>{current.data.workerProjection.manifestSha256}</Typography.Text> },
-              { key: 'trust', label: '采集信任摘要', children: <Typography.Text code copyable>{current.data.workerProjection.trustSha256}</Typography.Text> },
-              { key: 'process', label: '关联进程盘点', children: `${current.data.workerProjection.mapCaptureIds.length} 组 PID 映射 / ${current.data.workerProjection.censusCaptureIds.length} 组签名样本` }
-            ]} />
+            <Descriptions
+              size="small"
+              column={1}
+              items={[
+                {
+                  key: 'fleet',
+                  label: '当前声明清单摘要',
+                  children: (
+                    <Typography.Text code copyable>
+                      {current.data.workerProjection.manifestSha256}
+                    </Typography.Text>
+                  )
+                },
+                {
+                  key: 'trust',
+                  label: '采集信任摘要',
+                  children: (
+                    <Typography.Text code copyable>
+                      {current.data.workerProjection.trustSha256}
+                    </Typography.Text>
+                  )
+                },
+                {
+                  key: 'process',
+                  label: '关联进程盘点',
+                  children: `${current.data.workerProjection.mapCaptureIds.length} 组 PID 映射 / ${current.data.workerProjection.censusCaptureIds.length} 组签名样本`
+                }
+              ]}
+            />
           )}
           <Typography.Paragraph>
-            独立诊断主体：{current.data.diagnosticSubject.state === 'CURRENT_SOURCE'
+            独立诊断主体：
+            {current.data.diagnosticSubject.state === 'CURRENT_SOURCE'
               ? `已核对来源；单次 Key 原定上限 ¥${current.data.diagnosticSubject.maxCheckBudgetCny}`
               : '来源不可用'}
           </Typography.Paragraph>
           {current.data.diagnosticSubject.sourceSha256 && (
-            <Descriptions size="small" column={1} items={[
-              { key: 'subject', label: '诊断主体来源摘要', children: <Typography.Text code copyable>{current.data.diagnosticSubject.sourceSha256}</Typography.Text> },
-              { key: 'budget', label: '业务预算路径摘要', children: <Typography.Text code copyable>{current.data.diagnosticSubject.budgetPathSha256}</Typography.Text> }
-            ]} />
+            <Descriptions
+              size="small"
+              column={1}
+              items={[
+                {
+                  key: 'subject',
+                  label: '诊断主体来源摘要',
+                  children: (
+                    <Typography.Text code copyable>
+                      {current.data.diagnosticSubject.sourceSha256}
+                    </Typography.Text>
+                  )
+                },
+                {
+                  key: 'budget',
+                  label: '业务预算路径摘要',
+                  children: (
+                    <Typography.Text code copyable>
+                      {current.data.diagnosticSubject.budgetPathSha256}
+                    </Typography.Text>
+                  )
+                }
+              ]}
+            />
           )}
-          <Alert type="warning" title="尚不具备在线诊断资格" description={joinedReasons(current.data.blockedReasons)} />
+          <Alert
+            type={current.data.state === 'READY' ? 'success' : 'warning'}
+            title={current.data.state === 'READY' ? '前置条件已就绪，提交时将再次核对' : '尚不具备在线诊断资格'}
+            description={joinedReasons(current.data.blockedReasons)}
+          />
+          <NativeModelCheckEditor key={current.data.checkedAt} preflight={current.data} onOperation={onOperation} />
         </>
       )}
     </Card>
   );
 }
 
-function NativePriceDetail({ modelId, revision }: { modelId: string; revision: string }) {
+function NativePriceDetail({
+  modelId,
+  revision,
+  onOperation
+}: {
+  modelId: string;
+  revision: string;
+  onOperation: (id: string) => void;
+}) {
   const result = useAiRead(`native-price:${modelId}:${revision}`, () => getAiNativePrice(modelId, revision));
   const value = result.data;
   return (
@@ -263,6 +335,31 @@ function NativePriceDetail({ modelId, revision }: { modelId: string; revision: s
               {field.zeroPriceReason && ` · 零价说明：${field.zeroPriceReason}`}
             </Typography.Paragraph>
           ))}
+          {value.offPeakPricing && (
+            <Card size="small" title="声明的分时价格">
+              {value.offPeakPricing.fields.map(field => (
+                <Typography.Paragraph key={field.name}>
+                  {feeLabels[field.name]}：{field.amount} CNY / token · 依据 {field.sourceId}
+                  {field.zeroPriceReason && ` · 零价说明：${field.zeroPriceReason}`}
+                </Typography.Paragraph>
+              ))}
+              {value.offPeakPricing.windows.map((window, index) => (
+                <Typography.Paragraph key={index}>
+                  窗口 {index + 1}：UTC {window.hoursUtc.join('、')} · ISO 星期 {window.weekdays.join('、')}
+                  （{value.offPeakPricing?.weekdayTimezone ?? 'UTC'}）
+                </Typography.Paragraph>
+              ))}
+              {!!value.offPeakPricing.offPeakDates?.length && (
+                <Typography.Paragraph>
+                  全天分时日期：{value.offPeakPricing.offPeakDates.join('、')}
+                  （{value.offPeakPricing.weekdayTimezone}）
+                </Typography.Paragraph>
+              )}
+              <Typography.Paragraph>
+                时段及日期依据 {value.offPeakPricing.sourceId}；不会自动推断节假日或调休，完整计费仍待核验。
+              </Typography.Paragraph>
+            </Card>
+          )}
           {value.sourceRefs.map(source => (
             <Card size="small" key={source.sourceId} title={`声明依据：${source.title}`}>
               <Typography.Paragraph style={{ whiteSpace: 'pre-wrap' }}>{source.text}</Typography.Paragraph>
@@ -281,7 +378,7 @@ function NativePriceDetail({ modelId, revision }: { modelId: string; revision: s
               description="原生费用币种、完整费项、费用冻结和全部服务采用均未核验。"
             />
           )}
-          <NativeDiagnosticPreflight modelId={modelId} priceRevision={revision} />
+          <NativeDiagnosticPreflight modelId={modelId} priceRevision={revision} onOperation={onOperation} />
         </Space>
       )}
     </Card>
@@ -430,7 +527,14 @@ export function NativeModelPrices({ model, onOperation }: { model: ModelView; on
           }
         ]}
       />
-      {selected && <NativePriceDetail key={`${modelId}:${selected}`} modelId={modelId} revision={selected} />}
+      {selected && (
+        <NativePriceDetail
+          key={`${modelId}:${selected}`}
+          modelId={modelId}
+          revision={selected}
+          onOperation={onOperation}
+        />
+      )}
     </Space>
   );
 }

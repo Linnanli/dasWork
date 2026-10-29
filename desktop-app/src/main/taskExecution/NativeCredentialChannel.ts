@@ -18,6 +18,14 @@ import {
   type CredentialDeliveryMetadata
 } from './CredentialDelivery'
 import type { CredentialClaimScope, CredentialRecipient } from './TaskService'
+import {
+  replacementCredentialDelivery,
+  type CredentialReplacementDelivery
+} from './CredentialReplacementDelivery'
+import {
+  nativeDiagnosticBootstrapConfigSchema,
+  type NativeDiagnosticBootstrapConfig
+} from './NativeDiagnosticBootstrap'
 
 const profile = 'MAIN_NATIVE_CREDENTIAL_CHANNEL_V1'
 const hex = z.string().regex(/^[0-9a-f]{64}$/)
@@ -84,17 +92,19 @@ export async function verifyNativeCredentialHelper(path: string): Promise<string
   return realpath(path)
 }
 
-type Options = {
-  intent: NativeThreadBootstrapIntent
+type AuthorityOptions = {
   authorityExpiresAt: string
   signal: AbortSignal
   requireCurrent(): void
   onInvalidated(): Promise<void>
   now?: () => number
 }
+type Options = AuthorityOptions &
+  ({ intent: NativeThreadBootstrapIntent } | { diagnostic: NativeDiagnosticBootstrapConfig })
 /** Main-owned, creation-scoped authenticated transport. No OS/process identity or native adoption is asserted. */
 export class NativeCredentialChannel implements CredentialRecipient {
-  private readonly intent: NativeThreadBootstrapIntent
+  private readonly intent?: NativeThreadBootstrapIntent
+  private readonly diagnostic?: NativeDiagnosticBootstrapConfig
   private readonly master = randomBytes(32)
   private readonly authKey: Buffer
   private readonly replyKey: Buffer
@@ -111,20 +121,26 @@ export class NativeCredentialChannel implements CredentialRecipient {
   private authenticated = false
   private nativeThreadId?: string
   private scope?: CredentialClaimScope
+  private readonly previousScopes = new Map<string, CredentialClaimScope>()
+  private readonly previousFingerprints = new Set<string>()
   private material?: Buffer
   private metadata?: CredentialDeliveryMetadata
   private readonly abort = (): void => {
     void this.close().catch(() => undefined)
   }
   private constructor(private readonly options: Options) {
-    this.intent = nativeThreadBootstrapIntentSchema.parse(options.intent)
+    if ('intent' in options) this.intent = nativeThreadBootstrapIntentSchema.parse(options.intent)
+    else this.diagnostic = nativeDiagnosticBootstrapConfigSchema.parse(options.diagnostic)
     this.now = options.now ?? Date.now
     this.deadline = Date.parse(
       z.string().datetime({ offset: true }).parse(options.authorityExpiresAt)
     )
     if (
       this.deadline <= this.now() ||
-      this.deadline - this.now() > 8 * 3600_000 ||
+      this.deadline - this.now() > (this.diagnostic ? 300_000 : 8 * 3600_000) ||
+      (this.diagnostic &&
+        (Date.parse(this.diagnostic.expiresAt) <= this.now() ||
+          Date.parse(this.diagnostic.issuedAt) > this.now() + 5000)) ||
       options.signal.aborted
     )
       throw unavailable()
@@ -133,7 +149,18 @@ export class NativeCredentialChannel implements CredentialRecipient {
     this.server = createServer((socket) => this.accept(socket))
     this.server.on('error', this.abort)
   }
-  static async create(options: Options): Promise<NativeCredentialChannel> {
+  static create(
+    options: AuthorityOptions & { intent: NativeThreadBootstrapIntent }
+  ): Promise<NativeCredentialChannel> {
+    return this.open(options)
+  }
+  /** The diagnostic operation is its own authority; no task/generation is invented. */
+  static createDiagnostic(
+    options: AuthorityOptions & { diagnostic: NativeDiagnosticBootstrapConfig }
+  ): Promise<NativeCredentialChannel> {
+    return this.open(options)
+  }
+  private static async open(options: Options): Promise<NativeCredentialChannel> {
     options.requireCurrent()
     const channel = new NativeCredentialChannel(options)
     try {
@@ -182,6 +209,7 @@ export class NativeCredentialChannel implements CredentialRecipient {
     this.current(signal)
     const scope = claim.parse(raw)
     if (
+      !this.intent ||
       !this.authenticated ||
       scope.nativeThreadId !== this.nativeThreadId ||
       Date.parse(scope.expiresAt) <= this.now() ||
@@ -189,7 +217,7 @@ export class NativeCredentialChannel implements CredentialRecipient {
       ['enterpriseId', 'subjectId', 'sessionRef', 'executionInstanceId'].some(
         (field) =>
           scope[field as keyof typeof scope] !==
-          this.intent[field as keyof NativeThreadBootstrapIntent]
+          this.intent![field as keyof NativeThreadBootstrapIntent]
       ) ||
       (this.scope && canonical(this.scope) !== canonical(scope))
     )
@@ -203,13 +231,107 @@ export class NativeCredentialChannel implements CredentialRecipient {
     signal: AbortSignal
   ): Promise<void> {
     await this.assertReady(raw, signal)
+    this.acceptMaterial(this.scope!.operationId, rawMetadata, bytes, signal)
+  }
+  /** Installs a claimed candidate in RAM. Only a later real request can prove native adoption. */
+  async replace(
+    original: CredentialClaimScope,
+    evidence: CredentialReplacementDelivery,
+    bytes: Uint8Array,
+    signal: AbortSignal
+  ): Promise<CredentialClaimScope> {
+    this.current(signal)
+    const previous = claim.parse(original)
+    if (
+      !this.intent ||
+      !this.authenticated ||
+      !this.scope ||
+      !this.material ||
+      !this.metadata ||
+      canonical(previous) !== canonical(this.scope)
+    )
+      throw unavailable()
+    const candidate = replacementCredentialDelivery(previous, evidence, this.deadline)
+    const scope = claim.parse(candidate.scope)
+    const metadata = this.validateMaterial(scope.operationId, candidate.metadata, bytes, signal)
+    if (
+      Date.parse(scope.expiresAt) <= this.now() ||
+      metadata.fingerprint === this.metadata.fingerprint ||
+      this.previousFingerprints.has(metadata.fingerprint) ||
+      [...this.previousScopes.values()].some(
+        (retired) =>
+          retired.operationId === scope.operationId ||
+          retired.credentialId === scope.credentialId ||
+          retired.deliveryId === scope.deliveryId
+      )
+    )
+      throw unavailable()
+    // No await separates validation and installation; helper replies see one complete version.
+    const material = Buffer.from(bytes),
+      retired = this.material
+    this.previousScopes.set(canonical(this.scope), this.scope)
+    this.previousFingerprints.add(this.metadata.fingerprint)
+    this.scope = Object.freeze(scope)
+    this.material = material
+    this.metadata = Object.freeze(metadata)
+    this.scheduleKeyExpiry()
+    retired.fill(0)
+    try {
+      this.current(signal)
+      return this.scope
+    } catch {
+      this.abort()
+      throw unavailable()
+    }
+  }
+  /** A helper probe must succeed before the one-use diagnostic Key is requested. */
+  assertDiagnosticReady(raw: NativeDiagnosticBootstrapConfig, signal: AbortSignal): void {
+    this.current(signal)
+    if (
+      !this.diagnostic ||
+      !this.authenticated ||
+      canonical(nativeDiagnosticBootstrapConfigSchema.parse(raw)) !== canonical(this.diagnostic)
+    )
+      throw unavailable()
+  }
+  async consumeDiagnostic(
+    raw: NativeDiagnosticBootstrapConfig,
+    metadata: Readonly<CredentialDeliveryMetadata>,
+    bytes: Uint8Array,
+    signal: AbortSignal
+  ): Promise<void> {
+    this.assertDiagnosticReady(raw, signal)
+    if (
+      metadata.fingerprint !== this.diagnostic!.authenticatedKeyFingerprint ||
+      Date.parse(metadata.expiresAt) !== this.deadline
+    )
+      throw unavailable()
+    this.acceptMaterial(this.diagnostic!.operationId, metadata, bytes, signal)
+  }
+  private acceptMaterial(
+    operationId: string,
+    rawMetadata: Readonly<CredentialDeliveryMetadata>,
+    bytes: Uint8Array,
+    signal: AbortSignal
+  ): void {
+    if (this.metadata || this.material) throw unavailable()
+    const metadata = this.validateMaterial(operationId, rawMetadata, bytes, signal)
+    this.material = Buffer.from(bytes)
+    this.metadata = Object.freeze(metadata)
+    this.scheduleKeyExpiry()
+    this.current(signal)
+  }
+  private validateMaterial(
+    operationId: string,
+    rawMetadata: Readonly<CredentialDeliveryMetadata>,
+    bytes: Uint8Array,
+    signal: AbortSignal
+  ): CredentialDeliveryMetadata {
     this.current(signal)
     const metadata = enterpriseCredentialDeliveryMetadataSchema.parse(rawMetadata),
       end = Date.parse(metadata.expiresAt)
     if (
-      this.metadata ||
-      this.material ||
-      metadata.operationId !== this.scope!.operationId ||
+      metadata.operationId !== operationId ||
       end <= this.now() ||
       end - this.now() > 300_000 ||
       createHash('sha256').update(bytes).digest('hex') !== metadata.fingerprint ||
@@ -228,19 +350,26 @@ export class NativeCredentialChannel implements CredentialRecipient {
       )
     )
       throw unavailable()
-    this.material = Buffer.from(bytes)
-    this.metadata = Object.freeze(metadata)
+    return metadata
+  }
+  private scheduleKeyExpiry(): void {
+    clearTimeout(this.keyTimer)
     // This signal bounds the one-use delivery, not the lifetime of native's bearer cache.
     // The owner retains authority through options.signal and invalidate(scope).
     this.keyTimer = setTimeout(
       this.abort,
-      Math.min(this.deadline, Date.parse(this.scope!.expiresAt), end) - this.now()
+      Math.min(
+        this.deadline,
+        this.scope ? Date.parse(this.scope.expiresAt) : this.deadline,
+        Date.parse(this.metadata!.expiresAt)
+      ) - this.now()
     )
     this.keyTimer.unref()
-    this.current(signal)
   }
   async invalidate(raw: CredentialClaimScope): Promise<void> {
-    if (!this.scope || canonical(claim.parse(raw)) !== canonical(this.scope)) throw unavailable()
+    const requested = canonical(claim.parse(raw))
+    if (!this.scope || (requested !== canonical(this.scope) && !this.previousScopes.has(requested)))
+      throw unavailable()
     await this.close()
   }
   /** Revokes the transport and erases its private buffer before asking its owner to stop the native cache. */

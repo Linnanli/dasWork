@@ -1,0 +1,291 @@
+{
+  "schemaVersion": 1,
+  "date": "2026-10-26",
+  "recordedAt": "2026-10-25T16:53:14.580735+00:00",
+  "goal": "按照litellm-a04-implementation-plan.md计划完成开发",
+  "status": "PASS_COMPONENT",
+  "fullPlanCompleted": false,
+  "scope": "Explicit Python V2 gateway admission: original request registration/proof observation, one atomic-admit RPC, actual Responses Router route binding, original ASGI deadlines and lifecycle, and unchanged diagnostic V1 behavior.",
+  "implementation": {
+    "entryPoint": "management/litellm-runtime/native-policy-v1/daswork_native_policy/atomic_admission.py",
+    "trustedConfiguration": {
+      "name": "DASWORK_NATIVE_REQUEST_ADMISSION_PROFILE",
+      "default": "NATIVE_REQUEST_HOLD_STORE_V1",
+      "v2": "NATIVE_REQUEST_ATOMIC_ADMISSION_V2",
+      "unknownOrEmpty": "startup rejection"
+    },
+    "v2BusinessPaths": [
+      "POST /enterprise/internal/ai/native-request-registrations",
+      "GET /enterprise/internal/ai/native-request-registrations/{id}",
+      "POST /enterprise/internal/ai/native-request-registrations/{id}:admit",
+      "GET /enterprise/internal/ai/native-request-registrations/{id}/execution-deadline",
+      "POST /enterprise/internal/ai/native-request-registrations/{id}:cancel",
+      "POST /enterprise/internal/ai/native-request-registrations/{id}:finish"
+    ],
+    "noIndependentBusinessClaim": true,
+    "noV1Fallback": true,
+    "diagnosticV1Unchanged": true,
+    "routeBinding": "The installed Responses Router stamps model_group and deployment_model_name in litellm_metadata; kwargs.model is a provider model. Route changes and forged ordinary metadata cannot grant admission.",
+    "lostAcknowledgement": "Set irreversible request-local attempt flag before awaiting admit; no POST retry or GET-to-send recovery. Cancel original ID, keeping committed state UNKNOWN.",
+    "deadlines": "V2 original registration/owner binding, monotonic ASGI clock, precise read-only deadline envelope; same sequence cannot extend, later accepted sequence bounded by original authority, failed reads cancel original lifecycle.",
+    "javaChanged": false,
+    "desktopChanged": false,
+    "sharedComposeSwitched": false,
+    "referenceOrLicenseCodeChanged": false
+  },
+  "validationRounds": [
+    {
+      "round": 1,
+      "archive": "/tmp/litellm-hook-v2-r1-20261026",
+      "exitCode": 1,
+      "tests": 168,
+      "failures": 1,
+      "errors": 0,
+      "skipped": 0,
+      "seconds": 36.763,
+      "newV2Tests": 24,
+      "newV2AllPassed": true,
+      "failure": "Existing test_app.ExecutionDeadlineTests.test_deadline_cancels_before_response_and_retains_unresolved_send expected one claim but observed zero. The original 0.45s owner window elapsed during setup; the log records a 0.583s observation task. Production correctly did not send.",
+      "resolution": "Only the test fixture changed: post-send cancellation now uses an authenticated short execution deadline created after admission; a separate V2 ASGI test covers original owner expiry while waiting, requiring no admit. No production timeout was increased.",
+      "inputsUnchangedWithinRun": true
+    },
+    {
+      "round": 2,
+      "archive": "/tmp/litellm-hook-v2-r2-20261026",
+      "exitCode": 0,
+      "tests": 172,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "seconds": 36.581,
+      "newV2Tests": 28,
+      "newV2AllPassed": true,
+      "fullPolicySuiteSinglePass": true,
+      "inputsUnchangedWithinRun": true,
+      "productionSameAsRound1": true,
+      "changesFromRound1": [
+        "management/litellm-runtime/native-policy-v1/tests/test_app.py",
+        "management/litellm-runtime/native-policy-v1/tests/test_atomic_admission.py",
+        "management/litellm-runtime/native-policy-v1/tests/test_atomic_runtime.py",
+        "management/litellm-runtime/native-policy-v1/tests/test_startup.py"
+      ]
+    }
+  ],
+  "behavioralEvidence": [
+    "Shared observation POST and one winner among concurrent admit callbacks.",
+    "PROVED alone has no execution, activation or Key adoption.",
+    "Lost admit response, strict false/non-boolean maySend, historical execution, UNKNOWN and malformed execution do not grant another send.",
+    "Actual installed Router JSON and SSE each send one local provider request through physical pinned mutual TLS admission, then finish the same original registration.",
+    "Actual Router route change causes no admit and no local provider send; caller-supplied deployment metadata is overwritten by Router.",
+    "Actual Router provider 401 sends once despite configured retries/fallback; one durable denial fixture and UNKNOWN finish.",
+    "Original owner expiry during Main wait has no admit; admitted JSON/SSE deadline and failed lightweight authority read cancel the original ASGI lifecycle.",
+    "Wrong TLS pin, unowned V2 control paths, schema/identity/digest/route/state/version mutation and missing ASGI timer are rejected.",
+    "Diagnostic V1 observe/confirmation/claim remains separate under explicit V2 business configuration.",
+    "Actual create_app startup selects explicit V2 only; default is exact HoldAdmission type, and empty/unknown profiles fail."
+  ],
+  "runtime": {
+    "imageReference": "daswork/litellm-native-policy:246c0e12-atomic-admission-r1-20261026",
+    "dockerImageInspectId": "sha256:582b432ef8efe12537e037d051817ecf0db359c641d9456557cdeba541133026",
+    "parentImageReference": "daswork/litellm-native-policy:246c0e12-permission-auth-object-20261025",
+    "versions": {
+      "litellm": "1.106.0",
+      "litellm-enterprise": "0.1.76"
+    },
+    "nativeModules": {
+      "litellm.router": {
+        "path": "/app/.venv/lib/python3.13/site-packages/litellm/router.py",
+        "sha256": "0f3cf60866f68b908e6e2a6b21f1e57101f4212af4af7fa1d5981a009f6bf817"
+      },
+      "litellm.utils": {
+        "path": "/app/.venv/lib/python3.13/site-packages/litellm/utils.py",
+        "sha256": "c9edb127c615d54dcdbf2c4ae387b4c52e46e62ab8835d97f6c33e909936fd44"
+      },
+      "litellm.proxy.common_request_processing": {
+        "path": "/app/.venv/lib/python3.13/site-packages/litellm/proxy/common_request_processing.py",
+        "sha256": "9bacc64cc2f0080910bb2683c4258557971cee20bd05705028269ee2ed7c3d64"
+      },
+      "litellm.router_utils.batch_utils": {
+        "path": "/app/.venv/lib/python3.13/site-packages/litellm/router_utils/batch_utils.py",
+        "sha256": "59c7fa7784c254c86024e25555dcc3a1e82debfdd04c8327e716ea7db355ab78"
+      }
+    },
+    "installedPolicySha256": {
+      "__init__.py": "50799750d975e16e83deb93549a9a5a9948a24d2c8299452aacb806101779736",
+      "admission.py": "c20d86e6baaffdfef0f133cdc34966af44689b1d0e2886a642a948ff207e1b0f",
+      "app.py": "2569c0e1b64e401f1397b63da0f8ac68c1a4327ce63357888e3bf8524087d8dd",
+      "atomic_admission.py": "e47526bc8c0e0b8b364cb0f94b293fe4735a04b95787c1ec3920549361533620",
+      "context.py": "2987476309b365c443fd21094318eafe50e9d148585b1c36945048a48640d49f",
+      "control.py": "0a3f5addfa57d1872c17aea871719135924c614261fb2a4e82cc0599398c8196",
+      "credential.py": "94cddc273b1f8f481747fcd20868c8e9e1936d216eb92bda74c36abd95f5ab03",
+      "hooks.py": "d002ce0a9502f8d6189d01a480ba87918e77af736e6b15d16fd89bdc01a7d540",
+      "process.py": "ec0966a79944d1976d7e87e23039b72ef43efb85185029a7943146e3fbf15934",
+      "team_permission.py": "7086ffacba17ab078be5ee5d01f69ef5e73ca47c25b7a48f950e8ca6ee6af4fa"
+    },
+    "all10PolicyModulesMatchWorkspace": true,
+    "fixedUpstreamCommit": "246c0e126b6ef09654af058a9f0cb966ad78c18d",
+    "network": "none",
+    "testsReadOnlyMounted": true
+  },
+  "fixtures": {
+    "javaAndMain": "Explicit response fixture; no Java PG transaction, real Main signer, native Key API, or actual employee session participates in this Python suite. Earlier Java/Main reports are separate evidence.",
+    "nativeProxy": "Production PolicyApplication and actual native startup are exercised, but Router positive scenarios use a native-ASGI/auth fixture with SimpleNamespace authenticated fingerprint; they do not prove actual proxy native authentication or enterprise budget execution.",
+    "provider": "Loopback synthetic Responses JSON/SSE/401 only; no real API Key.",
+    "license": "No new license-check substitution in this suite; formal enterprise license/budget acceptance remains open."
+  },
+  "limits": [
+    "Java/Main/gateway coordinated V2 configuration and actual same-run employee chain still incomplete.",
+    "Actual V2 native proxy authentication/budget ordering and reservation release on final rejection/cancel must be integrated and verified.",
+    "Native complete serving fleet permission effectiveness, candidate multi-rotation, revocation/restart/crash/logout and full L01-L23/PF01-PF08 acceptance remain open.",
+    "No complete model-request JDBC count, p50/p95/p99, lock-wait or auxiliary-request performance comparison was measured.",
+    "At-most-one opportunity per actual HTTP request; UNKNOWN may consume a call without confirmed provider delivery; no global exactly-once claim."
+  ],
+  "cost": {
+    "supplierCalls": 0,
+    "incrementalCny": "0.00",
+    "existingCnyCap": "1.00",
+    "capReset": false
+  },
+  "commands": {
+    "build": "docker build --network=none --pull=false --build-arg NATIVE_RUNTIME=daswork/litellm-native-policy:246c0e12-permission-auth-object-20261025 --file management/litellm-runtime/native-policy-v1/Dockerfile --tag daswork/litellm-native-policy:246c0e12-atomic-admission-r1-20261026 management/litellm-runtime/native-policy-v1",
+    "tests": "docker run --rm --network none --name daswork-hook-v2-r2-tests-20261026 --label daswork.validation=hook-v2-r2-20261026 --mount type=bind,src=/Users/nallylin/Documents/code/dasCowork/management/litellm-runtime/native-policy-v1/tests,dst=/tests,readonly --workdir /tests --env PYTHONDONTWRITEBYTECODE=1 --entrypoint /app/.venv/bin/python daswork/litellm-native-policy:246c0e12-atomic-admission-r1-20261026 -m unittest discover -s /tests -v"
+  },
+  "frozenInputs": {
+    "management/litellm-runtime/native-policy-v1/Dockerfile": "707e1053c725c9f16343faf8200462116c48504767dd00ba501802478391d445",
+    "management/litellm-runtime/native-policy-v1/README.md": "7715dfe6ee97acc2cc25773f35dec713b525aadd1979e94df1367a94f6784b15",
+    "management/litellm-runtime/native-policy-v1/daswork_native_policy/__init__.py": "50799750d975e16e83deb93549a9a5a9948a24d2c8299452aacb806101779736",
+    "management/litellm-runtime/native-policy-v1/daswork_native_policy/admission.py": "c20d86e6baaffdfef0f133cdc34966af44689b1d0e2886a642a948ff207e1b0f",
+    "management/litellm-runtime/native-policy-v1/daswork_native_policy/app.py": "2569c0e1b64e401f1397b63da0f8ac68c1a4327ce63357888e3bf8524087d8dd",
+    "management/litellm-runtime/native-policy-v1/daswork_native_policy/atomic_admission.py": "e47526bc8c0e0b8b364cb0f94b293fe4735a04b95787c1ec3920549361533620",
+    "management/litellm-runtime/native-policy-v1/daswork_native_policy/context.py": "2987476309b365c443fd21094318eafe50e9d148585b1c36945048a48640d49f",
+    "management/litellm-runtime/native-policy-v1/daswork_native_policy/control.py": "0a3f5addfa57d1872c17aea871719135924c614261fb2a4e82cc0599398c8196",
+    "management/litellm-runtime/native-policy-v1/daswork_native_policy/credential.py": "94cddc273b1f8f481747fcd20868c8e9e1936d216eb92bda74c36abd95f5ab03",
+    "management/litellm-runtime/native-policy-v1/daswork_native_policy/hooks.py": "d002ce0a9502f8d6189d01a480ba87918e77af736e6b15d16fd89bdc01a7d540",
+    "management/litellm-runtime/native-policy-v1/daswork_native_policy/process.py": "ec0966a79944d1976d7e87e23039b72ef43efb85185029a7943146e3fbf15934",
+    "management/litellm-runtime/native-policy-v1/daswork_native_policy/team_permission.py": "7086ffacba17ab078be5ee5d01f69ef5e73ca47c25b7a48f950e8ca6ee6af4fa",
+    "management/litellm-runtime/native-policy-v1/tests/test_admission.py": "6867dd65091fc16cfb2e8a73bd44106e4903ba59fd6ee7acffa905aeaba96c6a",
+    "management/litellm-runtime/native-policy-v1/tests/test_admission_mtls.py": "ba03ef33568cb0a00add102722e791428ca175b94a29c165b6ac365d6a754a20",
+    "management/litellm-runtime/native-policy-v1/tests/test_app.py": "c3b70f10c7b15e1bc62a009281d8a0f2bae6a5b68612fece76c44bf70e915ef5",
+    "management/litellm-runtime/native-policy-v1/tests/test_atomic_admission.py": "649d5dd974d6ae3df17a12c025213d75bc4cbd69d95e3a9e7f79272a2ff1699b",
+    "management/litellm-runtime/native-policy-v1/tests/test_atomic_runtime.py": "323f665060bca44e3720032d81f6f837931f885827a32ca9585f82060f0e8ae0",
+    "management/litellm-runtime/native-policy-v1/tests/test_cost_adoption.py": "d878bafe0b43beaaede5d77e7bfb3518165854ef9e45ae31e5edca21ee6fafca",
+    "management/litellm-runtime/native-policy-v1/tests/test_credential.py": "7133acee0ee86283d3b6b23b0b923f33b3f1de0049c396ce38a6c46f86c90630",
+    "management/litellm-runtime/native-policy-v1/tests/test_native.py": "6a066637c18f597acd5e869928dfae63ff28116478d542bcab7b4912a50bd2b5",
+    "management/litellm-runtime/native-policy-v1/tests/test_policy.py": "680326cf7e8b7e82fdfb30979be65f3d38464edfbd3b496b5b648068511ac4f3",
+    "management/litellm-runtime/native-policy-v1/tests/test_process.py": "16df9a7d57ca03c550f4947d5f717d1863d60da7808c99996ce49f2036c2d433",
+    "management/litellm-runtime/native-policy-v1/tests/test_startup.py": "11eb227efa035853c37c11cccfb655eb7307e4a377f6350a4058655f48ddc768",
+    "management/litellm-runtime/native-policy-v1/tests/test_team_permission.py": "18d4075a616408f13fce9f808d4c0265ef2d944b1684ce5d9580045ad60e9089"
+  },
+  "artifacts": [
+    {
+      "path": "/tmp/litellm-hook-v2-r1-20261026/build.log",
+      "bytes": 2333,
+      "sha256": "f7af443d69084894c2464fe19522227b5ba01a011226e12a494724b1027e35a8"
+    },
+    {
+      "path": "/tmp/litellm-hook-v2-r1-20261026/docker-after.txt",
+      "bytes": 3283,
+      "sha256": "30c839c2e6746b7fba5ab35f3519d6bcaf3d10c0f7f1849fde291b382d0591c4"
+    },
+    {
+      "path": "/tmp/litellm-hook-v2-r1-20261026/docker-before.txt",
+      "bytes": 3283,
+      "sha256": "30c839c2e6746b7fba5ab35f3519d6bcaf3d10c0f7f1849fde291b382d0591c4"
+    },
+    {
+      "path": "/tmp/litellm-hook-v2-r1-20261026/image-id.txt",
+      "bytes": 72,
+      "sha256": "5eeec9a3e9cf87b0f7b73329b9e9b5f6d98bbc754fe0d6aebc6236b24bdfb722"
+    },
+    {
+      "path": "/tmp/litellm-hook-v2-r1-20261026/input-check.json",
+      "bytes": 41,
+      "sha256": "885758c54985f6408472006de9dd25fac0cee35f6fd58850e444e1fbb464f00c"
+    },
+    {
+      "path": "/tmp/litellm-hook-v2-r1-20261026/inputs.json",
+      "bytes": 3479,
+      "sha256": "c131d245c12ce5d4341e464c15d9b91c0ff82cd24fa767610eae8db05987ddec"
+    },
+    {
+      "path": "/tmp/litellm-hook-v2-r1-20261026/tests.log",
+      "bytes": 39609,
+      "sha256": "f5328e89b31019cf392bb901c25dc5443562e1696c50cf4915f6ebc6c95ae80e"
+    },
+    {
+      "path": "/tmp/litellm-hook-v2-r2-20261026/docker-after.txt",
+      "bytes": 3283,
+      "sha256": "30c839c2e6746b7fba5ab35f3519d6bcaf3d10c0f7f1849fde291b382d0591c4"
+    },
+    {
+      "path": "/tmp/litellm-hook-v2-r2-20261026/identity.json",
+      "bytes": 15325,
+      "sha256": "48061748614dbf68996e3222546ae89c0c69f13d8aef47d577cc89253dc54588"
+    },
+    {
+      "path": "/tmp/litellm-hook-v2-r2-20261026/identity.py",
+      "bytes": 832,
+      "sha256": "81e890d3dedf8c0d2b414adf0cc9cc72648be8ec1845240348cd65aa2b32ad39"
+    },
+    {
+      "path": "/tmp/litellm-hook-v2-r2-20261026/identity.stderr",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "/tmp/litellm-hook-v2-r2-20261026/input-check.json",
+      "bytes": 165,
+      "sha256": "01cc18467613bac05ad3f17df42c0bb8dc1253acd74d25e4ee0353f8f6914670"
+    },
+    {
+      "path": "/tmp/litellm-hook-v2-r2-20261026/inputs.json",
+      "bytes": 3479,
+      "sha256": "929429dd5694cc7eb5dc0717397a2be64e0850e39517a881afe8925ba13d9d7d"
+    },
+    {
+      "path": "/tmp/litellm-hook-v2-r2-20261026/tests.log",
+      "bytes": 39631,
+      "sha256": "1fa364cc2d79ae79bfa2f77debca329d2433ac00761b0318dce954497ba6d39b"
+    },
+    {
+      "path": "/tmp/litellm-hook-v2-r2-20261026/docker-final.txt",
+      "bytes": 3283,
+      "sha256": "30c839c2e6746b7fba5ab35f3519d6bcaf3d10c0f7f1849fde291b382d0591c4"
+    },
+    {
+      "path": "/tmp/litellm-hook-v2-r2-20261026/doc-check.json",
+      "bytes": 221,
+      "sha256": "695b4c8e2b7c5e021653e0c62aca695acce9d5e94c754b00e5404d51ef36d18b"
+    }
+  ],
+  "resources": {
+    "before": "/tmp/litellm-hook-v2-r1-20261026/docker-before.txt",
+    "after": "/tmp/litellm-hook-v2-r2-20261026/docker-final.txt",
+    "beforeCount": 28,
+    "afterCount": 28,
+    "sameOriginalIdsAndNames": true,
+    "newResidualContainers": [],
+    "removedOriginalContainers": [],
+    "noVolumeOrNetworkCreated": true,
+    "ownedTemporaryContainers": [
+      "daswork-hook-v2-r1-tests-20261026",
+      "daswork-hook-v2-r2-tests-20261026",
+      "daswork-hook-v2-identity-20261026"
+    ]
+  },
+  "postValidationChanges": {
+    "changedFrozenPaths": [
+      "management/litellm-runtime/native-policy-v1/README.md"
+    ],
+    "reason": "Documentation updated only after R2 completed; production and test inputs remain identical to passing R2.",
+    "productionAndTestsUnchanged": true
+  },
+  "documentationCheck": {
+    "documents": 7,
+    "localTargetsChecked": 591,
+    "missingTargets": [],
+    "pythonSyntax": "PASS",
+    "pythonTrailingWhitespace": "PASS",
+    "productionAndTestsUnchangedSinceR2": true,
+    "containerIdentityPreserved": 28
+  }
+}

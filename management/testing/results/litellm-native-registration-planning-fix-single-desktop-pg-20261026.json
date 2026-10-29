@@ -1,0 +1,2555 @@
+{
+  "schemaVersion": 1,
+  "generatedAt": "2026-10-26T12:26:41.785118+08:00",
+  "scope": "Current-build single native SSE with opt-in isolated PG planning/JIT counters and Java CPU/JDBC diagnostics; original assertions/deadlines; no rotation",
+  "status": "CURRENT_BUILD_SINGLE_REAL_DESKTOP_WITH_PG_DIAGNOSTIC_PASSED",
+  "checks": {
+    "selected10TestsPassed": true,
+    "runtimeAndConfigurationFrozen": true,
+    "productionClassesFrozen": true,
+    "originalContainersExact": true,
+    "testComposeRemoved": true,
+    "oneRealOrdinarySse": true,
+    "sevenDiagnosticCallsSeparatelyCounted": true,
+    "oneOriginalProofAndNoV1Hold": true,
+    "oneCommittedAdmissionAndCount": true,
+    "oneFinishedOriginalRequest": true,
+    "originalGenerationClosedBeforeReload": true,
+    "strictReloadNoModelEffects": true,
+    "desktopTurnAndResourcesClosed": true,
+    "realQualificationAndPermission": true,
+    "all116AdmissionQueriesCaptured": true,
+    "pgSnapshotsBracketFirstAdmission": true
+  },
+  "run": {
+    "startedAt": "2026-10-26T12:09:48.170889+08:00",
+    "cwd": "/Users/nallylin/Documents/code/dasCowork/management/backend",
+    "command": [
+      "./mvnw",
+      "-o",
+      "-B",
+      "-ntp",
+      "-Pdev,gen,integration-tests",
+      "-pl",
+      "ruoyi-admin",
+      "-am",
+      "verify",
+      "-Dtest=NativeRequestRegistrationControllerTest",
+      "-Dsurefire.failIfNoSpecifiedTests=false",
+      "-Dit.test=NativeDiagnosticWorkbenchIT",
+      "-Dfailsafe.failIfNoSpecifiedTests=false",
+      "-Ddaswork.native.desktop-diagnostic=true",
+      "-Ddaswork.native.desktop-diagnostic-litellm=true",
+      "-Ddaswork.native.desktop-diagnostic-worker=true",
+      "-Ddaswork.native.desktop-diagnostic-compose=true",
+      "-Ddaswork.native.desktop-diagnostic-subjects=true",
+      "-Ddaswork.native.desktop-diagnostic-ingress=true",
+      "-Ddaswork.native.desktop-diagnostic-pid=true",
+      "-Ddaswork.native.desktop-diagnostic-process-profile=true",
+      "-Ddaswork.native.desktop-diagnostic-configuration=true",
+      "-Ddaswork.native.desktop-diagnostic-admission=true",
+      "-Ddaswork.native.desktop-diagnostic-activation=true",
+      "-Ddaswork.native.desktop-diagnostic-employee=true",
+      "-Ddaswork.native.desktop-diagnostic-atomic-admission=true",
+      "-Ddaswork.native.desktop-diagnostic-linux-cli-path=/tmp/litellm-a04-linux-collector-tools-20261022/docker",
+      "-Ddaswork.native.desktop-diagnostic-linux-cli-sha256=6c066cf4c3fe6d7475fef6d708d5daa83bfa16eeed77c901ef6de1046684f741",
+      "-Ddaswork.native.desktop-java.node=/Users/nallylin/.nvm/versions/node/v22.23.2/bin/node",
+      "-Ddaswork.native.desktop-diagnostic-rotation=false",
+      "-Ddaswork.native.desktop-diagnostic-rotation-chain=false",
+      "-Ddaswork.native.admission-profile=true"
+    ],
+    "purpose": "Targeted single ordinary current-Main SSE with isolated PG planning/JIT counters, CPU/JDBC and read-only wait sampling; rotation disabled; original assertions and two-second deadlines retained; no paid provider calls",
+    "parentPid": 74431,
+    "mavenPid": 75020,
+    "exitCode": 0,
+    "finishedAt": "2026-10-26T12:15:09.783477+08:00"
+  },
+  "verification": {
+    "runtimeInputs": 2254,
+    "configurationInputs": 50,
+    "inputsUnchanged": true,
+    "configurationInputsUnchanged": true,
+    "productionClasses": 746,
+    "productionClassesSameAsBefore": true,
+    "productionClassesSameAsProofOriginComponents": true,
+    "containersBefore": 28,
+    "containersAfter": 28,
+    "originalContainersPreserved": true,
+    "containerIdsUnchanged": true,
+    "results": [
+      {
+        "name": "org.dromara.web.enterprise.gateway.NativeRequestRegistrationControllerTest",
+        "tests": "9",
+        "failures": "0",
+        "errors": "0",
+        "skipped": "0",
+        "time": "2.894",
+        "timestamp": null,
+        "path": "/tmp/litellm-native-admission-planning-diagnostic-attempt2-20261026/target-reports/TEST-org.dromara.web.enterprise.gateway.NativeRequestRegistrationControllerTest.xml",
+        "sha256": "1967ea798d3ac88c539900c8ff1b467d0178033bde24e2f34bcd20f75b000651"
+      },
+      {
+        "name": "org.dromara.web.enterprise.gateway.NativeDiagnosticWorkbenchIT",
+        "tests": "1",
+        "failures": "0",
+        "errors": "0",
+        "skipped": "0",
+        "time": "298.823",
+        "timestamp": null,
+        "path": "/tmp/litellm-native-admission-planning-diagnostic-attempt2-20261026/target-reports/TEST-org.dromara.web.enterprise.gateway.NativeDiagnosticWorkbenchIT.xml",
+        "sha256": "6ddc74114ee01208cc8a2956b577508fcebbe4362be97795f76dfa3543709be8"
+      }
+    ],
+    "missingCurrentReports": [],
+    "exitCode": 0
+  },
+  "observedChain": {
+    "ordinarySseRequests": 1,
+    "diagnosticNativeRequests": 7,
+    "mainRequestProofs": 1,
+    "finalAdmissions": 1,
+    "consumedCalls": 1,
+    "requestStates": [
+      "UPSTREAM_FINISHED"
+    ],
+    "generationStates": [
+      "CLOSED"
+    ],
+    "mainChecks": [
+      {
+        "actualOriginalClosureAcceptedBeforeReload": true
+      },
+      {
+        "actualMainV2RequestProofs": 1,
+        "legacyHoldCalls": 0
+      },
+      {
+        "loginToOriginalWorkbench": true,
+        "backendModelSelectedInOriginalSelector": true,
+        "reloadCreatedNoModelEffects": true
+      }
+    ],
+    "sourceRefreshFailures": []
+  },
+  "admissionProfile": {
+    "kind": "TRANSACTION",
+    "startedAt": "2026-10-26T04:14:22.919554Z",
+    "finishedAt": "2026-10-26T04:14:24.368366Z",
+    "durationMillis": 1448,
+    "thread": "qtp874303441-52",
+    "postgresBackendPid": 585,
+    "queryCount": 116,
+    "queryMillis": 1185,
+    "threadCpuMillis": 154,
+    "queries": [
+      {
+        "kind": "QUERY",
+        "startedAt": "2026-10-26T04:14:22.919828Z",
+        "finishedAt": "2026-10-26T04:14:22.923833Z",
+        "durationMillis": 3,
+        "thread": "qtp874303441-52",
+        "postgresBackendPid": 585,
+        "sqlSha256": "30582cdb2bed745e6b792caa2510f7a73d9731591ec30ad3b563be05a8d51efa",
+        "callers": [
+          "org.dromara.web.enterprise.EnterpriseStore.lockInstance:57",
+          "org.dromara.web.enterprise.gateway.NativeRequestAdmissionStore.lock:132",
+          "org.dromara.web.enterprise.gateway.NativeRequestAdmissionStore.lambda$admit$0:30",
+          "org.dromara.web.enterprise.EnterpriseStore.lambda$tx$0:47"
+        ],
+        "sourceNames": [],
+        "threadCpuMillis": 0
+      },
+      {
+        "kind": "QUERY",
+        "startedAt": "2026-10-26T04:14:22.924300Z",
+        "finishedAt": "2026-10-26T04:14:22.926253Z",
+        "durationMillis": 1,
+        "thread": "qtp874303441-52",
+        "postgresBackendPid": 585,
+        "sqlSha256": "121302cd550ba217d3d606376b4e17460cd7150aa86c39706934ae4b24314b01",
+        "callers": [
+          "org.dromara.web.enterprise.gateway.NativeRequestAdmissionStore.lock:132",
+          "org.dromara.web.enterprise.gateway.NativeRequestAdmissionStore.lambda$admit$0:30",
+          "org.dromara.web.enterprise.EnterpriseStore.lambda$tx$0:47",
+          "org.dromara.web.enterprise.EnterpriseStore.tx:47"
+        ],
+        "sourceNames": [],
+        "threadCpuMillis": 0
+      },
+      {
+        "kind": "QUERY",
+        "startedAt": "2026-10-26T04:14:22.926637Z",
+        "finishedAt": "2026-10-26T04:14:22.929547Z",
+        "durationMillis": 2,
+        "thread": "qtp874303441-52",
+        "postgresBackendPid": 585,
+        "sqlSha256": "f2b6d8a6489a613ddded47f86771a3c560e51ab37d286d4a8eb50c3a232aa7ea",
+        "callers": [
+          "org.dromara.web.enterprise.gateway.NativeRequestAdmissionStore.lock:132",
+          "org.dromara.web.enterprise.gateway.NativeRequestAdmissionStore.lambda$admit$0:30",
+          "org.dromara.web.enterprise.EnterpriseStore.lambda$tx$0:47",
+          "org.dromara.web.enterprise.EnterpriseStore.tx:47"
+        ],
+        "sourceNames": [
+          "enterprise_ai_control_state"
+        ],
+        "threadCpuMillis": 0
+      },
+      {
+        "kind": "QUERY",
+        "startedAt": "2026-10-26T04:14:22.930001Z",
+        "finishedAt": "2026-10-26T04:14:22.933518Z",
+        "durationMillis": 3,
+        "thread": "qtp874303441-52",
+        "postgresBackendPid": 585,
+        "sqlSha256": "1a76bf843b5d3cf63449f64418d6bbda5715526fd66ce1a42dbea090584d4be1",
+        "callers": [
+          "org.dromara.web.enterprise.gateway.GatewayServiceIdentity.identity:61",
+          "org.dromara.web.enterprise.gateway.GatewayServiceIdentity.require:45",
+          "org.dromara.web.enterprise.gateway.NativeRequestAdmissionStore.lambda$admit$0:30",
+          "org.dromara.web.enterprise.EnterpriseStore.lambda$tx$0:47"
+        ],
+        "sourceNames": [
+          "enterprise_ai_gateway_service_identity"
+        ],
+        "threadCpuMillis": 0
+      },
+      {
+        "kind": "QUERY",
+        "startedAt": "2026-10-26T04:14:22.934328Z",
+        "finishedAt": "2026-10-26T04:14:22.938502Z",
+        "durationMillis": 4,
+        "thread": "qtp874303441-52",
+        "postgresBackendPid": 585,
+        "sqlSha256": "6fa276da3e16142f1147e904f486b36720b5f69f7d9f7eca0f8077322082cc2c",
+        "callers": [
+          "org.dromara.web.enterprise.gateway.NativeRequestAdmissionStore.registration:116",
+          "org.dromara.web.enterprise.gateway.NativeRequestAdmissionStore.registration:114",
+          "org.dromara.web.enterprise.gateway.NativeRequestAdmissionStore.lambda$admit$0:30",
+          "org.dromara.web.enterprise.EnterpriseStore.lambda$tx$0:47"
+        ],
+        "sourceNames": [
+          "enterprise_ai_native_request_registration"
+        ],
+        "threadCpuMillis": 0
+      },
+      {
+        "kind": "QUERY",
+        "startedAt": "2026-10-26T04:14:22.939949Z",
+        "finishedAt": "2026-10-26T04:14:22.946210Z",
+        "durationMillis": 6,
+        "thread": "qtp874303441-52",
+        "postgresBackendPid": 585,
+        "sqlSha256": "1abd54548857fb91a28059a14ae5c3adc2c2ec0ed261507610cad6a3e5232a6c",
+        "callers": [
+          "org.dromara.web.enterprise.gateway.NativeRequestAdmissionStore.admitted:113",
+          "org.dromara.web.enterprise.gateway.NativeRequestAdmissionStore.lambda$admit$0:31",
+          "org.dromara.web.enterprise.EnterpriseStore.lambda$tx$0:47",
+          "org.dromara.web.enterprise.EnterpriseStore.tx:47"
+        ],
+        "sourceNames": [
+          "enterprise_ai_native_request_admission"
+        ],
+        "threadCpuMillis": 0
+      },
+      {
+        "kind": "QUERY",
+        "startedAt": "2026-10-26T04:14:22.946633Z",
+        "finishedAt": "2026-10-26T04:14:22.951502Z",
+        "durationMillis": 4,
+        "thread": "qtp874303441-52",
+        "postgresBackendPid": 585,
+        "sqlSha256": "2e4b8c4857d1f2207adb6b038d29e993e0b584a2cb140e030cdbbb406f0f55e3",
+        "callers": [
+          "org.dromara.web.enterprise.gateway.NativeRequestAdmissionStore.lambda$admit$0:32",
+          "org.dromara.web.enterprise.EnterpriseStore.lambda$tx$0:47",
+          "org.dromara.web.enterprise.EnterpriseStore.tx:47",
+          "org.dromara.web.enterprise.gateway.NativeRequestAdmissionStore.admit:29"
+        ],
+        "sourceNames": [
+          "enterprise_ai_native_request_registration"
+        ],
+        "threadCpuMillis": 1
+      },
+      {
+        "kind": "QUERY",
+        "startedAt": "2026-10-26T04:14:22.952350Z",
+        "finishedAt": "2026-10-26T04:14:22.959391Z",
+        "durationMillis": 6,
+        "thread": "qtp874303441-52",
+        "postgresBackendPid": 585,
+        "sqlSha256": "3426b476e8fb6401184ca4090f07367330a7e233a894ac67cfef287d9e8893a9",
+        "callers": [
+          "org.dromara.web.enterprise.gateway.GatewayAuthenticationTermination.requireOpenCommit:11",
+          "org.dromara.web.enterprise.gateway.NativeRequestAdmissionStore.lambda$admit$0:35",
+          "org.dromara.web.enterprise.EnterpriseStore.lambda$tx$0:47",
+          "org.dromara.web.enterprise.EnterpriseStore.tx:47"
+        ],
+        "sourceNames": [
+          "enterprise_ai_native_authentication_is_terminated"
+        ],
+        "threadCpuMillis": 0
+      },
+      {
+        "kind": "QUERY",
+        "startedAt": "2026-10-26T04:14:22.959788Z",
+        "finishedAt": "2026-10-26T04:14:22.966962Z",
+        "durationMillis": 7,
+        "thread": "qtp874303441-52",
+        "postgresBackendPid": 585,
+        "sqlSha256": "479c352eafeb952972d31707f10fc2b159050efb12183bd799af21aab44b128d",
+        "callers": [
+          "org.dromara.web.enterprise.gateway.NativeRequestAdmissionStore.lambda$admit$0:36",
+          "org.dromara.web.enterprise.EnterpriseStore.lambda$tx$0:47",
+          "org.dromara.web.enterprise.EnterpriseStore.tx:47",
+          "org.dromara.web.enterprise.gateway.NativeRequestAdmissionStore.admit:29"
+        ],
+        "sourceNames": [
+          "enterprise_ai_native_generation_is_fenced"
+        ],
+        "threadCpuMillis": 0
+      },
+      {
+        "kind": "QUERY",
+        "startedAt": "2026-10-26T04:14:22.967652Z",
+        "finishedAt": "2026-10-26T04:14:22.971805Z",
+        "durationMillis": 4,
+        "thread": "qtp874303441-52",
+        "postgresBackendPid": 585,
+        "sqlSha256": "30582cdb2bed745e6b792caa2510f7a73d9731591ec30ad3b563be05a8d51efa",
+        "callers": [
+          "org.dromara.web.enterprise.EnterpriseStore.lockInstance:57",
+          "org.dromara.web.enterprise.execution.TaskExecutionLimitService.control:192",
+          "org.dromara.web.enterprise.execution.TaskExecutionLimitService.requireNativeHoldCommit:163",
+          "org.dromara.web.enterprise.gateway.NativeRequestAdmissionStore.lambda$admit$0:37"
+        ],
+        "sourceNames": [],
+        "threadCpuMillis": 0
+      },
+      {
+        "kind": "QUERY",
+        "startedAt": "2026-10-26T04:14:22.972139Z",
+        "finishedAt": "2026-10-26T04:14:22.981910Z",
+        "durationMillis": 9,
+        "thread": "qtp874303441-52",
+        "postgresBackendPid": 585,
+        "sqlSha256": "f2b6d8a6489a613ddded47f86771a3c560e51ab37d286d4a8eb50c3a232aa7ea",
+        "callers": [
+          "org.dromara.web.enterprise.execution.TaskExecutionLimitService.control:192",
+          "org.dromara.web.enterprise.execution.TaskExecutionLimitService.requireNativeHoldCommit:163",
+          "org.dromara.web.enterprise.gateway.NativeRequestAdmissionStore.lambda$admit$0:37",
+          "org.dromara.web.enterprise.EnterpriseStore.lambda$tx$0:47"
+        ],
+        "sourceNames": [
+          "enterprise_ai_control_state"
+        ],
+        "threadCpuMillis": 0
+      },
+      {
+        "kind": "QUERY",
+        "startedAt": "2026-10-26T04:14:22.982257Z",
+        "finishedAt": "2026-10-26T04:14:22.987674Z",
+        "durationMillis": 5,
+        "thread": "qtp874303441-52",
+        "postgresBackendPid": 585,
+        "sqlSha256": "c063e3daf26f27226defc175bbd28e83fe588f90b789ca6c07710434c5305bf8",
+        "callers": [
+          "org.dromara.web.enterprise.execution.TaskExecutionLimitService.task:190",
+          "org.dromara.web.enterprise.execution.TaskExecutionLimitService.requireNativeHoldCommit:163",
+          "org.dromara.web.enterprise.gateway.NativeRequestAdmissionStore.lambda$admit$0:37",
+          "org.dromara.web.enterprise.EnterpriseStore.lambda$tx$0:47"
+        ],
+        "sourceNames": [
+          "enterprise_ai_task"
+        ],
+        "threadCpuMillis": 0
+      },
+      {
+        "kind": "QUERY",
+        "startedAt": "2026-10-26T04:14:22.988345Z",
+        "finishedAt": "2026-10-26T04:14:22.994400Z",
+        "durationMillis": 6,
+        "thread": "qtp874303441-52",
+        "postgresBackendPid": 585,
+        "sqlSha256": "6918e258ab0b86e23396f075416fc7eacaea68565d6d807c91594a1ad9e6859c",
+        "callers": [
+          "org.dromara.web.enterprise.execution.TaskExecutionLimitService.runnable:191",
+          "org.dromara.web.enterprise.execution.TaskExecutionLimitService.requireNativeHoldCommit:163",
+          "org.dromara.web.enterprise.gateway.NativeRequestAdmissionStore.lambda$admit$0:37",
+          "org.dromara.web.enterprise.EnterpriseStore.lambda$tx$0:47"
+        ],
+        "sourceNames": [
+          "enterprise_ai_task"
+        ],
+        "threadCpuMillis": 0
+      },
+      {
+        "kind": "QUERY",
+        "startedAt": "2026-10-26T04:14:22.994801Z",
+        "finishedAt": "2026-10-26T04:14:23.002760Z",
+        "durationMillis": 7,
+        "thread": "qtp874303441-52",
+        "postgresBackendPid": 585,
+        "sqlSha256": "30582cdb2bed745e6b792caa2510f7a73d9731591ec30ad3b563be05a8d51efa",
+        "callers": [
+          "org.dromara.web.enterprise.EnterpriseStore.lockInstance:57",
+          "org.dromara.web.enterprise.execution.TaskExecutionLimitService.control:192",
+          "org.dromara.web.enterprise.execution.TaskExecutionLimitService.snapshotCommit:66",
+          "org.dromara.web.enterprise.execution.TaskExecutionLimitService.requireNativeHoldCommit:163"
+        ],
+        "sourceNames": [],
+        "threadCpuMillis": 0
+      },
+      {
+        "kind": "QUERY",
+        "startedAt": "2026-10-26T04:14:23.003332Z",
+        "finishedAt": "2026-10-26T04:14:23.023641Z",
+        "durationMillis": 20,
+        "thread": "qtp874303441-52",
+        "postgresBackendPid": 585,
+        "sqlSha256": "f2b6d8a6489a613ddded47f86771a3c560e51ab37d286d4a8eb50c3a232aa7ea",
+        "callers": [
+          "org.dromara.web.enterprise.execution.TaskExecutionLimitService.control:192",
+          "org.dromara.web.enterprise.execution.TaskExecutionLimitService.snapshotCommit:66",
+          "org.dromara.web.enterprise.execution.TaskExecutionLimitService.requireNativeHoldCommit:163",
+          "org.dromara.web.enterprise.gateway.NativeRequestAdmissionStore.lambda$admit$0:37"
+        ],
+        "sourceNames": [
+          "enterprise_ai_control_state"
+        ],
+        "threadCpuMillis": 0
+      },
+      {
+        "kind": "QUERY",
+        "startedAt": "2026-10-26T04:14:23.024065Z",
+        "finishedAt": "2026-10-26T04:14:23.039300Z",
+        "durationMillis": 14,
+        "thread": "qtp874303441-52",
+        "postgresBackendPid": 585,
+        "sqlSha256": "c063e3daf26f27226defc175bbd28e83fe588f90b789ca6c07710434c5305bf8",
+        "callers": [
+          "org.dromara.web.enterprise.execution.TaskExecutionLimitService.task:190",
+          "org.dromara.web.enterprise.execution.TaskExecutionLimitService.snapshotCommit:66",
+          "org.dromara.web.enterprise.execution.TaskExecutionLimitService.requireNativeHoldCommit:163",
+          "org.dromara.web.enterprise.gateway.NativeRequestAdmissionStore.lambda$admit$0:37"
+        ],
+        "sourceNames": [
+          "enterprise_ai_task"
+        ],
+        "threadCpuMillis": 1
+      },
+      {
+        "kind": "QUERY",
+        "startedAt": "2026-10-26T04:14:23.039976Z",
+        "finishedAt": "2026-10-26T04:14:23.062044Z",
+        "durationMillis": 22,
+        "thread": "qtp874303441-52",
+        "postgresBackendPid": 585,
+        "sqlSha256": "12b05c2a29198479eb0052a6f9263334bfa881892d5c7ec4b54e86b89eb84132",
+        "callers": [
+          "org.dromara.web.enterprise.execution.TaskExecutionLimitService.snapshotCommit:69",
+          "org.dromara.web.enterprise.execution.TaskExecutionLimitService.requireNativeHoldCommit:163",
+          "org.dromara.web.enterprise.gateway.NativeRequestAdmissionStore.lambda$admit$0:37",
+          "org.dromara.web.enterprise.EnterpriseStore.lambda$tx$0:47"
+        ],
+        "sourceNames": [
+          "enterprise_ai_generation",
+          "enterprise_ai_task_call_counts",
+          "enterprise_ai_task_execution_limit",
+          "enterprise_ai_task_execution_pointer",
+          "enterprise_ai_task_generation_clock"
+        ],
+        "threadCpuMillis": 0
+      },
+      {
+        "kind": "QUERY",
+        "startedAt": "2026-10-26T04:14:23.062551Z",
+        "finishedAt": "2026-10-26T04:14:23.138329Z",
+        "durationMillis": 75,
+        "thread": "qtp874303441-52",
+        "postgresBackendPid": 585,
+        "sqlSha256": "63fcaf978d3a4fb8d8f9826f662ec1fafe14b7134902eeaf0b8f0a4903487157",
+        "callers": [
+          "org.dromara.web.enterprise.gateway.NativeRequestAdmissionStore.lambda$admit$0:38",
+          "org.dromara.web.enterprise.EnterpriseStore.lambda$tx$0:47",
+          "org.dromara.web.enterprise.EnterpriseStore.tx:47",
+          "org.dromara.web.enterprise.gateway.NativeRequestAdmissionStore.admit:29"
+        ],
+        "sourceNames": [
+          "enterprise_ai_native_request_admission",
+          "enterprise_ai_native_request_registration"
+        ],
+        "threadCpuMillis": 0
+      },
+      {
+        "kind": "QUERY",
+        "startedAt": "2026-10-26T04:14:23.138851Z",
+        "finishedAt": "2026-10-26T04:14:23.270162Z",
+        "durationMillis": 131,
+        "thread": "qtp874303441-52",
+        "postgresBackendPid": 585,
+        "sqlSha256": "edc6f9eb120df00cfb6b74ada2afe91026bc48c0509dd6e9edef1e34e3847ba8",
+        "callers": [
+          "org.dromara.web.enterprise.gateway.NativeRequestAdmissionStore.lambda$admit$0:42",
+          "org.dromara.web.enterprise.EnterpriseStore.lambda$tx$0:47",
+          "org.dromara.web.enterprise.EnterpriseStore.tx:47",
+          "org.dromara.web.enterprise.gateway.NativeRequestAdmissionStore.admit:29"
+        ],
+        "sourceNames": [
+          "enterprise_ai_native_request_hold",
+          "enterprise_ai_native_request_registration"
+        ],
+        "threadCpuMillis": 0
+      },
+      {
+        "kind": "QUERY",
+        "startedAt": "2026-10-26T04:14:23.270703Z",
+        "finishedAt": "2026-10-26T04:14:23.353142Z",
+        "durationMillis": 82,
+        "thread": "qtp874303441-52",
+        "postgresBackendPid": 585,
+        "sqlSha256": "0636e60570f2e4c0a61fb70064d47fffbf4fd08ba4756c6657a0d32bd09a6324",
+        "callers": [
+          "org.dromara.web.enterprise.gateway.NativeRequestAdmissionStore.lambda$admit$0:49",
+          "org.dromara.web.enterprise.EnterpriseStore.lambda$tx$0:47",
+          "org.dromara.web.enterprise.EnterpriseStore.tx:47",
+          "org.dromara.web.enterprise.gateway.NativeRequestAdmissionStore.admit:29"
+        ],
+        "sourceNames": [
+          "enterprise_ai_native_authenticated_request",
+          "enterprise_ai_native_request_registration"
+        ],
+        "threadCpuMillis": 0
+      },
+      {
+        "kind": "QUERY",
+        "startedAt": "2026-10-26T04:14:23.353555Z",
+        "finishedAt": "2026-10-26T04:14:23.369857Z",
+        "durationMillis": 16,
+        "thread": "qtp874303441-52",
+        "postgresBackendPid": 585,
+        "sqlSha256": "4937207320352e80c4c0d1ff7f67ddea367f7d026263ad6679fc72023f589118",
+        "callers": [
+          "org.dromara.web.enterprise.gateway.NativeRequestAdmissionStore.lambda$admit$0:55",
+          "org.dromara.web.enterprise.EnterpriseStore.lambda$tx$0:47",
+          "org.dromara.web.enterprise.EnterpriseStore.tx:47",
+          "org.dromara.web.enterprise.gateway.NativeRequestAdmissionStore.admit:29"
+        ],
+        "sourceNames": [
+          "enterprise_ai_native_request_hold",
+          "enterprise_ai_native_request_registration"
+        ],
+        "threadCpuMillis": 0
+      },
+      {
+        "kind": "QUERY",
+        "startedAt": "2026-10-26T04:14:23.370235Z",
+        "finishedAt": "2026-10-26T04:14:23.375085Z",
+        "durationMillis": 4,
+        "thread": "qtp874303441-52",
+        "postgresBackendPid": 585,
+        "sqlSha256": "847e309f5d11f22fbf64e36b1a28ebbbeb6cd5b53b3c3c91ae802c4bd94bc234",
+        "callers": [
+          "org.dromara.web.enterprise.gateway.NativeRequestAdmissionStore.hold:120",
+          "org.dromara.web.enterprise.gateway.NativeRequestAdmissionStore.lambda$admit$0:61",
+          "org.dromara.web.enterprise.EnterpriseStore.lambda$tx$0:47",
+          "org.dromara.web.enterprise.EnterpriseStore.tx:47"
+        ],
+        "sourceNames": [
+          "enterprise_ai_native_request_hold"
+        ],
+        "threadCpuMillis": 0
+      },
+      {
+        "kind": "QUERY",
+        "startedAt": "2026-10-26T04:14:23.376942Z",
+        "finishedAt": "2026-10-26T04:14:23.380297Z",
+        "durationMillis": 3,
+        "thread": "qtp874303441-52",
+        "postgresBackendPid": 585,
+        "sqlSha256": "30582cdb2bed745e6b792caa2510f7a73d9731591ec30ad3b563be05a8d51efa",
+        "callers": [
+          "org.dromara.web.enterprise.EnterpriseStore.lockInstance:57",
+          "org.dromara.web.enterprise.execution.NativeTurnActivationService.current:65",
+          "org.dromara.web.enterprise.execution.NativeTurnActivationService.activate:33",
+          "org.dromara.web.enterprise.execution.NativeTurnActivationService.activateRegisteredCommit:31"
+        ],
+        "sourceNames": [],
+        "threadCpuMillis": 0
+      },
+      {
+        "kind": "QUERY",
+        "startedAt": "2026-10-26T04:14:23.380651Z",
+        "finishedAt": "2026-10-26T04:14:23.383302Z",
+        "durationMillis": 2,
+        "thread": "qtp874303441-52",
+        "postgresBackendPid": 585,
+        "sqlSha256": "f2b6d8a6489a613ddded47f86771a3c560e51ab37d286d4a8eb50c3a232aa7ea",
+        "callers": [
+          "org.dromara.web.enterprise.execution.NativeTurnActivationService.current:65",
+          "org.dromara.web.enterprise.execution.NativeTurnActivationService.activate:33",
+          "org.dromara.web.enterprise.execution.NativeTurnActivationService.activateRegisteredCommit:31",
+          "org.dromara.web.enterprise.gateway.NativeBusinessRequestAuthority.confirmRegisteredTurnCommit:50"
+        ],
+        "sourceNames": [
+          "enterprise_ai_control_state"
+        ],
+        "threadCpuMillis": 0
+      },
+      {
+        "kind": "QUERY",
+        "startedAt": "2026-10-26T04:14:23.383634Z",
+        "finishedAt": "2026-10-26T04:14:23.387159Z",
+        "durationMillis": 3,
+        "thread": "qtp874303441-52",
+        "postgresBackendPid": 585,
+        "sqlSha256": "d07664e6804c21f87f4fef5c4e25492243ca32469e04fcd5216f00659382f620",
+        "callers": [
+          "org.dromara.web.enterprise.execution.NativeTurnActivationService.current:66",
+          "org.dromara.web.enterprise.execution.NativeTurnActivationService.activate:33",
+          "org.dromara.web.enterprise.execution.NativeTurnActivationService.activateRegisteredCommit:31",
+          "org.dromara.web.enterprise.gateway.NativeBusinessRequestAuthority.confirmRegisteredTurnCommit:50"
+        ],
+        "sourceNames": [
+          "enterprise_ai_native_request_hold"
+        ],
+        "threadCpuMillis": 0
+      },
+      {
+        "kind": "QUERY",
+        "startedAt": "2026-10-26T04:14:23.388998Z",
+        "finishedAt": "2026-10-26T04:14:23.391760Z",
+        "durationMillis": 2,
+        "thread": "qtp874303441-52",
+        "postgresBackendPid": 585,
+        "sqlSha256": "2ce021ac944dbb9bf6246af1e6a796ab322b84c29edcdbec6b77d42d7ca845dd",
+        "callers": [
+          "org.dromara.web.enterprise.execution.NativeTurnActivationService.current:74",
+          "org.dromara.web.enterprise.execution.NativeTurnActivationService.activate:33",
+          "org.dromara.web.enterprise.execution.NativeTurnActivationService.activateRegisteredCommit:31",
+          "org.dromara.web.enterprise.gateway.NativeBusinessRequestAuthority.confirmRegisteredTurnCommit:50"
+        ],
+        "sourceNames": [
+          "enterprise_ai_native_request_admission"
+        ],
+        "threadCpuMillis": 0
+      },
+      {
+        "kind": "QUERY",
+        "startedAt": "2026-10-26T04:14:23.392707Z",
+        "finishedAt": "2026-10-26T04:14:23.397362Z",
+        "durationMillis": 4,
+        "thread": "qtp874303441-52",
+        "postgresBackendPid": 585,
+        "sqlSha256": "24384bafa545f513d7a391dc13c827ce05d7df8066024266c254163433c43994",
+        "callers": [
+          "org.dromara.web.enterprise.execution.NativeTurnActivationService.current:76",
+          "org.dromara.web.enterprise.execution.NativeTurnActivationService.activate:33",
+          "org.dromara.web.enterprise.execution.NativeTurnActivationService.activateRegisteredCommit:31",
+          "org.dromara.web.enterprise.gateway.NativeBusinessRequestAuthority.confirmRegisteredTurnCommit:50"
+        ],
+        "sourceNames": [
+          "enterprise_ai_generation",
+          "enterprise_ai_generation_preparation"
+        ],
+        "threadCpuMillis": 0
+      },
+      {
+        "kind": "QUERY",
+        "startedAt": "2026-10-26T04:14:23.398008Z",
+        "finishedAt": "2026-10-26T04:14:23.406166Z",
+        "durationMillis": 8,
+        "thread": "qtp874303441-52",
+        "postgresBackendPid": 585,
+        "sqlSha256": "5605f0b65948d6d650cec8d8349136fc05221cb04ceb84e87e447bdefe817403",
+        "callers": [
+          "org.dromara.web.enterprise.execution.NativeTurnActivationService.receiptRows:104",
+          "org.dromara.web.enterprise.execution.NativeTurnActivationService.current:78",
+          "org.dromara.web.enterprise.execution.NativeTurnActivationService.activate:33",
+          "org.dromara.web.enterprise.execution.NativeTurnActivationService.activateRegisteredCommit:31"
+        ],
+        "sourceNames": [
+          "enterprise_ai_native_turn_activation"
+        ],
+        "threadCpuMillis": 0
+      },
+      {
+        "kind": "QUERY",
+        "startedAt": "2026-10-26T04:14:23.406531Z",
+        "finishedAt": "2026-10-26T04:14:23.483447Z",
+        "durationMillis": 76,
+        "thread": "qtp874303441-52",
+        "postgresBackendPid": 585,
+        "sqlSha256": "c3ae76d2294a5a97adc822e13ab60bc21007b2067808cc5ce15f7cfaf3f41f2e",
+        "callers": [
+          "org.dromara.web.enterprise.execution.NativeTurnActivationService.current:81",
+          "org.dromara.web.enterprise.execution.NativeTurnActivationService.activate:33",
+          "org.dromara.web.enterprise.execution.NativeTurnActivationService.activateRegisteredCommit:31",
+          "org.dromara.web.enterprise.gateway.NativeBusinessRequestAuthority.confirmRegisteredTurnCommit:50"
+        ],
+        "sourceNames": [
+          "enterprise_ai_native_turn_hold_source_is_current"
+        ],
+        "threadCpuMillis": 0
+      },
+      {
+        "kind": "QUERY",
+        "startedAt": "2026-10-26T04:14:23.486058Z",
+        "finishedAt": "2026-10-26T04:14:23.490516Z",
+        "durationMillis": 4,
+        "thread": "qtp874303441-52",
+        "postgresBackendPid": 585,
+        "sqlSha256": "30582cdb2bed745e6b792caa2510f7a73d9731591ec30ad3b563be05a8d51efa",
+        "callers": [
+          "org.dromara.web.enterprise.EnterpriseStore.lockInstance:57",
+          "org.dromara.web.enterprise.EnterpriseSessions.checkDesktopOrigin:291",
+          "org.dromara.web.enterprise.EnterpriseSessions.checkDesktopOrigin:283",
+          "org.dromara.web.enterprise.EnterpriseSessions.requireDesktopOriginCommit:274"
+        ],
+        "sourceNames": [],
+        "threadCpuMillis": 0
+      },
+      {
+        "kind": "QUERY",
+        "startedAt": "2026-10-26T04:14:23.490878Z",
+        "finishedAt": "2026-10-26T04:14:23.493911Z",
+        "durationMillis": 2,
+        "thread": "qtp874303441-52",
+        "postgresBackendPid": 585,
+        "sqlSha256": "882493c1174410cec71fe19fb0ca989285e288eab46389a7000aecf545e968d0",
+        "callers": [
+          "org.dromara.web.enterprise.EnterpriseSessions.checkDesktopOrigin:294",
+          "org.dromara.web.enterprise.EnterpriseSessions.checkDesktopOrigin:283",
+          "org.dromara.web.enterprise.EnterpriseSessions.requireDesktopOriginCommit:274",
+          "org.dromara.web.enterprise.EnterpriseSessions.requireDesktopOriginCommit:274"
+        ],
+        "sourceNames": [
+          "enterprise_ai_desktop_identity",
+          "enterprise_ai_desktop_session"
+        ],
+        "threadCpuMillis": 0
+      },
+      {
+        "kind": "QUERY",
+        "startedAt": "2026-10-26T04:14:23.494463Z",
+        "finishedAt": "2026-10-26T04:14:23.497317Z",
+        "durationMillis": 2,
+        "thread": "qtp874303441-52",
+        "postgresBackendPid": 585,
+        "sqlSha256": "12a49099599644f76bbf6597fa92ca55a3e47f4623d61d3caea5e56e6304d373",
+        "callers": [
+          "org.dromara.web.enterprise.execution.ExecutionInstanceService.instanceRow:86",
+          "org.dromara.web.enterprise.execution.ExecutionInstanceService.requireCurrentProofOriginCommit:73",
+          "org.dromara.web.enterprise.execution.NativeTurnActivationService.current:84",
+          "org.dromara.web.enterprise.execution.NativeTurnActivationService.activate:33"
+        ],
+        "sourceNames": [
+          "enterprise_ai_execution_instance"
+        ],
+        "threadCpuMillis": 0
+      },
+      {
+        "kind": "QUERY",
+        "startedAt": "2026-10-26T04:14:23.497700Z",
+        "finishedAt": "2026-10-26T04:14:23.501237Z",
+        "durationMillis": 3,
+        "thread": "qtp874303441-52",
+        "postgresBackendPid": 585,
+        "sqlSha256": "4c502774edf949ff930d80b711b719e6852a76df012e9c2f0e4409b53b0b0cc0",
+        "callers": [
+          "org.dromara.web.enterprise.execution.NativeTurnActivationService.current:89",
+          "org.dromara.web.enterprise.execution.NativeTurnActivationService.activate:33",
+          "org.dromara.web.enterprise.execution.NativeTurnActivationService.activateRegisteredCommit:31",
+          "org.dromara.web.enterprise.gateway.NativeBusinessRequestAuthority.confirmRegisteredTurnCommit:50"
+        ],
+        "sourceNames": [],
+        "threadCpuMillis": 0
+      },
+      {
+        "kind": "QUERY",
+        "startedAt": "2026-10-26T04:14:23.501961Z",
+        "finishedAt": "2026-10-26T04:14:23.511095Z",
+        "durationMillis": 9,
+        "thread": "qtp874303441-52",
+        "postgresBackendPid": 585,
+        "sqlSha256": "a42aad5d3624c89e338977be1a3ad0332f3df25705f86fe7405c4daa214e406a",
+        "callers": [
+          "org.dromara.web.enterprise.model.ModelGrantPolicy.catalog:58",
+          "org.dromara.web.enterprise.model.ModelGrantPolicy.selectedCatalog:53",
+          "org.dromara.web.enterprise.model.DesktopModelCatalogService.requireSelectedCommit:63",
+          "org.dromara.web.enterprise.execution.NativeTurnActivationService.current:91"
+        ],
+        "sourceNames": [
+          "enterprise_ai_model",
+          "enterprise_ai_model_revision",
+          "enterprise_ai_native_credential_reference_fence",
+          "enterprise_ai_native_model_credential",
+          "enterprise_ai_native_provider_credential",
+          "enterprise_ai_operation",
+          "enterprise_ai_price_revision",
+          "enterprise_ai_provider"
+        ],
+        "threadCpuMillis": 0
+      },
+      {
+        "kind": "QUERY",
+        "startedAt": "2026-10-26T04:14:23.512339Z",
+        "finishedAt": "2026-10-26T04:14:23.517003Z",
+        "durationMillis": 4,
+        "thread": "qtp874303441-52",
+        "postgresBackendPid": 585,
+        "sqlSha256": "30582cdb2bed745e6b792caa2510f7a73d9731591ec30ad3b563be05a8d51efa",
+        "callers": [
+          "org.dromara.web.enterprise.EnterpriseStore.lockInstance:57",
+          "org.dromara.web.enterprise.model.NativeModelQualificationService.lambda$blockedReasons$0:28",
+          "org.dromara.web.enterprise.EnterpriseStore.lambda$tx$0:47",
+          "org.dromara.web.enterprise.EnterpriseStore.tx:47"
+        ],
+        "sourceNames": [],
+        "threadCpuMillis": 1
+      },
+      {
+        "kind": "QUERY",
+        "startedAt": "2026-10-26T04:14:23.518713Z",
+        "finishedAt": "2026-10-26T04:14:23.522292Z",
+        "durationMillis": 3,
+        "thread": "qtp874303441-52",
+        "postgresBackendPid": 585,
+        "sqlSha256": "fc123d01ec6225db68dad625163fa9393230c97acab52e75503ee0614cb963ba",
+        "callers": [
+          "org.dromara.web.enterprise.model.NativeModelQualificationService.lambda$blockedReasons$0:29",
+          "org.dromara.web.enterprise.EnterpriseStore.lambda$tx$0:47",
+          "org.dromara.web.enterprise.EnterpriseStore.tx:47",
+          "org.dromara.web.enterprise.model.NativeModelQualificationService.blockedReasons:27"
+        ],
+        "sourceNames": [
+          "enterprise_ai_model",
+          "enterprise_ai_native_model_activation_intent",
+          "enterprise_ai_native_model_activation_receipt",
+          "enterprise_ai_operation"
+        ],
+        "threadCpuMillis": 0
+      },
+      {
+        "kind": "QUERY",
+        "startedAt": "2026-10-26T04:14:23.522732Z",
+        "finishedAt": "2026-10-26T04:14:23.530672Z",
+        "durationMillis": 7,
+        "thread": "qtp874303441-52",
+        "postgresBackendPid": 585,
+        "sqlSha256": "ca2de116b57543808ff80471ff1366f644c0f1b1856f42cb99f7334c8909ea63",
+        "callers": [
+          "org.dromara.web.enterprise.model.NativeModelQualificationService.selected:58",
+          "org.dromara.web.enterprise.model.NativeModelQualificationService.lambda$blockedReasons$0:46",
+          "org.dromara.web.enterprise.EnterpriseStore.lambda$tx$0:47",
+          "org.dromara.web.enterprise.EnterpriseStore.tx:47"
+        ],
+        "sourceNames": [
+          "enterprise_ai_model",
+          "enterprise_ai_model_revision",
+          "enterprise_ai_native_credential_reference_fence",
+          "enterprise_ai_native_model_business_binding",
+          "enterprise_ai_native_model_check_intent",
+          "enterprise_ai_native_model_check_key_ack",
+          "enterprise_ai_native_model_check_key_observation",
+          "enterprise_ai_native_model_check_result",
+          "enterprise_ai_native_model_credential",
+          "enterprise_ai_native_model_retirement_intent",
+          "enterprise_ai_native_model_revision",
+          "enterprise_ai_native_provider_credential",
+          "enterprise_ai_operation",
+          "enterprise_ai_price_revision",
+          "enterprise_ai_provider"
+        ],
+        "threadCpuMillis": 0
+      },
+      {
+        "kind": "QUERY",
+        "startedAt": "2026-10-26T04:14:23.532200Z",
+        "finishedAt": "2026-10-26T04:14:23.539448Z",
+        "durationMillis": 7,
+        "thread": "qtp874303441-52",
+        "postgresBackendPid": 585,
+        "sqlSha256": "9907b88b5de4450d06af7cfcc00f466867ade690794ffab7e638fa5a8429aa4e",
+        "callers": [
+          "org.dromara.web.enterprise.model.NativeModelQualificationCostSource.evaluate:59",
+          "org.dromara.web.enterprise.model.NativeModelQualificationService.evaluate:151",
+          "org.dromara.web.enterprise.model.NativeModelQualificationService.selected:134",
+          "org.dromara.web.enterprise.model.NativeModelQualificationService.lambda$blockedReasons$0:46"
+        ],
+        "sourceNames": [
+          "enterprise_ai_desktop_identity",
+          "enterprise_ai_native_model_business_binding",
+          "enterprise_ai_native_model_check_cost_source",
+          "enterprise_ai_native_model_check_intent",
+          "enterprise_ai_native_model_check_result",
+          "enterprise_ai_native_model_revision"
+        ],
+        "threadCpuMillis": 0
+      },
+      {
+        "kind": "QUERY",
+        "startedAt": "2026-10-26T04:14:23.541826Z",
+        "finishedAt": "2026-10-26T04:14:23.549016Z",
+        "durationMillis": 7,
+        "thread": "qtp874303441-52",
+        "postgresBackendPid": 585,
+        "sqlSha256": "1c3cc51fd686b88e4509e17445f10aec8e9194f679566c08a2e5b570d9ef2733",
+        "callers": [
+          "org.dromara.web.enterprise.model.NativeModelQualificationFleetSource.evaluate:42",
+          "org.dromara.web.enterprise.model.NativeModelQualificationService.evaluate:151",
+          "org.dromara.web.enterprise.model.NativeModelQualificationService.selected:134",
+          "org.dromara.web.enterprise.model.NativeModelQualificationService.lambda$blockedReasons$0:46"
+        ],
+        "sourceNames": [
+          "enterprise_ai_native_model_business_binding",
+          "enterprise_ai_native_model_check_cost_source",
+          "enterprise_ai_native_model_check_fleet_source",
+          "enterprise_ai_native_model_check_intent",
+          "enterprise_ai_native_model_check_result"
+        ],
+        "threadCpuMillis": 0
+      },
+      {
+        "kind": "QUERY",
+        "startedAt": "2026-10-26T04:14:23.551787Z",
+        "finishedAt": "2026-10-26T04:14:23.561451Z",
+        "durationMillis": 9,
+        "thread": "qtp874303441-52",
+        "postgresBackendPid": 585,
+        "sqlSha256": "30582cdb2bed745e6b792caa2510f7a73d9731591ec30ad3b563be05a8d51efa",
+        "callers": [
+          "org.dromara.web.enterprise.EnterpriseStore.lockInstance:57",
+          "org.dromara.web.enterprise.gateway.NativeDirectIngressService.lambda$requireCurrent$3:111",
+          "org.dromara.web.enterprise.EnterpriseStore.lambda$tx$0:47",
+          "org.dromara.web.enterprise.EnterpriseStore.tx:47"
+        ],
+        "sourceNames": [],
+        "threadCpuMillis": 0
+      },
+      {
+        "kind": "QUERY",
+        "startedAt": "2026-10-26T04:14:23.561915Z",
+        "finishedAt": "2026-10-26T04:14:23.564717Z",
+        "durationMillis": 2,
+        "thread": "qtp874303441-52",
+        "postgresBackendPid": 585,
+        "sqlSha256": "4c502774edf949ff930d80b711b719e6852a76df012e9c2f0e4409b53b0b0cc0",
+        "callers": [
+          "org.dromara.web.enterprise.gateway.NativeDirectIngressService.now:200",
+          "org.dromara.web.enterprise.gateway.NativeDirectIngressService.lambda$requireCurrent$3:111",
+          "org.dromara.web.enterprise.EnterpriseStore.lambda$tx$0:47",
+          "org.dromara.web.enterprise.EnterpriseStore.tx:47"
+        ],
+        "sourceNames": [],
+        "threadCpuMillis": 0
+      },
+      {
+        "kind": "QUERY",
+        "startedAt": "2026-10-26T04:14:23.565122Z",
+        "finishedAt": "2026-10-26T04:14:23.567993Z",
+        "durationMillis": 2,
+        "thread": "qtp874303441-52",
+        "postgresBackendPid": 585,
+        "sqlSha256": "f2bf7fa16626c0cebbd186c5763653c5bb3498b0ff85171f271b747b54bf94e6",
+        "callers": [
+          "org.dromara.web.enterprise.gateway.NativeDirectIngressService.currentLocked:142",
+          "org.dromara.web.enterprise.gateway.NativeDirectIngressService.lambda$requireCurrent$3:111",
+          "org.dromara.web.enterprise.EnterpriseStore.lambda$tx$0:47",
+          "org.dromara.web.enterprise.EnterpriseStore.tx:47"
+        ],
+        "sourceNames": [
+          "enterprise_ai_native_direct_ingress"
+        ],
+        "threadCpuMillis": 0
+      },
+      {
+        "kind": "QUERY",
+        "startedAt": "2026-10-26T04:14:23.568434Z",
+        "finishedAt": "2026-10-26T04:14:23.576811Z",
+        "durationMillis": 8,
+        "thread": "qtp874303441-52",
+        "postgresBackendPid": 585,
+        "sqlSha256": "e0b1c519949b748933526944662e3b522d4b767b28eaacb85c61eb996b580dd8",
+        "callers": [
+          "org.dromara.web.enterprise.gateway.NativeDirectIngressService.enterprise:199",
+          "org.dromara.web.enterprise.gateway.NativeDirectIngressService.verify:135",
+          "org.dromara.web.enterprise.gateway.NativeDirectIngressService.currentLocked:145",
+          "org.dromara.web.enterprise.gateway.NativeDirectIngressService.lambda$requireCurrent$3:111"
+        ],
+        "sourceNames": [
+          "enterprise_ai_desktop_identity"
+        ],
+        "threadCpuMillis": 0
+      },
+      {
+        "kind": "QUERY",
+        "startedAt": "2026-10-26T04:14:23.581671Z",
+        "finishedAt": "2026-10-26T04:14:23.589605Z",
+        "durationMillis": 7,
+        "thread": "qtp874303441-52",
+        "postgresBackendPid": 585,
+        "sqlSha256": "092397bea29550521af6365c9029628a7be9165a48266f014d265d91253ef9eb",
+        "callers": [
+          "org.dromara.web.enterprise.gateway.NativeDirectIngressService.parent:157",
+          "org.dromara.web.enterprise.gateway.NativeDirectIngressService.currentLocked:151",
+          "org.dromara.web.enterprise.gateway.NativeDirectIngressService.lambda$requireCurrent$3:111",
+          "org.dromara.web.enterprise.EnterpriseStore.lambda$tx$0:47"
+        ],
+        "sourceNames": [
+          "enterprise_ai_desktop_identity",
+          "enterprise_ai_native_fleet_observation"
+        ],
+        "threadCpuMillis": 1
+      },
+      {
+        "kind": "QUERY",
+        "startedAt": "2026-10-26T04:14:23.595757Z",
+        "finishedAt": "2026-10-26T04:14:23.600304Z",
+        "durationMillis": 4,
+        "thread": "qtp874303441-52",
+        "postgresBackendPid": 585,
+        "sqlSha256": "88a8c76454f998aee20308aec22da2bb51aacb7a1796d54159bff664a203d82d",
+        "callers": [
+          "org.dromara.web.enterprise.gateway.NativeDirectIngressService.lambda$requireCurrent$3:113",
+          "org.dromara.web.enterprise.EnterpriseStore.lambda$tx$0:47",
+          "org.dromara.web.enterprise.EnterpriseStore.tx:47",
+          "org.dromara.web.enterprise.gateway.NativeDirectIngressService.requireCurrent:110"
+        ],
+        "sourceNames": [
+          "enterprise_ai_native_direct_ingress"
+        ],
+        "threadCpuMillis": 0
+      },
+      {
+        "kind": "QUERY",
+        "startedAt": "2026-10-26T04:14:23.600768Z",
+        "finishedAt": "2026-10-26T04:14:23.604645Z",
+        "durationMillis": 3,
+        "thread": "qtp874303441-52",
+        "postgresBackendPid": 585,
+        "sqlSha256": "e0b1c519949b748933526944662e3b522d4b767b28eaacb85c61eb996b580dd8",
+        "callers": [
+          "org.dromara.web.enterprise.gateway.NativeDirectIngressService.enterprise:199",
+          "org.dromara.web.enterprise.gateway.NativeDirectIngressService.verify:135",
+          "org.dromara.web.enterprise.gateway.NativeDirectIngressService.lambda$requireCurrent$3:115",
+          "org.dromara.web.enterprise.EnterpriseStore.lambda$tx$0:47"
+        ],
+        "sourceNames": [
+          "enterprise_ai_desktop_identity"
+        ],
+        "threadCpuMillis": 0
+      },
+      {
+        "kind": "QUERY",
+        "startedAt": "2026-10-26T04:14:23.608340Z",
+        "finishedAt": "2026-10-26T04:14:23.621257Z",
+        "durationMillis": 12,
+        "thread": "qtp874303441-52",
+        "postgresBackendPid": 585,
+        "sqlSha256": "30582cdb2bed745e6b792caa2510f7a73d9731591ec30ad3b563be05a8d51efa",
+        "callers": [
+          "org.dromara.web.enterprise.EnterpriseStore.lockInstance:57",
+          "org.dromara.web.enterprise.gateway.NativeHostPidMapService.lambda$currentMaps$3:75",
+          "org.dromara.web.enterprise.EnterpriseStore.lambda$tx$0:47",
+          "org.dromara.web.enterprise.EnterpriseStore.tx:47"
+        ],
+        "sourceNames": [],
+        "threadCpuMillis": 0
+      },
+      {
+        "kind": "QUERY",
+        "startedAt": "2026-10-26T04:14:23.621789Z",
+        "finishedAt": "2026-10-26T04:14:23.630949Z",
+        "durationMillis": 7,
+        "thread": "qtp874303441-52",
+        "postgresBackendPid": 585,
+        "sqlSha256": "4c502774edf949ff930d80b711b719e6852a76df012e9c2f0e4409b53b0b0cc0",
+        "callers": [
+          "org.dromara.web.enterprise.gateway.NativeHostPidMapService.now:173",
+          "org.dromara.web.enterprise.gateway.NativeHostPidMapService.lambda$currentMaps$3:75",
+          "org.dromara.web.enterprise.EnterpriseStore.lambda$tx$0:47",
+          "org.dromara.web.enterprise.EnterpriseStore.tx:47"
+        ],
+        "sourceNames": [],
+        "threadCpuMillis": 0
+      },
+      {
+        "kind": "QUERY",
+        "startedAt": "2026-10-26T04:14:23.631270Z",
+        "finishedAt": "2026-10-26T04:14:23.638110Z",
+        "durationMillis": 6,
+        "thread": "qtp874303441-52",
+        "postgresBackendPid": 585,
+        "sqlSha256": "e0b1c519949b748933526944662e3b522d4b767b28eaacb85c61eb996b580dd8",
+        "callers": [
+          "org.dromara.web.enterprise.gateway.NativeHostPidMapService.enterprise:172",
+          "org.dromara.web.enterprise.gateway.NativeHostPidMapService.lambda$currentMaps$3:75",
+          "org.dromara.web.enterprise.EnterpriseStore.lambda$tx$0:47",
+          "org.dromara.web.enterprise.EnterpriseStore.tx:47"
+        ],
+        "sourceNames": [
+          "enterprise_ai_desktop_identity"
+        ],
+        "threadCpuMillis": 0
+      },
+      {
+        "kind": "QUERY",
+        "startedAt": "2026-10-26T04:14:23.638577Z",
+        "finishedAt": "2026-10-26T04:14:23.641294Z",
+        "durationMillis": 2,
+        "thread": "qtp874303441-52",
+        "postgresBackendPid": 585,
+        "sqlSha256": "a57dc0dd49101ac04c35a52488c1760ba1225af33382c7d13352d7f9abcf3a75",
+        "callers": [
+          "org.dromara.web.enterprise.gateway.NativeHostPidMapService.lambda$currentMaps$3:82",
+          "org.dromara.web.enterprise.EnterpriseStore.lambda$tx$0:47",
+          "org.dromara.web.enterprise.EnterpriseStore.tx:47",
+          "org.dromara.web.enterprise.gateway.NativeHostPidMapService.currentMaps:74"
+        ],
+        "sourceNames": [
+          "enterprise_ai_native_host_pid_map"
+        ],
+        "threadCpuMillis": 0
+      },
+      {
+        "kind": "QUERY",
+        "startedAt": "2026-10-26T04:14:23.646485Z",
+        "finishedAt": "2026-10-26T04:14:23.653679Z",
+        "durationMillis": 7,
+        "thread": "qtp874303441-52",
+        "postgresBackendPid": 585,
+        "sqlSha256": "96d62e4e6d5eddc2c024c8d6a3000436264796a95a6fd4e275c7853da39658d2",
+        "callers": [
+          "org.dromara.web.enterprise.gateway.NativeHostPidMapService.parent:110",
+          "org.dromara.web.enterprise.gateway.NativeHostPidMapService.lambda$currentMaps$3:100",
+          "org.dromara.web.enterprise.EnterpriseStore.lambda$tx$0:47",
+          "org.dromara.web.enterprise.EnterpriseStore.tx:47"
+        ],
+        "sourceNames": [
+          "enterprise_ai_desktop_identity",
+          "enterprise_ai_native_fleet_observation",
+          "enterprise_ai_native_process_census"
+        ],
+        "threadCpuMillis": 0
+      },
+      {
+        "kind": "QUERY",
+        "startedAt": "2026-10-26T04:14:23.663299Z",
+        "finishedAt": "2026-10-26T04:14:23.671123Z",
+        "durationMillis": 7,
+        "thread": "qtp874303441-52",
+        "postgresBackendPid": 585,
+        "sqlSha256": "d5e7246ba325214487a48d116cdacfd3a35f0c53eda183c65bc9cffeb991a6b8",
+        "callers": [
+          "org.dromara.web.enterprise.gateway.NativeDirectIngressService.matchCurrentWorker:187",
+          "org.dromara.web.enterprise.gateway.NativeDirectIngressService.lambda$requireCurrent$3:121",
+          "org.dromara.web.enterprise.EnterpriseStore.lambda$tx$0:47",
+          "org.dromara.web.enterprise.EnterpriseStore.tx:47"
+        ],
+        "sourceNames": [
+          "enterprise_ai_native_process_census"
+        ],
+        "threadCpuMillis": 0
+      },
+      {
+        "kind": "QUERY",
+        "startedAt": "2026-10-26T04:14:23.671756Z",
+        "finishedAt": "2026-10-26T04:14:23.676115Z",
+        "durationMillis": 4,
+        "thread": "qtp874303441-52",
+        "postgresBackendPid": 585,
+        "sqlSha256": "c6b6aedf990567c53b1ab5c404060124624c003ed73ebc994db90fb9839af89f",
+        "callers": [
+          "org.dromara.web.enterprise.model.NativeModelQualificationFeeSource.evaluate:27",
+          "org.dromara.web.enterprise.model.NativeModelQualificationService.evaluate:151",
+          "org.dromara.web.enterprise.model.NativeModelQualificationService.selected:134",
+          "org.dromara.web.enterprise.model.NativeModelQualificationService.lambda$blockedReasons$0:46"
+        ],
+        "sourceNames": [
+          "enterprise_ai_native_model_check_call_claim",
+          "enterprise_ai_native_model_check_fee_observation",
+          "enterprise_ai_native_model_check_key_observation",
+          "enterprise_ai_native_model_check_result"
+        ],
+        "threadCpuMillis": 0
+      },
+      {
+        "kind": "QUERY",
+        "startedAt": "2026-10-26T04:14:23.678221Z",
+        "finishedAt": "2026-10-26T04:14:23.683599Z",
+        "durationMillis": 5,
+        "thread": "qtp874303441-52",
+        "postgresBackendPid": 585,
+        "sqlSha256": "13ddd9039bf85d21ae11229ba52c22cefab6014f6f4c0024ec95042dd944dc1e",
+        "callers": [
+          "org.dromara.web.enterprise.model.DesktopModelCatalogService.requireSelectedCommit:66",
+          "org.dromara.web.enterprise.execution.NativeTurnActivationService.current:91",
+          "org.dromara.web.enterprise.execution.NativeTurnActivationService.activate:33",
+          "org.dromara.web.enterprise.execution.NativeTurnActivationService.activateRegisteredCommit:31"
+        ],
+        "sourceNames": [
+          "enterprise_ai_model",
+          "enterprise_ai_model_revision"
+        ],
+        "threadCpuMillis": 0
+      },
+      {
+        "kind": "QUERY",
+        "startedAt": "2026-10-26T04:14:23.684406Z",
+        "finishedAt": "2026-10-26T04:14:23.690003Z",
+        "durationMillis": 5,
+        "thread": "qtp874303441-52",
+        "postgresBackendPid": 585,
+        "sqlSha256": "30582cdb2bed745e6b792caa2510f7a73d9731591ec30ad3b563be05a8d51efa",
+        "callers": [
+          "org.dromara.web.enterprise.EnterpriseStore.lockInstance:57",
+          "org.dromara.web.enterprise.execution.TaskExecutionLimitService.control:192",
+          "org.dromara.web.enterprise.execution.TaskExecutionLimitService.snapshotCommit:66",
+          "org.dromara.web.enterprise.execution.NativeTurnActivationService.current:98"
+        ],
+        "sourceNames": [],
+        "threadCpuMillis": 0
+      },
+      {
+        "kind": "QUERY",
+        "startedAt": "2026-10-26T04:14:23.690773Z",
+        "finishedAt": "2026-10-26T04:14:23.696786Z",
+        "durationMillis": 5,
+        "thread": "qtp874303441-52",
+        "postgresBackendPid": 585,
+        "sqlSha256": "f2b6d8a6489a613ddded47f86771a3c560e51ab37d286d4a8eb50c3a232aa7ea",
+        "callers": [
+          "org.dromara.web.enterprise.execution.TaskExecutionLimitService.control:192",
+          "org.dromara.web.enterprise.execution.TaskExecutionLimitService.snapshotCommit:66",
+          "org.dromara.web.enterprise.execution.NativeTurnActivationService.current:98",
+          "org.dromara.web.enterprise.execution.NativeTurnActivationService.activate:33"
+        ],
+        "sourceNames": [
+          "enterprise_ai_control_state"
+        ],
+        "threadCpuMillis": 0
+      },
+      {
+        "kind": "QUERY",
+        "startedAt": "2026-10-26T04:14:23.697511Z",
+        "finishedAt": "2026-10-26T04:14:23.703436Z",
+        "durationMillis": 5,
+        "thread": "qtp874303441-52",
+        "postgresBackendPid": 585,
+        "sqlSha256": "c063e3daf26f27226defc175bbd28e83fe588f90b789ca6c07710434c5305bf8",
+        "callers": [
+          "org.dromara.web.enterprise.execution.TaskExecutionLimitService.task:190",
+          "org.dromara.web.enterprise.execution.TaskExecutionLimitService.snapshotCommit:66",
+          "org.dromara.web.enterprise.execution.NativeTurnActivationService.current:98",
+          "org.dromara.web.enterprise.execution.NativeTurnActivationService.activate:33"
+        ],
+        "sourceNames": [
+          "enterprise_ai_task"
+        ],
+        "threadCpuMillis": 0
+      },
+      {
+        "kind": "QUERY",
+        "startedAt": "2026-10-26T04:14:23.703815Z",
+        "finishedAt": "2026-10-26T04:14:23.709652Z",
+        "durationMillis": 5,
+        "thread": "qtp874303441-52",
+        "postgresBackendPid": 585,
+        "sqlSha256": "12b05c2a29198479eb0052a6f9263334bfa881892d5c7ec4b54e86b89eb84132",
+        "callers": [
+          "org.dromara.web.enterprise.execution.TaskExecutionLimitService.snapshotCommit:69",
+          "org.dromara.web.enterprise.execution.NativeTurnActivationService.current:98",
+          "org.dromara.web.enterprise.execution.NativeTurnActivationService.activate:33",
+          "org.dromara.web.enterprise.execution.NativeTurnActivationService.activateRegisteredCommit:31"
+        ],
+        "sourceNames": [
+          "enterprise_ai_generation",
+          "enterprise_ai_task_call_counts",
+          "enterprise_ai_task_execution_limit",
+          "enterprise_ai_task_execution_pointer",
+          "enterprise_ai_task_generation_clock"
+        ],
+        "threadCpuMillis": 0
+      },
+      {
+        "kind": "QUERY",
+        "startedAt": "2026-10-26T04:14:23.710140Z",
+        "finishedAt": "2026-10-26T04:14:23.713312Z",
+        "durationMillis": 3,
+        "thread": "qtp874303441-52",
+        "postgresBackendPid": 585,
+        "sqlSha256": "5605f0b65948d6d650cec8d8349136fc05221cb04ceb84e87e447bdefe817403",
+        "callers": [
+          "org.dromara.web.enterprise.execution.NativeTurnActivationService.receiptRows:104",
+          "org.dromara.web.enterprise.execution.NativeTurnActivationService.activate:33",
+          "org.dromara.web.enterprise.execution.NativeTurnActivationService.activateRegisteredCommit:31",
+          "org.dromara.web.enterprise.gateway.NativeBusinessRequestAuthority.confirmRegisteredTurnCommit:50"
+        ],
+        "sourceNames": [
+          "enterprise_ai_native_turn_activation"
+        ],
+        "threadCpuMillis": 0
+      },
+      {
+        "kind": "QUERY",
+        "startedAt": "2026-10-26T04:14:23.714059Z",
+        "finishedAt": "2026-10-26T04:14:23.807490Z",
+        "durationMillis": 93,
+        "thread": "qtp874303441-52",
+        "postgresBackendPid": 585,
+        "sqlSha256": "f981a2b80f3f0db9df62028de061fc057d6b1d3c7ed9cf4d0a688afb274c810e",
+        "callers": [
+          "org.dromara.web.enterprise.execution.NativeTurnActivationService.activate:36",
+          "org.dromara.web.enterprise.execution.NativeTurnActivationService.activateRegisteredCommit:31",
+          "org.dromara.web.enterprise.gateway.NativeBusinessRequestAuthority.confirmRegisteredTurnCommit:50",
+          "org.dromara.web.enterprise.gateway.NativeRequestAdmissionStore.lambda$admit$0:61"
+        ],
+        "sourceNames": [
+          "enterprise_ai_native_turn_activation"
+        ],
+        "threadCpuMillis": 0
+      },
+      {
+        "kind": "QUERY",
+        "startedAt": "2026-10-26T04:14:23.808119Z",
+        "finishedAt": "2026-10-26T04:14:23.874463Z",
+        "durationMillis": 66,
+        "thread": "qtp874303441-52",
+        "postgresBackendPid": 585,
+        "sqlSha256": "b6181994747ebff3a01d0d409caf3fa439e2faec1132936b665aa80f7737cad6",
+        "callers": [
+          "org.dromara.web.enterprise.execution.NativeTurnActivationService.activate:40",
+          "org.dromara.web.enterprise.execution.NativeTurnActivationService.activateRegisteredCommit:31",
+          "org.dromara.web.enterprise.gateway.NativeBusinessRequestAuthority.confirmRegisteredTurnCommit:50",
+          "org.dromara.web.enterprise.gateway.NativeRequestAdmissionStore.lambda$admit$0:61"
+        ],
+        "sourceNames": [
+          "enterprise_ai_generation"
+        ],
+        "threadCpuMillis": 0
+      },
+      {
+        "kind": "QUERY",
+        "startedAt": "2026-10-26T04:14:23.875330Z",
+        "finishedAt": "2026-10-26T04:14:23.884360Z",
+        "durationMillis": 9,
+        "thread": "qtp874303441-52",
+        "postgresBackendPid": 585,
+        "sqlSha256": "6f89b5675998cb03b09a1c24fdd126401b5f3c10556abd51f33ff4bdd65cc7eb",
+        "callers": [
+          "org.dromara.web.enterprise.execution.NativeTurnActivationService.activate:41",
+          "org.dromara.web.enterprise.execution.NativeTurnActivationService.activateRegisteredCommit:31",
+          "org.dromara.web.enterprise.gateway.NativeBusinessRequestAuthority.confirmRegisteredTurnCommit:50",
+          "org.dromara.web.enterprise.gateway.NativeRequestAdmissionStore.lambda$admit$0:61"
+        ],
+        "sourceNames": [
+          "enterprise_ai_binding"
+        ],
+        "threadCpuMillis": 0
+      },
+      {
+        "kind": "QUERY",
+        "startedAt": "2026-10-26T04:14:23.884714Z",
+        "finishedAt": "2026-10-26T04:14:23.887703Z",
+        "durationMillis": 2,
+        "thread": "qtp874303441-52",
+        "postgresBackendPid": 585,
+        "sqlSha256": "8696fd0c6ea9462c905cba67b71b97a117be209796789bcd9950e7af7f449fc7",
+        "callers": [
+          "org.dromara.web.enterprise.execution.NativeTurnActivationService.activate:42",
+          "org.dromara.web.enterprise.execution.NativeTurnActivationService.activateRegisteredCommit:31",
+          "org.dromara.web.enterprise.gateway.NativeBusinessRequestAuthority.confirmRegisteredTurnCommit:50",
+          "org.dromara.web.enterprise.gateway.NativeRequestAdmissionStore.lambda$admit$0:61"
+        ],
+        "sourceNames": [
+          "enterprise_ai_task"
+        ],
+        "threadCpuMillis": 0
+      },
+      {
+        "kind": "QUERY",
+        "startedAt": "2026-10-26T04:14:23.888132Z",
+        "finishedAt": "2026-10-26T04:14:23.890557Z",
+        "durationMillis": 2,
+        "thread": "qtp874303441-52",
+        "postgresBackendPid": 585,
+        "sqlSha256": "30582cdb2bed745e6b792caa2510f7a73d9731591ec30ad3b563be05a8d51efa",
+        "callers": [
+          "org.dromara.web.enterprise.EnterpriseStore.lockInstance:57",
+          "org.dromara.web.enterprise.execution.TaskExecutionLimitService.control:192",
+          "org.dromara.web.enterprise.execution.TaskExecutionLimitService.requireNativeDispatchCommit:167",
+          "org.dromara.web.enterprise.execution.NativeTurnActivationService.activate:53"
+        ],
+        "sourceNames": [],
+        "threadCpuMillis": 0
+      },
+      {
+        "kind": "QUERY",
+        "startedAt": "2026-10-26T04:14:23.890812Z",
+        "finishedAt": "2026-10-26T04:14:23.894459Z",
+        "durationMillis": 3,
+        "thread": "qtp874303441-52",
+        "postgresBackendPid": 585,
+        "sqlSha256": "f2b6d8a6489a613ddded47f86771a3c560e51ab37d286d4a8eb50c3a232aa7ea",
+        "callers": [
+          "org.dromara.web.enterprise.execution.TaskExecutionLimitService.control:192",
+          "org.dromara.web.enterprise.execution.TaskExecutionLimitService.requireNativeDispatchCommit:167",
+          "org.dromara.web.enterprise.execution.NativeTurnActivationService.activate:53",
+          "org.dromara.web.enterprise.execution.NativeTurnActivationService.activateRegisteredCommit:31"
+        ],
+        "sourceNames": [
+          "enterprise_ai_control_state"
+        ],
+        "threadCpuMillis": 0
+      },
+      {
+        "kind": "QUERY",
+        "startedAt": "2026-10-26T04:14:23.894823Z",
+        "finishedAt": "2026-10-26T04:14:23.898434Z",
+        "durationMillis": 3,
+        "thread": "qtp874303441-52",
+        "postgresBackendPid": 585,
+        "sqlSha256": "7b13ecab4c121ab34a1944dce602e15f9262aaa923c4bf00d40b4d62f860dc74",
+        "callers": [
+          "org.dromara.web.enterprise.execution.TaskExecutionLimitService.requireNativeDispatchCommit:168",
+          "org.dromara.web.enterprise.execution.NativeTurnActivationService.activate:53",
+          "org.dromara.web.enterprise.execution.NativeTurnActivationService.activateRegisteredCommit:31",
+          "org.dromara.web.enterprise.gateway.NativeBusinessRequestAuthority.confirmRegisteredTurnCommit:50"
+        ],
+        "sourceNames": [
+          "enterprise_ai_generation",
+          "enterprise_ai_native_request_hold"
+        ],
+        "threadCpuMillis": 0
+      },
+      {
+        "kind": "QUERY",
+        "startedAt": "2026-10-26T04:14:23.899156Z",
+        "finishedAt": "2026-10-26T04:14:23.903341Z",
+        "durationMillis": 4,
+        "thread": "qtp874303441-52",
+        "postgresBackendPid": 585,
+        "sqlSha256": "c063e3daf26f27226defc175bbd28e83fe588f90b789ca6c07710434c5305bf8",
+        "callers": [
+          "org.dromara.web.enterprise.execution.TaskExecutionLimitService.task:190",
+          "org.dromara.web.enterprise.execution.TaskExecutionLimitService.requireNativeDispatchCommit:170",
+          "org.dromara.web.enterprise.execution.NativeTurnActivationService.activate:53",
+          "org.dromara.web.enterprise.execution.NativeTurnActivationService.activateRegisteredCommit:31"
+        ],
+        "sourceNames": [
+          "enterprise_ai_task"
+        ],
+        "threadCpuMillis": 0
+      },
+      {
+        "kind": "QUERY",
+        "startedAt": "2026-10-26T04:14:23.903932Z",
+        "finishedAt": "2026-10-26T04:14:23.907659Z",
+        "durationMillis": 3,
+        "thread": "qtp874303441-52",
+        "postgresBackendPid": 585,
+        "sqlSha256": "6918e258ab0b86e23396f075416fc7eacaea68565d6d807c91594a1ad9e6859c",
+        "callers": [
+          "org.dromara.web.enterprise.execution.TaskExecutionLimitService.runnable:191",
+          "org.dromara.web.enterprise.execution.TaskExecutionLimitService.requireNativeDispatchCommit:170",
+          "org.dromara.web.enterprise.execution.NativeTurnActivationService.activate:53",
+          "org.dromara.web.enterprise.execution.NativeTurnActivationService.activateRegisteredCommit:31"
+        ],
+        "sourceNames": [
+          "enterprise_ai_task"
+        ],
+        "threadCpuMillis": 0
+      },
+      {
+        "kind": "QUERY",
+        "startedAt": "2026-10-26T04:14:23.908196Z",
+        "finishedAt": "2026-10-26T04:14:23.912008Z",
+        "durationMillis": 3,
+        "thread": "qtp874303441-52",
+        "postgresBackendPid": 585,
+        "sqlSha256": "30582cdb2bed745e6b792caa2510f7a73d9731591ec30ad3b563be05a8d51efa",
+        "callers": [
+          "org.dromara.web.enterprise.EnterpriseStore.lockInstance:57",
+          "org.dromara.web.enterprise.execution.TaskExecutionLimitService.control:192",
+          "org.dromara.web.enterprise.execution.TaskExecutionLimitService.snapshotCommit:66",
+          "org.dromara.web.enterprise.execution.TaskExecutionLimitService.requireNativeDispatchCommit:170"
+        ],
+        "sourceNames": [],
+        "threadCpuMillis": 0
+      },
+      {
+        "kind": "QUERY",
+        "startedAt": "2026-10-26T04:14:23.912371Z",
+        "finishedAt": "2026-10-26T04:14:23.917081Z",
+        "durationMillis": 4,
+        "thread": "qtp874303441-52",
+        "postgresBackendPid": 585,
+        "sqlSha256": "f2b6d8a6489a613ddded47f86771a3c560e51ab37d286d4a8eb50c3a232aa7ea",
+        "callers": [
+          "org.dromara.web.enterprise.execution.TaskExecutionLimitService.control:192",
+          "org.dromara.web.enterprise.execution.TaskExecutionLimitService.snapshotCommit:66",
+          "org.dromara.web.enterprise.execution.TaskExecutionLimitService.requireNativeDispatchCommit:170",
+          "org.dromara.web.enterprise.execution.NativeTurnActivationService.activate:53"
+        ],
+        "sourceNames": [
+          "enterprise_ai_control_state"
+        ],
+        "threadCpuMillis": 0
+      },
+      {
+        "kind": "QUERY",
+        "startedAt": "2026-10-26T04:14:23.917497Z",
+        "finishedAt": "2026-10-26T04:14:23.920296Z",
+        "durationMillis": 2,
+        "thread": "qtp874303441-52",
+        "postgresBackendPid": 585,
+        "sqlSha256": "c063e3daf26f27226defc175bbd28e83fe588f90b789ca6c07710434c5305bf8",
+        "callers": [
+          "org.dromara.web.enterprise.execution.TaskExecutionLimitService.task:190",
+          "org.dromara.web.enterprise.execution.TaskExecutionLimitService.snapshotCommit:66",
+          "org.dromara.web.enterprise.execution.TaskExecutionLimitService.requireNativeDispatchCommit:170",
+          "org.dromara.web.enterprise.execution.NativeTurnActivationService.activate:53"
+        ],
+        "sourceNames": [
+          "enterprise_ai_task"
+        ],
+        "threadCpuMillis": 0
+      },
+      {
+        "kind": "QUERY",
+        "startedAt": "2026-10-26T04:14:23.920744Z",
+        "finishedAt": "2026-10-26T04:14:23.925954Z",
+        "durationMillis": 5,
+        "thread": "qtp874303441-52",
+        "postgresBackendPid": 585,
+        "sqlSha256": "12b05c2a29198479eb0052a6f9263334bfa881892d5c7ec4b54e86b89eb84132",
+        "callers": [
+          "org.dromara.web.enterprise.execution.TaskExecutionLimitService.snapshotCommit:69",
+          "org.dromara.web.enterprise.execution.TaskExecutionLimitService.requireNativeDispatchCommit:170",
+          "org.dromara.web.enterprise.execution.NativeTurnActivationService.activate:53",
+          "org.dromara.web.enterprise.execution.NativeTurnActivationService.activateRegisteredCommit:31"
+        ],
+        "sourceNames": [
+          "enterprise_ai_generation",
+          "enterprise_ai_task_call_counts",
+          "enterprise_ai_task_execution_limit",
+          "enterprise_ai_task_execution_pointer",
+          "enterprise_ai_task_generation_clock"
+        ],
+        "threadCpuMillis": 0
+      },
+      {
+        "kind": "QUERY",
+        "startedAt": "2026-10-26T04:14:23.927868Z",
+        "finishedAt": "2026-10-26T04:14:23.931164Z",
+        "durationMillis": 3,
+        "thread": "qtp874303441-52",
+        "postgresBackendPid": 585,
+        "sqlSha256": "5605f0b65948d6d650cec8d8349136fc05221cb04ceb84e87e447bdefe817403",
+        "callers": [
+          "org.dromara.web.enterprise.execution.NativeTurnActivationService.receiptRows:104",
+          "org.dromara.web.enterprise.execution.NativeTurnActivationService.activate:54",
+          "org.dromara.web.enterprise.execution.NativeTurnActivationService.activateRegisteredCommit:31",
+          "org.dromara.web.enterprise.gateway.NativeBusinessRequestAuthority.confirmRegisteredTurnCommit:50"
+        ],
+        "sourceNames": [
+          "enterprise_ai_native_turn_activation"
+        ],
+        "threadCpuMillis": 0
+      },
+      {
+        "kind": "QUERY",
+        "startedAt": "2026-10-26T04:14:23.933476Z",
+        "finishedAt": "2026-10-26T04:14:23.939675Z",
+        "durationMillis": 6,
+        "thread": "qtp874303441-52",
+        "postgresBackendPid": 585,
+        "sqlSha256": "87a14042cf11b0bfca67c133263be18b481fe4539449970082abed47acffedd6",
+        "callers": [
+          "org.dromara.web.enterprise.gateway.NativeBusinessRequestAuthority.adoptCommit:53",
+          "org.dromara.web.enterprise.gateway.NativeBusinessRequestAuthority.confirmRegisteredTurnCommit:50",
+          "org.dromara.web.enterprise.gateway.NativeRequestAdmissionStore.lambda$admit$0:61",
+          "org.dromara.web.enterprise.EnterpriseStore.lambda$tx$0:47"
+        ],
+        "sourceNames": [
+          "enterprise_ai_generation_preparation",
+          "enterprise_ai_native_credential",
+          "enterprise_ai_native_credential_adoption",
+          "enterprise_ai_native_credential_replacement"
+        ],
+        "threadCpuMillis": 0
+      },
+      {
+        "kind": "QUERY",
+        "startedAt": "2026-10-26T04:14:23.940457Z",
+        "finishedAt": "2026-10-26T04:14:23.958557Z",
+        "durationMillis": 18,
+        "thread": "qtp874303441-52",
+        "postgresBackendPid": 585,
+        "sqlSha256": "3aa95bce8df8a30852b40bbafac35af3bd248d035e8f49f092c21a4623f08aae",
+        "callers": [
+          "org.dromara.web.enterprise.gateway.NativeRequestAdmissionStore.lambda$admit$0:62",
+          "org.dromara.web.enterprise.EnterpriseStore.lambda$tx$0:47",
+          "org.dromara.web.enterprise.EnterpriseStore.tx:47",
+          "org.dromara.web.enterprise.gateway.NativeRequestAdmissionStore.admit:29"
+        ],
+        "sourceNames": [
+          "enterprise_ai_native_request_hold"
+        ],
+        "threadCpuMillis": 0
+      },
+      {
+        "kind": "QUERY",
+        "startedAt": "2026-10-26T04:14:23.958946Z",
+        "finishedAt": "2026-10-26T04:14:23.961900Z",
+        "durationMillis": 2,
+        "thread": "qtp874303441-52",
+        "postgresBackendPid": 585,
+        "sqlSha256": "27c5cc19bb30d1b98edc663f17561d4079e644f22ef048376d7ff256df07eb45",
+        "callers": [
+          "org.dromara.web.enterprise.gateway.NativeRequestAdmissionStore.lambda$admit$0:66",
+          "org.dromara.web.enterprise.EnterpriseStore.lambda$tx$0:47",
+          "org.dromara.web.enterprise.EnterpriseStore.tx:47",
+          "org.dromara.web.enterprise.gateway.NativeRequestAdmissionStore.admit:29"
+        ],
+        "sourceNames": [
+          "enterprise_ai_desktop_task_owner"
+        ],
+        "threadCpuMillis": 0
+      },
+      {
+        "kind": "QUERY",
+        "startedAt": "2026-10-26T04:14:23.962794Z",
+        "finishedAt": "2026-10-26T04:14:23.966082Z",
+        "durationMillis": 3,
+        "thread": "qtp874303441-52",
+        "postgresBackendPid": 585,
+        "sqlSha256": "72c1f751de4a1ed396542409aab12e7e5dd41e69270bae3ce8d9ec64372c6da5",
+        "callers": [
+          "org.dromara.web.enterprise.EnterpriseStore.audit:237",
+          "org.dromara.web.enterprise.gateway.NativeRequestAdmissionStore.lambda$admit$0:67",
+          "org.dromara.web.enterprise.EnterpriseStore.lambda$tx$0:47",
+          "org.dromara.web.enterprise.EnterpriseStore.tx:47"
+        ],
+        "sourceNames": [],
+        "threadCpuMillis": 0
+      },
+      {
+        "kind": "QUERY",
+        "startedAt": "2026-10-26T04:14:23.966582Z",
+        "finishedAt": "2026-10-26T04:14:23.969291Z",
+        "durationMillis": 2,
+        "thread": "qtp874303441-52",
+        "postgresBackendPid": 585,
+        "sqlSha256": "31c3a2ce61ee7b28aec68868a0528c7efbf7e380c89c67192595e11890028a16",
+        "callers": [
+          "org.dromara.web.enterprise.EnterpriseStore.audit:242",
+          "org.dromara.web.enterprise.gateway.NativeRequestAdmissionStore.lambda$admit$0:67",
+          "org.dromara.web.enterprise.EnterpriseStore.lambda$tx$0:47",
+          "org.dromara.web.enterprise.EnterpriseStore.tx:47"
+        ],
+        "sourceNames": [],
+        "threadCpuMillis": 0
+      },
+      {
+        "kind": "QUERY",
+        "startedAt": "2026-10-26T04:14:23.970544Z",
+        "finishedAt": "2026-10-26T04:14:23.974918Z",
+        "durationMillis": 4,
+        "thread": "qtp874303441-52",
+        "postgresBackendPid": 585,
+        "sqlSha256": "1abd54548857fb91a28059a14ae5c3adc2c2ec0ed261507610cad6a3e5232a6c",
+        "callers": [
+          "org.dromara.web.enterprise.gateway.NativeRequestAdmissionStore.admitted:113",
+          "org.dromara.web.enterprise.gateway.NativeRequestAdmissionStore.result:112",
+          "org.dromara.web.enterprise.gateway.NativeRequestAdmissionStore.lambda$admit$0:70",
+          "org.dromara.web.enterprise.EnterpriseStore.lambda$tx$0:47"
+        ],
+        "sourceNames": [
+          "enterprise_ai_native_request_admission"
+        ],
+        "threadCpuMillis": 0
+      },
+      {
+        "kind": "QUERY",
+        "startedAt": "2026-10-26T04:14:23.975666Z",
+        "finishedAt": "2026-10-26T04:14:23.978772Z",
+        "durationMillis": 3,
+        "thread": "qtp874303441-52",
+        "postgresBackendPid": 585,
+        "sqlSha256": "847e309f5d11f22fbf64e36b1a28ebbbeb6cd5b53b3c3c91ae802c4bd94bc234",
+        "callers": [
+          "org.dromara.web.enterprise.gateway.NativeRequestAdmissionStore.hold:120",
+          "org.dromara.web.enterprise.gateway.NativeRequestAdmissionStore.result:112",
+          "org.dromara.web.enterprise.gateway.NativeRequestAdmissionStore.lambda$admit$0:70",
+          "org.dromara.web.enterprise.EnterpriseStore.lambda$tx$0:47"
+        ],
+        "sourceNames": [
+          "enterprise_ai_native_request_hold"
+        ],
+        "threadCpuMillis": 0
+      },
+      {
+        "kind": "QUERY",
+        "startedAt": "2026-10-26T04:14:23.979481Z",
+        "finishedAt": "2026-10-26T04:14:23.983496Z",
+        "durationMillis": 3,
+        "thread": "qtp874303441-52",
+        "postgresBackendPid": 585,
+        "sqlSha256": "30582cdb2bed745e6b792caa2510f7a73d9731591ec30ad3b563be05a8d51efa",
+        "callers": [
+          "org.dromara.web.enterprise.EnterpriseStore.lockInstance:57",
+          "org.dromara.web.enterprise.execution.NativeTurnActivationService.current:65",
+          "org.dromara.web.enterprise.execution.NativeTurnActivationService$1.beforeCommit:102",
+          "org.dromara.web.enterprise.EnterpriseStore.tx:47"
+        ],
+        "sourceNames": [],
+        "threadCpuMillis": 0
+      },
+      {
+        "kind": "QUERY",
+        "startedAt": "2026-10-26T04:14:23.983816Z",
+        "finishedAt": "2026-10-26T04:14:23.986757Z",
+        "durationMillis": 2,
+        "thread": "qtp874303441-52",
+        "postgresBackendPid": 585,
+        "sqlSha256": "f2b6d8a6489a613ddded47f86771a3c560e51ab37d286d4a8eb50c3a232aa7ea",
+        "callers": [
+          "org.dromara.web.enterprise.execution.NativeTurnActivationService.current:65",
+          "org.dromara.web.enterprise.execution.NativeTurnActivationService$1.beforeCommit:102",
+          "org.dromara.web.enterprise.EnterpriseStore.tx:47",
+          "org.dromara.web.enterprise.gateway.NativeRequestAdmissionStore.admit:29"
+        ],
+        "sourceNames": [
+          "enterprise_ai_control_state"
+        ],
+        "threadCpuMillis": 0
+      },
+      {
+        "kind": "QUERY",
+        "startedAt": "2026-10-26T04:14:23.987074Z",
+        "finishedAt": "2026-10-26T04:14:23.990779Z",
+        "durationMillis": 3,
+        "thread": "qtp874303441-52",
+        "postgresBackendPid": 585,
+        "sqlSha256": "d07664e6804c21f87f4fef5c4e25492243ca32469e04fcd5216f00659382f620",
+        "callers": [
+          "org.dromara.web.enterprise.execution.NativeTurnActivationService.current:66",
+          "org.dromara.web.enterprise.execution.NativeTurnActivationService$1.beforeCommit:102",
+          "org.dromara.web.enterprise.EnterpriseStore.tx:47",
+          "org.dromara.web.enterprise.gateway.NativeRequestAdmissionStore.admit:29"
+        ],
+        "sourceNames": [
+          "enterprise_ai_native_request_hold"
+        ],
+        "threadCpuMillis": 0
+      },
+      {
+        "kind": "QUERY",
+        "startedAt": "2026-10-26T04:14:23.991302Z",
+        "finishedAt": "2026-10-26T04:14:23.993829Z",
+        "durationMillis": 2,
+        "thread": "qtp874303441-52",
+        "postgresBackendPid": 585,
+        "sqlSha256": "2ce021ac944dbb9bf6246af1e6a796ab322b84c29edcdbec6b77d42d7ca845dd",
+        "callers": [
+          "org.dromara.web.enterprise.execution.NativeTurnActivationService.current:74",
+          "org.dromara.web.enterprise.execution.NativeTurnActivationService$1.beforeCommit:102",
+          "org.dromara.web.enterprise.EnterpriseStore.tx:47",
+          "org.dromara.web.enterprise.gateway.NativeRequestAdmissionStore.admit:29"
+        ],
+        "sourceNames": [
+          "enterprise_ai_native_request_admission"
+        ],
+        "threadCpuMillis": 0
+      },
+      {
+        "kind": "QUERY",
+        "startedAt": "2026-10-26T04:14:23.994172Z",
+        "finishedAt": "2026-10-26T04:14:23.998181Z",
+        "durationMillis": 3,
+        "thread": "qtp874303441-52",
+        "postgresBackendPid": 585,
+        "sqlSha256": "24384bafa545f513d7a391dc13c827ce05d7df8066024266c254163433c43994",
+        "callers": [
+          "org.dromara.web.enterprise.execution.NativeTurnActivationService.current:76",
+          "org.dromara.web.enterprise.execution.NativeTurnActivationService$1.beforeCommit:102",
+          "org.dromara.web.enterprise.EnterpriseStore.tx:47",
+          "org.dromara.web.enterprise.gateway.NativeRequestAdmissionStore.admit:29"
+        ],
+        "sourceNames": [
+          "enterprise_ai_generation",
+          "enterprise_ai_generation_preparation"
+        ],
+        "threadCpuMillis": 0
+      },
+      {
+        "kind": "QUERY",
+        "startedAt": "2026-10-26T04:14:23.998968Z",
+        "finishedAt": "2026-10-26T04:14:24.004463Z",
+        "durationMillis": 5,
+        "thread": "qtp874303441-52",
+        "postgresBackendPid": 585,
+        "sqlSha256": "5605f0b65948d6d650cec8d8349136fc05221cb04ceb84e87e447bdefe817403",
+        "callers": [
+          "org.dromara.web.enterprise.execution.NativeTurnActivationService.receiptRows:104",
+          "org.dromara.web.enterprise.execution.NativeTurnActivationService.current:78",
+          "org.dromara.web.enterprise.execution.NativeTurnActivationService$1.beforeCommit:102",
+          "org.dromara.web.enterprise.EnterpriseStore.tx:47"
+        ],
+        "sourceNames": [
+          "enterprise_ai_native_turn_activation"
+        ],
+        "threadCpuMillis": 0
+      },
+      {
+        "kind": "QUERY",
+        "startedAt": "2026-10-26T04:14:24.004926Z",
+        "finishedAt": "2026-10-26T04:14:24.066780Z",
+        "durationMillis": 61,
+        "thread": "qtp874303441-52",
+        "postgresBackendPid": 585,
+        "sqlSha256": "c3ae76d2294a5a97adc822e13ab60bc21007b2067808cc5ce15f7cfaf3f41f2e",
+        "callers": [
+          "org.dromara.web.enterprise.execution.NativeTurnActivationService.current:81",
+          "org.dromara.web.enterprise.execution.NativeTurnActivationService$1.beforeCommit:102",
+          "org.dromara.web.enterprise.EnterpriseStore.tx:47",
+          "org.dromara.web.enterprise.gateway.NativeRequestAdmissionStore.admit:29"
+        ],
+        "sourceNames": [
+          "enterprise_ai_native_turn_hold_source_is_current"
+        ],
+        "threadCpuMillis": 0
+      },
+      {
+        "kind": "QUERY",
+        "startedAt": "2026-10-26T04:14:24.067480Z",
+        "finishedAt": "2026-10-26T04:14:24.076472Z",
+        "durationMillis": 8,
+        "thread": "qtp874303441-52",
+        "postgresBackendPid": 585,
+        "sqlSha256": "30582cdb2bed745e6b792caa2510f7a73d9731591ec30ad3b563be05a8d51efa",
+        "callers": [
+          "org.dromara.web.enterprise.EnterpriseStore.lockInstance:57",
+          "org.dromara.web.enterprise.EnterpriseSessions.checkDesktopOrigin:291",
+          "org.dromara.web.enterprise.EnterpriseSessions.checkDesktopOrigin:283",
+          "org.dromara.web.enterprise.EnterpriseSessions.requireDesktopOriginCommit:274"
+        ],
+        "sourceNames": [],
+        "threadCpuMillis": 0
+      },
+      {
+        "kind": "QUERY",
+        "startedAt": "2026-10-26T04:14:24.077337Z",
+        "finishedAt": "2026-10-26T04:14:24.083259Z",
+        "durationMillis": 5,
+        "thread": "qtp874303441-52",
+        "postgresBackendPid": 585,
+        "sqlSha256": "882493c1174410cec71fe19fb0ca989285e288eab46389a7000aecf545e968d0",
+        "callers": [
+          "org.dromara.web.enterprise.EnterpriseSessions.checkDesktopOrigin:294",
+          "org.dromara.web.enterprise.EnterpriseSessions.checkDesktopOrigin:283",
+          "org.dromara.web.enterprise.EnterpriseSessions.requireDesktopOriginCommit:274",
+          "org.dromara.web.enterprise.EnterpriseSessions.requireDesktopOriginCommit:274"
+        ],
+        "sourceNames": [
+          "enterprise_ai_desktop_identity",
+          "enterprise_ai_desktop_session"
+        ],
+        "threadCpuMillis": 0
+      },
+      {
+        "kind": "QUERY",
+        "startedAt": "2026-10-26T04:14:24.083787Z",
+        "finishedAt": "2026-10-26T04:14:24.088718Z",
+        "durationMillis": 4,
+        "thread": "qtp874303441-52",
+        "postgresBackendPid": 585,
+        "sqlSha256": "12a49099599644f76bbf6597fa92ca55a3e47f4623d61d3caea5e56e6304d373",
+        "callers": [
+          "org.dromara.web.enterprise.execution.ExecutionInstanceService.instanceRow:86",
+          "org.dromara.web.enterprise.execution.ExecutionInstanceService.requireCurrentProofOriginCommit:73",
+          "org.dromara.web.enterprise.execution.NativeTurnActivationService.current:84",
+          "org.dromara.web.enterprise.execution.NativeTurnActivationService$1.beforeCommit:102"
+        ],
+        "sourceNames": [
+          "enterprise_ai_execution_instance"
+        ],
+        "threadCpuMillis": 0
+      },
+      {
+        "kind": "QUERY",
+        "startedAt": "2026-10-26T04:14:24.089310Z",
+        "finishedAt": "2026-10-26T04:14:24.095479Z",
+        "durationMillis": 6,
+        "thread": "qtp874303441-52",
+        "postgresBackendPid": 585,
+        "sqlSha256": "4c502774edf949ff930d80b711b719e6852a76df012e9c2f0e4409b53b0b0cc0",
+        "callers": [
+          "org.dromara.web.enterprise.execution.NativeTurnActivationService.current:89",
+          "org.dromara.web.enterprise.execution.NativeTurnActivationService$1.beforeCommit:102",
+          "org.dromara.web.enterprise.EnterpriseStore.tx:47",
+          "org.dromara.web.enterprise.gateway.NativeRequestAdmissionStore.admit:29"
+        ],
+        "sourceNames": [],
+        "threadCpuMillis": 0
+      },
+      {
+        "kind": "QUERY",
+        "startedAt": "2026-10-26T04:14:24.095966Z",
+        "finishedAt": "2026-10-26T04:14:24.101972Z",
+        "durationMillis": 5,
+        "thread": "qtp874303441-52",
+        "postgresBackendPid": 585,
+        "sqlSha256": "a42aad5d3624c89e338977be1a3ad0332f3df25705f86fe7405c4daa214e406a",
+        "callers": [
+          "org.dromara.web.enterprise.model.ModelGrantPolicy.catalog:58",
+          "org.dromara.web.enterprise.model.ModelGrantPolicy.selectedCatalog:53",
+          "org.dromara.web.enterprise.model.DesktopModelCatalogService.requireSelectedCommit:63",
+          "org.dromara.web.enterprise.execution.NativeTurnActivationService.current:91"
+        ],
+        "sourceNames": [
+          "enterprise_ai_model",
+          "enterprise_ai_model_revision",
+          "enterprise_ai_native_credential_reference_fence",
+          "enterprise_ai_native_model_credential",
+          "enterprise_ai_native_provider_credential",
+          "enterprise_ai_operation",
+          "enterprise_ai_price_revision",
+          "enterprise_ai_provider"
+        ],
+        "threadCpuMillis": 0
+      },
+      {
+        "kind": "QUERY",
+        "startedAt": "2026-10-26T04:14:24.102725Z",
+        "finishedAt": "2026-10-26T04:14:24.107953Z",
+        "durationMillis": 5,
+        "thread": "qtp874303441-52",
+        "postgresBackendPid": 585,
+        "sqlSha256": "30582cdb2bed745e6b792caa2510f7a73d9731591ec30ad3b563be05a8d51efa",
+        "callers": [
+          "org.dromara.web.enterprise.EnterpriseStore.lockInstance:57",
+          "org.dromara.web.enterprise.model.NativeModelQualificationService.lambda$blockedReasons$0:28",
+          "org.dromara.web.enterprise.EnterpriseStore.lambda$tx$0:47",
+          "org.dromara.web.enterprise.EnterpriseStore.tx:47"
+        ],
+        "sourceNames": [],
+        "threadCpuMillis": 0
+      },
+      {
+        "kind": "QUERY",
+        "startedAt": "2026-10-26T04:14:24.108285Z",
+        "finishedAt": "2026-10-26T04:14:24.111137Z",
+        "durationMillis": 2,
+        "thread": "qtp874303441-52",
+        "postgresBackendPid": 585,
+        "sqlSha256": "fc123d01ec6225db68dad625163fa9393230c97acab52e75503ee0614cb963ba",
+        "callers": [
+          "org.dromara.web.enterprise.model.NativeModelQualificationService.lambda$blockedReasons$0:29",
+          "org.dromara.web.enterprise.EnterpriseStore.lambda$tx$0:47",
+          "org.dromara.web.enterprise.EnterpriseStore.tx:47",
+          "org.dromara.web.enterprise.model.NativeModelQualificationService.blockedReasons:27"
+        ],
+        "sourceNames": [
+          "enterprise_ai_model",
+          "enterprise_ai_native_model_activation_intent",
+          "enterprise_ai_native_model_activation_receipt",
+          "enterprise_ai_operation"
+        ],
+        "threadCpuMillis": 0
+      },
+      {
+        "kind": "QUERY",
+        "startedAt": "2026-10-26T04:14:24.111661Z",
+        "finishedAt": "2026-10-26T04:14:24.120260Z",
+        "durationMillis": 8,
+        "thread": "qtp874303441-52",
+        "postgresBackendPid": 585,
+        "sqlSha256": "ca2de116b57543808ff80471ff1366f644c0f1b1856f42cb99f7334c8909ea63",
+        "callers": [
+          "org.dromara.web.enterprise.model.NativeModelQualificationService.selected:58",
+          "org.dromara.web.enterprise.model.NativeModelQualificationService.lambda$blockedReasons$0:46",
+          "org.dromara.web.enterprise.EnterpriseStore.lambda$tx$0:47",
+          "org.dromara.web.enterprise.EnterpriseStore.tx:47"
+        ],
+        "sourceNames": [
+          "enterprise_ai_model",
+          "enterprise_ai_model_revision",
+          "enterprise_ai_native_credential_reference_fence",
+          "enterprise_ai_native_model_business_binding",
+          "enterprise_ai_native_model_check_intent",
+          "enterprise_ai_native_model_check_key_ack",
+          "enterprise_ai_native_model_check_key_observation",
+          "enterprise_ai_native_model_check_result",
+          "enterprise_ai_native_model_credential",
+          "enterprise_ai_native_model_retirement_intent",
+          "enterprise_ai_native_model_revision",
+          "enterprise_ai_native_provider_credential",
+          "enterprise_ai_operation",
+          "enterprise_ai_price_revision",
+          "enterprise_ai_provider"
+        ],
+        "threadCpuMillis": 1
+      },
+      {
+        "kind": "QUERY",
+        "startedAt": "2026-10-26T04:14:24.122610Z",
+        "finishedAt": "2026-10-26T04:14:24.131512Z",
+        "durationMillis": 8,
+        "thread": "qtp874303441-52",
+        "postgresBackendPid": 585,
+        "sqlSha256": "9907b88b5de4450d06af7cfcc00f466867ade690794ffab7e638fa5a8429aa4e",
+        "callers": [
+          "org.dromara.web.enterprise.model.NativeModelQualificationCostSource.evaluate:59",
+          "org.dromara.web.enterprise.model.NativeModelQualificationService.evaluate:151",
+          "org.dromara.web.enterprise.model.NativeModelQualificationService.selected:134",
+          "org.dromara.web.enterprise.model.NativeModelQualificationService.lambda$blockedReasons$0:46"
+        ],
+        "sourceNames": [
+          "enterprise_ai_desktop_identity",
+          "enterprise_ai_native_model_business_binding",
+          "enterprise_ai_native_model_check_cost_source",
+          "enterprise_ai_native_model_check_intent",
+          "enterprise_ai_native_model_check_result",
+          "enterprise_ai_native_model_revision"
+        ],
+        "threadCpuMillis": 0
+      },
+      {
+        "kind": "QUERY",
+        "startedAt": "2026-10-26T04:14:24.133015Z",
+        "finishedAt": "2026-10-26T04:14:24.136978Z",
+        "durationMillis": 3,
+        "thread": "qtp874303441-52",
+        "postgresBackendPid": 585,
+        "sqlSha256": "1c3cc51fd686b88e4509e17445f10aec8e9194f679566c08a2e5b570d9ef2733",
+        "callers": [
+          "org.dromara.web.enterprise.model.NativeModelQualificationFleetSource.evaluate:42",
+          "org.dromara.web.enterprise.model.NativeModelQualificationService.evaluate:151",
+          "org.dromara.web.enterprise.model.NativeModelQualificationService.selected:134",
+          "org.dromara.web.enterprise.model.NativeModelQualificationService.lambda$blockedReasons$0:46"
+        ],
+        "sourceNames": [
+          "enterprise_ai_native_model_business_binding",
+          "enterprise_ai_native_model_check_cost_source",
+          "enterprise_ai_native_model_check_fleet_source",
+          "enterprise_ai_native_model_check_intent",
+          "enterprise_ai_native_model_check_result"
+        ],
+        "threadCpuMillis": 0
+      },
+      {
+        "kind": "QUERY",
+        "startedAt": "2026-10-26T04:14:24.137948Z",
+        "finishedAt": "2026-10-26T04:14:24.142315Z",
+        "durationMillis": 4,
+        "thread": "qtp874303441-52",
+        "postgresBackendPid": 585,
+        "sqlSha256": "30582cdb2bed745e6b792caa2510f7a73d9731591ec30ad3b563be05a8d51efa",
+        "callers": [
+          "org.dromara.web.enterprise.EnterpriseStore.lockInstance:57",
+          "org.dromara.web.enterprise.gateway.NativeDirectIngressService.lambda$requireCurrent$3:111",
+          "org.dromara.web.enterprise.EnterpriseStore.lambda$tx$0:47",
+          "org.dromara.web.enterprise.EnterpriseStore.tx:47"
+        ],
+        "sourceNames": [],
+        "threadCpuMillis": 0
+      },
+      {
+        "kind": "QUERY",
+        "startedAt": "2026-10-26T04:14:24.142697Z",
+        "finishedAt": "2026-10-26T04:14:24.145956Z",
+        "durationMillis": 3,
+        "thread": "qtp874303441-52",
+        "postgresBackendPid": 585,
+        "sqlSha256": "4c502774edf949ff930d80b711b719e6852a76df012e9c2f0e4409b53b0b0cc0",
+        "callers": [
+          "org.dromara.web.enterprise.gateway.NativeDirectIngressService.now:200",
+          "org.dromara.web.enterprise.gateway.NativeDirectIngressService.lambda$requireCurrent$3:111",
+          "org.dromara.web.enterprise.EnterpriseStore.lambda$tx$0:47",
+          "org.dromara.web.enterprise.EnterpriseStore.tx:47"
+        ],
+        "sourceNames": [],
+        "threadCpuMillis": 0
+      },
+      {
+        "kind": "QUERY",
+        "startedAt": "2026-10-26T04:14:24.146309Z",
+        "finishedAt": "2026-10-26T04:14:24.151128Z",
+        "durationMillis": 4,
+        "thread": "qtp874303441-52",
+        "postgresBackendPid": 585,
+        "sqlSha256": "f2bf7fa16626c0cebbd186c5763653c5bb3498b0ff85171f271b747b54bf94e6",
+        "callers": [
+          "org.dromara.web.enterprise.gateway.NativeDirectIngressService.currentLocked:142",
+          "org.dromara.web.enterprise.gateway.NativeDirectIngressService.lambda$requireCurrent$3:111",
+          "org.dromara.web.enterprise.EnterpriseStore.lambda$tx$0:47",
+          "org.dromara.web.enterprise.EnterpriseStore.tx:47"
+        ],
+        "sourceNames": [
+          "enterprise_ai_native_direct_ingress"
+        ],
+        "threadCpuMillis": 0
+      },
+      {
+        "kind": "QUERY",
+        "startedAt": "2026-10-26T04:14:24.151770Z",
+        "finishedAt": "2026-10-26T04:14:24.154857Z",
+        "durationMillis": 3,
+        "thread": "qtp874303441-52",
+        "postgresBackendPid": 585,
+        "sqlSha256": "e0b1c519949b748933526944662e3b522d4b767b28eaacb85c61eb996b580dd8",
+        "callers": [
+          "org.dromara.web.enterprise.gateway.NativeDirectIngressService.enterprise:199",
+          "org.dromara.web.enterprise.gateway.NativeDirectIngressService.verify:135",
+          "org.dromara.web.enterprise.gateway.NativeDirectIngressService.currentLocked:145",
+          "org.dromara.web.enterprise.gateway.NativeDirectIngressService.lambda$requireCurrent$3:111"
+        ],
+        "sourceNames": [
+          "enterprise_ai_desktop_identity"
+        ],
+        "threadCpuMillis": 0
+      },
+      {
+        "kind": "QUERY",
+        "startedAt": "2026-10-26T04:14:24.159290Z",
+        "finishedAt": "2026-10-26T04:14:24.163563Z",
+        "durationMillis": 4,
+        "thread": "qtp874303441-52",
+        "postgresBackendPid": 585,
+        "sqlSha256": "092397bea29550521af6365c9029628a7be9165a48266f014d265d91253ef9eb",
+        "callers": [
+          "org.dromara.web.enterprise.gateway.NativeDirectIngressService.parent:157",
+          "org.dromara.web.enterprise.gateway.NativeDirectIngressService.currentLocked:151",
+          "org.dromara.web.enterprise.gateway.NativeDirectIngressService.lambda$requireCurrent$3:111",
+          "org.dromara.web.enterprise.EnterpriseStore.lambda$tx$0:47"
+        ],
+        "sourceNames": [
+          "enterprise_ai_desktop_identity",
+          "enterprise_ai_native_fleet_observation"
+        ],
+        "threadCpuMillis": 0
+      },
+      {
+        "kind": "QUERY",
+        "startedAt": "2026-10-26T04:14:24.167931Z",
+        "finishedAt": "2026-10-26T04:14:24.170415Z",
+        "durationMillis": 2,
+        "thread": "qtp874303441-52",
+        "postgresBackendPid": 585,
+        "sqlSha256": "88a8c76454f998aee20308aec22da2bb51aacb7a1796d54159bff664a203d82d",
+        "callers": [
+          "org.dromara.web.enterprise.gateway.NativeDirectIngressService.lambda$requireCurrent$3:113",
+          "org.dromara.web.enterprise.EnterpriseStore.lambda$tx$0:47",
+          "org.dromara.web.enterprise.EnterpriseStore.tx:47",
+          "org.dromara.web.enterprise.gateway.NativeDirectIngressService.requireCurrent:110"
+        ],
+        "sourceNames": [
+          "enterprise_ai_native_direct_ingress"
+        ],
+        "threadCpuMillis": 0
+      },
+      {
+        "kind": "QUERY",
+        "startedAt": "2026-10-26T04:14:24.170724Z",
+        "finishedAt": "2026-10-26T04:14:24.173106Z",
+        "durationMillis": 2,
+        "thread": "qtp874303441-52",
+        "postgresBackendPid": 585,
+        "sqlSha256": "e0b1c519949b748933526944662e3b522d4b767b28eaacb85c61eb996b580dd8",
+        "callers": [
+          "org.dromara.web.enterprise.gateway.NativeDirectIngressService.enterprise:199",
+          "org.dromara.web.enterprise.gateway.NativeDirectIngressService.verify:135",
+          "org.dromara.web.enterprise.gateway.NativeDirectIngressService.lambda$requireCurrent$3:115",
+          "org.dromara.web.enterprise.EnterpriseStore.lambda$tx$0:47"
+        ],
+        "sourceNames": [
+          "enterprise_ai_desktop_identity"
+        ],
+        "threadCpuMillis": 0
+      },
+      {
+        "kind": "QUERY",
+        "startedAt": "2026-10-26T04:14:24.176921Z",
+        "finishedAt": "2026-10-26T04:14:24.179722Z",
+        "durationMillis": 2,
+        "thread": "qtp874303441-52",
+        "postgresBackendPid": 585,
+        "sqlSha256": "30582cdb2bed745e6b792caa2510f7a73d9731591ec30ad3b563be05a8d51efa",
+        "callers": [
+          "org.dromara.web.enterprise.EnterpriseStore.lockInstance:57",
+          "org.dromara.web.enterprise.gateway.NativeHostPidMapService.lambda$currentMaps$3:75",
+          "org.dromara.web.enterprise.EnterpriseStore.lambda$tx$0:47",
+          "org.dromara.web.enterprise.EnterpriseStore.tx:47"
+        ],
+        "sourceNames": [],
+        "threadCpuMillis": 0
+      },
+      {
+        "kind": "QUERY",
+        "startedAt": "2026-10-26T04:14:24.180030Z",
+        "finishedAt": "2026-10-26T04:14:24.182418Z",
+        "durationMillis": 2,
+        "thread": "qtp874303441-52",
+        "postgresBackendPid": 585,
+        "sqlSha256": "4c502774edf949ff930d80b711b719e6852a76df012e9c2f0e4409b53b0b0cc0",
+        "callers": [
+          "org.dromara.web.enterprise.gateway.NativeHostPidMapService.now:173",
+          "org.dromara.web.enterprise.gateway.NativeHostPidMapService.lambda$currentMaps$3:75",
+          "org.dromara.web.enterprise.EnterpriseStore.lambda$tx$0:47",
+          "org.dromara.web.enterprise.EnterpriseStore.tx:47"
+        ],
+        "sourceNames": [],
+        "threadCpuMillis": 0
+      },
+      {
+        "kind": "QUERY",
+        "startedAt": "2026-10-26T04:14:24.182783Z",
+        "finishedAt": "2026-10-26T04:14:24.190Z",
+        "durationMillis": 7,
+        "thread": "qtp874303441-52",
+        "postgresBackendPid": 585,
+        "sqlSha256": "e0b1c519949b748933526944662e3b522d4b767b28eaacb85c61eb996b580dd8",
+        "callers": [
+          "org.dromara.web.enterprise.gateway.NativeHostPidMapService.enterprise:172",
+          "org.dromara.web.enterprise.gateway.NativeHostPidMapService.lambda$currentMaps$3:75",
+          "org.dromara.web.enterprise.EnterpriseStore.lambda$tx$0:47",
+          "org.dromara.web.enterprise.EnterpriseStore.tx:47"
+        ],
+        "sourceNames": [
+          "enterprise_ai_desktop_identity"
+        ],
+        "threadCpuMillis": 0
+      },
+      {
+        "kind": "QUERY",
+        "startedAt": "2026-10-26T04:14:24.190322Z",
+        "finishedAt": "2026-10-26T04:14:24.194354Z",
+        "durationMillis": 3,
+        "thread": "qtp874303441-52",
+        "postgresBackendPid": 585,
+        "sqlSha256": "a57dc0dd49101ac04c35a52488c1760ba1225af33382c7d13352d7f9abcf3a75",
+        "callers": [
+          "org.dromara.web.enterprise.gateway.NativeHostPidMapService.lambda$currentMaps$3:82",
+          "org.dromara.web.enterprise.EnterpriseStore.lambda$tx$0:47",
+          "org.dromara.web.enterprise.EnterpriseStore.tx:47",
+          "org.dromara.web.enterprise.gateway.NativeHostPidMapService.currentMaps:74"
+        ],
+        "sourceNames": [
+          "enterprise_ai_native_host_pid_map"
+        ],
+        "threadCpuMillis": 0
+      },
+      {
+        "kind": "QUERY",
+        "startedAt": "2026-10-26T04:14:24.199054Z",
+        "finishedAt": "2026-10-26T04:14:24.202584Z",
+        "durationMillis": 3,
+        "thread": "qtp874303441-52",
+        "postgresBackendPid": 585,
+        "sqlSha256": "96d62e4e6d5eddc2c024c8d6a3000436264796a95a6fd4e275c7853da39658d2",
+        "callers": [
+          "org.dromara.web.enterprise.gateway.NativeHostPidMapService.parent:110",
+          "org.dromara.web.enterprise.gateway.NativeHostPidMapService.lambda$currentMaps$3:100",
+          "org.dromara.web.enterprise.EnterpriseStore.lambda$tx$0:47",
+          "org.dromara.web.enterprise.EnterpriseStore.tx:47"
+        ],
+        "sourceNames": [
+          "enterprise_ai_desktop_identity",
+          "enterprise_ai_native_fleet_observation",
+          "enterprise_ai_native_process_census"
+        ],
+        "threadCpuMillis": 0
+      },
+      {
+        "kind": "QUERY",
+        "startedAt": "2026-10-26T04:14:24.208646Z",
+        "finishedAt": "2026-10-26T04:14:24.211982Z",
+        "durationMillis": 3,
+        "thread": "qtp874303441-52",
+        "postgresBackendPid": 585,
+        "sqlSha256": "d5e7246ba325214487a48d116cdacfd3a35f0c53eda183c65bc9cffeb991a6b8",
+        "callers": [
+          "org.dromara.web.enterprise.gateway.NativeDirectIngressService.matchCurrentWorker:187",
+          "org.dromara.web.enterprise.gateway.NativeDirectIngressService.lambda$requireCurrent$3:121",
+          "org.dromara.web.enterprise.EnterpriseStore.lambda$tx$0:47",
+          "org.dromara.web.enterprise.EnterpriseStore.tx:47"
+        ],
+        "sourceNames": [
+          "enterprise_ai_native_process_census"
+        ],
+        "threadCpuMillis": 0
+      },
+      {
+        "kind": "QUERY",
+        "startedAt": "2026-10-26T04:14:24.212736Z",
+        "finishedAt": "2026-10-26T04:14:24.217962Z",
+        "durationMillis": 5,
+        "thread": "qtp874303441-52",
+        "postgresBackendPid": 585,
+        "sqlSha256": "c6b6aedf990567c53b1ab5c404060124624c003ed73ebc994db90fb9839af89f",
+        "callers": [
+          "org.dromara.web.enterprise.model.NativeModelQualificationFeeSource.evaluate:27",
+          "org.dromara.web.enterprise.model.NativeModelQualificationService.evaluate:151",
+          "org.dromara.web.enterprise.model.NativeModelQualificationService.selected:134",
+          "org.dromara.web.enterprise.model.NativeModelQualificationService.lambda$blockedReasons$0:46"
+        ],
+        "sourceNames": [
+          "enterprise_ai_native_model_check_call_claim",
+          "enterprise_ai_native_model_check_fee_observation",
+          "enterprise_ai_native_model_check_key_observation",
+          "enterprise_ai_native_model_check_result"
+        ],
+        "threadCpuMillis": 0
+      },
+      {
+        "kind": "QUERY",
+        "startedAt": "2026-10-26T04:14:24.220417Z",
+        "finishedAt": "2026-10-26T04:14:24.224964Z",
+        "durationMillis": 4,
+        "thread": "qtp874303441-52",
+        "postgresBackendPid": 585,
+        "sqlSha256": "13ddd9039bf85d21ae11229ba52c22cefab6014f6f4c0024ec95042dd944dc1e",
+        "callers": [
+          "org.dromara.web.enterprise.model.DesktopModelCatalogService.requireSelectedCommit:66",
+          "org.dromara.web.enterprise.execution.NativeTurnActivationService.current:91",
+          "org.dromara.web.enterprise.execution.NativeTurnActivationService$1.beforeCommit:102",
+          "org.dromara.web.enterprise.EnterpriseStore.tx:47"
+        ],
+        "sourceNames": [
+          "enterprise_ai_model",
+          "enterprise_ai_model_revision"
+        ],
+        "threadCpuMillis": 0
+      },
+      {
+        "kind": "QUERY",
+        "startedAt": "2026-10-26T04:14:24.225499Z",
+        "finishedAt": "2026-10-26T04:14:24.229664Z",
+        "durationMillis": 4,
+        "thread": "qtp874303441-52",
+        "postgresBackendPid": 585,
+        "sqlSha256": "30582cdb2bed745e6b792caa2510f7a73d9731591ec30ad3b563be05a8d51efa",
+        "callers": [
+          "org.dromara.web.enterprise.EnterpriseStore.lockInstance:57",
+          "org.dromara.web.enterprise.execution.TaskExecutionLimitService.control:192",
+          "org.dromara.web.enterprise.execution.TaskExecutionLimitService.snapshotCommit:66",
+          "org.dromara.web.enterprise.execution.NativeTurnActivationService.current:98"
+        ],
+        "sourceNames": [],
+        "threadCpuMillis": 0
+      },
+      {
+        "kind": "QUERY",
+        "startedAt": "2026-10-26T04:14:24.230444Z",
+        "finishedAt": "2026-10-26T04:14:24.234758Z",
+        "durationMillis": 4,
+        "thread": "qtp874303441-52",
+        "postgresBackendPid": 585,
+        "sqlSha256": "f2b6d8a6489a613ddded47f86771a3c560e51ab37d286d4a8eb50c3a232aa7ea",
+        "callers": [
+          "org.dromara.web.enterprise.execution.TaskExecutionLimitService.control:192",
+          "org.dromara.web.enterprise.execution.TaskExecutionLimitService.snapshotCommit:66",
+          "org.dromara.web.enterprise.execution.NativeTurnActivationService.current:98",
+          "org.dromara.web.enterprise.execution.NativeTurnActivationService$1.beforeCommit:102"
+        ],
+        "sourceNames": [
+          "enterprise_ai_control_state"
+        ],
+        "threadCpuMillis": 0
+      },
+      {
+        "kind": "QUERY",
+        "startedAt": "2026-10-26T04:14:24.235415Z",
+        "finishedAt": "2026-10-26T04:14:24.238324Z",
+        "durationMillis": 2,
+        "thread": "qtp874303441-52",
+        "postgresBackendPid": 585,
+        "sqlSha256": "c063e3daf26f27226defc175bbd28e83fe588f90b789ca6c07710434c5305bf8",
+        "callers": [
+          "org.dromara.web.enterprise.execution.TaskExecutionLimitService.task:190",
+          "org.dromara.web.enterprise.execution.TaskExecutionLimitService.snapshotCommit:66",
+          "org.dromara.web.enterprise.execution.NativeTurnActivationService.current:98",
+          "org.dromara.web.enterprise.execution.NativeTurnActivationService$1.beforeCommit:102"
+        ],
+        "sourceNames": [
+          "enterprise_ai_task"
+        ],
+        "threadCpuMillis": 0
+      },
+      {
+        "kind": "QUERY",
+        "startedAt": "2026-10-26T04:14:24.238624Z",
+        "finishedAt": "2026-10-26T04:14:24.243756Z",
+        "durationMillis": 5,
+        "thread": "qtp874303441-52",
+        "postgresBackendPid": 585,
+        "sqlSha256": "12b05c2a29198479eb0052a6f9263334bfa881892d5c7ec4b54e86b89eb84132",
+        "callers": [
+          "org.dromara.web.enterprise.execution.TaskExecutionLimitService.snapshotCommit:69",
+          "org.dromara.web.enterprise.execution.NativeTurnActivationService.current:98",
+          "org.dromara.web.enterprise.execution.NativeTurnActivationService$1.beforeCommit:102",
+          "org.dromara.web.enterprise.EnterpriseStore.tx:47"
+        ],
+        "sourceNames": [
+          "enterprise_ai_generation",
+          "enterprise_ai_task_call_counts",
+          "enterprise_ai_task_execution_limit",
+          "enterprise_ai_task_execution_pointer",
+          "enterprise_ai_task_generation_clock"
+        ],
+        "threadCpuMillis": 0
+      }
+    ],
+    "callers": [
+      "org.dromara.web.enterprise.EnterpriseStore.tx:47",
+      "org.dromara.web.enterprise.gateway.NativeRequestAdmissionStore.admit:29",
+      "org.dromara.web.enterprise.gateway.GatewayRequestRegistrationController.admit:39",
+      "org.dromara.web.enterprise.gateway.GatewayServiceFilter.doFilterInternal:22"
+    ],
+    "outcome": "commit"
+  },
+  "postgresStatistics": {
+    "beforeAt": "2026-10-26T04:14:01.571763+00:00",
+    "afterAt": "2026-10-26T04:14:24.939503+00:00",
+    "deltaArtifact": {
+      "path": "/tmp/litellm-native-admission-planning-diagnostic-attempt2-20261026/planning-delta.json",
+      "sha256": "3e1508620820d5b657139774e5a3d83f904774f48d0bc33955b075253dc32514"
+    },
+    "jitMillisBefore": 0,
+    "jitMillisAfter": 0,
+    "interpretation": "The approximately 23-second window includes setup/background calls and nested statistics overlap; no sum is treated as the admission wall duration. No wait sample bracketed this admission. JIT totals were zero in these retained snapshots only."
+  },
+  "limits": [
+    "Single request only; no two natural expiries, candidate adoptions or rotation cleanup acceptance.",
+    "Admission completed in 1448 ms, without a stability or latency percentile conclusion.",
+    "GC observations span the whole diagnostic and do not isolate the admission interval.",
+    "No complete desktop suite rerun, formal licensed enterprise budget or paid supplier validation."
+  ],
+  "paidProviderCalls": 0,
+  "broaderLiteLlmPlanComplete": false,
+  "artifacts": [
+    {
+      "path": "/tmp/litellm-native-admission-planning-diagnostic-attempt2-20261026/admission-counter-samples.jsonl",
+      "sha256": "ea07efe6ab939dd297cd1d9c515517f44374612a5be61bfa06b3ddcadb9fb505"
+    },
+    {
+      "path": "/tmp/litellm-native-admission-planning-diagnostic-attempt2-20261026/configuration-inputs-after.json",
+      "sha256": "46ed54b203f277edbf897a0364a26fe0d9b38ea5ba18374592ed571bcf5a4eb0"
+    },
+    {
+      "path": "/tmp/litellm-native-admission-planning-diagnostic-attempt2-20261026/configuration-inputs-before.json",
+      "sha256": "46ed54b203f277edbf897a0364a26fe0d9b38ea5ba18374592ed571bcf5a4eb0"
+    },
+    {
+      "path": "/tmp/litellm-native-admission-planning-diagnostic-attempt2-20261026/containers-after.txt",
+      "sha256": "ade8d8efe67148ab90c9c911ef50c46bd1c9fc25f662ddd07c624e26a2057cca"
+    },
+    {
+      "path": "/tmp/litellm-native-admission-planning-diagnostic-attempt2-20261026/containers-before.txt",
+      "sha256": "ade8d8efe67148ab90c9c911ef50c46bd1c9fc25f662ddd07c624e26a2057cca"
+    },
+    {
+      "path": "/tmp/litellm-native-admission-planning-diagnostic-attempt2-20261026/inputs-after.json",
+      "sha256": "df02de0ae14205dff678cc4709ff625a05b8a208b593485a322b1ca1015e195b"
+    },
+    {
+      "path": "/tmp/litellm-native-admission-planning-diagnostic-attempt2-20261026/inputs-before.json",
+      "sha256": "df02de0ae14205dff678cc4709ff625a05b8a208b593485a322b1ca1015e195b"
+    },
+    {
+      "path": "/tmp/litellm-native-admission-planning-diagnostic-attempt2-20261026/jvm-gc-75020.txt",
+      "sha256": "abb9d86afbd6e1115d90cfb66af8e93f19552c40cf1733ae058f961f381e6ac5"
+    },
+    {
+      "path": "/tmp/litellm-native-admission-planning-diagnostic-attempt2-20261026/jvm-gc-76021.txt",
+      "sha256": "349d40250c334bb95153927e8e68e84e6bf752521cd5804af6a7170bb8bad5a9"
+    },
+    {
+      "path": "/tmp/litellm-native-admission-planning-diagnostic-attempt2-20261026/live-progress-sampler.jsonl",
+      "sha256": "8eb7620823db5cbec4750aeaaf811baa8a449720e86fefbae08febd76009b0a2"
+    },
+    {
+      "path": "/tmp/litellm-native-admission-planning-diagnostic-attempt2-20261026/live-progress.jsonl",
+      "sha256": "cdda2906ef44b641da2734780b0dd0270c1e0af0ae91c85ffe849f8515d72bc8"
+    },
+    {
+      "path": "/tmp/litellm-native-admission-planning-diagnostic-attempt2-20261026/maven.log",
+      "sha256": "28025da7ed5fefb5699cd98932488f864edd872e1e9278c96c5c1cc6a209e94b"
+    },
+    {
+      "path": "/tmp/litellm-native-admission-planning-diagnostic-attempt2-20261026/planning-delta.json",
+      "sha256": "3e1508620820d5b657139774e5a3d83f904774f48d0bc33955b075253dc32514"
+    },
+    {
+      "path": "/tmp/litellm-native-admission-planning-diagnostic-attempt2-20261026/postgres-toplevel-after.json",
+      "sha256": "58f591d83a858997f32a9b5d618f5d6b2e192caad9607a36589b201dbfbe68f2"
+    },
+    {
+      "path": "/tmp/litellm-native-admission-planning-diagnostic-attempt2-20261026/postgres-toplevel-before.json",
+      "sha256": "88a555a741ad129979118b1c79fd7ebae51b8d71a0602325654cf08cf5d089c2"
+    },
+    {
+      "path": "/tmp/litellm-native-admission-planning-diagnostic-attempt2-20261026/postgres-waits.jsonl",
+      "sha256": "e9cab364a4894c10b8d50b39ba3f4cede72568de401d6c17f68a701e6cea2e0a"
+    },
+    {
+      "path": "/tmp/litellm-native-admission-planning-diagnostic-attempt2-20261026/production-classes-before.json",
+      "sha256": "e1ca22b5fec4912327597239e707102dfe8981220eaf664dea7c22262af52887"
+    },
+    {
+      "path": "/tmp/litellm-native-admission-planning-diagnostic-attempt2-20261026/production-classes.json",
+      "sha256": "e1ca22b5fec4912327597239e707102dfe8981220eaf664dea7c22262af52887"
+    },
+    {
+      "path": "/tmp/litellm-native-admission-planning-diagnostic-attempt2-20261026/run.json",
+      "sha256": "f8013d359652279227dcbb957ef3230bb3a048ba7c622969dc0f80d55fa09bf7"
+    },
+    {
+      "path": "/tmp/litellm-native-admission-planning-diagnostic-attempt2-20261026/target-reports/TEST-org.dromara.web.enterprise.gateway.NativeDiagnosticWorkbenchIT.xml",
+      "sha256": "6ddc74114ee01208cc8a2956b577508fcebbe4362be97795f76dfa3543709be8"
+    },
+    {
+      "path": "/tmp/litellm-native-admission-planning-diagnostic-attempt2-20261026/target-reports/TEST-org.dromara.web.enterprise.gateway.NativeRequestRegistrationControllerTest.xml",
+      "sha256": "1967ea798d3ac88c539900c8ff1b467d0178033bde24e2f34bcd20f75b000651"
+    },
+    {
+      "path": "/tmp/litellm-native-admission-planning-diagnostic-attempt2-20261026/target-reports/failsafe-summary.xml",
+      "sha256": "e0c771ee18c8d1143b6dae097cf32756c21852d1afa0ba39f0c991d6beb0f3c3"
+    },
+    {
+      "path": "/tmp/litellm-native-admission-planning-diagnostic-attempt2-20261026/target-reports/native-diagnostic-workbench-credential-setup.json",
+      "sha256": "9757f927973fd9c8058992b47adeecd7d13cc8a7f06b16686874c60e42c00161"
+    },
+    {
+      "path": "/tmp/litellm-native-admission-planning-diagnostic-attempt2-20261026/target-reports/native-diagnostic-workbench-employee-chat-node.json",
+      "sha256": "0b7685bfa23487856313ebef21980eb86d1cf221f1c6ab2dd0f7be16f35671d8"
+    },
+    {
+      "path": "/tmp/litellm-native-admission-planning-diagnostic-attempt2-20261026/target-reports/native-diagnostic-workbench-employee-chat-node.log",
+      "sha256": "0b7685bfa23487856313ebef21980eb86d1cf221f1c6ab2dd0f7be16f35671d8"
+    },
+    {
+      "path": "/tmp/litellm-native-admission-planning-diagnostic-attempt2-20261026/target-reports/native-diagnostic-workbench-employee-cleanup.json",
+      "sha256": "a4a5090e11a428d4320937dfcf250e4a7626e2b1deea01db8d4b16ce090c4099"
+    },
+    {
+      "path": "/tmp/litellm-native-admission-planning-diagnostic-attempt2-20261026/target-reports/native-diagnostic-workbench-employee-node.json",
+      "sha256": "d07b9e4e133d4cf14be8c2385e6399a16be6c9bfde34f13a8a03c902cd94162f"
+    },
+    {
+      "path": "/tmp/litellm-native-admission-planning-diagnostic-attempt2-20261026/target-reports/native-diagnostic-workbench-employee-node.log",
+      "sha256": "266d4efcc4d83c3a07aa6ae468856e4a227dcc57daa6a1532da4c909ef706ccf"
+    },
+    {
+      "path": "/tmp/litellm-native-admission-planning-diagnostic-attempt2-20261026/target-reports/native-diagnostic-workbench-employee.json",
+      "sha256": "f6eada28a1c407a2e2359a0d91fa2a496e5fc3227d2865bd873a14d3adb8f736"
+    },
+    {
+      "path": "/tmp/litellm-native-admission-planning-diagnostic-attempt2-20261026/verification.json",
+      "sha256": "59e7ca50a39534129bf056f454ef04e261e53c0b0bd3d1deef6173e166d79389"
+    }
+  ]
+}

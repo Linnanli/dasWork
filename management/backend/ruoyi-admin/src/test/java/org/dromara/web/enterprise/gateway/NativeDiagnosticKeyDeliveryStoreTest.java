@@ -94,4 +94,19 @@ class NativeDiagnosticKeyDeliveryStoreTest {
             Arrays.fill(material, '\0');
         }
     }
+
+    @Test void preparingCiphertextDoesNotPublishBeforeThePgReservation() {
+        var fixture = fixture();
+        char[] material = "sk-abcdefghijklmnopqrstuvwxyz0123456789".toCharArray();
+        try {
+            var original = context(material);
+            var prepared = fixture.store().prepare(original, material);
+            assertNull(fixture.held().get());
+            assertFalse(prepared.toString().contains("sk-"));
+            fixture.store().publish(prepared);
+            char[] received = fixture.store().take(original, prepared.ciphertextHash());
+            try { assertArrayEquals(material, received); }
+            finally { Arrays.fill(received, '\0'); }
+        } finally { Arrays.fill(material, '\0'); }
+    }
 }

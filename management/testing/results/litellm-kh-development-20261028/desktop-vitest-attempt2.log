@@ -1,0 +1,377 @@
+
+ RUN  v4.1.8 /Users/nallylin/Documents/code/dasCowork/desktop-app
+
+ ❯ |unit| src/renderer/src/App.test.tsx (0 test)
+ ❯ |unit| src/renderer/src/components/plugin-center/PluginCenterPage.test.tsx (0 test)
+ ❯ |unit| src/main/taskExecution/NativeCredentialChannel.test.ts (67 tests | 57 failed) 7904ms
+     × atomically replaces RAM material for the same owner and erases the retired private copy 191ms
+     × rejects a second consumption of the original claim without disturbing the installed candidate 173ms
+     × lets the original execution owner invalidate the entire channel after replacement 131ms
+     × uses the new material deadline but retains the original creation authority ceiling 121ms
+     × replaces the prior expiry timer without treating a delivery timeout as cache revocation 258ms
+     × rejects different predecessor and retains the original material 114ms
+     × rejects different lease and retains the original material 122ms
+     × rejects different candidate and retains the original material 141ms
+     × rejects different delivery and retains the original material 131ms
+     × rejects different session and retains the original material 150ms
+     × rejects different task and retains the original material 139ms
+     × rejects different enterprise and retains the original material 106ms
+     × rejects different instance and retains the original material 105ms
+     × rejects different generation and retains the original material 105ms
+     × rejects corrupt renewal digest and retains the original material 108ms
+     × rejects corrupt claim digest and retains the original material 111ms
+     × rejects different sequence and retains the original material 111ms
+     × rejects different version and retains the original material 102ms
+     × rejects not durably consuming and retains the original material 115ms
+     × rejects already consumed and retains the original material 104ms
+     × rejects cleanup required and retains the original material 103ms
+     × rejects inactive candidate and retains the original material 107ms
+     × rejects expired material and retains the original material 121ms
+     × rejects invalid material and retains the original material 119ms
+     × rejects same material and retains the original material 125ms
+     × does not publish a candidate after aborted delivery 119ms
+     × does not publish a candidate after revoked source 124ms
+     × does not publish a candidate after expired original 149ms
+     × authenticates the actual helper before permitting a claim; no Key is returned before delivery 146ms
+     × delivers exactly the claimed bytes and reuses only the same RAM credential for native cache refresh 147ms
+     × does not mistake the delivery request timeout for native cache lifetime 123ms
+     × closes and invokes its native-cache owner exactly once on original source logout 117ms
+     × closes the cache owner when live business authority is revoked 119ms
+     × rejects foreign enterpriseId before claim 105ms
+     × rejects foreign subjectId before claim 105ms
+     × rejects foreign sessionRef before claim 111ms
+     × rejects foreign executionInstanceId before claim 119ms
+     × rejects foreign nativeThreadId before claim 125ms
+     × cannot retarget an original claim operationId 129ms
+     × cannot retarget an original claim taskId 159ms
+     × cannot retarget an original claim generation 141ms
+     × cannot retarget an original claim bindingId 137ms
+     × cannot retarget an original claim credentialId 140ms
+     × cannot retarget an original claim deliveryId 162ms
+     × cannot retarget an original claim leaseId 144ms
+     × cannot retarget an original claim expiresAt 141ms
+     × rejects malformed delivery wrong-fingerprint without publishing material 145ms
+     × rejects malformed delivery wrong-operation without publishing material 147ms
+     × rejects malformed delivery expired without publishing material 128ms
+     × rejects malformed delivery too-long without publishing material 116ms
+     × rejects malformed delivery wrong-bytes without publishing material 132ms
+     × rejects malformed delivery secret-field without publishing material 208ms
+     × denies material after its original expiry even before a scheduled timer runs 124ms
+     × invokes the native cache owner when the original Key timer expires without a further request 113ms
+     × prevents cross-creation bearer-cache mixing and rejects the wrong channel secret 122ms
+     × rejects forged server authentication and corrupt encrypted replies without stdout material 106ms
+     × checks the packaged helper hash and refuses substituted files and symlinks 2ms
+stderr | src/main/taskExecution/NativeCreation.test.ts > original production native creation > loads the current account plugin store through native config without changing the provider file
+[workbench-native] HELPER_VERIFICATION_FAILED
+
+stderr | src/main/taskExecution/NativeCreation.test.ts > original production native creation > keeps native chat available when the account plugin store cannot be bound
+[workbench-native] HELPER_VERIFICATION_FAILED
+
+stderr | src/main/taskExecution/NativeCreation.test.ts > original production native creation > registers account skill roots before thread creation without changing private provider config
+[workbench-native] HELPER_VERIFICATION_FAILED
+
+stderr | src/main/taskExecution/NativeCreation.test.ts > original production native creation > does not create a thread when native skill registration fails
+[workbench-native] HELPER_VERIFICATION_FAILED
+
+stderr | src/main/taskExecution/NativeCreation.test.ts > original production native creation > uses original workspace, attachments, tool snapshot and approval routes with V3 terminal metadata
+[workbench-native] HELPER_VERIFICATION_FAILED
+
+stderr | src/main/taskExecution/NativeCreation.test.ts > original production native creation > rejects foreign approvals and withdraws a pending approval response after logout
+[workbench-native] HELPER_VERIFICATION_FAILED
+
+stderr | src/main/taskExecution/NativeCreation.test.ts > original production native creation > steers only the original active workbench turn and never lets extra fields replace its thread
+[workbench-native] HELPER_VERIFICATION_FAILED
+
+stderr | src/main/taskExecution/NativeCreation.test.ts > original production native creation > preserves an unknown steer result after lost-reply without resending
+[workbench-native] HELPER_VERIFICATION_FAILED
+
+stderr | src/main/taskExecution/NativeCreation.test.ts > original production native creation > preserves an unknown steer result after logout-during-reply without resending
+[workbench-native] HELPER_VERIFICATION_FAILED
+
+stderr | src/main/taskExecution/NativeCreation.test.ts > original production native creation > keeps the Main workbench directory and instructions while the private model configuration stays isolated
+[workbench-native] HELPER_VERIFICATION_FAILED
+
+stderr | src/main/taskExecution/NativeCreation.test.ts > original production native creation > persists fixed provider config before thread/start, retains one connection and exposes metadata only
+[workbench-native] HELPER_VERIFICATION_FAILED
+
+stderr | src/main/taskExecution/NativeCreation.test.ts > original production native creation > isolates two native homes/channels and delivers only the original Key to each helper
+[workbench-native] HELPER_VERIFICATION_FAILED
+
+stderr | src/main/taskExecution/NativeCreation.test.ts > original production native creation > isolates two native homes/channels and delivers only the original Key to each helper
+[workbench-native] HELPER_VERIFICATION_FAILED
+
+stderr | src/main/taskExecution/NativeCreation.test.ts > original production native creation > ends the original cache/native connection once on logout and cannot return a recipient again
+[workbench-native] HELPER_VERIFICATION_FAILED
+
+stderr | src/main/taskExecution/NativeCreation.test.ts > original production native creation > transport termination closes the original cache instead of acquiring a replacement connection
+[workbench-native] HELPER_VERIFICATION_FAILED
+
+stderr | src/main/taskExecution/NativeCreation.test.ts > original production native creation > waits for a pending initialization before stopping its native connection after logout
+[workbench-native] HELPER_VERIFICATION_FAILED
+
+stderr | src/main/taskExecution/NativeCreation.test.ts > original production native creation > preserves a known actual thread response after logout while closing its cache
+[workbench-native] HELPER_VERIFICATION_FAILED
+
+stderr | src/main/taskExecution/NativeCreation.test.ts > original production native creation > denies a replacement thread/start in an existing original creation directory
+[workbench-native] HELPER_VERIFICATION_FAILED
+
+stderr | src/main/taskExecution/NativeCreation.test.ts > original production native creation > rejects a foreign actual thread ID and a revoked current business context
+[workbench-native] HELPER_VERIFICATION_FAILED
+
+stderr | src/main/taskExecution/NativeCreation.test.ts > creation registry and cold metadata ownership > retains original creation tombstones, rejects foreign source/ID and closes only the original cache
+[workbench-native] HELPER_VERIFICATION_FAILED
+
+stderr | src/main/taskExecution/NativeCreation.test.ts > creation registry and cold metadata ownership > cold metadata has no launch secret/recipient and sends only thread/read
+[workbench-native] HELPER_VERIFICATION_FAILED
+
+stderr | src/main/taskExecution/NativeCreation.test.ts > creation registry and cold metadata ownership > registry shutdown cancels pending initialization and awaits its final cleanup
+[workbench-native] HELPER_VERIFICATION_FAILED
+
+stderr | src/main/taskExecution/NativeCreation.test.ts > creation registry and cold metadata ownership > registry shutdown cancels pending initialization and awaits its final cleanup
+Promise returned by `expect(actual).rejects.toThrow()` was not awaited. Vitest currently auto-awaits hanging assertions at the end of the test, but this will cause the test to fail in the next Vitest major. Please remember to await the assertion.
+    at /Users/nallylin/Documents/code/dasCowork/desktop-app/src/main/taskExecution/NativeCreation.test.ts:987:34
+
+stderr | src/main/taskExecution/NativeCreation.test.ts > original native connection turn entry > keeps one Goal stream across automatic turns (existing goal control=false)
+[workbench-native] HELPER_VERIFICATION_FAILED
+
+stderr | src/main/taskExecution/NativeCreation.test.ts > original native connection turn entry > keeps one Goal stream across automatic turns (existing goal control=true)
+[workbench-native] HELPER_VERIFICATION_FAILED
+
+stderr | src/main/taskExecution/NativeCreation.test.ts > original native connection turn entry > collects metadata from the original leased native connection without another turn (history failure=false)
+[workbench-native] HELPER_VERIFICATION_FAILED
+
+stderr | src/main/taskExecution/NativeCreation.test.ts > original native connection turn entry > collects metadata from the original leased native connection without another turn (history failure=true)
+[workbench-native] HELPER_VERIFICATION_FAILED
+
+stderr | src/main/taskExecution/NativeCreation.test.ts > original native connection turn entry > serializes real messages behind durable turn identity and scopes the existing normalizer to that turn
+[workbench-native] HELPER_VERIFICATION_FAILED
+
+stderr | src/main/taskExecution/NativeCreation.test.ts > original native connection turn entry > closes an unsafe receiver stream without replacing the original turn
+[workbench-native] HELPER_VERIFICATION_FAILED
+
+stderr | src/main/taskExecution/NativeCreation.test.ts > original native connection turn entry > closes an unsafe early-message stream without replacing the original turn
+[workbench-native] HELPER_VERIFICATION_FAILED
+
+stderr | src/main/taskExecution/NativeCreation.test.ts > original native connection turn entry > closes an unsafe capacity stream without replacing the original turn
+[workbench-native] HELPER_VERIFICATION_FAILED
+
+stderr | src/main/taskExecution/NativeCreation.test.ts > original native connection turn entry > closes an unsafe auth stream without replacing the original turn
+[workbench-native] HELPER_VERIFICATION_FAILED
+
+stderr | src/main/taskExecution/NativeCreation.test.ts > original native connection turn entry > closes an unsafe invalid-status stream without replacing the original turn
+[workbench-native] HELPER_VERIFICATION_FAILED
+
+stderr | src/main/taskExecution/NativeCreation.test.ts > original native connection turn entry > preserves actual failed outcome while projecting safe error and finish messages
+[workbench-native] HELPER_VERIFICATION_FAILED
+
+stderr | src/main/taskExecution/NativeCreation.test.ts > original native connection turn entry > preserves actual interrupted outcome while projecting safe error and finish messages
+[workbench-native] HELPER_VERIFICATION_FAILED
+
+stderr | src/main/taskExecution/NativeCreation.test.ts > original native connection turn entry > starts one typed actual turn and persists its notification once (V2 admission=false)
+[workbench-native] HELPER_VERIFICATION_FAILED
+
+stderr | src/main/taskExecution/NativeCreation.test.ts > original native connection turn entry > starts one typed actual turn and persists its notification once (V2 admission=true)
+[workbench-native] HELPER_VERIFICATION_FAILED
+
+stderr | src/main/taskExecution/NativeCreation.test.ts > original native connection turn entry > retains a known actual response after logout and never starts a replacement
+[workbench-native] HELPER_VERIFICATION_FAILED
+
+stderr | src/main/taskExecution/NativeCreation.test.ts > original native connection turn entry > closes the original connection after disk without a retry
+[workbench-native] HELPER_VERIFICATION_FAILED
+
+stderr | src/main/taskExecution/NativeCreation.test.ts > original native connection turn entry > closes the original connection after conflict without a retry
+[workbench-native] HELPER_VERIFICATION_FAILED
+
+stderr | src/main/taskExecution/NativeCreation.test.ts > original native connection turn entry > closes the original connection after auth without a retry
+[workbench-native] HELPER_VERIFICATION_FAILED
+
+stderr | src/main/taskExecution/NativeCreation.test.ts > original native connection turn entry > closes the original connection after transport without a retry
+[workbench-native] HELPER_VERIFICATION_FAILED
+
+stderr | src/main/taskExecution/NativeCreation.test.ts > original native connection turn entry > rejects a simultaneous turn, a foreign thread and an arbitrary model before issuing another RPC
+[workbench-native] HELPER_VERIFICATION_FAILED
+
+stderr | src/main/taskExecution/NativeCreation.test.ts > fresh native cache with original-thread resume > retires the original process/cache before one typed resume and current-history turn
+[workbench-native] HELPER_VERIFICATION_FAILED
+
+stderr | src/main/taskExecution/NativeCreation.test.ts > fresh native cache with original-thread resume > keeps a slow workbench resume pending without starting or duplicating a turn
+[workbench-native] HELPER_VERIFICATION_FAILED
+
+stderr | src/main/taskExecution/NativeCreation.test.ts > fresh native cache with original-thread resume > rejects invalid enterpriseId before retiring a valid old cache
+[workbench-native] HELPER_VERIFICATION_FAILED
+
+stderr | src/main/taskExecution/NativeCreation.test.ts > fresh native cache with original-thread resume > rejects invalid subjectId before retiring a valid old cache
+[workbench-native] HELPER_VERIFICATION_FAILED
+
+stderr | src/main/taskExecution/NativeCreation.test.ts > fresh native cache with original-thread resume > rejects invalid clientTaskId before retiring a valid old cache
+[workbench-native] HELPER_VERIFICATION_FAILED
+
+stderr | src/main/taskExecution/NativeCreation.test.ts > fresh native cache with original-thread resume > rejects invalid creationOperationId before retiring a valid old cache
+[workbench-native] HELPER_VERIFICATION_FAILED
+
+stderr | src/main/taskExecution/NativeCreation.test.ts > fresh native cache with original-thread resume > rejects invalid serviceId before retiring a valid old cache
+[workbench-native] HELPER_VERIFICATION_FAILED
+
+stderr | src/main/taskExecution/NativeCreation.test.ts > fresh native cache with original-thread resume > rejects invalid gatewayId before retiring a valid old cache
+[workbench-native] HELPER_VERIFICATION_FAILED
+
+stderr | src/main/taskExecution/NativeCreation.test.ts > fresh native cache with original-thread resume > rejects invalid inferenceBaseUrl before retiring a valid old cache
+[workbench-native] HELPER_VERIFICATION_FAILED
+
+stderr | src/main/taskExecution/NativeCreation.test.ts > fresh native cache with original-thread resume > rejects invalid missing-receipt before retiring a valid old cache
+[workbench-native] HELPER_VERIFICATION_FAILED
+
+stderr | src/main/taskExecution/NativeCreation.test.ts > fresh native cache with original-thread resume > rejects invalid missing-position before retiring a valid old cache
+[workbench-native] HELPER_VERIFICATION_FAILED
+
+stderr | src/main/taskExecution/NativeCreation.test.ts > fresh native cache with original-thread resume > rejects invalid wrong-turn before retiring a valid old cache
+[workbench-native] HELPER_VERIFICATION_FAILED
+
+stderr | src/main/taskExecution/NativeCreation.test.ts > fresh native cache with original-thread resume > rejects invalid foreign-thread before retiring a valid old cache
+[workbench-native] HELPER_VERIFICATION_FAILED
+
+stderr | src/main/taskExecution/NativeCreation.test.ts > fresh native cache with original-thread resume > rejects invalid expired before retiring a valid old cache
+[workbench-native] HELPER_VERIFICATION_FAILED
+
+stderr | src/main/taskExecution/NativeCreation.test.ts > fresh native cache with original-thread resume > rejects invalid authority before retiring a valid old cache
+[workbench-native] HELPER_VERIFICATION_FAILED
+
+stderr | src/main/taskExecution/NativeCreation.test.ts > fresh native cache with original-thread resume > accepts changed older items and paginated history while keeping reads bounded to the accepted tail
+[workbench-native] HELPER_VERIFICATION_FAILED
+
+stderr | src/main/taskExecution/NativeCreation.test.ts > fresh native cache with original-thread resume > keeps the resume observation fence until the next execution handoff
+[workbench-native] HELPER_VERIFICATION_FAILED
+
+stderr | src/main/taskExecution/NativeCreation.test.ts > fresh native cache with original-thread resume > cannot repeat one native turn with the same cached credential
+[workbench-native] HELPER_VERIFICATION_FAILED
+
+stderr | src/main/taskExecution/NativeCreation.test.ts > fresh native cache with original-thread resume > serializes concurrent successors on the same immutable home
+[workbench-native] HELPER_VERIFICATION_FAILED
+
+stderr | src/main/taskExecution/NativeCreation.test.ts > fresh native cache with original-thread resume > closes a failed unknown-rpc resume and retains its tombstone
+[workbench-native] HELPER_VERIFICATION_FAILED
+
+stderr | src/main/taskExecution/NativeCreation.test.ts > fresh native cache with original-thread resume > closes a failed wrong-thread resume and retains its tombstone
+[workbench-native] HELPER_VERIFICATION_FAILED
+
+stderr | src/main/taskExecution/NativeCreation.test.ts > fresh native cache with original-thread resume > closes a failed settings resume and retains its tombstone
+[workbench-native] HELPER_VERIFICATION_FAILED
+
+stderr | src/main/taskExecution/NativeCreation.test.ts > fresh native cache with original-thread resume > closes a failed history resume and retains its tombstone
+[workbench-native] HELPER_VERIFICATION_FAILED
+
+stderr | src/main/taskExecution/NativeCreation.test.ts > fresh native cache with original-thread resume > closes a failed activity resume and retains its tombstone
+[workbench-native] HELPER_VERIFICATION_FAILED
+
+stderr | src/main/taskExecution/NativeCreation.test.ts > fresh native cache with original-thread resume > closes a failed authentication resume and retains its tombstone
+[workbench-native] HELPER_VERIFICATION_FAILED
+
+stderr | src/main/taskExecution/NativeCreation.test.ts > fresh native cache with original-thread resume > closes a failed environment-root resume and retains its tombstone
+[workbench-native] HELPER_VERIFICATION_FAILED
+
+stderr | src/main/taskExecution/NativeCreation.test.ts > fresh native cache with original-thread resume > closes a failed environment-cwd resume and retains its tombstone
+[workbench-native] HELPER_VERIFICATION_FAILED
+
+stderr | src/main/taskExecution/NativeCreation.test.ts > fresh native cache with original-thread resume > closes a failed environment-id resume and retains its tombstone
+[workbench-native] HELPER_VERIFICATION_FAILED
+
+stderr | src/main/taskExecution/NativeCreation.test.ts > fresh native cache with original-thread resume > closes a failed environment-extra resume and retains its tombstone
+[workbench-native] HELPER_VERIFICATION_FAILED
+
+stderr | src/main/taskExecution/NativeCreation.test.ts > fresh native cache with original-thread resume > closes a failed environment-missing resume and retains its tombstone
+[workbench-native] HELPER_VERIFICATION_FAILED
+
+stderr | src/main/taskExecution/NativeCreation.test.ts > fresh native cache with original-thread resume > awaits current reads, blocks new layout reads and closes cold metadata before resume
+[workbench-native] HELPER_VERIFICATION_FAILED
+
+stderr | src/main/taskExecution/NativeCreation.test.ts > fresh native cache with original-thread resume > uses expired original bootstrap only as immutable layout metadata after a registry restart
+[workbench-native] HELPER_VERIFICATION_FAILED
+
+stderr | src/main/taskExecution/NativeCreation.test.ts > fresh native cache with original-thread resume > refuses a new process when the live predecessor lacks its actual terminal snapshot
+[workbench-native] HELPER_VERIFICATION_FAILED
+
+ ❯ |unit| src/main/taskExecution/NativeCreation.test.ts (86 tests | 74 failed) 3756ms
+     × loads the current account plugin store through native config without changing the provider file 25ms
+     × keeps native chat available when the account plugin store cannot be bound 6ms
+     × registers account skill roots before thread creation without changing private provider config 4ms
+     × does not create a thread when native skill registration fails 6ms
+     × uses original workspace, attachments, tool snapshot and approval routes with V3 terminal metadata 4ms
+     × rejects foreign approvals and withdraws a pending approval response after logout 3ms
+     × steers only the original active workbench turn and never lets extra fields replace its thread 3ms
+     × preserves an unknown steer result after lost-reply without resending 3ms
+     × preserves an unknown steer result after logout-during-reply without resending 3ms
+     × keeps the Main workbench directory and instructions while the private model configuration stays isolated 2ms
+     × persists fixed provider config before thread/start, retains one connection and exposes metadata only 2ms
+     × isolates two native homes/channels and delivers only the original Key to each helper 3ms
+     × ends the original cache/native connection once on logout and cannot return a recipient again 3ms
+     × transport termination closes the original cache instead of acquiring a replacement connection 2ms
+     × waits for a pending initialization before stopping its native connection after logout 1009ms
+     × preserves a known actual thread response after logout while closing its cache 1010ms
+     × denies a replacement thread/start in an existing original creation directory 3ms
+     × rejects a foreign actual thread ID and a revoked current business context 2ms
+     × retains original creation tombstones, rejects foreign source/ID and closes only the original cache 3ms
+     × cold metadata has no launch secret/recipient and sends only thread/read 21ms
+     × registry shutdown cancels pending initialization and awaits its final cleanup 1010ms
+     × keeps one Goal stream across automatic turns (existing goal control=false) 10ms
+     × keeps one Goal stream across automatic turns (existing goal control=true) 6ms
+     × collects metadata from the original leased native connection without another turn (history failure=false) 9ms
+     × collects metadata from the original leased native connection without another turn (history failure=true) 3ms
+     × serializes real messages behind durable turn identity and scopes the existing normalizer to that turn 4ms
+     × closes an unsafe receiver stream without replacing the original turn 3ms
+     × closes an unsafe early-message stream without replacing the original turn 3ms
+     × closes an unsafe capacity stream without replacing the original turn 3ms
+     × closes an unsafe auth stream without replacing the original turn 5ms
+     × closes an unsafe invalid-status stream without replacing the original turn 5ms
+     × preserves actual failed outcome while projecting safe error and finish messages 4ms
+     × preserves actual interrupted outcome while projecting safe error and finish messages 3ms
+     × starts one typed actual turn and persists its notification once (V2 admission=false) 8ms
+     × starts one typed actual turn and persists its notification once (V2 admission=true) 7ms
+     × retains a known actual response after logout and never starts a replacement 4ms
+     × closes the original connection after disk without a retry 3ms
+     × closes the original connection after conflict without a retry 3ms
+     × closes the original connection after auth without a retry 4ms
+     × closes the original connection after transport without a retry 4ms
+     × rejects a simultaneous turn, a foreign thread and an arbitrary model before issuing another RPC 4ms
+     × retires the original process/cache before one typed resume and current-history turn 5ms
+     × keeps a slow workbench resume pending without starting or duplicating a turn 7ms
+     × rejects invalid enterpriseId before retiring a valid old cache 5ms
+     × rejects invalid subjectId before retiring a valid old cache 3ms
+     × rejects invalid clientTaskId before retiring a valid old cache 4ms
+     × rejects invalid creationOperationId before retiring a valid old cache 6ms
+     × rejects invalid serviceId before retiring a valid old cache 3ms
+     × rejects invalid gatewayId before retiring a valid old cache 3ms
+     × rejects invalid inferenceBaseUrl before retiring a valid old cache 6ms
+     × rejects invalid missing-receipt before retiring a valid old cache 4ms
+     × rejects invalid missing-position before retiring a valid old cache 3ms
+     × rejects invalid wrong-turn before retiring a valid old cache 2ms
+     × rejects invalid foreign-thread before retiring a valid old cache 5ms
+     × rejects invalid expired before retiring a valid old cache 4ms
+     × rejects invalid authority before retiring a valid old cache 4ms
+     × accepts changed older items and paginated history while keeping reads bounded to the accepted tail 3ms
+     × keeps the resume observation fence until the next execution handoff 4ms
+     × cannot repeat one native turn with the same cached credential 3ms
+     × serializes concurrent successors on the same immutable home 3ms
+     × closes a failed unknown-rpc resume and retains its tombstone 3ms
+     × closes a failed wrong-thread resume and retains its tombstone 5ms
+     × closes a failed settings resume and retains its tombstone 4ms
+     × closes a failed history resume and retains its tombstone 3ms
+     × closes a failed activity resume and retains its tombstone 3ms
+     × closes a failed authentication resume and retains its tombstone 3ms
+     × closes a failed environment-root resume and retains its tombstone 2ms
+     × closes a failed environment-cwd resume and retains its tombstone 3ms
+     × closes a failed environment-id resume and retains its tombstone 2ms
+     × closes a failed environment-extra resume and retains its tombstone 2ms
+     × closes a failed environment-missing resume and retains its tombstone 2ms
+     × awaits current reads, blocks new layout reads and closes cold metadata before resume 3ms
+     × uses expired original bootstrap only as immutable layout metadata after a registry restart 3ms
+     × refuses a new process when the live predecessor lacks its actual terminal snapshot 2ms
+ ❯ |unit| src/renderer/src/components/right-workspace/review/ReviewWorkspace.test.tsx (0 test)
+ ❯ |unit| src/renderer/src/components/conversation-summary/ConversationPinnedSummary.test.tsx (0 test)
+Switched to a new branch 'feature/preview'
+Switched to branch 'master'
+Switched to branch 'feature/preview'
+ ❯ |unit| src/renderer/src/components/right-workspace/review/CommitOrPushDialog.test.tsx (0 test)
+ ❯ |unit| src/renderer/src/components/right-workspace/review/ReviewCommitControl.test.tsx (0 test)
+ ❯ |unit| src/renderer/src/components/workspace-container/WorkspaceTabStrip.test.tsx (0 test)
+ ❯ |unit| src/renderer/src/components/local-git-review/LocalBranchSwitcher.test.tsx (0 test)
+ ❯ |unit| src/renderer/src/components/assistant-ui/server-request-panel.test.tsx (0 test)

@@ -1,0 +1,355 @@
+{
+  "schemaVersion": 1,
+  "date": "2026-10-22",
+  "stage": "PRODUCTION_WORKBENCH_NATIVE_DIAGNOSTIC_TO_JAVA",
+  "status": "PARTIAL",
+  "overallPassed": false,
+  "scope": {
+    "completeDiagnosticJavaChainPassed": true,
+    "actualElectronRendererPreloadMain": true,
+    "actualCodexAppServer": true,
+    "actualJavaControllersAndServices": true,
+    "actualPostgresqlAndRedis": true,
+    "actualMainEd25519Proofs": true,
+    "databaseGuardsEnabled": true,
+    "nativeLiteLlmInference": false,
+    "nativeKeyIssuance": false,
+    "formalEnterpriseLicenseAcceptance": false,
+    "budgetEnforcementAcceptance": false,
+    "productionQualified": false,
+    "runtimeQualified": false
+  },
+  "explicitFixtures": [
+    "LOGIN_BEARER_AND_ADMIN_SESSION_CONTEXT",
+    "ALREADY_ACCEPTED_CHECK_AND_NATIVE_MODEL_PREREQUISITES",
+    "NATIVE_KEY_MATERIAL_AND_PERIODIC_NATIVE_KEY_READBACK",
+    "LOCAL_HTTPS_GATEWAY_RESPONSE_WITH_REAL_JAVA_HOLD_CONFIRM_CLAIM_SERVICES",
+    "EMPTY_WORKBENCH_EMPLOYEE_MODEL_CATALOG"
+  ],
+  "verification": {
+    "exitCode": 0,
+    "junit": [
+      {
+        "suite": "org.dromara.web.enterprise.model.NativeDiagnosticSuiteOutcomeTest",
+        "path": "management/backend/ruoyi-admin/target/surefire-reports/TEST-org.dromara.web.enterprise.model.NativeDiagnosticSuiteOutcomeTest.xml",
+        "tests": 4,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "sha256": "14e5e8b1bc4b215c3c104abca4db56d1f985574d4b0b400d2366299fe87c303e"
+      },
+      {
+        "suite": "org.dromara.web.enterprise.gateway.NativeDiagnosticWorkbenchIT",
+        "path": "management/backend/ruoyi-admin/target/failsafe-reports/TEST-org.dromara.web.enterprise.gateway.NativeDiagnosticWorkbenchIT.xml",
+        "tests": 1,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "sha256": "5d50a5bc386adb89273c6e737937324dacab46d3eee8a46af305e3006f5b621c"
+      }
+    ],
+    "desktopBuildAndNodeWebTypecheck": "PASSED",
+    "targetedScriptEslint": "PASSED",
+    "scriptNodeSyntaxCheck": "PASSED",
+    "wholeDesktopTestSuiteRerun": false,
+    "javaFullSuiteRerun": false,
+    "assertions": {
+      "suiteCaseCount": 8,
+      "passedCases": 8,
+      "nativeModelCalls": 7,
+      "localInputRejections": 1,
+      "keyClaimHttpPostCount": 1,
+      "resultHttpPostCount": 1,
+      "executionInstanceCount": 1,
+      "mainCaseConfirmationCount": 7,
+      "irreversibleCallClaimCount": 7,
+      "originalSignedResultCount": 1,
+      "originalResultState": "PASSED",
+      "readOnlyRefreshDidNotAddCalls": true,
+      "redisOneUseKeyCopyAbsent": true,
+      "productionQualificationRemainsFalse": true
+    },
+    "evidence": {
+      "node": {
+        "schemaVersion": 1,
+        "scope": "PRODUCTION_ELECTRON_MAIN_PRELOAD_RENDERER_APPSERVER_JAVA_PG_REDIS_DIAGNOSTIC",
+        "status": "PASSED",
+        "operationId": "b9df220a-77a3-467b-8002-7eb4b20563cf",
+        "failures": [],
+        "productionQualified": false,
+        "runtimeQualified": false,
+        "paidProviderCalls": 0,
+        "costCny": "0.00",
+        "limitations": [
+          "Login bearer, accepted check, native Key and model responses are explicit isolated fixtures.",
+          "Actual Main signs and calls production Java controllers; PostgreSQL guards and Redis delivery remain enabled.",
+          "This does not prove native LiteLLM Key issuance, budgets, supplier billing, check preflight or activation."
+        ],
+        "nativeBinarySha256": "2499f139b9ef437f3733d41cd1bf35ceee40eb26e9b7d38e04fd27ab9364720e",
+        "nativeVersion": "codex-cli 0.158.0-alpha.2.1",
+        "view": {
+          "operationId": "b9df220a-77a3-467b-8002-7eb4b20563cf",
+          "checkId": "35d10e45-47ff-40f1-be5d-8a4a3ca801f9",
+          "state": "PASSED",
+          "startedAt": "2026-10-21T23:23:02.268Z",
+          "completedAt": "2026-10-21T23:23:14.712Z",
+          "runtimeClosed": true,
+          "recoveryRequired": false,
+          "resultSubmission": "CONFIRMED",
+          "providerStopped": "UNKNOWN",
+          "costState": "NOT_EVALUATED",
+          "productionQualified": false,
+          "cases": [
+            {
+              "caseId": "connection",
+              "state": "PASSED",
+              "reason": "EXACT_RESPONSE_MATCH"
+            },
+            {
+              "caseId": "chinese",
+              "state": "PASSED",
+              "reason": "EXACT_RESPONSE_MATCH"
+            },
+            {
+              "caseId": "tools_request",
+              "state": "PASSED",
+              "reason": "ACTUAL_TOOL_EXECUTED"
+            },
+            {
+              "caseId": "tools_result",
+              "state": "PASSED",
+              "reason": "TOOL_RESULT_MATCH"
+            },
+            {
+              "caseId": "multi_turn_first",
+              "state": "PASSED",
+              "reason": "EXACT_RESPONSE_MATCH"
+            },
+            {
+              "caseId": "multi_turn_second",
+              "state": "PASSED",
+              "reason": "CONTEXT_MATCH"
+            },
+            {
+              "caseId": "streaming",
+              "state": "PASSED",
+              "reason": "STREAM_DELTAS_OBSERVED"
+            },
+            {
+              "caseId": "input_limit",
+              "state": "PASSED",
+              "reason": "LOCAL_INPUT_REJECTED"
+            }
+          ]
+        },
+        "ownedNativeProcessCount": 9,
+        "resourcesClosed": true
+      },
+      "javaHttpCalls": {
+        "POST /desktop/ai/native-diagnostic-holds/0bceb911-8057-429f-89c7-d28cae491088:confirm": 1,
+        "POST /desktop/ai/native-diagnostic-readiness": 1,
+        "POST /desktop/ai/native-diagnostic-holds/444088d2-53a5-4b7d-b1e9-c107cef5d495:confirm": 1,
+        "POST /desktop/ai/native-diagnostic-holds/febd8580-da82-427d-b042-7d0dffa348c0:confirm": 1,
+        "GET /desktop/ai/models": 1,
+        "POST /desktop/ai/native-diagnostic-holds/7c15efcc-f9d2-4d40-824b-c19e0c2a9f91:confirm": 1,
+        "GET /desktop/ai/native-diagnostic-holds": 19,
+        "POST /desktop/ai/native-diagnostic-holds/3733ad33-2c6c-44c2-928e-fe7d37400e61:confirm": 1,
+        "POST /desktop/ai/instances/registrations": 1,
+        "POST /desktop/ai/native-diagnostic-holds/15265847-f846-4e8e-bbed-fea1de76c725:confirm": 1,
+        "GET /desktop/ai/native-diagnostic-bootstrap": 6,
+        "POST /desktop/ai/instances/challenges": 1,
+        "POST /desktop/auth/login": 1,
+        "GET /desktop/ai/native-diagnostic-keys/b9df220a-77a3-467b-8002-7eb4b20563cf": 4,
+        "POST /desktop/ai/native-diagnostic-results/b9df220a-77a3-467b-8002-7eb4b20563cf": 1,
+        "POST /desktop/ai/native-diagnostic-keys/b9df220a-77a3-467b-8002-7eb4b20563cf:claim": 1,
+        "GET /desktop/auth/me": 47,
+        "POST /desktop/ai/native-diagnostic-holds/ca2346e1-84fa-444e-8b6e-3a8b3ab6c696:confirm": 1
+      },
+      "gatewayCalls": [
+        {
+          "caseId": "connection",
+          "nativeThreadId": "01a160c6-7f83-7683-9b25-0fb47b572cb4",
+          "logicalRequestId": "353c7f94-8e69-41c1-b5f3-1f171ddd2741",
+          "nativeTurnId": "01a160c6-8487-7422-8568-ebed51664d9c",
+          "ordinal": 1
+        },
+        {
+          "caseId": "chinese",
+          "nativeThreadId": "01a160c6-7f83-7683-9b25-0fb47b572cb4",
+          "logicalRequestId": "7f1a2c34-f37f-4cdc-86e5-e2626970d74d",
+          "nativeTurnId": "01a160c6-8b8b-7de0-ad8e-55be1c5ffdf6",
+          "ordinal": 2
+        },
+        {
+          "caseId": "tools_request",
+          "nativeThreadId": "01a160c6-7f83-7683-9b25-0fb47b572cb4",
+          "logicalRequestId": "1c949122-b1d2-42f6-a3bd-479b370b788a",
+          "nativeTurnId": "01a160c6-9085-70c2-9628-2b58d4825fa2",
+          "ordinal": 3
+        },
+        {
+          "caseId": "tools_result",
+          "nativeThreadId": "01a160c6-7f83-7683-9b25-0fb47b572cb4",
+          "logicalRequestId": "b391e1e6-c7ec-4916-9ce6-d0154367c390",
+          "nativeTurnId": "01a160c6-9085-70c2-9628-2b58d4825fa2",
+          "ordinal": 4
+        },
+        {
+          "caseId": "multi_turn_first",
+          "nativeThreadId": "01a160c6-7f83-7683-9b25-0fb47b572cb4",
+          "logicalRequestId": "09bf0d4e-2065-41bb-b325-4210bba93fbd",
+          "nativeTurnId": "01a160c6-9a93-7d21-923b-8c9fd4dd1268",
+          "ordinal": 5
+        },
+        {
+          "caseId": "multi_turn_second",
+          "nativeThreadId": "01a160c6-7f83-7683-9b25-0fb47b572cb4",
+          "logicalRequestId": "71989452-5db5-40d6-9c34-d67c2b48705f",
+          "nativeTurnId": "01a160c6-9f9a-7eb3-b180-982b905f1069",
+          "ordinal": 6
+        },
+        {
+          "caseId": "streaming",
+          "nativeThreadId": "01a160c6-7f83-7683-9b25-0fb47b572cb4",
+          "logicalRequestId": "96c44a47-7a6f-4c65-8d41-5bb3aaa12d49",
+          "nativeTurnId": "01a160c6-a51d-7e51-8049-f17a60378553",
+          "ordinal": 7
+        }
+      ],
+      "fixtureFailures": [],
+      "pgContainerId": "cc9f8ad3ec493e9c6a8248f630191c3c3608d7aedd12e6def837dc08b8639c32",
+      "redisContainerId": "aa42578b046da90fafda6cd5e40f718feb63326df1212e5ae9152d1baf58f6d8",
+      "schemaHistoryCount": 17
+    }
+  },
+  "failuresAndCorrections": [
+    {
+      "attempt": "INITIAL_JAVA_COMPILE",
+      "reason": "Checked TLS certificate lookup inside transaction lambda did not compile.",
+      "correction": "Read fixture certificate before entering lambda."
+    },
+    {
+      "attempt": "FIRST_DESKTOP_RUN",
+      "reason": "Synthetic accepted operation omitted desired_revision and original intent fields; real intent repository rejected the source.",
+      "correction": "Seed the explicit prerequisite with the same immutable version and original intent identity."
+    },
+    {
+      "attempt": "EARLY_PREREQUISITE_RERUN",
+      "reason": "The original intent fields were still absent in the already compiled fixture.",
+      "correction": "Add early prerequisite validation before Electron launch; next compiled fixture includes all original fields."
+    },
+    {
+      "attempt": "FIRST_CONFIRMED_REQUEST",
+      "reason": "Synthetic Provider used default DRAFT state. Real V013 dispatch guard rejected its first call; actual Main submitted a signed FAILED report.",
+      "correction": "Declare the explicit accepted prerequisite Provider ENABLED. Production dispatch rules were unchanged."
+    }
+  ],
+  "earlierFailedRawLogsIndividuallyRetained": false,
+  "finalRawLogs": [
+    {
+      "path": "/tmp/litellm-a04-workbench-build.log",
+      "sha256": "d3fc09be92b9c8200c71bf0d003f8519160b0434a97a6742517278d815972241"
+    },
+    {
+      "path": "/tmp/litellm-a04-workbench-eslint.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "/tmp/litellm-a04-workbench-java-it.log",
+      "sha256": "621e52c41dab98dff924bc88f267a2274c380485e01dce5a1d55cbe80792605a"
+    },
+    {
+      "path": "management/backend/ruoyi-admin/target/native-diagnostic-workbench.json",
+      "sha256": "1e45687aa0dffc3ad0e4c060803a70fd42b742775c7bd3aec7889739214c4075"
+    },
+    {
+      "path": "management/backend/ruoyi-admin/target/native-diagnostic-workbench-node.log",
+      "sha256": "266d4efcc4d83c3a07aa6ae468856e4a227dcc57daa6a1532da4c909ef706ccf"
+    }
+  ],
+  "sourcesAndBuiltArtifacts": [
+    {
+      "path": "desktop-app/scripts/verify-workbench-native-diagnostic.mjs",
+      "sha256": "a7bbc5ea502af27a16bb5670c9d670ef12dcf17dcf52d0618799d2bcbe6034a2"
+    },
+    {
+      "path": "desktop-app/src/main/index.ts",
+      "sha256": "f2f4b6d9d18ae9c4b31edc7f21dfafaee4e9d4fc9fa46edb2a81b4f69aa11cd7"
+    },
+    {
+      "path": "desktop-app/src/main/taskExecution/NativeDiagnosticSuiteRunner.ts",
+      "sha256": "97e828e849700ee390038a3598a97dd778605cd93974fd67d724bcdf3838a259"
+    },
+    {
+      "path": "desktop-app/src/main/taskExecution/NativeDiagnosticReporter.ts",
+      "sha256": "cfe3013199a96b11b8f796151c910f2872741827096292f8a773ba1c1f8e2603"
+    },
+    {
+      "path": "desktop-app/out/main/index.js",
+      "sha256": "23b5585d3406f194438be3bfa0db6854403d68e3a29bea05a868b0df68067c72"
+    },
+    {
+      "path": "desktop-app/out/preload/index.js",
+      "sha256": "ec2828593c9e034fccd99244ba871ccf9ad3b05dced9fc919467a8e765459d7c"
+    },
+    {
+      "path": "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/gateway/NativeDiagnosticWorkbenchIT.java",
+      "sha256": "305ebe3f0c0dadb1763ef81761e815a6b399dea9569a8245898c4d2449f53b41"
+    },
+    {
+      "path": "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/execution/DesktopNativeDiagnosticBootstrapService.java",
+      "sha256": "25aa837417f96eb2177a83868207d6063dfbea47a2570e989fb09a4de1a79e72"
+    },
+    {
+      "path": "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/execution/NativeDiagnosticKeyDeliveryService.java",
+      "sha256": "8250496dab98f8562ca55857870b44222db275a2a17c72d4f0aa9a399f683416"
+    },
+    {
+      "path": "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/model/DesktopNativeDiagnosticCaseConfirmationService.java",
+      "sha256": "09fec7127cf4c4b34845c5934afeef4627f5f9a44165176c0bdf69cdd217f5c2"
+    },
+    {
+      "path": "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/model/DesktopNativeDiagnosticResultService.java",
+      "sha256": "f683d6dae0e76315e09f74c5a78244e80ea6c5bcbc36f39ce9467fc5e4336793"
+    }
+  ],
+  "command": "PATH=/usr/local/bin:$PATH ./mvnw -o -B -ntp -Pdev,gen,integration-tests -pl ruoyi-admin -am verify -Dtest=NativeDiagnosticSuiteOutcomeTest -Dsurefire.failIfNoSpecifiedTests=false -Dit.test=NativeDiagnosticWorkbenchIT -Dfailsafe.failIfNoSpecifiedTests=false -Ddaswork.native.desktop-diagnostic=true",
+  "commandCwd": "management/backend",
+  "desktopPrerequisite": "npm --prefix desktop-app run build",
+  "resourceCleanup": {
+    "createdContainerIds": [
+      "fe6e408f697f73b09a5946d51bb827864b53ad5caa9c861cf98990e007f9ef7f",
+      "c447c05af7dda240bc8ce0d28d4bd23288ad400cd5bbdef73ab81647704f4808",
+      "82986168a5dec5f6bc0b7a78c313ed8fbd0d780f51b2cb3ebe2acc29ee3006b0",
+      "6d7eb77c90ee8b3b311f5cff2c4b23fba1dd816d4b768e5678d37cfef5a4ff33",
+      "461ba8ee1a5b1169efe493b9cb5e2cac011965d23ad34c879ad9a01879fd354e",
+      "79c13f59a7e66492f9342ac4ef8ff12990679bbd96afcd7ea500b28a19c7657a",
+      "59139342f398fd72226522e1549db3c2273079eaae56ec229ec834c03d99f97c",
+      "5a7041b269adabcb11e05d1022d708900ba340328c8311faecb4821a1b1d74b2",
+      "2a835eb9c7363b312849c22dc3f2a7aa31297d27698bfa897edbe4d9b552a10f",
+      "e70d5a48eb306cc34b8197a6e8eef2294f2ad8ae6eda35bf1721da8146261f0e",
+      "aa42578b046da90fafda6cd5e40f718feb63326df1212e5ae9152d1baf58f6d8",
+      "cc9f8ad3ec493e9c6a8248f630191c3c3608d7aedd12e6def837dc08b8639c32"
+    ],
+    "remainingOfThoseContainers": [],
+    "unverifiedContainerIds": [],
+    "perNetworkOrVolumeDeletionIndependentlyVerified": false
+  },
+  "billing": {
+    "newPaidProviderCalls": 0,
+    "newProviderCostCny": "0.00",
+    "originalCumulativeCapCny": "1.00",
+    "historicalCumulativeRechecked": false,
+    "capReset": false
+  },
+  "notVerified": [
+    "REAL_ADMIN_CHECK_PREFLIGHT_AND_NATIVE_KEY_GENERATION_WORKER_IN_THIS_CHAIN",
+    "ACTUAL_LITELLM_GATEWAY_POLICY_HTTP_MTLS_CONFIRMATION_PATH",
+    "ACTUAL_LITELLM_BUDGET_AND_SUPPLIER_BILLING",
+    "COST_FEES_SERVING_FLEET_PRODUCTION_QUALIFICATION_AND_ACTIVATION",
+    "PACKAGED_OS_DEEP_LINK_LAUNCH",
+    "EMPLOYEE_SAME_REQUEST_POSITIVE_PATH",
+    "REAL_ENTERPRISE_LICENSE"
+  ],
+  "next": "Replace the explicit check/Key/gateway prerequisites with the isolated real LiteLLM development runtime while retaining this production Electron→Java report chain. Then verify original cleanup/fees and activation without manufacturing qualification."
+}

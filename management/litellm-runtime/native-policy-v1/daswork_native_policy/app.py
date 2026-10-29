@@ -1,8 +1,11 @@
 """Optional owned ASGI entry point; native startup/auth/license remain in charge."""
 import asyncio
+import hashlib
+import importlib
 import importlib.metadata
 import json
 import os
+from decimal import Decimal, InvalidOperation
 from pathlib import Path
 from collections.abc import Mapping
 
@@ -10,9 +13,30 @@ from .context import CaptureMiddleware, current_request, terminal_response
 from .control import DenialClient, DenialConfiguration, DenialUnavailable
 from .hooks import NativePolicy, SOURCE_UNAVAILABLE, TERMINATED
 from .admission import HoldAdmission
-from .process import ProcessControl, ProcessIngress
+from .atomic_admission import AtomicAdmission, ADMISSION_PROFILE
+from .process import ProcessControl, ProcessIngress, OFF_PEAK_DATES_SOURCE_SHA256, PRICE_RETENTION
+from .credential import CredentialContentProof, validate_intent
+from .team_permission import TEAM_SOURCE_SHA256, AUTH_SOURCES
 
 EXECUTION_EXPIRED = "NATIVE_EXECUTION_DEADLINE_EXCEEDED"
+
+
+def _installed_price_retention():
+    """Reviewed Router replay and original-deployment logging code, read from actual imported files.
+
+    This is a runtime capability, not currency, fee settlement or serving-set evidence.
+    A different implementation still permits a price read but cannot assert retention.
+    """
+    modules = {"routerSha256": "litellm.router", "loggingSha256": "litellm.litellm_core_utils.litellm_logging",
+               "calculatorSha256": "litellm.cost_calculator"}
+    try:
+        for field, module in modules.items():
+            path = Path(importlib.import_module(module).__file__).resolve()
+            if not path.is_relative_to(Path("/app/.venv")) or hashlib.sha256(path.read_bytes()).hexdigest() != PRICE_RETENTION[field]:
+                return None
+    except (ImportError, OSError, TypeError, ValueError):
+        return None
+    return dict(PRICE_RETENTION)
 
 
 def _router_model_adoption(router, deployment_id):
@@ -40,8 +64,92 @@ def _router_model_adoption(router, deployment_id):
     }
 
 
+def _router_credential_adoption(router, deployment_id, challenge, proof, load_credentials):
+    """Resolve the same named credential via the native request loader, with direct overrides refused."""
+    if type(challenge) is not dict or set(challenge) != {"keyId", "intent"}:
+        raise DenialUnavailable()
+    intent = challenge["intent"]
+    validate_intent(intent)
+    adopted = _router_model_adoption(router, deployment_id)
+    if adopted is None:
+        return None
+    row = router.get_model_info(deployment_id)
+    info, params = row["model_info"], row.get("litellm_params")
+    expected = {"dw_provider_id": str(intent["providerId"]),
+                "dw_credential_version": str(intent["credentialVersion"]),
+                "dw_credential_origin_command_id": intent["originCommandId"],
+                "dw_credential_operation_id": intent["operationId"]}
+    name = f"dw-provider-{intent['providerId']}-c{intent['credentialVersion']}"
+    if any(info.get(key) != value for key, value in expected.items()) or not isinstance(params, Mapping) \
+            or params.get("litellm_credential_name") != name or "api_key" in params:
+        raise DenialUnavailable()
+    kwargs = dict(params)
+    load_credentials(kwargs)
+    material = kwargs.get("api_key")
+    try:
+        adopted["credentialProof"] = proof.create(intent, challenge["keyId"], material)
+    finally:
+        kwargs.pop("api_key", None)
+    return adopted
+
+
+def _router_cost_adoption(router, deployment_id, cost_map, source):
+    """Read this process's actual native cost row. No fee calculation or qualification."""
+    adopted = _router_model_adoption(router, deployment_id)
+    if adopted is None:
+        return None
+    row = router.get_model_info(deployment_id)
+    info, raw = row["model_info"], cost_map.get(deployment_id)
+    if not isinstance(raw, Mapping) or not 1 <= len(raw) <= 1024 \
+            or not isinstance(source, Mapping) or set(source) != {
+                "source", "url", "is_env_forced", "fallback_reason", "loaded_at", "source_revision", "etag"} \
+            or source["source"] != "local" or source["is_env_forced"] is not True \
+            or any(source[key] is not None for key in ("url", "fallback_reason", "etag")):
+        raise DenialUnavailable()
+    numeric = {"dw_model_id", "dw_model_revision", "dw_price_revision", "dw_provider_id",
+               "dw_provider_config_version", "dw_credential_version"}
+    metadata = numeric | {"dw_contract", "dw_origin_command_id", "dw_operation_id",
+                          "dw_credential_origin_command_id", "dw_credential_operation_id", "dw_currency",
+                          "dw_cost_catalog_id", "dw_cost_catalog_version", "dw_cost_catalog_digest",
+                          "dw_effective_cost_digest"}
+    for field in metadata:
+        expected, actual = info.get(field), raw.get(field)
+        if expected is None or actual is None or type(actual) is bool:
+            raise DenialUnavailable()
+        try:
+            equal = (Decimal(str(actual)) == Decimal(str(expected)) if field in numeric else actual == expected)
+        except InvalidOperation:
+            raise DenialUnavailable() from None
+        if not equal:
+            raise DenialUnavailable()
+    if info["dw_currency"] != "CNY":
+        raise DenialUnavailable()
+    # Forward all potential pricing names, including unknown ones. The fixed
+    # Java schema refuses extra/unsupported fees instead of silently filtering them.
+    pricing = {name: value for name, value in raw.items() if type(name) is str
+               and not name.startswith("dw_") and value is not None
+               and any(word in name for word in ("cost", "pricing", "price", "billing", "multiplier", "discount", "fee"))}
+    if not pricing or len(json.dumps(pricing, allow_nan=False).encode("utf-8")) > 65_536:
+        raise DenialUnavailable()
+    # Copy nested structures; never include raw model params, credentials or unrelated metadata.
+    adopted["costObservation"] = {"catalog": dict(source), "pricing": json.loads(json.dumps(pricing, allow_nan=False)),
+                                  "declaredCurrency": info["dw_currency"]}
+    retention = _installed_price_retention()
+    if retention is not None:
+        adopted["costObservation"]["priceRetention"] = retention
+    off_peak = pricing.get("off_peak_pricing")
+    if isinstance(off_peak, Mapping) and "off_peak_dates" in off_peak:
+        native = importlib.import_module("litellm.litellm_core_utils.llm_cost_calc.utils")
+        path = Path(native.__file__).resolve()
+        if not path.is_relative_to(Path("/app/.venv")) or hashlib.sha256(path.read_bytes()).hexdigest() != OFF_PEAK_DATES_SOURCE_SHA256:
+            raise DenialUnavailable()
+        adopted["costObservation"]["pricingExtensions"] = {"offPeakDatesV1": OFF_PEAK_DATES_SOURCE_SHA256}
+    return adopted
+
+
 class PolicyApplication:
-    def __init__(self, native_app, policy, callbacks, validate_startup, process_control, model_adoption=None):
+    def __init__(self, native_app, policy, callbacks, validate_startup, process_control, model_adoption=None,
+                 credential_adoption=None, cost_adoption=None, team_permission_writes=False, team_auth_object=None):
         self._native_app = native_app
         self._policy = policy
         self._callbacks = callbacks
@@ -49,7 +157,8 @@ class PolicyApplication:
         self._ready = False
         self._capture = CaptureMiddleware(self._dispatch)
         self._process = process_control
-        self._ingress = ProcessIngress(self._capture, process_control, model_adoption)
+        self._ingress = ProcessIngress(self._capture, process_control, model_adoption, credential_adoption, cost_adoption,
+                                       team_permission_writes, team_auth_object)
 
     async def __call__(self, scope, receive, send):
         await self._ingress(scope, receive, send)
@@ -107,7 +216,7 @@ class PolicyApplication:
             if finished:
                 return
             if captured.deadline_elapsed():
-                await reject_output(EXECUTION_EXPIRED)
+                await reject_output(captured.execution_failure_code or EXECUTION_EXPIRED)
                 return
             if message["type"] == "http.response.start":
                 # Also cover native 401 exits that do not call a logging hook.
@@ -141,16 +250,47 @@ class PolicyApplication:
                 await self._native_app(scope, receive, native_response)
                 completed = not captured.deadline_elapsed()
             if captured.deadline_elapsed():
-                await reject_output(EXECUTION_EXPIRED)
+                await reject_output(captured.execution_failure_code or EXECUTION_EXPIRED)
         except TimeoutError:
             if not timeout.expired():
                 raise
             captured.execution_expired = True
             captured.admission_closed = True
-            await reject_output(EXECUTION_EXPIRED)
+            await reject_output(captured.execution_failure_code or EXECUTION_EXPIRED)
         finally:
             captured.execution_timeout = None
             await self._policy.close(captured, completed and finished)
+
+
+def _installed_team_permission_source():
+    """Enable handler-result recovery only for the reviewed awaited native update."""
+    try:
+        module = importlib.import_module("litellm.proxy.management_endpoints.team_endpoints")
+        path = Path(module.__file__).resolve()
+        return path.is_relative_to(Path("/app/.venv")) and hashlib.sha256(path.read_bytes()).hexdigest() == TEAM_SOURCE_SHA256
+    except (ImportError, OSError, TypeError):
+        return False
+
+
+async def _native_team_auth_object(team_id):
+    # Use the same cache-first native getter as ordinary Key authentication.
+    # A miss may warm the native cache from DB; never force-refresh a stale entry or rerun budget authentication.
+    for module, expected in AUTH_SOURCES.items():
+        path = Path(importlib.import_module(module).__file__).resolve()
+        if not path.is_relative_to(Path("/app/.venv")) or hashlib.sha256(path.read_bytes()).hexdigest() != expected:
+            raise DenialUnavailable()
+    from litellm.proxy import proxy_server
+    from litellm.proxy.auth.auth_checks import get_team_object
+    from litellm.proxy._types import LiteLLM_TeamTableCachedObj
+
+    if proxy_server.user_custom_auth is not None:
+        raise DenialUnavailable()
+    team = await get_team_object(team_id=team_id, prisma_client=proxy_server.prisma_client,
+                                 user_api_key_cache=proxy_server.user_api_key_cache,
+                                 proxy_logging_obj=proxy_server.proxy_logging_obj)
+    if not isinstance(team, LiteLLM_TeamTableCachedObj):
+        raise DenialUnavailable()
+    return team.model_dump()
 
 
 def create_app():
@@ -159,7 +299,10 @@ def create_app():
     if any(importlib.metadata.version(name) != version for name, version in expected.items()):
         raise DenialUnavailable()
     config_path = os.environ.get("CONFIG_FILE_PATH", "")
-    if not Path(config_path).is_absolute() or not Path(config_path).is_file():
+    # The pinned native startup silently ignores other extensions (including valid JSON).
+    # Refuse them before defaults can replace configured budget/timezone enforcement.
+    if (not Path(config_path).is_absolute() or not Path(config_path).is_file()
+            or Path(config_path).suffix.lower() not in {".yaml", ".yml"}):
         raise DenialUnavailable()
     configuration = DenialConfiguration(
         origin=os.environ.get("DASWORK_NATIVE_CONTROL_ORIGIN", ""),
@@ -168,10 +311,17 @@ def create_app():
         certificate_file=os.environ.get("DASWORK_NATIVE_CONTROL_CLIENT_CERTIFICATE_FILE", ""),
         private_key_file=os.environ.get("DASWORK_NATIVE_CONTROL_CLIENT_KEY_FILE", ""),
     )
+    profile = os.environ.get("DASWORK_NATIVE_REQUEST_ADMISSION_PROFILE", "NATIVE_REQUEST_HOLD_STORE_V1")
+    if profile not in {"NATIVE_REQUEST_HOLD_STORE_V1", ADMISSION_PROFILE}:
+        raise DenialUnavailable()
     control = DenialClient(configuration)
-    policy = NativePolicy(control, HoldAdmission(control))
+    admission = AtomicAdmission(control) if profile == ADMISSION_PROFILE else HoldAdmission(control)
+    policy = NativePolicy(control, admission)
     import litellm
     from litellm.proxy import proxy_server
+    from litellm.utils import load_credentials_from_list
+    from litellm.litellm_core_utils.get_model_cost_map import get_model_cost_map_source_info
+    content_proof = CredentialContentProof.load(os.environ.get("DASWORK_NATIVE_CONTENT_PROOF_FILE", ""))
 
     def validate_startup():
         # Custom authentication would invalidate the native Key identity contract.
@@ -185,5 +335,19 @@ def create_app():
         async with proxy_server.MODEL_RECONCILE_LOCK:
             return _router_model_adoption(proxy_server.llm_router, deployment_id)
 
+    async def credential_adoption(deployment_id, challenge):
+        async with proxy_server.MODEL_RECONCILE_LOCK:
+            return _router_credential_adoption(proxy_server.llm_router, deployment_id, challenge,
+                                               content_proof, load_credentials_from_list)
+
+    async def cost_adoption(deployment_id):
+        async with proxy_server.MODEL_RECONCILE_LOCK:
+            before, cost_map = get_model_cost_map_source_info(), litellm.model_cost
+            result = _router_cost_adoption(proxy_server.llm_router, deployment_id, cost_map, before)
+            if before != get_model_cost_map_source_info() or cost_map is not litellm.model_cost:
+                raise DenialUnavailable()
+            return result
+
     return PolicyApplication(proxy_server.app, policy, lambda: litellm.callbacks, validate_startup,
-                             ProcessControl(), model_adoption)
+                             ProcessControl(), model_adoption, credential_adoption, cost_adoption,
+                             _installed_team_permission_source(), _native_team_auth_object)

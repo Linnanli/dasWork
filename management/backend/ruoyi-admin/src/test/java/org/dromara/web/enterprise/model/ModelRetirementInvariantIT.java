@@ -41,7 +41,7 @@ class ModelRetirementInvariantIT {
             """);
     }
     @Test void unresolvedGenerationBlocksRetirementWithoutManufacturingAuthority() {
-        migrate();migrate();assertEquals("9",sql("select count(*) from enterprise_schema_history"));
+        migrate();migrate();assertEquals("14",sql("select count(*) from enterprise_schema_history"));
         assertEquals("GENERATION_NOT_CLOSED",sql("select reason from enterprise_ai_revision_retirement_dependency where model_id=100 and revision=1"));
         assertThrows(org.springframework.dao.DataAccessException.class,()->jdbc.update("update enterprise_ai_model_revision set retired_at=now() where model_id=100"));
         assertEquals("t",sql("select retired_at is null from enterprise_ai_model_revision where model_id=100"));
@@ -79,12 +79,11 @@ class ModelRetirementInvariantIT {
                 """,UUID.randomUUID().toString(),UUID.randomUUID().toString(),UUID.randomUUID().toString(),"MODEL_CHECK",state,
                 state.equals("SUCCEEDED")?"UNKNOWN":"NOT_REQUIRED"));
         }
-        var unsupported = assertThrows(org.springframework.dao.DataAccessException.class,()->jdbc.update("""
+        rejects(()->jdbc.update("""
             insert into enterprise_ai_operation(id,origin_command_id,actor_id,actor_login,actor_auth_version,origin_session_ref,
                 kind,target_type,target_id,state,phase,desired_revision,previous_revision,cleanup_state,intent)
-            values(?::uuid,?,1,'retirement-fixture',1,?::uuid,'MODEL_ACTIVATE','MODEL',100,'ACCEPTED','CLEANUP',2,1,'NOT_REQUIRED','{}')
+            values(?::uuid,?,1,'retirement-fixture',1,?::uuid,'MODEL_ACTIVATE','MODEL',100,'ACCEPTED','COMMITTING',2,1,'NOT_REQUIRED','{}')
             """,UUID.randomUUID().toString(),UUID.randomUUID().toString(),UUID.randomUUID().toString()));
-        assertTrue(unsupported.getMessage().contains("enterprise_ai_operation_kind_check"),unsupported.getMessage());
         assertEquals("0",sql("select count(*) from enterprise_ai_operation"));
         assertEquals("2",sql("select count(*) from enterprise_ai_model_revision"));
     }

@@ -1,0 +1,61 @@
+
+ RUN  v4.1.8 /Users/nallylin/Documents/code/dasCowork/desktop-app
+
+stderr | src/main/taskExecution/TaskService.test.ts > private Main original employee chat workflow > acknowledges a durable successor reservation while its native turn is still pending
+[workbench-task] PREPARING_FAILED
+
+stderr | src/main/taskExecution/TaskService.test.ts > private Main original employee chat workflow > replays either original or later input as read-only metadata before and after Main restart
+[workbench-task] ISSUING_FAILED
+
+ ❯ |unit| src/main/taskExecution/TaskService.test.ts (257 tests | 3 failed | 254 skipped) 15854ms
+     × executes three workflows on one permanent task and native thread with each original bootstrap/preparation/claim/turn 5314ms
+     × acknowledges a durable successor reservation while its native turn is still pending 5234ms
+     × replays either original or later input as read-only metadata before and after Main restart 5303ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 3 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |unit| src/main/taskExecution/TaskService.test.ts > private Main original employee chat workflow > executes three workflows on one permanent task and native thread with each original bootstrap/preparation/claim/turn
+Error: Test timed out in 5000ms.
+If this is a long-running test, pass a timeout value as the last argument or configure it globally with "testTimeout".
+ ❯ src/main/taskExecution/TaskService.test.ts:5204:3
+    5202|   })
+    5203|
+    5204|   it('executes three workflows on one permanent task and native thread…
+       |   ^
+    5205|     await multiWorkflowFixture()
+    5206|     const first = input()
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/3]⎯
+
+ FAIL  |unit| src/main/taskExecution/TaskService.test.ts > private Main original employee chat workflow > acknowledges a durable successor reservation while its native turn is still pending
+Error: Test timed out in 5000ms.
+If this is a long-running test, pass a timeout value as the last argument or configure it globally with "testTimeout".
+ ❯ src/main/taskExecution/TaskService.test.ts:5289:3
+    5287|     )
+    5288|   })
+    5289|   it('acknowledges a durable successor reservation while its native tu…
+       |   ^
+    5290|     await multiWorkflowFixture()
+    5291|     const first = input()
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/3]⎯
+
+ FAIL  |unit| src/main/taskExecution/TaskService.test.ts > private Main original employee chat workflow > replays either original or later input as read-only metadata before and after Main restart
+Error: Test timed out in 5000ms.
+If this is a long-running test, pass a timeout value as the last argument or configure it globally with "testTimeout".
+ ❯ src/main/taskExecution/TaskService.test.ts:5320:3
+    5318|     expect(native.turn).toHaveBeenCalledTimes(2)
+    5319|   })
+    5320|   it('replays either original or later input as read-only metadata bef…
+       |   ^
+    5321|     await multiWorkflowFixture()
+    5322|     const first = input()
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/3]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  3 failed | 254 skipped (257)
+   Start at  07:53:18
+   Duration  18.86s (transform 2.10s, setup 0ms, import 2.60s, tests 15.85s, environment 0ms)
+

@@ -1,0 +1,507 @@
+{
+  "schemaVersion": 1,
+  "generatedAt": "2026-10-26T02:57:54.642632+00:00",
+  "scope": "R8 native registration planning repair only: current rebuilt Electron Main/app-server native SSE and original atomic proof/admission/rotation/closure/cleanup/reload",
+  "status": "R8_REGISTRATION_PLANNING_FIX_CURRENT_BUILD_REAL_DESKTOP_FAILED",
+  "run": {
+    "startedAt": "2026-10-26T10:33:25.794040+08:00",
+    "cwd": "/Users/nallylin/Documents/code/dasCowork/management/backend",
+    "command": [
+      "./mvnw",
+      "-o",
+      "-B",
+      "-ntp",
+      "-Pdev,gen,integration-tests",
+      "-pl",
+      "ruoyi-admin",
+      "-am",
+      "verify",
+      "-Dtest=NativeRequestRegistrationControllerTest",
+      "-Dsurefire.failIfNoSpecifiedTests=false",
+      "-Dit.test=NativeDiagnosticWorkbenchIT",
+      "-Dfailsafe.failIfNoSpecifiedTests=false",
+      "-Ddaswork.native.desktop-diagnostic=true",
+      "-Ddaswork.native.desktop-diagnostic-litellm=true",
+      "-Ddaswork.native.desktop-diagnostic-worker=true",
+      "-Ddaswork.native.desktop-diagnostic-compose=true",
+      "-Ddaswork.native.desktop-diagnostic-subjects=true",
+      "-Ddaswork.native.desktop-diagnostic-ingress=true",
+      "-Ddaswork.native.desktop-diagnostic-pid=true",
+      "-Ddaswork.native.desktop-diagnostic-process-profile=true",
+      "-Ddaswork.native.desktop-diagnostic-configuration=true",
+      "-Ddaswork.native.desktop-diagnostic-admission=true",
+      "-Ddaswork.native.desktop-diagnostic-activation=true",
+      "-Ddaswork.native.desktop-diagnostic-employee=true",
+      "-Ddaswork.native.desktop-diagnostic-atomic-admission=true",
+      "-Ddaswork.native.desktop-diagnostic-rotation=true",
+      "-Ddaswork.native.desktop-diagnostic-rotation-chain=true",
+      "-Ddaswork.native.desktop-diagnostic-linux-cli-path=/tmp/litellm-a04-linux-collector-tools-20261022/docker",
+      "-Ddaswork.native.desktop-diagnostic-linux-cli-sha256=6c066cf4c3fe6d7475fef6d708d5daa83bfa16eeed77c901ef6de1046684f741",
+      "-Ddaswork.native.desktop-java.node=/Users/nallylin/.nvm/versions/node/v22.23.2/bin/node"
+    ],
+    "purpose": "R8 registration planning fix V042 on freshly rebuilt current Main/app-server V2: two original five-minute key expiries, two adoptions, three native SSE requests and atomic admissions, closure, automatic cleanup and strict reload; original two-second deadlines and PF08 retained; no paid provider calls",
+    "parentPid": 45578,
+    "mavenPid": 46167,
+    "exitCode": 1,
+    "finishedAt": "2026-10-26T10:38:45.701877+08:00"
+  },
+  "tests": 10,
+  "failures": 1,
+  "errors": 0,
+  "skipped": 0,
+  "verification": {
+    "runtimeInputs": 2254,
+    "configurationInputs": 50,
+    "inputsUnchanged": true,
+    "configurationInputsUnchanged": true,
+    "productionClasses": 746,
+    "productionClassesSameAsBefore": true,
+    "productionClassesSameAsProofOriginComponents": true,
+    "containersBefore": 28,
+    "containersAfter": 28,
+    "originalContainersPreserved": true,
+    "containerIdsUnchanged": true,
+    "results": [
+      {
+        "name": "org.dromara.web.enterprise.gateway.NativeRequestRegistrationControllerTest",
+        "tests": "9",
+        "failures": "0",
+        "errors": "0",
+        "skipped": "0",
+        "time": "2.698",
+        "timestamp": null,
+        "path": "/tmp/litellm-native-atomic-rotation-chain-r9-20261026/target-reports/TEST-org.dromara.web.enterprise.gateway.NativeRequestRegistrationControllerTest.xml",
+        "sha256": "c247a71d8c28bd099fa2dfc66ae79f20bf8b822795c40505f9d27200e03919cf"
+      },
+      {
+        "name": "org.dromara.web.enterprise.gateway.NativeDiagnosticWorkbenchIT",
+        "tests": "1",
+        "failures": "1",
+        "errors": "0",
+        "skipped": "0",
+        "time": "300.223",
+        "timestamp": null,
+        "path": "/tmp/litellm-native-atomic-rotation-chain-r9-20261026/target-reports/TEST-org.dromara.web.enterprise.gateway.NativeDiagnosticWorkbenchIT.xml",
+        "sha256": "a09628c9a19eb93a3c3c146ad5127fa1ea9e023e806565d050b752bedcbe4538"
+      }
+    ],
+    "missingCurrentReports": [],
+    "exitCode": 1
+  },
+  "checks": {
+    "mavenPassed": false,
+    "allExpectedFreshReportsPresent": true,
+    "allSelectedTestsPassedWithoutSkip": false,
+    "frozenRuntimeInputs": true,
+    "frozenConfigurationInputs": true,
+    "productionClassesSameAsVerifiedComponent": true,
+    "allThreeFinalAdmissionTransactionsCaptured": false,
+    "originalContainerIdsPreserved": true,
+    "testComposeResourcesRemoved": true,
+    "nativeDiagnosticPassed": true,
+    "threeOrdinaryNativeSseRequests": false,
+    "desktopOneCompletedTurn": false,
+    "twoRealExpiryAutomaticAdoptions": false,
+    "threeAtomicAdmissionsAndConsumedCalls": false,
+    "noIndependentBusinessSendClaimOrLegacyHoldCalls": true,
+    "threeMainRequestProofs": false,
+    "allOriginalCandidateCleanupsSettledBeforeReload": false,
+    "threeFinishedRequests": false,
+    "twoCandidateAdoptions": false,
+    "twoPredecessorExpiriesIndependentlyObserved": false,
+    "oneClosedGeneration": false,
+    "originalClosureAcceptedBeforeReload": false,
+    "productionQualificationAndPermissionAuthority": true,
+    "sourceRefreshSucceeded": true,
+    "automaticNativeCleanupBeforeFallback": false
+  },
+  "currentBuild": {
+    "desktop-app/out/main/index.js": "11567cda2e40245ee7bff74252dfe0b3135c77372ffe441b6dfe2f44eb27f2a5",
+    "desktop-app/out/preload/index.js": "ec2828593c9e034fccd99244ba871ccf9ad3b05dced9fc919467a8e765459d7c",
+    "desktop-app/src/main/taskExecution/NativeExecution.ts": "6eae3a50c8920bf017502c06711d4ce00fb3a5190bc88818853e5cf880ec125b",
+    "management/database/enterprise/migrations/V042__bounded_native_registration_planning.sql": "0e66f3cd56772e0bbc6e9ccfa4762b98f1e8be6fad3b991bd5f4b2526a88ea4c"
+  },
+  "nativeRuntime": {
+    "imageId": "sha256:582b432ef8efe12537e037d051817ecf0db359c641d9456557cdeba541133026",
+    "mockLicense": true
+  },
+  "actualChain": {
+    "ordinarySseRequests": 0,
+    "diagnosticNativeRequests": 7,
+    "consumedCalls": null,
+    "finalAdmissionCalls": 1,
+    "persistedAdmissionCount": 1,
+    "candidateAdoptions": [],
+    "requestRegistrations": [
+      {
+        "id": "279b19d5-b0d2-4fbd-ba36-594219e7f79f",
+        "state": "PROVED",
+        "route": "dw-model-100-r1-p1",
+        "confirmation_hash": "17812c2d99e171497daf57a5f18e2d1c3784377a548bc095277bfbd3c4b25e85",
+        "version": 2,
+        "native_thread_id": "01a17612-28d0-7971-8f83-49f2f69f0936",
+        "native_turn_id": "01a17612-6e75-7763-87af-69c8b937f2f6",
+        "owner": "{\"taskId\": \"7606211e-a51a-4ec9-bbaf-23ff30b2192b\", \"leaseId\": \"eaef3adb-cf0e-4409-ae5d-fcca6ad9f8db\", \"bindingId\": \"12a9d576-0d12-4b82-b5fc-59cb4fe9afce\", \"expiresAt\": \"2026-10-26T02:42:48.754484Z\", \"publicKey\": \"MCowBQYDK2VwAyEApwSsqVBosLwsqot9R0fEm7XmwBhUGUK5LecMAZJiuiE=\", \"generation\": \"1\", \"sessionRef\": \"ef319301-1afc-49f4-9762-67d0586c0637\", \"authVersion\": \"1\", \"policyEpoch\": \"5\", \"taskVersion\": \"2\", \"credentialId\": \"3d885ba1-ceff-479e-b201-f7ee4eabdac3\", \"enterpriseId\": \"d54bf9c5-5534-4a15-baae-8dcc59e8ce30\", \"leaseSequence\": \"1\", \"nativeThreadId\": \"01a17612-28d0-7971-8f83-49f2f69f0936\", \"logicalRequestId\": \"c30aa73a-b45c-47c4-ad2d-7f937e3aa37c\", \"processGeneration\": null, \"executionInstanceId\": \"88cf6f48-dc67-4535-967f-cdb13d6d18a9\", \"proofKeyFingerprint\": \"845bc13507df2398432c95586223cd473771caa83b66efc4c65674fd3b516e96\", \"nativeKeyFingerprint\": \"cac653d55455d1fbd1a3d20eae9183f6602f081ba731c32b8acf6c221222d802\"}",
+        "owner_hash": "a1932886a3f9d94d3f8cd135a4bc8ecf82b4d1e6a4b5301eb94b11008b5f99df",
+        "issued_at": "2026-10-26 10:38:03.704021+08",
+        "expires_at": "2026-10-26 10:38:13.704021+08"
+      }
+    ],
+    "requestHolds": [
+      {
+        "id": "279b19d5-b0d2-4fbd-ba36-594219e7f79f",
+        "state": "UNKNOWN",
+        "send_claimed_at": "2026-10-26 10:38:06.452235+08",
+        "owner": "{\"taskId\": \"7606211e-a51a-4ec9-bbaf-23ff30b2192b\", \"leaseId\": \"eaef3adb-cf0e-4409-ae5d-fcca6ad9f8db\", \"bindingId\": \"12a9d576-0d12-4b82-b5fc-59cb4fe9afce\", \"expiresAt\": \"2026-10-26T02:42:48.754484Z\", \"publicKey\": \"MCowBQYDK2VwAyEApwSsqVBosLwsqot9R0fEm7XmwBhUGUK5LecMAZJiuiE=\", \"generation\": \"1\", \"sessionRef\": \"ef319301-1afc-49f4-9762-67d0586c0637\", \"authVersion\": \"1\", \"policyEpoch\": \"5\", \"taskVersion\": \"2\", \"credentialId\": \"3d885ba1-ceff-479e-b201-f7ee4eabdac3\", \"enterpriseId\": \"d54bf9c5-5534-4a15-baae-8dcc59e8ce30\", \"leaseSequence\": \"1\", \"nativeThreadId\": \"01a17612-28d0-7971-8f83-49f2f69f0936\", \"logicalRequestId\": \"c30aa73a-b45c-47c4-ad2d-7f937e3aa37c\", \"processGeneration\": null, \"executionInstanceId\": \"88cf6f48-dc67-4535-967f-cdb13d6d18a9\", \"proofKeyFingerprint\": \"845bc13507df2398432c95586223cd473771caa83b66efc4c65674fd3b516e96\", \"nativeKeyFingerprint\": \"cac653d55455d1fbd1a3d20eae9183f6602f081ba731c32b8acf6c221222d802\"}"
+      }
+    ],
+    "generationStates": [
+      {
+        "task_id": "7606211e-a51a-4ec9-bbaf-23ff30b2192b",
+        "generation": 1,
+        "state": "RUNNING",
+        "native_turn_id": "01a17612-6e75-7763-87af-69c8b937f2f6"
+      }
+    ],
+    "automaticCredentialCleanup": null,
+    "mainChecks": [],
+    "independentExpiryChecks": [],
+    "nativeRequests": [],
+    "finalAdmissionHttpCalls": [
+      {
+        "method": "POST",
+        "path": "/enterprise/internal/ai/native-request-registrations/279b19d5-b0d2-4fbd-ba36-594219e7f79f:admit",
+        "startedAt": "2026-10-26T02:38:05.107231Z",
+        "finishedAt": "2026-10-26T02:38:07.145396Z",
+        "status": 200,
+        "durationMillis": 2038
+      }
+    ],
+    "mainFailureObservations": [
+      {
+        "observedAt": "2026-10-26T02:38:07.363Z",
+        "stage": "[workbench-activity] HISTORY_FAILED"
+      },
+      {
+        "observedAt": "2026-10-26T02:38:07.640Z",
+        "stage": "[workbench-task] STARTING_FAILED"
+      }
+    ],
+    "mainFailures": [
+      "JAVA_ROTATION_MAIN_STOPPED_BEFORE_APPROVAL\n+ actual - expected\n\n+ [\n+   '[workbench-activity] HISTORY_FAILED'\n+ ]\n- []\n"
+    ]
+  },
+  "registrationEvidence": {
+    "clientCalls": [
+      {
+        "id": 78,
+        "parentId": 77,
+        "kind": "TRANSPORT",
+        "method": "POST",
+        "route": "REGISTER",
+        "startedAt": "2026-10-26T02:38:03.566538+00:00",
+        "outcome": "SUCCESS",
+        "phase": "BODY",
+        "phases": [
+          {
+            "phase": "CONNECT",
+            "durationMs": 40
+          },
+          {
+            "phase": "REQUEST",
+            "durationMs": 1
+          },
+          {
+            "phase": "HEADERS",
+            "durationMs": 120
+          },
+          {
+            "phase": "BODY",
+            "durationMs": 0
+          }
+        ],
+        "status": 200,
+        "finishedAt": "2026-10-26T02:38:03.729229+00:00",
+        "durationMs": 163
+      },
+      {
+        "id": 77,
+        "parentId": null,
+        "kind": "ASYNC",
+        "method": "POST",
+        "route": "REGISTER",
+        "startedAt": "2026-10-26T02:38:03.565752+00:00",
+        "outcome": "SUCCESS",
+        "finishedAt": "2026-10-26T02:38:03.733943+00:00",
+        "durationMs": 168
+      }
+    ],
+    "serverHttpCalls": [
+      {
+        "method": "POST",
+        "path": "/enterprise/internal/ai/native-request-registrations",
+        "startedAt": "2026-10-26T02:38:03.595973Z",
+        "finishedAt": "2026-10-26T02:38:03.696027Z",
+        "status": 200,
+        "durationMillis": 100
+      }
+    ],
+    "controlFailures": [
+      {
+        "id": 96,
+        "parentId": 95,
+        "kind": "TRANSPORT",
+        "method": "POST",
+        "route": "ADMIT",
+        "startedAt": "2026-10-26T02:38:05.112779+00:00",
+        "outcome": "FAILED",
+        "phase": "HEADERS",
+        "phases": [
+          {
+            "phase": "REQUEST",
+            "durationMs": 18
+          },
+          {
+            "phase": "HEADERS",
+            "outcome": "FAILED",
+            "exception": "OTHER",
+            "durationMs": 1992
+          }
+        ],
+        "exception": "DenialUnavailable",
+        "finishedAt": "2026-10-26T02:38:07.126822+00:00",
+        "durationMs": 2014
+      },
+      {
+        "id": 95,
+        "parentId": null,
+        "kind": "ASYNC",
+        "method": "POST",
+        "route": "ADMIT",
+        "startedAt": "2026-10-26T02:38:05.110620+00:00",
+        "outcome": "FAILED",
+        "exception": "DenialUnavailable",
+        "finishedAt": "2026-10-26T02:38:07.132100+00:00",
+        "durationMs": 2021
+      }
+    ],
+    "allRequestRegistrationHttpCalls": [
+      {
+        "method": "POST",
+        "path": "/enterprise/internal/ai/native-request-registrations",
+        "startedAt": "2026-10-26T02:38:03.595973Z",
+        "finishedAt": "2026-10-26T02:38:03.696027Z",
+        "status": 200,
+        "durationMillis": 100
+      },
+      {
+        "method": "GET",
+        "path": "/enterprise/internal/ai/native-request-registrations/279b19d5-b0d2-4fbd-ba36-594219e7f79f",
+        "startedAt": "2026-10-26T02:38:03.816581Z",
+        "finishedAt": "2026-10-26T02:38:03.845571Z",
+        "status": 200,
+        "durationMillis": 29
+      },
+      {
+        "method": "GET",
+        "path": "/enterprise/internal/ai/native-request-registrations/279b19d5-b0d2-4fbd-ba36-594219e7f79f",
+        "startedAt": "2026-10-26T02:38:03.969175Z",
+        "finishedAt": "2026-10-26T02:38:04.021334Z",
+        "status": 200,
+        "durationMillis": 52
+      },
+      {
+        "method": "GET",
+        "path": "/enterprise/internal/ai/native-request-registrations/279b19d5-b0d2-4fbd-ba36-594219e7f79f",
+        "startedAt": "2026-10-26T02:38:04.147227Z",
+        "finishedAt": "2026-10-26T02:38:04.171527Z",
+        "status": 200,
+        "durationMillis": 24
+      },
+      {
+        "method": "GET",
+        "path": "/enterprise/internal/ai/native-request-registrations/279b19d5-b0d2-4fbd-ba36-594219e7f79f",
+        "startedAt": "2026-10-26T02:38:04.293522Z",
+        "finishedAt": "2026-10-26T02:38:04.374442Z",
+        "status": 200,
+        "durationMillis": 80
+      },
+      {
+        "method": "GET",
+        "path": "/enterprise/internal/ai/native-request-registrations/279b19d5-b0d2-4fbd-ba36-594219e7f79f",
+        "startedAt": "2026-10-26T02:38:04.508313Z",
+        "finishedAt": "2026-10-26T02:38:04.541765Z",
+        "status": 200,
+        "durationMillis": 33
+      },
+      {
+        "method": "GET",
+        "path": "/enterprise/internal/ai/native-request-registrations/279b19d5-b0d2-4fbd-ba36-594219e7f79f",
+        "startedAt": "2026-10-26T02:38:04.660554Z",
+        "finishedAt": "2026-10-26T02:38:04.684056Z",
+        "status": 200,
+        "durationMillis": 23
+      },
+      {
+        "method": "GET",
+        "path": "/enterprise/internal/ai/native-request-registrations/279b19d5-b0d2-4fbd-ba36-594219e7f79f",
+        "startedAt": "2026-10-26T02:38:04.810642Z",
+        "finishedAt": "2026-10-26T02:38:04.833345Z",
+        "status": 200,
+        "durationMillis": 22
+      },
+      {
+        "method": "GET",
+        "path": "/enterprise/internal/ai/native-request-registrations/279b19d5-b0d2-4fbd-ba36-594219e7f79f",
+        "startedAt": "2026-10-26T02:38:04.974386Z",
+        "finishedAt": "2026-10-26T02:38:05.008278Z",
+        "status": 200,
+        "durationMillis": 33
+      },
+      {
+        "method": "POST",
+        "path": "/enterprise/internal/ai/native-request-registrations/279b19d5-b0d2-4fbd-ba36-594219e7f79f:admit",
+        "startedAt": "2026-10-26T02:38:05.107231Z",
+        "finishedAt": "2026-10-26T02:38:07.145396Z",
+        "status": 200,
+        "durationMillis": 2038
+      },
+      {
+        "method": "POST",
+        "path": "/enterprise/internal/ai/native-request-registrations/279b19d5-b0d2-4fbd-ba36-594219e7f79f:cancel",
+        "startedAt": "2026-10-26T02:38:07.467377Z",
+        "finishedAt": "2026-10-26T02:38:08.081849Z",
+        "status": 200,
+        "durationMillis": 614
+      }
+    ],
+    "jdbcTransactions": [
+      {
+        "stage": "org.dromara.web.enterprise.gateway.NativeRequestRegistrationStore.register:32",
+        "kind": "TRANSACTION",
+        "startedAt": "2026-10-26T02:38:03.610280Z",
+        "finishedAt": "2026-10-26T02:38:03.691143Z",
+        "durationMillis": 80,
+        "thread": "qtp334403503-53",
+        "postgresBackendPid": 560,
+        "queryCount": 8,
+        "queryMillis": 66,
+        "callers": [
+          "org.dromara.web.enterprise.EnterpriseStore.tx:47",
+          "org.dromara.web.enterprise.gateway.NativeRequestRegistrationStore.register:32",
+          "org.dromara.web.enterprise.gateway.GatewayRequestRegistrationController.register:29",
+          "org.dromara.web.enterprise.gateway.GatewayServiceFilter.doFilterInternal:22"
+        ],
+        "outcome": "commit"
+      }
+    ],
+    "interpretation": "Actual outcomes under original two-second deadlines; not a latency percentile or broader capacity claim"
+  },
+  "boundaries": {
+    "authenticationFixture": true,
+    "supplierAndPrices": "LOCAL_DEVELOPMENT_FIXTURES",
+    "paidProviderCalls": 0,
+    "formalEnterpriseBudgetAcceptance": false,
+    "wholeDesktopSuiteRerun": false
+  },
+  "originalR8Failure": {
+    "path": "/Users/nallylin/Documents/code/dasCowork/management/testing/results/litellm-native-discovery-pruning-actual-attempt1-20261026.json",
+    "sha256": "68a008db92635acb5ce4d28a4c61903084cdd1773d6417d66ecf2357081a8c5b"
+  },
+  "priorR7Success": {
+    "path": "/Users/nallylin/Documents/code/dasCowork/management/testing/results/litellm-native-proof-origin-actual-20261026.json",
+    "sha256": "74bdcd34fc06133256c462023466b255e165a327b8757e3cd6e327a451f0e3b4"
+  },
+  "artifacts": [
+    {
+      "path": "/tmp/litellm-native-atomic-rotation-chain-r9-20261026/configuration-inputs-after.json",
+      "sha256": "46ed54b203f277edbf897a0364a26fe0d9b38ea5ba18374592ed571bcf5a4eb0"
+    },
+    {
+      "path": "/tmp/litellm-native-atomic-rotation-chain-r9-20261026/configuration-inputs-before.json",
+      "sha256": "46ed54b203f277edbf897a0364a26fe0d9b38ea5ba18374592ed571bcf5a4eb0"
+    },
+    {
+      "path": "/tmp/litellm-native-atomic-rotation-chain-r9-20261026/containers-after.txt",
+      "sha256": "ade8d8efe67148ab90c9c911ef50c46bd1c9fc25f662ddd07c624e26a2057cca"
+    },
+    {
+      "path": "/tmp/litellm-native-atomic-rotation-chain-r9-20261026/containers-before.txt",
+      "sha256": "ade8d8efe67148ab90c9c911ef50c46bd1c9fc25f662ddd07c624e26a2057cca"
+    },
+    {
+      "path": "/tmp/litellm-native-atomic-rotation-chain-r9-20261026/inputs-after.json",
+      "sha256": "c9bf244956ee5a656494a756b869c2fb04e3584e7939a7f3d85c3b030e08d3bf"
+    },
+    {
+      "path": "/tmp/litellm-native-atomic-rotation-chain-r9-20261026/inputs-before.json",
+      "sha256": "c9bf244956ee5a656494a756b869c2fb04e3584e7939a7f3d85c3b030e08d3bf"
+    },
+    {
+      "path": "/tmp/litellm-native-atomic-rotation-chain-r9-20261026/live-progress-sampler.jsonl",
+      "sha256": "9ad32d91a0b8be3fa9a798bff64f2dc2d54e7f6b80386e28fc06af96048d4650"
+    },
+    {
+      "path": "/tmp/litellm-native-atomic-rotation-chain-r9-20261026/live-progress.jsonl",
+      "sha256": "8494598fcabdc3599f20cc1e6ba5b1acafbd4ed790a5b2c31e376e069dbf2dab"
+    },
+    {
+      "path": "/tmp/litellm-native-atomic-rotation-chain-r9-20261026/maven.log",
+      "sha256": "91f901f6126d007e386a6fa92d660a526ba5fbfb70a65d354bbdb919696a8563"
+    },
+    {
+      "path": "/tmp/litellm-native-atomic-rotation-chain-r9-20261026/production-classes-before.json",
+      "sha256": "e1ca22b5fec4912327597239e707102dfe8981220eaf664dea7c22262af52887"
+    },
+    {
+      "path": "/tmp/litellm-native-atomic-rotation-chain-r9-20261026/production-classes.json",
+      "sha256": "e1ca22b5fec4912327597239e707102dfe8981220eaf664dea7c22262af52887"
+    },
+    {
+      "path": "/tmp/litellm-native-atomic-rotation-chain-r9-20261026/run.json",
+      "sha256": "bc4d9812263bddd0c2b07a34ea10ff67e3a40d62336529c180514b1a347156e1"
+    },
+    {
+      "path": "/tmp/litellm-native-atomic-rotation-chain-r9-20261026/target-reports/TEST-org.dromara.web.enterprise.gateway.NativeDiagnosticWorkbenchIT.xml",
+      "sha256": "a09628c9a19eb93a3c3c146ad5127fa1ea9e023e806565d050b752bedcbe4538"
+    },
+    {
+      "path": "/tmp/litellm-native-atomic-rotation-chain-r9-20261026/target-reports/TEST-org.dromara.web.enterprise.gateway.NativeRequestRegistrationControllerTest.xml",
+      "sha256": "c247a71d8c28bd099fa2dfc66ae79f20bf8b822795c40505f9d27200e03919cf"
+    },
+    {
+      "path": "/tmp/litellm-native-atomic-rotation-chain-r9-20261026/target-reports/failsafe-summary.xml",
+      "sha256": "299b4065f097d6a34bc8372faef4bf388454de4ad5184a158e2ea50d2aa468b2"
+    },
+    {
+      "path": "/tmp/litellm-native-atomic-rotation-chain-r9-20261026/target-reports/native-diagnostic-workbench-employee-chat-node.json",
+      "sha256": "f2088411019ae802d1fcfc57305645ff28953263feb4880c1f3cfd1e24c967c7"
+    },
+    {
+      "path": "/tmp/litellm-native-atomic-rotation-chain-r9-20261026/target-reports/native-diagnostic-workbench-employee-chat-node.log",
+      "sha256": "f2088411019ae802d1fcfc57305645ff28953263feb4880c1f3cfd1e24c967c7"
+    },
+    {
+      "path": "/tmp/litellm-native-atomic-rotation-chain-r9-20261026/target-reports/native-diagnostic-workbench-employee-cleanup.json",
+      "sha256": "528f0498d17a9827ae4a43c353230134fc70c6349318f534f6098dfff9cdddb2"
+    },
+    {
+      "path": "/tmp/litellm-native-atomic-rotation-chain-r9-20261026/target-reports/native-diagnostic-workbench-employee-node.json",
+      "sha256": "e5772abb883eaca83a9436121e73a3d9376eed3a29fd852495d8ce4e033e3388"
+    },
+    {
+      "path": "/tmp/litellm-native-atomic-rotation-chain-r9-20261026/target-reports/native-diagnostic-workbench-employee-node.log",
+      "sha256": "266d4efcc4d83c3a07aa6ae468856e4a227dcc57daa6a1532da4c909ef706ccf"
+    },
+    {
+      "path": "/tmp/litellm-native-atomic-rotation-chain-r9-20261026/target-reports/native-diagnostic-workbench-employee.json",
+      "sha256": "442284b1fa4448b4dd0ebdc0ba636b918c607bc179834b5fc7f677083f8c2dbb"
+    },
+    {
+      "path": "/tmp/litellm-native-atomic-rotation-chain-r9-20261026/verification.json",
+      "sha256": "521b021656c6ed86115ec2a117b514eb981f0570bd1f4b665b24f9ee44fce80c"
+    }
+  ],
+  "closedPerformanceItems": [],
+  "broaderLiteLlmPlanComplete": false
+}

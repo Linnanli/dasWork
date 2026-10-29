@@ -16,6 +16,97 @@ const alive = (pid) => {
   }
 }
 
+/** Completed history only; active-run crash recovery and server-side logout require separate evidence. */
+export async function verifyWorkbenchColdRestart({
+  application,
+  page,
+  fixture,
+  readOwners,
+  relaunch,
+  report
+}) {
+  await expect
+    .poll(async () => (await fixture.observe()).closures.at(-1)?.receipt?.state, {
+      timeout: 20_000
+    })
+    .toBe('ACCEPTED')
+  const original = await fixture.observe()
+  assert.equal(original.nativeState, 'COMPLETED')
+  const frozenIntents = async () =>
+    (await readOwners()).map((owner) => ({
+      task: owner.clientTaskId,
+      turns: owner.nativeTurns?.map((turn) => turn.intent)
+    }))
+  const originalIntents = await frozenIntents()
+  const originalMainPid = application.process().pid
+  const originalNativePids = [...original.nativePids]
+  const read = (currentPage) =>
+    currentPage.evaluate(async (threadId) => {
+      const list = await window.desktopApp.conversations.refreshConversationList()
+      const history = await window.desktopApp.conversations.openConversation({
+        conversationId: threadId
+      })
+      return {
+        ownedListContainsOriginal: list.conversations.some((entry) => entry.id === threadId),
+        conversationId: history.conversationId,
+        threadId: history.threadId,
+        messages: history.messages
+      }
+    }, original.nativeThreadId)
+  const baseline = await read(page)
+  assert.equal(baseline.ownedListContainsOriginal, true)
+  assert.equal(baseline.threadId, original.nativeThreadId)
+  assert(baseline.messages.some((message) => message.role === 'assistant'))
+  const mutations = (stats) =>
+    Object.fromEntries(
+      Object.entries(stats).filter(
+        ([key]) =>
+          (key.endsWith('Posts') &&
+            !['registrationPosts', 'registrationChallengePosts'].includes(key)) ||
+          key === 'upstreamCalls'
+      )
+    )
+  const before = mutations((await fixture.observe()).stats)
+  await application.close()
+  await expect.poll(() => originalNativePids.some(alive), { timeout: 15_000 }).toBe(false)
+  await expect.poll(() => alive(originalMainPid), { timeout: 15_000 }).toBe(false)
+  // The callback immediately transfers cleanup ownership to the new application.
+  const restarted = await relaunch()
+  assert.notEqual(restarted.application.process().pid, originalMainPid)
+  await expect(restarted.page.getByRole('button', { name: '账户', exact: true })).toBeVisible({
+    timeout: 30_000
+  })
+  await expect(restarted.page.locator('[data-slot="codex-sidebar"]')).toBeVisible()
+  assert.deepEqual(await read(restarted.page), baseline)
+  await restarted.page.reload()
+  await expect(restarted.page.getByRole('button', { name: '账户', exact: true })).toBeVisible()
+  assert.deepEqual(await read(restarted.page), baseline)
+  const after = await fixture.observe()
+  assert.equal(after.ownerCount, original.ownerCount)
+  assert.equal(after.serverTaskId, original.serverTaskId)
+  assert.equal(after.nativeThreadId, original.nativeThreadId)
+  assert.equal(after.nativeState, 'COMPLETED')
+  assert.deepEqual(await frozenIntents(), originalIntents)
+  assert.equal(after.stats.registrationPosts, original.stats.registrationPosts + 1)
+  if (Object.hasOwn(original.stats, 'registrationChallengePosts'))
+    assert.equal(
+      after.stats.registrationChallengePosts,
+      original.stats.registrationChallengePosts + 1
+    )
+  assert.deepEqual(mutations(after.stats), before)
+  report.checks.push({
+    completeElectronMainRestart: true,
+    sameUserDataDirectory: true,
+    originalMainAndNativeProcessesExited: true,
+    originalTaskThreadAndIntentsPreserved: true,
+    canonicalHistoryIdenticalAfterRestartAndReload: true,
+    newMainRegisteredOnce: true,
+    javaRegistrationChallengeChecked: Object.hasOwn(original.stats, 'registrationChallengePosts'),
+    noNewExecutionOrModelEffects: true,
+    scope: 'COMPLETED_HISTORY_ONLY'
+  })
+}
+
 export async function verifyWorkbenchTerminal({ fixture, page, report, scenario, javaControl }) {
   const read = () => fixture.observe(),
     deadlineCase = scenario.startsWith('deadline-'),
@@ -106,9 +197,9 @@ export async function verifyWorkbenchTerminal({ fixture, page, report, scenario,
     assert(state.stats.closureGets > state.stats.closurePendingGets)
     assert.equal(
       state.closures[0].intent.activityEvidence.profile,
-      'MAIN_NATIVE_WORKBENCH_ACTIVITY_V2'
+      'MAIN_NATIVE_EXECUTION_TERMINAL_V3'
     )
-    assert.equal(state.activitySnapshot.profile, 'MAIN_NATIVE_WORKBENCH_SNAPSHOT_V2')
+    assert.equal(state.activitySnapshot, null)
     assert.deepEqual(state.closures[0].intent.activityEvidence, state.activityEvidence)
     assert.equal(state.stats.confirmationPosts, 1)
     assert.equal(state.stats.upstreamCalls, 1)

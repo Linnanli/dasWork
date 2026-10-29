@@ -1,0 +1,8 @@
+
+> daswork@1.0.0 typecheck:node
+> tsc --noEmit -p tsconfig.node.json --composite false
+
+src/main/taskExecution/NativeCreation.ts(765,21): error TS18048: 'workbench' is possibly 'undefined'.
+src/main/taskExecution/TaskService.test.ts(5138,22): error TS2339: Property 'prior' does not exist on type 'NativeCreationResume'.
+src/main/taskExecution/TaskService.test.ts(5142,11): error TS2339: Property 'prior' does not exist on type '{ predecessor: { workflowRequestId: string; generation: string; closureOperationId: string; taskVersion: string; }; position: { nativeThreadId: string; nativeTurnId: string; nativeResult: "COMPLETED" | "FAILED" | "INTERRUPTED"; }; }'.
+src/main/taskExecution/TaskService.test.ts(5243,71): error TS2339: Property 'prior' does not exist on type 'NativeCreationResume'.

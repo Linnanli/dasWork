@@ -12,10 +12,13 @@ import re
 import ssl
 import socket
 import threading
+import time
 from urllib.parse import urlsplit
 from uuid import UUID
 
 FAILURE_PATH = "/enterprise/internal/ai/native-request-holds/credential-authentication-failed"
+CONNECTION_LIFETIME_SECONDS = 30
+MAX_IDLE_CONNECTIONS = 4
 
 
 class DenialUnavailable(Exception):
@@ -88,6 +91,8 @@ class DenialConfiguration:
 class MtlsControlClient:
     def __init__(self, configuration):
         self._configuration = configuration
+        self._idle = []
+        self._idle_lock = threading.Lock()
         try:
             context = ssl.create_default_context(cafile=configuration.ca_file)
             context.minimum_version = ssl.TLSVersion.TLSv1_2
@@ -95,6 +100,24 @@ class MtlsControlClient:
             self._tls = context
         except (OSError, ValueError, ssl.SSLError):
             raise DenialUnavailable() from None
+
+    def close(self):
+        with self._idle_lock:
+            idle, self._idle = self._idle, []
+        for connection, _ in idle:
+            connection.close()
+
+    def _take_connection(self):
+        with self._idle_lock:
+            while self._idle:
+                connection, created = self._idle.pop()
+                if connection.sock is not None and time.monotonic() - created < CONNECTION_LIFETIME_SECONDS:
+                    return connection, created
+                connection.close()
+        config = self._configuration
+        target = urlsplit(config.origin)
+        return http.client.HTTPSConnection(target.hostname, target.port or 443,
+            timeout=config.timeout_seconds, context=self._tls), time.monotonic()
 
     async def exchange(self, method, path, payload=None, maximum=8192):
         # Paths are constructed by the owned clients, never from a response URL.
@@ -105,7 +128,14 @@ class MtlsControlClient:
                 r"/enterprise/internal/ai/native-diagnostic-holds/[0-9a-f-]{36}/confirmation", path)) or (
             method == "POST" and re.fullmatch(
                 r"/enterprise/internal/ai/native-diagnostic-holds/[0-9a-f-]{36}:claim", path))
-        if not business and not diagnostic:
+        continuation = method == "GET" and re.fullmatch(
+            r"/enterprise/internal/ai/native-request-holds/[0-9a-f-]{36}/execution-deadline", path)
+        registration = (method == "POST" and path == "/enterprise/internal/ai/native-request-registrations") or (
+            method == "GET" and re.fullmatch(
+                r"/enterprise/internal/ai/native-request-registrations/[0-9a-f-]{36}(?:/execution-deadline)?", path)) or (
+            method == "POST" and re.fullmatch(
+                r"/enterprise/internal/ai/native-request-registrations/[0-9a-f-]{36}:(?:admit|cancel|finish)", path))
+        if not business and not diagnostic and not continuation and not registration:
             raise DenialUnavailable()
         try:
             return await asyncio.wait_for(asyncio.to_thread(self._exchange, method, path, payload, maximum), self._configuration.timeout_seconds + 0.5)
@@ -114,10 +144,10 @@ class MtlsControlClient:
 
     def _exchange(self, method, path, payload, maximum):
         config = self._configuration
-        target = urlsplit(config.origin)
-        connection = http.client.HTTPSConnection(target.hostname, target.port or 443, timeout=config.timeout_seconds, context=self._tls)
+        connection, created = self._take_connection()
         expired = threading.Event()
         peer_socket = None
+        reusable = False
 
         def expire():
             expired.set()
@@ -133,7 +163,8 @@ class MtlsControlClient:
         timer.daemon = True
         timer.start()
         try:
-            connection.connect()
+            if connection.sock is None:
+                connection.connect()
             peer_socket = connection.sock
             if expired.is_set():
                 raise DenialUnavailable()
@@ -141,19 +172,26 @@ class MtlsControlClient:
             if not peer or not hmac.compare_digest(hashlib.sha256(peer).hexdigest(), config.certificate_sha256):
                 raise DenialUnavailable()
             body = None if payload is None else json.dumps(payload, separators=(",", ":"), allow_nan=False).encode()
-            connection.request(method, path, body=body, headers={"Content-Type": "application/json", "Accept": "application/json", "Connection": "close"})
+            connection.request(method, path, body=body, headers={"Content-Type": "application/json", "Accept": "application/json"})
             response = connection.getresponse()
             if response.status != 200 or response.getheader("Content-Type", "").split(";", 1)[0].strip().lower() != "application/json" or response.getheader("Content-Encoding", "identity").lower() != "identity":
                 raise DenialUnavailable()
             payload = response.read(maximum + 1)
             if len(payload) > maximum or expired.is_set():
                 raise DenialUnavailable()
+            reusable = not response.will_close and connection.sock is peer_socket
             return payload
         except (OSError, ValueError, http.client.HTTPException, ssl.SSLError):
             raise DenialUnavailable() from None
         finally:
             timer.cancel()
-            connection.close()
+            # The old timer must finish before another request owns this socket.
+            timer.join()
+            with self._idle_lock:
+                if reusable and not expired.is_set() and time.monotonic() - created < CONNECTION_LIFETIME_SECONDS and len(self._idle) < MAX_IDLE_CONNECTIONS:
+                    self._idle.append((connection, created))
+                else:
+                    connection.close()
 
 
 class DenialClient(MtlsControlClient):

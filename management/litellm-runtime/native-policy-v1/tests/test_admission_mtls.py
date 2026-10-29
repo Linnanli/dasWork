@@ -14,7 +14,7 @@ from uuid import uuid4
 import litellm
 from fastapi import HTTPException
 from daswork_native_policy.admission import HoldAdmission, HOLD_PATH, DIAGNOSTIC_PATH
-from daswork_native_policy.control import DenialClient, DenialConfiguration, FAILURE_PATH
+from daswork_native_policy.control import DenialClient, DenialConfiguration, DenialUnavailable, FAILURE_PATH
 from daswork_native_policy.hooks import NativePolicy, SOURCE_UNAVAILABLE, TERMINATED
 from test_admission import request, hold_fixture, diagnostic_fixture, diagnostic_key, diagnostic_confirmation, envelope
 import test_policy
@@ -96,6 +96,11 @@ class AdmissionMtlsTests(unittest.IsolatedAsyncioTestCase):
         if path == HOLD_PATH:
             self.original = hold_fixture(payload)
             return 200, envelope(self.original)
+        if method == "GET" and path.endswith("/execution-deadline"):
+            return 200, envelope({"schemaVersion": 1, "profile": "NATIVE_SENT_REQUEST_EXECUTION_DEADLINE_V1",
+                "holdId": self.original["id"], "ownerHash": self.original["ownerHash"], "confirmationHash": "b" * 64,
+                "leaseSequence": "1", "observedAt": datetime.now(timezone.utc).isoformat().replace("+00:00", "Z"),
+                "expiresAt": self.original["owner"]["expiresAt"], "authorityExpiresAt": self.original["owner"]["expiresAt"], "maySend": False})
         if method == "GET":
             if self.poll_delay:
                 type(self).slow_headers = True
@@ -128,11 +133,20 @@ class AdmissionMtlsTests(unittest.IsolatedAsyncioTestCase):
         await request(run)
         original = self.original
         base = HOLD_PATH + "/" + original["id"]
-        self.assertEqual([("POST", HOLD_PATH), ("GET", base), ("POST", base + ":claim"), ("POST", base + ":finish")], [(method, path) for method, path, _, _ in self.requests])
+        self.assertEqual([("POST", HOLD_PATH), ("GET", base), ("POST", base + ":claim"), ("GET", base + "/execution-deadline"), ("POST", base + ":finish")], [(method, path) for method, path, _, _ in self.requests])
         certificate = ssl.PEM_cert_to_DER_cert((test_policy.MtlsTests.root / "client.crt").read_text())
         self.assertTrue(all(peer == certificate for _, _, _, peer in self.requests))
         self.assertNotIn(KEY, json.dumps([payload for _, _, payload, _ in self.requests]))
         self.assertEqual(FINGERPRINT, self.requests[0][2]["authenticatedKeyFingerprint"])
+
+    async def test_execution_deadline_accepts_only_owned_get_path_and_never_post_or_redirect_target(self):
+        control = self.control()
+        for method, path in (("POST", HOLD_PATH + "/" + "a"*36 + "/execution-deadline"),
+            ("GET", HOLD_PATH + "/" + "a"*36 + "/execution-deadline?expiresAt=2099"),
+            ("GET", "https://other.invalid/execution-deadline")):
+            with self.assertRaises(DenialUnavailable):
+                await control.exchange(method, path)
+        self.assertEqual([], self.requests)
 
     async def test_diagnostic_key_without_main_confirmation_cannot_claim_or_send(self):
         control = self.control()

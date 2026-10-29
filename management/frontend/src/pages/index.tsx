@@ -1,6 +1,8 @@
 import { GithubOutlined, ReadOutlined } from '@ant-design/icons';
 import { PageContainer } from '@ant-design/pro-components';
 import { Button, Card, Space, Tag } from 'antd';
+import { useEnterpriseStore } from '@/stores/enterpriseStore';
+import AiOverviewPage from './admin/ai-overview';
 
 const products = [
   {
@@ -40,7 +42,7 @@ function openTarget(url: string) {
   window.open(url, '_blank', 'noopener,noreferrer');
 }
 
-export default function Dashboard() {
+function TemplateDashboard() {
   return (
     <PageContainer title={false}>
       <div className="home-dashboard">
@@ -115,4 +117,11 @@ export default function Dashboard() {
       </div>
     </PageContainer>
   );
+}
+
+export default function Dashboard() {
+  const mode = useEnterpriseStore(s => s.deploymentMode), identity = useEnterpriseStore(s => s.identity);
+  if (mode !== 'ENTERPRISE') return <TemplateDashboard />;
+  if (identity?.role === 'ENTERPRISE_ADMIN') return <AiOverviewPage />;
+  return <PageContainer title="企业工作台"><Card title="管理入口">请从侧栏查看授权部门、人员和当前预算。历史部门用量尚不可核验。</Card></PageContainer>;
 }

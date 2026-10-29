@@ -20,6 +20,8 @@ class CapturedRequest:
     body_digest: str | None = field(default=None, repr=False)
     observation_task: asyncio.Task | None = field(default=None, repr=False)
     hold: object | None = field(default=None, repr=False)
+    registration: object | None = field(default=None, repr=False)
+    execution: object | None = field(default=None, repr=False)
     diagnostic_hold: object | None = field(default=None, repr=False)
     diagnostic_confirmation: object | None = field(default=None, repr=False)
     claim_attempted: bool = False
@@ -32,6 +34,10 @@ class CapturedRequest:
     execution_timeout: asyncio.Timeout | None = field(default=None, repr=False)
     execution_deadline: float | None = field(default=None, repr=False)
     execution_expired: bool = False
+    execution_watch_task: asyncio.Task | None = field(default=None, repr=False)
+    execution_lease_sequence: int | None = field(default=None, repr=False)
+    execution_authority_deadline: float | None = field(default=None, repr=False)
+    execution_failure_code: str | None = field(default=None, repr=False)
 
     def deadline_elapsed(self):
         if self.execution_deadline is not None and asyncio.get_running_loop().time() >= self.execution_deadline:

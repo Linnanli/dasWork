@@ -1,4 +1,25 @@
-import { requireNativeChatContinuationCapacity } from './NativeChatContinuation'
+import { OwnerJournalFiles } from './OwnerJournalFiles'
+import {
+  ownerJournalReservations,
+  partitionClosedOwner,
+  workflowGeneration
+} from './OwnerJournalPartitions'
+import {
+  localCredentialReplacementSchema,
+  localReplacementKeyOperationSchema,
+  requireCredentialRotationOwner,
+  requireCredentialRotationSnapshot,
+  requireCredentialReplacementTransition,
+  requireReplacementKeyTransition,
+  requireNewCredentialRotation,
+  credentialRotationSource,
+  type LocalCredentialReplacement,
+  type LocalReplacementKeyOperation
+} from './CredentialRotationJournal'
+import {
+  desktopCredentialReplacementReceiptSchema,
+  type DesktopCredentialReplacementReceipt
+} from './DesktopCredentialReplacementProof'
 import {
   localGenerationClosureSchema,
   generationClosureReceiptSchema,
@@ -24,8 +45,7 @@ import {
   nativeChatStopIds,
   type NativeChatStopIntent
 } from './NativeChatWorkflow'
-import { constants } from 'node:fs'
-import { lstat, mkdir, open, realpath, rename, unlink } from 'node:fs/promises'
+import { lstat, mkdir, realpath } from 'node:fs/promises'
 import { join } from 'node:path'
 import { randomUUID } from 'node:crypto'
 import { z } from 'zod'
@@ -197,21 +217,38 @@ export const localThreadOwnerSchema = z
       .nullable(),
     receipt: desktopTaskReceiptSchema.nullable(),
     bootstrap: localNativeThreadBootstrapSchema.optional(),
-    generationOperations: z.array(localGenerationOperationSchema).max(128).optional(),
-    credentialOperations: z.array(localCredentialOperationSchema).max(128).optional(),
-    credentialCleanups: z.array(localCredentialCleanupSchema).max(128).optional(),
-    nativeTurns: z.array(localNativeTurnSchema).max(128).optional(),
-    generationLifecycles: z.array(localGenerationLifecycleSchema).max(256).optional(),
-    generationClosures: z.array(localGenerationClosureSchema).max(128).optional(),
+    generationOperations: z.array(localGenerationOperationSchema).optional(),
+    credentialOperations: z.array(localCredentialOperationSchema).optional(),
+    credentialCleanups: z.array(localCredentialCleanupSchema).optional(),
+    credentialReplacements: z.array(localCredentialReplacementSchema).optional(),
+    replacementKeyOperations: z.array(localReplacementKeyOperationSchema).optional(),
+    nativeTurns: z.array(localNativeTurnSchema).optional(),
+    generationLifecycles: z.array(localGenerationLifecycleSchema).optional(),
+    generationClosures: z.array(localGenerationClosureSchema).optional(),
     chatWorkflow: nativeChatWorkflowSchema.optional(),
-    chatContinuations: z.array(nativeChatContinuationSchema).max(127).optional(),
-    chatStop: nativeChatStopIntentSchema.optional()
+    chatContinuations: z.array(nativeChatContinuationSchema).optional(),
+    chatStop: nativeChatStopIntentSchema.optional(),
+    journal: z
+      .object({
+        profile: z.literal('MAIN_SEGMENTED_OWNER_JOURNAL_V2'),
+        firstGeneration: z
+          .string()
+          .regex(/^[1-9][0-9]{0,18}$/)
+          .refine((value) => BigInt(value) > 1n && BigInt(value) < 9223372036854775807n)
+      })
+      .strict()
+      .optional()
   })
   .strict()
   .superRefine((owner, context) => {
     const receipt = owner.receipt
     const bootstrap = owner.bootstrap
     const workflow = owner.chatWorkflow
+    if (owner.journal && (!workflow || !owner.chatContinuations?.length))
+      context.addIssue({
+        code: 'custom',
+        message: 'Segmented journal lacks its active original workflow'
+      })
     const workflows = nativeChatWorkflows(owner)
     const workflowIds = workflows.flatMap((entry) => [entry.requestId, ...nativeChatStepIds(entry)])
     const stoppedWorkflow = workflows.find(
@@ -278,14 +315,19 @@ export const localThreadOwnerSchema = z
     }
     if (
       owner.chatContinuations?.length &&
-      (!workflow || !receipt || !owner.nativeThreadId || !bootstrap?.receipt)
+      (!workflow ||
+        workflow.gitCommitMessage ||
+        !receipt ||
+        !owner.nativeThreadId ||
+        !bootstrap?.receipt)
     )
       context.addIssue({
         code: 'custom',
         message: 'Continuation requires the permanent original task'
       })
     for (const [index, continuation] of (owner.chatContinuations ?? []).entries()) {
-      const priorWorkflow = workflows[index]
+      const priorWorkflow = workflows[owner.journal ? index - 1 : index]
+      const archivedPredecessor = Boolean(owner.journal && index === 0)
       const predecessor = continuation.predecessor
       const priorPreparation = owner.generationOperations?.find(
         (entry) => entry.intent.operationId === priorWorkflow?.preparationOperationId
@@ -298,15 +340,20 @@ export const localThreadOwnerSchema = z
       )
       const source = continuation.bootstrap
       if (
-        !priorWorkflow ||
-        predecessor.workflowRequestId !== priorWorkflow.requestId ||
-        predecessor.generation !== String(index + 1) ||
-        priorPreparation?.state !== 'PREPARED' ||
-        priorPreparation.preparation.generation !== predecessor.generation ||
-        closure?.receipt?.state !== 'ACCEPTED' ||
-        closure.intent.preparationOperationId !== priorWorkflow.preparationOperationId ||
-        closure.intent.generation !== predecessor.generation ||
-        closure.receipt.version !== predecessor.taskVersion ||
+        predecessor.generation !==
+          (owner.journal
+            ? BigInt(owner.journal.firstGeneration) + BigInt(index) - 1n
+            : BigInt(index) + 1n
+          ).toString() ||
+        (!archivedPredecessor &&
+          (!priorWorkflow ||
+            predecessor.workflowRequestId !== priorWorkflow.requestId ||
+            priorPreparation?.state !== 'PREPARED' ||
+            priorPreparation.preparation.generation !== predecessor.generation ||
+            closure?.receipt?.state !== 'ACCEPTED' ||
+            closure.intent.preparationOperationId !== priorWorkflow.preparationOperationId ||
+            closure.intent.generation !== predecessor.generation ||
+            closure.receipt.version !== predecessor.taskVersion)) ||
         (owner.chatStop && workflows.findIndex((entry) => entry === stoppedWorkflow) <= index) ||
         (source &&
           (source.intent.clientTaskId !== owner.clientTaskId ||
@@ -539,10 +586,22 @@ export const localThreadOwnerSchema = z
         })
       closureGenerations.add(intent.generation)
     }
+    try {
+      requireCredentialRotationOwner(owner)
+    } catch {
+      context.addIssue({
+        code: 'custom',
+        message: 'Rotation differs from original execution or source'
+      })
+    }
     for (const cleanup of owner.credentialCleanups ?? []) {
-      const source = owner.credentialOperations?.find(
-        (entry) => entry.intent.operationId === cleanup.intent.credentialOperationId
-      )
+      const source =
+        owner.credentialOperations?.find(
+          (entry) => entry.intent.operationId === cleanup.intent.credentialOperationId
+        ) ??
+        owner.replacementKeyOperations?.find(
+          (entry) => entry.intent.operationId === cleanup.intent.credentialOperationId
+        )
       if (
         !receipt ||
         !source ||
@@ -583,6 +642,8 @@ const documentSchema = z
       ...(owner.generationOperations ?? []).map((operation) => operation.intent.operationId),
       ...(owner.credentialOperations ?? []).map((operation) => operation.intent.operationId),
       ...(owner.credentialCleanups ?? []).map((operation) => operation.intent.operationId),
+      ...(owner.credentialReplacements ?? []).map((entry) => entry.intent.operationId),
+      ...(owner.replacementKeyOperations ?? []).map((entry) => entry.intent.operationId),
       ...(owner.nativeTurns ?? []).map((turn) => turn.intent.operationId),
       ...(owner.generationLifecycles ?? []).map((entry) => entry.intent.operationId),
       ...(owner.generationClosures ?? []).map((entry) => entry.intent.operationId)
@@ -609,6 +670,8 @@ const documentSchema = z
         ...(owner.generationOperations ?? []).map((entry) => entry.intent.operationId),
         ...(owner.credentialOperations ?? []).map((entry) => entry.intent.operationId),
         ...(owner.credentialCleanups ?? []).map((entry) => entry.intent.operationId),
+        ...(owner.credentialReplacements ?? []).map((entry) => entry.intent.operationId),
+        ...(owner.replacementKeyOperations ?? []).map((entry) => entry.intent.operationId),
         ...(owner.nativeTurns ?? []).map((entry) => entry.intent.operationId),
         ...(owner.generationLifecycles ?? []).map((entry) => entry.intent.operationId),
         ...(owner.generationClosures ?? []).map((entry) => entry.intent.operationId)
@@ -620,32 +683,59 @@ const documentSchema = z
         message: 'Workflow step reservation belongs to another owner'
       })
   })
-const encryptedSchema = z
+const manifestSchema = z
   .object({
-    schemaVersion: z.literal(1),
-    encrypted: z
-      .string()
-      .min(1)
-      .max(4 * 1024 * 1024)
-      .regex(/^[A-Za-z0-9+/]+=*$/)
+    schemaVersion: z.literal(2),
+    owners: z
+      .array(
+        z
+          .object({
+            operationId: z.string().uuid(),
+            revision: z.string().uuid()
+          })
+          .strict()
+      )
+      .max(2048)
+  })
+  .strict()
+  .refine(
+    (value) => new Set(value.owners.map((owner) => owner.operationId)).size === value.owners.length
+  )
+const reservationSchema = z
+  .object({
+    ownerOperationId: z.string().uuid(),
+    generation: z.string().regex(/^(0|[1-9][0-9]{0,18})$/)
   })
   .strict()
 
 /** Main-only durable ownership. Missing/corrupt native history is never claimed or deleted here. */
 export class ThreadOwnerStore {
   private queue: Promise<unknown> = Promise.resolve()
+  private manifest: z.infer<typeof manifestSchema> = { schemaVersion: 2, owners: [] }
+  private loadedOwners = new Map<string, string>()
   constructor(
     private readonly root: string,
     private readonly secrets: SecretStorage,
     private readonly platform: NodeJS.Platform = process.platform
   ) {}
 
-  read(): Promise<LocalThreadOwner[]> {
-    return this.serial(async () => (await this.load()).owners)
+  read(originalId?: string): Promise<LocalThreadOwner[]> {
+    if (originalId) z.string().uuid().parse(originalId)
+    return this.serial(async () => {
+      const document = await this.load()
+      if (!originalId) return document.owners
+      const original = await this.originalFrom(document, originalId)
+      return original
+        ? document.owners.map((owner) =>
+            owner.operationId === original.operationId ? original : owner
+          )
+        : document.owners
+    })
   }
   add(owner: LocalThreadOwner): Promise<void> {
     return this.serial(async () => {
       const document = await this.load()
+      if (owner.journal) throw new Error('New owner cannot contain archived execution state')
       if (document.owners.some((entry) => entry.operationId === owner.operationId))
         throw new Error('Original operation already exists')
       if (
@@ -658,7 +748,9 @@ export class ThreadOwnerStore {
       if (
         owner.nativeTurns?.length ||
         owner.generationLifecycles?.length ||
-        owner.generationClosures?.length
+        owner.generationClosures?.length ||
+        owner.credentialReplacements?.length ||
+        owner.replacementKeyOperations?.length
       )
         throw new Error('New owner cannot contain native effects')
       if (owner.chatStop) throw new Error('Stop requires its existing original workflow')
@@ -683,6 +775,25 @@ export class ThreadOwnerStore {
       const document = await this.load(),
         index = document.owners.findIndex((entry) => entry.operationId === owner.operationId)
       const previous = document.owners[index]
+      if (previous?.journal && owner.chatWorkflow) {
+        const last = nativeChatWorkflows(owner).at(-1)
+        if (
+          last &&
+          BigInt(workflowGeneration(owner, last)) < BigInt(previous.journal.firstGeneration)
+        ) {
+          const archived = await (
+            await this.files()
+          ).read(this.generationPage(owner.operationId, workflowGeneration(owner, last)))
+          if (
+            JSON.stringify(localThreadOwnerSchema.parse(archived)) ===
+            JSON.stringify(localThreadOwnerSchema.parse(owner))
+          )
+            return
+          throw new Error('Archived original operations are immutable; query their original result')
+        }
+      }
+      if (JSON.stringify(previous?.journal) !== JSON.stringify(owner.journal))
+        throw new Error('Owner journal position cannot be changed by a control snapshot')
       if (
         !previous ||
         ['enterpriseId', 'subjectId', 'clientTaskId', 'source'].some(
@@ -877,15 +988,111 @@ export class ThreadOwnerStore {
         )
           throw new Error('Closure journal requires its atomic update entry')
       }
-      // Preserve a newly persisted stop when an in-flight control effect retains a known receipt.
+      requireCredentialRotationSnapshot(owner, previous)
+      // Preserve atomic journals when an in-flight control effect retains an older snapshot.
       document.owners[index] = localThreadOwnerSchema.parse({
         ...owner,
         chatStop: previous.chatStop,
         chatContinuations: previous.chatContinuations,
         generationLifecycles: previous.generationLifecycles,
-        generationClosures: previous.generationClosures
+        generationClosures: previous.generationClosures,
+        credentialReplacements: previous.credentialReplacements,
+        replacementKeyOperations: previous.replacementKeyOperations
       })
       await this.save(document)
+    })
+  }
+  reserveCredentialReplacement(
+    ownerOperationId: string,
+    raw: LocalCredentialReplacement
+  ): Promise<{ entry: LocalCredentialReplacement; fresh: boolean }> {
+    const input = localCredentialReplacementSchema.parse(raw)
+    if (input.receipt) throw new Error('Renewal intent must precede its receipt')
+    return this.serial(async () => {
+      const document = await this.load()
+      const owner = document.owners.find((entry) => entry.operationId === ownerOperationId)
+      if (!owner) throw new Error('Original rotation owner unavailable')
+      const original = owner.credentialReplacements?.find(
+        (entry) => entry.intent.operationId === input.intent.operationId
+      )
+      if (original) {
+        requireCredentialReplacementTransition(input, original)
+        return { entry: original, fresh: false }
+      }
+      requireNewCredentialRotation(owner, input.intent.preparationOperationId)
+      credentialRotationSource(owner, input.intent.preparationOperationId)
+      owner.credentialReplacements = [...(owner.credentialReplacements ?? []), input]
+      await this.save(document)
+      return { entry: input, fresh: true }
+    })
+  }
+  recordCredentialReplacementReceipt(
+    ownerOperationId: string,
+    raw: DesktopCredentialReplacementReceipt
+  ): Promise<void> {
+    const receipt = desktopCredentialReplacementReceiptSchema.parse(raw)
+    return this.serial(async () => {
+      const document = await this.load()
+      const owner = document.owners.find((entry) => entry.operationId === ownerOperationId)
+      const original = owner?.credentialReplacements?.find(
+        (entry) => entry.intent.operationId === receipt.operationId
+      )
+      if (!owner || !original) throw new Error('Original renewal intent unavailable')
+      const next = localCredentialReplacementSchema.parse({ ...original, receipt })
+      requireCredentialReplacementTransition(original, next)
+      owner.credentialReplacements![owner.credentialReplacements!.indexOf(original)] = next
+      await this.save(document)
+    })
+  }
+  reserveReplacementKeyOperation(
+    ownerOperationId: string,
+    raw: LocalReplacementKeyOperation
+  ): Promise<{ entry: LocalReplacementKeyOperation; fresh: boolean }> {
+    const input = localReplacementKeyOperationSchema.parse(raw)
+    if (
+      input.receipt ||
+      input.delivery ||
+      (input.intent.action === 'CLAIM' && input.materialState !== 'UNCONFIRMED')
+    )
+      throw new Error('Replacement action must retain its unconfirmed original intent first')
+    return this.serial(async () => {
+      const document = await this.load()
+      const owner = document.owners.find((entry) => entry.operationId === ownerOperationId)
+      if (!owner) throw new Error('Original rotation owner unavailable')
+      const original = owner.replacementKeyOperations?.find(
+        (entry) => entry.intent.operationId === input.intent.operationId
+      )
+      if (original) {
+        requireCredentialRotationSnapshot({ ...owner, replacementKeyOperations: [input] }, owner)
+        return { entry: original, fresh: false }
+      }
+      const source = owner.credentialReplacements?.find(
+        (entry) => entry.intent.operationId === input.intent.replacementOperationId
+      )
+      if (!source) throw new Error('Original renewal source unavailable')
+      requireNewCredentialRotation(owner, source.intent.preparationOperationId)
+      owner.replacementKeyOperations = [...(owner.replacementKeyOperations ?? []), input]
+      await this.save(document)
+      return { entry: input, fresh: true }
+    })
+  }
+  updateReplacementKeyOperation(
+    ownerOperationId: string,
+    operationId: string,
+    mutate: (previous: LocalReplacementKeyOperation) => LocalReplacementKeyOperation
+  ): Promise<LocalReplacementKeyOperation> {
+    return this.serial(async () => {
+      const document = await this.load()
+      const owner = document.owners.find((entry) => entry.operationId === ownerOperationId)
+      const original = owner?.replacementKeyOperations?.find(
+        (entry) => entry.intent.operationId === operationId
+      )
+      if (!owner || !original) throw new Error('Original replacement action unavailable')
+      const next = localReplacementKeyOperationSchema.parse(mutate(structuredClone(original)))
+      requireReplacementKeyTransition(original, next)
+      owner.replacementKeyOperations![owner.replacementKeyOperations!.indexOf(original)] = next
+      await this.save(document)
+      return next
     })
   }
   requestNativeChatStop(
@@ -935,7 +1142,6 @@ export class ThreadOwnerStore {
         return { entry: original, fresh: false }
       }
       if (owner.chatStop) throw new Error('Stopped task cannot accept a continuation')
-      requireNativeChatContinuationCapacity(owner)
       owner.chatContinuations = [...(owner.chatContinuations ?? []), input]
       // save validates the whole predecessor chain and all globally reserved operation IDs.
       await this.save(document)
@@ -1116,80 +1322,209 @@ export class ThreadOwnerStore {
       throw new Error('Private owner directory unavailable')
     return directory
   }
+  private async files(): Promise<OwnerJournalFiles> {
+    return new OwnerJournalFiles(await this.directory(), this.secrets, this.platform)
+  }
   private async load(): Promise<z.infer<typeof documentSchema>> {
-    const path = join(await this.directory(), 'thread-owners.json')
-    let info
-    try {
-      info = await lstat(path)
-    } catch (error) {
-      if ((error as NodeJS.ErrnoException).code === 'ENOENT') {
-        // Once a native home exists, losing the index is a storage fault rather than an empty history.
-        try {
-          await lstat(join(await this.directory(), 'native'))
-        } catch (nativeError) {
-          if ((nativeError as NodeJS.ErrnoException).code === 'ENOENT')
-            return { schemaVersion: 1, owners: [] }
-          throw nativeError
-        }
-        throw new Error('Native history exists without its owner index')
+    for (let attempt = 0; ; attempt++) {
+      try {
+        return await this.loadOnce()
+      } catch (error) {
+        if (
+          !(error instanceof Error) ||
+          attempt >= 2 ||
+          ![
+            'Owner index changed while opening',
+            'Owner journal page changed while opening'
+          ].includes(error.message)
+        )
+          throw error
       }
-      throw error
-    }
-    if (
-      !info.isFile() ||
-      info.isSymbolicLink() ||
-      info.size > 4 * 1024 * 1024 ||
-      (this.platform !== 'win32' && (info.mode & 0o077) !== 0)
-    )
-      throw new Error('Owner index unavailable')
-    const file = await open(path, constants.O_RDONLY | (constants.O_NOFOLLOW ?? 0))
-    try {
-      const opened = await file.stat()
-      if (
-        !opened.isFile() ||
-        opened.ino !== info.ino ||
-        opened.dev !== info.dev ||
-        opened.size > 4 * 1024 * 1024 ||
-        (this.platform !== 'win32' && (opened.mode & 0o077) !== 0)
-      )
-        throw new Error('Owner index changed while opening')
-      const encrypted = encryptedSchema.parse(JSON.parse(await file.readFile('utf8')))
-      return documentSchema.parse(
-        JSON.parse(this.secrets.decryptString(Buffer.from(encrypted.encrypted, 'base64')))
-      )
-    } finally {
-      await file.close()
     }
   }
-  private async save(document: z.infer<typeof documentSchema>): Promise<void> {
-    const directory = await this.directory(),
-      destination = join(directory, 'thread-owners.json')
-    const encrypted = this.secrets
-      .encryptString(JSON.stringify(documentSchema.parse(document)))
-      .toString('base64')
-    const content = JSON.stringify(encryptedSchema.parse({ schemaVersion: 1, encrypted })) + '\n'
-    if (Buffer.byteLength(content) > 4 * 1024 * 1024)
-      throw new Error('Owner index capacity exceeded')
-    const temporary = join(directory, `.${randomUUID()}.owners.tmp`)
-    try {
-      const file = await open(temporary, 'wx', 0o600)
+  private async loadOnce(): Promise<z.infer<typeof documentSchema>> {
+    const files = await this.files()
+    const raw = await files.read('thread-owners.json')
+    if (raw === undefined) {
       try {
-        await file.writeFile(content)
-        await file.sync()
-      } finally {
-        await file.close()
-      }
-      await rename(temporary, destination)
-      if (this.platform !== 'win32') {
-        const parent = await open(directory, constants.O_RDONLY)
-        try {
-          await parent.sync()
-        } finally {
-          await parent.close()
+        await lstat(join(await this.directory(), 'native'))
+      } catch (error) {
+        if ((error as NodeJS.ErrnoException).code === 'ENOENT') {
+          this.manifest = { schemaVersion: 2, owners: [] }
+          this.loadedOwners.clear()
+          return { schemaVersion: 1, owners: [] }
         }
+        throw error
       }
-    } finally {
-      await unlink(temporary).catch(() => undefined)
+      throw new Error('Native history exists without its owner index')
     }
+    const manifest = manifestSchema.safeParse(raw)
+    if (!manifest.success) {
+      const legacy = documentSchema.parse(raw)
+      this.manifest = { schemaVersion: 2, owners: [] }
+      this.loadedOwners.clear()
+      return legacy
+    }
+    const owners: LocalThreadOwner[] = []
+    try {
+      for (const entry of manifest.data.owners) {
+        const owner = localThreadOwnerSchema.parse(await files.read(this.activePage(entry)))
+        if (owner.operationId !== entry.operationId)
+          throw new Error('Owner journal page has a foreign owner')
+        owners.push(owner)
+      }
+    } catch (error) {
+      if (JSON.stringify(await files.read('thread-owners.json')) !== JSON.stringify(raw))
+        throw new Error('Owner index changed while opening')
+      throw error
+    }
+    if (JSON.stringify(await files.read('thread-owners.json')) !== JSON.stringify(raw))
+      throw new Error('Owner index changed while opening')
+    this.manifest = manifest.data
+    this.loadedOwners = new Map(owners.map((owner) => [owner.operationId, JSON.stringify(owner)]))
+    return documentSchema.parse({ schemaVersion: 1, owners })
+  }
+  private activePage(entry: { operationId: string; revision: string }): string {
+    return `owner-journal/${entry.operationId}/active/${entry.revision}.json`
+  }
+  private generationPage(owner: string, generation: string): string {
+    z.string().uuid().parse(owner)
+    z.string()
+      .regex(/^[1-9][0-9]{0,18}$/)
+      .parse(generation)
+    return `owner-journal/${owner}/generations/${generation}.json`
+  }
+  private reservationPage(id: string): string {
+    z.string().uuid().parse(id)
+    return `owner-journal/operations/${id.slice(0, 2)}/${id}.json`
+  }
+  private async save(document: z.infer<typeof documentSchema>): Promise<void> {
+    const validated = documentSchema.parse(document),
+      files = await this.files()
+    const next: z.infer<typeof manifestSchema> = { schemaVersion: 2, owners: [] }
+    for (const original of validated.owners) {
+      const { current, archives } = partitionClosedOwner(original)
+      const owner = localThreadOwnerSchema.parse(current)
+      const loaded = this.loadedOwners.get(owner.operationId)
+      const known = loaded
+        ? ownerJournalReservations(JSON.parse(loaded) as LocalThreadOwner)
+        : new Map<string, string>()
+      for (const [id, generation] of ownerJournalReservations(original)) {
+        if (known.get(id) === generation) continue
+        const path = this.reservationPage(id)
+        const prior = await files.read(path)
+        if (prior !== undefined) {
+          const existing = reservationSchema.parse(prior)
+          if (existing.ownerOperationId !== owner.operationId || existing.generation !== generation)
+            throw new Error('Original operation ID is already reserved')
+        } else await files.write(path, { ownerOperationId: owner.operationId, generation })
+      }
+      for (const archive of archives)
+        await files.write(
+          this.generationPage(owner.operationId, archive.generation),
+          localThreadOwnerSchema.parse(archive.owner)
+        )
+      const previous = this.manifest.owners.find((entry) => entry.operationId === owner.operationId)
+      if (previous && this.loadedOwners.get(owner.operationId) === JSON.stringify(owner))
+        next.owners.push(previous)
+      else {
+        const entry = { operationId: owner.operationId, revision: randomUUID() }
+        await files.write(this.activePage(entry), owner)
+        next.owners.push(entry)
+      }
+    }
+    // Publishing the one small manifest commits active pages and all preceding archives together.
+    await files.write('thread-owners.json', manifestSchema.parse(next))
+    for (const previous of this.manifest.owners)
+      if (!next.owners.some((entry) => entry.revision === previous.revision))
+        await files.remove(this.activePage(previous))
+    this.manifest = next
+  }
+
+  /** Direct original-ID lookup; never hydrates the full historical journal or grants send rights. */
+  readOriginal(id: string): Promise<LocalThreadOwner | undefined> {
+    z.string().uuid().parse(id)
+    return this.serial(async () => this.originalFrom(await this.load(), id))
+  }
+  private async originalFrom(
+    document: z.infer<typeof documentSchema>,
+    id: string
+  ): Promise<LocalThreadOwner | undefined> {
+    const active = document.owners.find((owner) => ownerJournalReservations(owner).has(id))
+    const files = await this.files(),
+      raw = await files.read(this.reservationPage(id))
+    if (raw === undefined) return active
+    const reference = reservationSchema.parse(raw)
+    const head = document.owners.find((owner) => owner.operationId === reference.ownerOperationId)
+    if (!head) return undefined
+    if (!head.journal || BigInt(reference.generation) >= BigInt(head.journal.firstGeneration))
+      return active
+    const page = localThreadOwnerSchema.parse(
+      await files.read(this.generationPage(head.operationId, reference.generation))
+    )
+    if (
+      page.operationId !== head.operationId ||
+      page.enterpriseId !== head.enterpriseId ||
+      page.subjectId !== head.subjectId ||
+      !ownerJournalReservations(page).has(id)
+    )
+      throw new Error('Original operation archive differs from its owner')
+    return page
+  }
+
+  /** Bounded business metadata pages. Native message history keeps using app-server pagination. */
+  readHistoryPage(
+    ownerOperationId: string,
+    beforeGeneration?: string,
+    limit = 32
+  ): Promise<{
+    entries: Array<{ owner: LocalThreadOwner; workflowRequestId: string }>
+    nextBeforeGeneration: string | null
+  }> {
+    z.string().uuid().parse(ownerOperationId)
+    if (beforeGeneration !== undefined)
+      z.string()
+        .regex(/^[1-9][0-9]{0,18}$/)
+        .parse(beforeGeneration)
+    z.number().int().min(1).max(32).parse(limit)
+    return this.serial(async () => {
+      const head = (await this.load()).owners.find(
+        (owner) => owner.operationId === ownerOperationId
+      )
+      if (!head?.chatWorkflow) throw new Error('Original workflow unavailable')
+      const workflows = nativeChatWorkflows(head)
+      const last = BigInt(workflowGeneration(head, workflows.at(-1)!))
+      let generation = beforeGeneration ? BigInt(beforeGeneration) - 1n : last
+      if (generation > last) throw new Error('History cursor is outside its original journal')
+      const entries: Array<{ owner: LocalThreadOwner; workflowRequestId: string }> = [],
+        files = await this.files()
+      const first = BigInt(head.journal?.firstGeneration ?? '1')
+      while (generation >= 1n && entries.length < limit) {
+        if (generation >= first) {
+          // Return one generation per page element, using the same immutable originals as the active index.
+          const workflow = workflows.find(
+            (value) => workflowGeneration(head, value) === generation.toString()
+          )
+          if (!workflow) throw new Error('Original workflow page is missing')
+          entries.push({ owner: head, workflowRequestId: workflow.requestId })
+        } else {
+          const page = localThreadOwnerSchema.parse(
+            await files.read(this.generationPage(head.operationId, generation.toString()))
+          )
+          if (page.operationId !== head.operationId)
+            throw new Error('Foreign original history page')
+          const workflow = nativeChatWorkflows(page).find(
+            (value) => workflowGeneration(page, value) === generation.toString()
+          )
+          if (!workflow) throw new Error('Original workflow archive is missing')
+          entries.push({ owner: page, workflowRequestId: workflow.requestId })
+        }
+        generation--
+      }
+      return {
+        entries,
+        nextBeforeGeneration: generation >= 1n ? (generation + 1n).toString() : null
+      }
+    })
   }
 }

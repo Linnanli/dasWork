@@ -1,13 +1,100 @@
 import { readFile, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
+import { randomUUID } from 'node:crypto'
 
 import { describe, expect, it, vi } from 'vitest'
 
-import { LocalCommitService } from './LocalCommitService'
+import { LocalCommitService, type CommitMessageGenerator } from './LocalCommitService'
 import { LocalGitService } from './LocalGitService'
 import { createGitFixture, git, gitTarget } from './testHelpers'
 
 describe('LocalCommitService', () => {
+  it('keeps generation cancellation when a manual request reuses its supplied ID', async () => {
+    const { repo, projectService } = await createGitFixture()
+    await writeFile(join(repo, 'tracked.txt'), 'pending generation\n')
+    const beforeHead = git(repo, ['rev-parse', 'HEAD'])
+    const localGit = new LocalGitService({ projectService })
+    let release!: () => void, entered!: () => void
+    const started = new Promise<void>((resolve) => {
+      entered = resolve
+    })
+    const blocked = new Promise<void>((resolve) => {
+      release = resolve
+    })
+    const generate = vi.fn<CommitMessageGenerator>().mockImplementation(async () => {
+      entered()
+      await blocked
+      return 'Must not commit'
+    })
+    const controls = {
+      list: vi.fn().mockResolvedValue([]),
+      read: vi.fn().mockRejectedValue(new Error('NOT_FOUND')),
+      cancel: vi.fn().mockRejectedValue(new Error('NOT_FOUND'))
+    }
+    const service = new LocalCommitService(localGit, generate, controls)
+    const target = gitTarget(repo),
+      generationRequestId = randomUUID()
+    const generating = service.commit({
+      target,
+      generationRequestId,
+      message: '',
+      includeUnstaged: true
+    })
+    await started
+    expect(
+      await service.commit({
+        target,
+        generationRequestId,
+        message: 'manual',
+        includeUnstaged: false
+      })
+    ).toEqual({ status: 'nothing-to-commit' })
+    expect((await service.cancelMessage({ target, requestId: generationRequestId })).status).toBe(
+      'cancel-requested'
+    )
+    expect(generate.mock.calls[0][0].signal.aborted).toBe(true)
+    expect(controls.cancel).not.toHaveBeenCalled()
+    release()
+    expect((await generating).status).toBe('generation-failed')
+    expect(git(repo, ['rev-parse', 'HEAD'])).toBe(beforeHead)
+    expect(git(repo, ['diff', '--cached', '--name-only']).trim()).toBe('')
+  })
+  it('cancels before generation admission without staging or committing the worktree', async () => {
+    const { repo, projectService } = await createGitFixture()
+    await writeFile(join(repo, 'tracked.txt'), 'cancelled work\n')
+    const beforeHead = git(repo, ['rev-parse', 'HEAD'])
+    const localGit = new LocalGitService({ projectService })
+    const originalResolve = localGit.resolveTrustedRepository.bind(localGit)
+    let release!: () => void
+    const blocked = new Promise<void>((resolve) => {
+      release = resolve
+    })
+    vi.spyOn(localGit, 'resolveTrustedRepository').mockImplementation(async (target) => {
+      await blocked
+      return originalResolve(target)
+    })
+    const generate = vi.fn().mockResolvedValue('Must not commit')
+    const controls = {
+      list: vi.fn().mockResolvedValue([]),
+      read: vi.fn().mockRejectedValue(new Error('NOT_FOUND')),
+      cancel: vi.fn().mockRejectedValue(new Error('NOT_FOUND'))
+    }
+    const service = new LocalCommitService(localGit, generate, controls)
+    const target = gitTarget(repo),
+      requestId = randomUUID()
+    const committing = service.commit({
+      target,
+      generationRequestId: requestId,
+      message: '',
+      includeUnstaged: true
+    })
+    expect((await service.cancelMessage({ target, requestId })).status).toBe('cancel-requested')
+    release()
+    expect((await committing).status).toBe('generation-failed')
+    expect(generate).not.toHaveBeenCalled()
+    expect(git(repo, ['rev-parse', 'HEAD'])).toBe(beforeHead)
+    expect(git(repo, ['diff', '--cached', '--name-only']).trim()).toBe('')
+  })
   it('commits the current index without requiring a snapshot generation', async () => {
     const { repo, projectService } = await createGitFixture()
     await writeFile(join(repo, 'tracked.txt'), 'one\ntwo\n')

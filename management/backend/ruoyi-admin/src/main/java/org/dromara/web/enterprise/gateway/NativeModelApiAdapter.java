@@ -22,9 +22,13 @@ public final class NativeModelApiAdapter {
     }
     /** Values are already denominated in CNY per token. No currency conversion or Java fee calculation occurs here.
      * Catalog provenance and completeness must be established by the resolver before a business candidate can qualify. */
-    public record CostConfiguration(String catalogId,String catalogVersion,String catalogDigest,String currency,Map<String,BigDecimal> fields) {
+    public record CostConfiguration(String catalogId,String catalogVersion,String catalogDigest,String currency,Map<String,BigDecimal> fields,
+        @com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.NON_EMPTY) Map<String,Object> offPeakPricing) {
         private static final Set<String> REQUIRED=Set.of("input_cost_per_token","output_cost_per_token");
         private static final Set<String> SUPPORTED=Set.of("input_cost_per_token","output_cost_per_token","cache_read_input_token_cost");
+        public CostConfiguration(String catalogId,String catalogVersion,String catalogDigest,String currency,Map<String,BigDecimal> fields){
+            this(catalogId,catalogVersion,catalogDigest,currency,fields,Map.of());
+        }
         public CostConfiguration {
             token(catalogId,200);token(catalogVersion,128);digest(catalogDigest);
             if(!NativeV1Contracts.CURRENCY.equals(currency) || fields==null || !fields.keySet().containsAll(REQUIRED))throw AiJson.invalid();
@@ -37,12 +41,39 @@ public final class NativeModelApiAdapter {
                 copy.put(field.getKey(),value.stripTrailingZeros());
             }
             fields=Collections.unmodifiableMap(copy);
+            if(offPeakPricing==null)throw AiJson.invalid();
+            if(!offPeakPricing.isEmpty()){
+                var required=Set.of("input_cost_per_token","output_cost_per_token","cache_read_input_token_cost","windows");
+                if(!offPeakPricing.keySet().containsAll(required)
+                    || !Set.of("input_cost_per_token","output_cost_per_token","cache_read_input_token_cost","windows","weekday_timezone","off_peak_dates").containsAll(offPeakPricing.keySet()))throw AiJson.invalid();
+                for(String key:SUPPORTED){
+                    Object raw=offPeakPricing.get(key);if(!(raw instanceof BigDecimal value) || value.signum()<0 || value.precision()>38 || value.scale()>18
+                        || !Double.isFinite(value.doubleValue()) || BigDecimal.valueOf(value.doubleValue()).compareTo(value)!=0)throw AiJson.invalid();
+                }
+                if(!(offPeakPricing.get("windows") instanceof List<?> windows) || windows.isEmpty() || windows.size()>64)throw AiJson.invalid();
+                for(Object raw:windows){
+                    if(!(raw instanceof Map<?,?> window) || !window.keySet().equals(Set.of("hours_utc","weekdays"))
+                        || !(window.get("hours_utc") instanceof List<?> hours) || hours.isEmpty() || hours.size()>64 || new HashSet<>(hours).size()!=hours.size()
+                        || !(window.get("weekdays") instanceof List<?> days) || days.isEmpty() || new HashSet<>(days).size()!=days.size())throw AiJson.invalid();
+                }
+                offPeakPricing=offPeakValues(offPeakPricing);
+            }else offPeakPricing=Map.of();
+        }
+        @SuppressWarnings("unchecked") private static Map<String,Object> offPeakValues(Map<String,Object> values){
+            try{return (Map<String,Object>)NativeCostSchema.normalize(Map.of("off_peak_pricing",values)).get("off_peak_pricing");}
+            catch(EnterpriseException invalid){throw AiJson.invalid();}
+        }
+        /** The full immutable native configuration, including the schedule; no charge is evaluated here. */
+        public Map<String,Object> pricing(){
+            var values=new TreeMap<String,Object>(fields);if(!offPeakPricing.isEmpty())values.put("off_peak_pricing",offPeakPricing);
+            return Collections.unmodifiableMap(values);
         }
         /** Versioned canonical metadata fingerprint, not an accounting formula or proof of the source currency. */
         public String effectiveDigest(){
             var text=new StringBuilder("LITELLM_NATIVE_COST_FIELDS_V1\nCNY\n");
             fields.forEach((key,value)->text.append(key).append('=').append(value.toPlainString()).append('\n'));
-            try{return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(text.toString().getBytes(StandardCharsets.UTF_8)));}
+            String canonical=offPeakPricing.isEmpty()?text.toString():"LITELLM_NATIVE_COST_FIELDS_V2\nCNY\n"+NativeCostSchema.canonical(pricing())+"\n";
+            try{return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(canonical.getBytes(StandardCharsets.UTF_8)));}
             catch(java.security.NoSuchAlgorithmException failure){throw new IllegalStateException(failure);}
         }
     }
@@ -68,6 +99,7 @@ public final class NativeModelApiAdapter {
             info.put("dw_credential_version",String.valueOf(credential.credentialVersion()));info.put("dw_credential_origin_command_id",credential.originCommandId());
             info.put("dw_credential_operation_id",credential.operationId());info.put("dw_currency",cost.currency());info.put("dw_cost_catalog_id",cost.catalogId());
             info.put("dw_cost_catalog_version",cost.catalogVersion());info.put("dw_cost_catalog_digest",cost.catalogDigest());info.put("dw_effective_cost_digest",cost.effectiveDigest());
+            if(!cost.offPeakPricing().isEmpty())info.put("off_peak_pricing",cost.offPeakPricing());
             return Collections.unmodifiableMap(info);
         }
         Map<String,Object> parameters(){
@@ -144,7 +176,11 @@ public final class NativeModelApiAdapter {
             || !specification.identity().route().equals(row.get("model_name")) || !(row.get("model_info") instanceof Map<?,?> info)
             || !(row.get("litellm_params") instanceof Map<?,?> parameters))throw unknown();
         verifyMetadata(specification,info);
+        if(specification.cost().offPeakPricing().isEmpty() && info.get("off_peak_pricing")!=null)throw unknown();
+        try{if(!specification.cost().fields().equals(NativeCostSchema.normalize(parameters)))throw unknown();}
+        catch(EnterpriseException invalid){throw unknown();}
         for(var expected:specification.parameters().entrySet()){
+            if(specification.cost().pricing().containsKey(expected.getKey()))continue;
             var actual=parameters.get(expected.getKey());
             if(expected.getValue() instanceof BigDecimal price){if(!sameNumber(price,actual))throw unknown();}
             else if(!expected.getValue().equals(actual))throw unknown();
@@ -154,7 +190,13 @@ public final class NativeModelApiAdapter {
             && (entry.getKey().toString().contains("cost") || Set.of("api_key","api_version","custom_llm_provider","extra_headers").contains(entry.getKey())))throw unknown();
     }
     static void verifyMetadata(Specification specification,Map<?,?> actual){
-        for(var expected:specification.metadata().entrySet())if(!expected.getValue().equals(actual.get(expected.getKey())))throw unknown();
+        for(var expected:specification.metadata().entrySet()){
+            if("off_peak_pricing".equals(expected.getKey())){
+                if(!(actual.get(expected.getKey()) instanceof Map<?,?> values))throw unknown();
+                try{if(!expected.getValue().equals(NativeCostSchema.normalize(Map.of("off_peak_pricing",values)).get("off_peak_pricing")))throw unknown();}
+                catch(EnterpriseException invalid){throw unknown();}
+            }else if(!expected.getValue().equals(actual.get(expected.getKey())))throw unknown();
+        }
         for(var key:actual.keySet())if(key.toString().startsWith("dw_") && !specification.metadata().containsKey(key))throw unknown();
     }
     public NativeModelCostApiAdapter.Sample observeEffectiveCost(Specification specification){return new NativeModelCostApiAdapter(transport,clock).observe(specification);}

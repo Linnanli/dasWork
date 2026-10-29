@@ -46,6 +46,8 @@ import type {
   LocalBranchSummary,
   LocalCommitRequest,
   LocalCommitResult,
+  LocalCommitMessageRequest,
+  LocalCommitMessageState,
   LocalGitGetPublishStatusRequest,
   LocalGitPublishStatus,
   LocalPushRequest,
@@ -163,7 +165,21 @@ export type SidebarConversationOpenResult = {
   projectAssignment?: ThreadProjectAssignment
   cwd?: string | null
   threadGoalResult?: ThreadGoalLoadResult
+  executionRecovery?: WorkbenchExecutionRecovery
 }
+
+/** Presentation only. Original execution identities and credentials stay in Main. */
+export const workbenchExecutionRecoverySchema = z
+  .object({
+    phase: z.enum(['UNKNOWN', 'STOP_REQUESTED', 'COMPLETED', 'FAILED', 'INTERRUPTED']),
+    observation: z.enum(['CURRENT', 'UNAVAILABLE']),
+    closure: z.enum(['UNCONFIRMED', 'REJECTED']).nullable(),
+    credentialCleanup: z.enum(['UNCONFIRMED', 'PENDING', 'CONFIRMED']).nullable(),
+    upstreamStopState: z.literal('UNKNOWN'),
+    costSettlementState: z.literal('UNKNOWN')
+  })
+  .strict()
+export type WorkbenchExecutionRecovery = z.infer<typeof workbenchExecutionRecoverySchema>
 
 export type CodexChatRequest = {
   chatId: string
@@ -829,6 +845,9 @@ export type DesktopGitApi = {
   createBranch(input: LocalGitCreateBranchRequest): Promise<LocalBranchCheckoutResult>
   checkoutBranch(input: LocalGitCheckoutBranchRequest): Promise<LocalBranchCheckoutResult>
   commitChanges(input: LocalCommitRequest): Promise<LocalCommitResult>
+  readCommitMessage(input: LocalCommitMessageRequest): Promise<LocalCommitMessageState>
+  listCommitMessages(input: LocalGitGetPublishStatusRequest): Promise<LocalCommitMessageState[]>
+  cancelCommitMessage(input: LocalCommitMessageRequest): Promise<LocalCommitMessageState>
   getPublishStatus(input: LocalGitGetPublishStatusRequest): Promise<LocalGitPublishStatus>
   pushChanges(input: LocalPushRequest): Promise<LocalPushResult>
   subscribe(callback: (event: LocalGitChangeEvent) => void): () => void

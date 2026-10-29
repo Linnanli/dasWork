@@ -8,6 +8,8 @@ import java.util.*;
 
 /** Fixed native schema and content identity only. This class never evaluates a price or currency conversion. */
 public final class NativeCostSchema {
+    /** Fixed native implementation of OFF_PEAK_DATES_V1; this fingerprint grants no currency qualification. */
+    public static final String OFF_PEAK_DATES_SOURCE_SHA256="1025e2f61d0642db210e030e4a3b456929ce8e5b17f175100ecfdad96a7f5798";
     private static final Map<String,Object> MANIFEST=load();
     public static final String CATALOG_ID=MANIFEST.get("catalogId").toString();
     public static final String CATALOG_VERSION=MANIFEST.get("catalogVersion").toString();
@@ -60,6 +62,20 @@ public final class NativeCostSchema {
                         if(map.containsKey("weekdays")){if(!(map.get("weekdays") instanceof List<?> days) || days.size()>7)throw unavailable();var selected=new ArrayList<BigDecimal>();for(Object day:days){var n=number(day);if(n.scale()>0 || n.compareTo(BigDecimal.ONE)<0 || n.compareTo(BigDecimal.valueOf(7))>0)throw unavailable();selected.add(n);}w.put("weekdays",List.copyOf(selected));}
                         normalized.add(Collections.unmodifiableMap(w));
                     }result.put("windows",List.copyOf(normalized));
+                }else if("off_peak_dates".equals(e.getKey())){
+                    if(!(e.getValue() instanceof List<?> dates) || dates.isEmpty() || dates.size()>366
+                        || !(row.get("weekday_timezone") instanceof String calendar) || !Set.of("UTC","Asia/Shanghai").contains(calendar))throw unavailable();
+                    var selected=new TreeSet<String>();
+                    for(Object valueDate:dates){
+                        if(!(valueDate instanceof String date) || !date.matches("[0-9]{4}-[0-9]{2}-[0-9]{2}")
+                            || date.startsWith("0000") || !selected.add(date))throw unavailable();
+                        try{if(!java.time.LocalDate.parse(date).toString().equals(date))throw unavailable();}
+                        catch(java.time.DateTimeException invalid){throw unavailable();}
+                    }
+                    result.put("off_peak_dates",List.copyOf(selected));
+                }else if("weekday_timezone".equals(e.getKey())){
+                    if(!(e.getValue() instanceof String zone) || !Set.of("UTC","Asia/Shanghai").contains(zone))throw unavailable();
+                    result.put("weekday_timezone",e.getValue());
                 }else if(Set.of("input_cost_per_token","output_cost_per_token","cache_read_input_token_cost").contains(e.getKey()))result.put(e.getKey().toString(),number(e.getValue()));else throw unavailable();
             }return Collections.unmodifiableMap(result);
         }
@@ -79,7 +95,7 @@ public final class NativeCostSchema {
     }
     /** Canonical native values, including all retained nested fee structures. It is a fingerprint, never a charge. */
     public static String pricingDigest(Map<String,Object> pricing){return sha256("LITELLM_NATIVE_OBSERVED_PRICING_V1\n"+CATALOG_SHA256+"\n"+canonical(pricing)+"\n");}
-    private static String canonical(Object value){
+    static String canonical(Object value){
         if(value==null)return "null";if(value instanceof BigDecimal n)return n.toPlainString();if(value instanceof String s)return NativeProtocolJson.write(s);
         if(value instanceof Map<?,?> map){var parts=new ArrayList<String>();var sorted=new TreeMap<String,Object>();map.forEach((k,v)->sorted.put(k.toString(),v));sorted.forEach((k,v)->parts.add(NativeProtocolJson.write(k)+":"+canonical(v)));return "{"+String.join(",",parts)+"}";}
         if(value instanceof List<?> list)return "["+String.join(",",list.stream().map(NativeCostSchema::canonical).toList())+"]";throw unavailable();

@@ -35,4 +35,19 @@ class DesktopGenerationClosureProofTest {
             new DesktopGenerationClosureProof.Activity(1,activity.profile(),"thread","turn","COMPLETED",2,1,"a".repeat(64)));
         assertThrows(EnterpriseException.class,()->DesktopGenerationClosureProof.normalize(mixed));
     }
+    @Test void terminalProfileOmitsOldSnapshotFieldsAndRejectsFakeOrMixedEvidence(){
+        var input=new DesktopGenerationClosureProof.Intent(1,id,id,"1","3",id,id,id,"thread","turn","COMPLETED",
+            new DesktopGenerationClosureProof.Activity(3,"MAIN_NATIVE_EXECUTION_TERMINAL_V3","thread","turn","COMPLETED",null,null,null));
+        String body=DesktopGenerationClosureProof.canonical(input);
+        assertEquals("3431ba4b05602b3ea13efc161b25c14c479f18c28e66de5b924d619e02e35d89",DesktopGenerationClosureProof.bodyHash(input));
+        assertTrue(body.endsWith("\"nativeResult\":\"COMPLETED\"}}"));
+        assertFalse(body.contains("itemCount"));assertFalse(body.contains("digest"));
+        assertNotEquals(DesktopGenerationClosureProof.bodyHash(intent("3","COMPLETED",2,"a".repeat(64))),DesktopGenerationClosureProof.bodyHash(input));
+        for(var activity:new DesktopGenerationClosureProof.Activity[]{
+            new DesktopGenerationClosureProof.Activity(3,"MAIN_NATIVE_EXECUTION_TERMINAL_V3","thread","turn","COMPLETED",0,null,null),
+            new DesktopGenerationClosureProof.Activity(3,"MAIN_NATIVE_EXECUTION_TERMINAL_V3","thread","turn","COMPLETED",null,null,"a".repeat(64)),
+            new DesktopGenerationClosureProof.Activity(2,"MAIN_NATIVE_EXECUTION_TERMINAL_V3","thread","turn","COMPLETED",null,null,null)})
+            assertThrows(EnterpriseException.class,()->DesktopGenerationClosureProof.normalize(new DesktopGenerationClosureProof.Intent(1,id,id,"1","3",id,id,id,"thread","turn","COMPLETED",activity)));
+    }
+
 }

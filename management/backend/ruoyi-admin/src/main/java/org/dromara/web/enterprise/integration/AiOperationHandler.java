@@ -15,6 +15,8 @@ public interface AiOperationHandler {
     }
     /** On reclaimed leases work.action is RECONCILE, regardless of the interrupted original action. */
     Transition perform(AiOperationService.Work work, LeaseControl lease);
+    /** Pure scheduling decision for a RUNNING continuation; polling must not spin the outbox. */
+    default int continuationDelaySeconds(AiOperationService.Work work, Transition transition) { return 0; }
     /** Local DB changes only. Called under the current lease/version CAS in the same transaction as the outcome. */
     default void commit(AiOperationService.Work work, Transition transition) { }
     interface LeaseControl {

@@ -15,6 +15,7 @@ probe_id=$(docker run -d --name "$probe" --label daswork.verification=enterprise
   --tmpfs /var/lib/postgresql/data:rw \
   -e POSTGRES_USER=native_probe -e POSTGRES_PASSWORD=isolated-native-probe \
   -e POSTGRES_DB=native_probe postgres:17-alpine)
+echo "Disposable PostgreSQL container: $probe_id"
 ready=false
 for _ in {1..60}; do
   if docker exec "$probe_id" pg_isready -U native_probe -d native_probe >/dev/null 2>&1; then ready=true; break; fi
@@ -51,13 +52,13 @@ snapshot native_probe "$work/fresh.sql"
 migrate native_probe >/dev/null
 snapshot native_probe "$work/repeated.sql"
 cmp "$work/fresh.sql" "$work/repeated.sql" >/dev/null
-[[ $(sql native_probe 'select count(*) from enterprise_schema_history') == 9 ]]
+[[ $(sql native_probe 'select count(*) from enterprise_schema_history') == 17 ]]
 for rejected in checksum old_history unknown_version; do
   docker exec "$probe_id" createdb -U native_probe -T native_probe "$rejected"
 done
 sql checksum "update enterprise_schema_history set checksum=repeat('0',64) where version='V001'" >/dev/null
 sql old_history "update enterprise_schema_history set description='ai_operation_and_preview',checksum=repeat('1',64) where version='V009'" >/dev/null
-sql unknown_version "insert into enterprise_schema_history(version,description,checksum) values('V010','unknown',repeat('2',64))" >/dev/null
+sql unknown_version "insert into enterprise_schema_history(version,description,checksum) values('V999','unknown',repeat('2',64))" >/dev/null
 refuses_unchanged checksum
 refuses_unchanged old_history
 refuses_unchanged unknown_version

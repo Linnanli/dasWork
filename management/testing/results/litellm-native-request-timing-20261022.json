@@ -1,0 +1,214 @@
+{
+  "status": "PARTIAL",
+  "overallGoalComplete": false,
+  "incrementStatus": "PASS",
+  "applicationIntegrationComplete": true,
+  "task": "L21/L22 original admission native log duration, with unqualified TTFT kept unknown",
+  "asOf": "2026-10-22T15:13:52.662826+00:00",
+  "scope": "Existing Web-admin protected original request log query only; no additional collector, body retrieval, inference or persisted association.",
+  "changedSourceSha256": {
+    "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/gateway/NativeV1AdminAdapter.java": "f6694d5eb9fd9e373bebb60ab88b2feb650f6c5f709a4323519b2bce51a81782",
+    "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/gateway/NativeTaskRequestLogReadService.java": "0bcbf7bd364597be1160ae178a1248f4d5c1140bb9ae83e4bbb7447782eb000d",
+    "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/gateway/NativeV1AdminAdapterTest.java": "00ecd91e1719b27ffdbd0cecc33648f472a8cce88c2fa34f0398eb970cd7e384",
+    "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/gateway/NativeExecutionCredentialIT.java": "de636d781d29a3ddfde6d4646cb72b2a0f9fd0975238a7845a42b62e1ae4838f",
+    "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/gateway/NativeV1EnterpriseDevelopmentIT.java": "d2e81ee0cd29c4fc11329dfd792361f2309dbe3487decae54e365373104f5f4e",
+    "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/model/NativeModelCheckSpendLogReadServiceTest.java": "642232ffaed77c999f9dbbcb4f2b6cc2a63c1df7137a415b3f534b81d074b95f",
+    "management/frontend/src/api/enterprise/taskTraceTypes.ts": "d7204e649be39d0646f2ff190554516c5b4e4b3928579c0b2274f6a18a7483da",
+    "management/frontend/src/api/enterprise/taskTraces.ts": "e01ee2076fb897ac4bafbbd2f5c4f9fdc2d33c10954efc51a706a00514556d3b",
+    "management/frontend/src/pages/admin/task-keys/TaskRequestNativeLog.tsx": "4aad5e4736521dd2d1f3afce6004960fc1b2ca9d5283e3224f43b1af5451a757",
+    "management/frontend/tests/e2e/ai-task-trace.spec.ts": "45f168083d4554d81ff71b98673aae9d54e618de17d32f1ad4179ed548631189"
+  },
+  "nativeSourceQualification": {
+    "method": "Network-disabled extraction of four actual installed files, SHA equality with fixed local source; actual API test also checks endpoint source SHA. Not additional unit-test counts.",
+    "archive": "/tmp/litellm-a04-request-timing-source-20261022",
+    "sources": [
+      {
+        "path": "proxy/spend_tracking/spend_management_endpoints.py",
+        "sha256": "8bc11677910676eddf2f3383bc94d8dc7c55b1365c324cf55170ef73edf2bb8c"
+      },
+      {
+        "path": "proxy/spend_tracking/spend_tracking_utils.py",
+        "sha256": "02bf106f79f1832e165553ea56cfd4257cc9945e2dc53cbe9f479f969f151e67"
+      },
+      {
+        "path": "litellm_core_utils/litellm_logging.py",
+        "sha256": "8dd16caae95fbefdc9b2481c60ac3b7145605d14b8ab5c6faf85525a55038fdb"
+      },
+      {
+        "path": "proxy/_types.py",
+        "sha256": "6c2f07a4bea153b840594b0fd56a9da228befcbf1cc9a063e93d4edb4406d687"
+      }
+    ],
+    "requestDurationSemantics": "V2 COALESCE of recorded request_duration_ms or native timestamp-difference Int; Java does not recompute.",
+    "ttft": "UNKNOWN: list query lacks verified stream mode; completion start can be filled with end time."
+  },
+  "results": {
+    "javaUnit": {
+      "tests": 36,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "attempt": 2,
+      "scope": "NativeV1AdminAdapterTest 30 and diagnostic spend-read regression 6.",
+      "archive": "/tmp/litellm-a04-request-timing-backend-attempt-02-20261022"
+    },
+    "postgresRedis": {
+      "tests": 1,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "attempt": 2,
+      "scope": "One selected original hold/claim, private runtime owner, session/version and read-only PG/Redis regression. Native API, current session and admission authority are explicit fixtures.",
+      "archive": "/tmp/litellm-a04-request-timing-backend-attempt-02-20261022"
+    },
+    "actualNativeApi": {
+      "tests": 1,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "attempt": 2,
+      "scope": "One selected actual fixed LiteLLM HTTPS/Prisma/PG test with simulated license and synthetic SpendLogs: recorded1234 retained despite2000 timestamp difference; zero retained; null native fallback2000; negative timing hidden while raw amount and request survive. No model/writer execution.",
+      "archive": "/tmp/litellm-a04-request-timing-backend-attempt-02-20261022"
+    },
+    "chromium": {
+      "tests": 3,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "attempt": 1,
+      "archive": "/tmp/litellm-a04-request-timing-ui-attempt-03-20261022",
+      "scope": "Actual production UI/JAR/Java HTTP/PG/Redis login and readonly checks; nonempty native/task responses explicitly route-fixtured. Normal/zero/unknown timing, out-of-range, false TTFT, stale timing with missing log, parent drift, failures and lost permission clear prior data."
+    },
+    "frontend": {
+      "oxlint": "PASS",
+      "applicationTypeScript": "PASS",
+      "testTypeScript": "PASS",
+      "productionBuild": "PASS",
+      "archive": "/tmp/litellm-a04-request-timing-ui-attempt-02-20261022",
+      "method": "Existing node_modules binaries execute the same checks/build after pnpm launcher fetch failed; no dependency changes."
+    }
+  },
+  "covered": [
+    "Exact original committed owner, credential, gateway/service/TLS identity and original native query filters retained; network stays outside PG and current Web origin/actor/request/credential versions are rechecked.",
+    "Optional timing accepts numeric integral0..2147483647 only, exposed as exact decimal strings. Missing/invalid timing is field-local UNKNOWN and retains independently verified original log/cost/status.",
+    "No completionStartTime subtraction or inference from caller stream flag, call type or desktop defaults. TTFT milliseconds and source remain null with STREAMING_MODE_NOT_VERIFIED.",
+    "Missing/unqueried/unknown logs have UNKNOWN timing with null values and NATIVE_LOG_NOT_PRESENT. Frontend checks full timing state/source/reason combination and clears stale facts on rejection.",
+    "Raw cost currency stays UNVERIFIED; native success is separate from business NOT_INTEGRATED. PG list remains UNLINKED."
+  ],
+  "failuresRetained": [
+    "Backend attempt01: timing assertions were accidentally inserted in a second test with a different DTO; test compilation failed before selected tests. Restricted those assertions to original request log test; production rules unchanged.",
+    "Frontend launcher attempt01: pnpm fetch failed before lint/check execution. No dependency modification; attempt02 uses existing local equivalent tools and all five stages pass.",
+    "Resource audit01: expected five containers but two test JVMs each started Ryuk, yielding six; all six were already absent and labels empty. Audit02 validates all six exact IDs; first evidence retained."
+  ],
+  "boundaries": [
+    "No real supplier latency or full native writer qualification. Synthetic actual API and route-fixtured browser results are separate evidence, not one real inference chain.",
+    "TTFT, provider-attempt coverage, business end-to-end timing/results, full retry association and watermark remain unavailable; no new A11/event/body collection.",
+    "Formal license, CNY qualification, Shanghai day boundaries, historical authorized scope, full MF07/MF08/MF10 and full L21/L22 remain open.",
+    "Only listed unit classes, two selected IT methods and two browser files ran, not full backend/Desktop suites.",
+    "No Desktop/app-server code or migrations changed."
+  ],
+  "binary": {
+    "path": "/Users/nallylin/Documents/code/dasCowork/management/backend/ruoyi-admin/target/ruoyi-admin.jar",
+    "sha256": "97c6960132c088a4adda6a517ab0af73b1e5e6c193338c14e938812764c712da"
+  },
+  "sourceVerification": {
+    "backendSourceFilesPerAttempt": 456,
+    "frontendSourceFilesPerAttempt": 460,
+    "allFinalFrozenSourcesMatch": true,
+    "productionClassesUnchanged": 678,
+    "browserJarMatchesActualApiBuild": true,
+    "builtAssetsUnchanged": 61,
+    "all19MigrationsUnchanged": true
+  },
+  "resourceAudit": {
+    "validEvidence": "/tmp/litellm-a04-request-timing-resource-audit-20261022-02.json",
+    "exactAbsentContainers": 6,
+    "labels": [
+      "com.daswork.test-run=a0472201",
+      "com.daswork.test-run=a0472202"
+    ],
+    "containersNetworksVolumesEmpty": true,
+    "images": {
+      "daswork/litellm-native-source-contract:246c0e12": {
+        "id": "sha256:516d2342b735e60b327da1aca79a535305e17f3a21e325134e5e950a57c646e9",
+        "matches": true,
+        "error": ""
+      },
+      "daswork/litellm-native-policy:246c0e12-budget-patch-v1": {
+        "id": "sha256:8d5d95ef09a7eb0f8fa51dbdb6f3f4a075c2c7a7858ef050d2b87cb80ecb311c",
+        "matches": true,
+        "error": ""
+      }
+    }
+  },
+  "cost": {
+    "supplierCallsAdded": 0,
+    "supplierCostCnyAdded": "0",
+    "cumulativeCny1CapReset": false,
+    "note": "No .env.local or supplier secret read; no paid request; earlier cumulative evidence is unchanged."
+  },
+  "evidence": [
+    {
+      "path": "/tmp/litellm-a04-request-timing-before-20261022/manifest.json",
+      "sha256": "aa24c198d907f74a86460253394fc752c88c4f52f62ce11c70ea725893f218d0",
+      "entries": 124
+    },
+    {
+      "path": "/tmp/litellm-a04-request-timing-documents-before-20261022/manifest.json",
+      "sha256": "baebc67793e1d2cda36f83b66625d07092e6b75f07812a4ad5248a15dbbfe521",
+      "entries": 3
+    },
+    {
+      "path": "/tmp/litellm-a04-request-timing-source-20261022/manifest.json",
+      "sha256": "1fa5b7e2cdfef2addf61fada9c79f1443bca673168e49e29c5316b3f9fa0ae93",
+      "entries": 5
+    },
+    {
+      "path": "/tmp/litellm-a04-request-timing-backend-attempt-01-20261022/manifest.json",
+      "sha256": "2e2e6c1e042e2632d4baee3b71f178b5678917597c5c35d0d9596c3dd6636bb4",
+      "entries": 458
+    },
+    {
+      "path": "/tmp/litellm-a04-request-timing-backend-attempt-02-20261022/manifest.json",
+      "sha256": "076a3f3c6b44cdafcd1365e089144f57ef8c7ef77b1b93890e14a219dc71d0d2",
+      "entries": 465
+    },
+    {
+      "path": "/tmp/litellm-a04-request-timing-ui-attempt-01-20261022/manifest.json",
+      "sha256": "d2e1b6ea80f2f33d547c4d16d3b205c72c39abd3f98b8139a380df5b5de85d07",
+      "entries": 462
+    },
+    {
+      "path": "/tmp/litellm-a04-request-timing-ui-attempt-02-20261022/manifest.json",
+      "sha256": "7411b93303e13689c333136e046a423590f157113118ebd4de7a8fa5adf97620",
+      "entries": 467
+    },
+    {
+      "path": "/tmp/litellm-a04-request-timing-ui-attempt-03-20261022/manifest.json",
+      "sha256": "cc5be345b69760ac65bf667b8fefda11bb96725ad5f20cede6b313efd95bec2b",
+      "entries": 467
+    },
+    {
+      "path": "/tmp/litellm-a04-request-timing-resource-audit-20261022-01.json",
+      "sha256": "ec51a9837a5a8f8b528128f2328b16d854569ae5c56a94b79c9daced2d3566d4"
+    },
+    {
+      "path": "/tmp/litellm-a04-request-timing-resource-audit-20261022-02.json",
+      "sha256": "7f85c297abad0b99159c07767f256b15ffd7c5309f299d79bdf3ba9313e161db"
+    },
+    {
+      "path": "/tmp/litellm-a04-request-timing-audit-20261022-01.py",
+      "sha256": "5c8e231893c255a781b0776088b2a69ad8a6c35806876a938aa9edf1e107713f"
+    },
+    {
+      "path": "/tmp/litellm-a04-request-timing-audit-20261022-02.py",
+      "sha256": "c2128e254143294d89f70fb74e22467575256621e2599d70e5504a8f501b9ec8"
+    }
+  ],
+  "nextOpenWork": [
+    "L09 running Key renewal/adoption with app-server auth lifetime",
+    "L16-L19 provider restore/version and credential retirement/qualified UI writes",
+    "L20-L22 historical authorized usage, actual admission/native membership and remaining statistics",
+    "L23 current-source full-chain and formal enterprise/currency acceptance"
+  ]
+}

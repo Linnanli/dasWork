@@ -1,0 +1,101 @@
+{
+  "schemaVersion": 1,
+  "generatedAt": "2026-10-27T04:48:54.089Z",
+  "scope": "complete-production-main-preload-original-app-native-local-network-authority",
+  "completedTurns": 0,
+  "scenario": "success",
+  "javaRefusal": false,
+  "javaPositive": false,
+  "javaRotation": false,
+  "javaRotationChain": false,
+  "coldRestartProbe": false,
+  "gitCommitProbe": true,
+  "scenarios": [],
+  "steerProbe": false,
+  "queuedFollowUpProbe": false,
+  "goalProbe": false,
+  "toolsProbe": false,
+  "autoCompactProbe": false,
+  "skillsProbe": false,
+  "pluginsProbe": false,
+  "checks": [],
+  "ownerSnapshotReadRetries": 0,
+  "failures": [
+    "locator.click: Timeout 30000ms exceeded.\nCall log:\n\u001b[2m  - waiting for getByRole('menuitem', { name: /^Review/ })\u001b[22m\n"
+  ],
+  "resourcesClosed": true,
+  "paidCalls": 0,
+  "costCny": "0.00",
+  "limitations": [
+    "Complete production Main, preload, original App, task driver, native host and pinned app-server run without replacing IPC handlers. Login, business authority and Provider responses are explicit local network fixtures.",
+    "Actual Electron safeStorage reads the Main-owned owner journal for fixture assertions. No saved key or private runtime configuration is exposed to Renderer.",
+    "This verifies login, original model selection and three UI executions; --goal and --goal-existing also verify two automatic native turns in one generation. It does not prove real Java/PG/LiteLLM grants, paid budgets or credential renewal during a long Goal."
+  ],
+  "runtimeVersion": "codex-cli 0.158.0-alpha.2.1",
+  "gitProviderTools": [
+    "request_user_input",
+    "get_goal",
+    "create_goal",
+    "update_goal"
+  ],
+  "gitOriginal": {
+    "requestId": "c8d73685-4e81-4768-b90f-cc85060f3a84",
+    "nativeThreadId": "01a17bb0-c5ae-7db2-a029-1f8935acbdff",
+    "nativeTurnId": "01a17bb0-ca79-7cf2-b06d-91e6c8ac34c3",
+    "phase": "COMPLETED",
+    "credentialCleanupState": "CONFIRMED"
+  },
+  "diagnostic": {
+    "mainFailureStages": [],
+    "stats": {
+      "registrationPosts": 1,
+      "taskPosts": 1,
+      "preparationPosts": 1,
+      "issuePosts": 1,
+      "claimPosts": 1,
+      "nativePosts": 1,
+      "nativeModelDiscoveryRequests": 4,
+      "confirmationPosts": 1,
+      "lifecyclePosts": 1,
+      "lifecycleGets": 1,
+      "lifecyclePendingGets": 0,
+      "cleanupPosts": 1,
+      "cleanupGets": 1,
+      "cleanupPendingGets": 0,
+      "closurePosts": 1,
+      "closureGets": 1,
+      "closurePendingGets": 0,
+      "upstreamCalls": 1,
+      "signatureChecks": 9,
+      "requestPromptExact": false
+    },
+    "fixtureFailures": [],
+    "nativeState": "COMPLETED",
+    "activitySnapshotAvailable": true,
+    "workflowDiagnostic": {
+      "continuationCount": 0,
+      "stopRequested": false,
+      "nativeStates": [
+        "COMPLETED"
+      ],
+      "closures": [
+        "ACCEPTED"
+      ]
+    },
+    "nativeProcessCount": 2,
+    "liveNativeProcessCount": 1,
+    "gatewayOpenConnections": 0,
+    "turnExpiresAt": "2026-10-27T04:50:35.789Z",
+    "deadlineTimes": {
+      "observedAt": "2026-10-27T04:49:06.108Z",
+      "expiresAt": "2026-10-27T04:51:05.384Z",
+      "gatewayConnectedAt": "2026-10-27T04:49:04.606Z",
+      "gatewayClosedAt": "2026-10-27T04:49:14.411Z",
+      "pendingHoldEnteredAt": null,
+      "pendingHoldClosedAt": null
+    }
+  },
+  "rendererText": "C\ndasWork\n新对话\n插件\nPROJECTS\n隔离工作区验收\n暂无对话\nQUICK CHATS\nNo quick chats\nHow can I help you today?\n隔离工作区验收\nBranch\n\n\n\n\n输入消息（@ 提及工具，/ 输入命令）\n请求批准\n隔离联调模型\nReview\n未提交\n+1 -1\n提交或推送\nnotes.txt\n+1 -1\n账户\nTerminal\n⌘ T\nBrowser\n⌘ B\nFiles",
+  "ownedNativeProcesses": 2,
+  "finishedAt": "2026-10-27T04:49:40.458Z"
+}

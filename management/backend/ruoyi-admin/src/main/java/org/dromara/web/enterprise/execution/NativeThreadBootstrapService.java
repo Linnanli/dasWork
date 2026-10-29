@@ -4,6 +4,7 @@ import org.dromara.web.enterprise.*;
 import org.dromara.web.enterprise.gateway.GatewayCredentialOwnership;
 import org.dromara.web.enterprise.integration.AiJson;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Service;
 import java.net.URI;
@@ -18,14 +19,22 @@ public final class NativeThreadBootstrapService {
     public static final String PROFILE="NATIVE_THREAD_BOOTSTRAP_CONFIG_V1";
     public record Input(int schemaVersion,String creationOperationId,String clientTaskId,String executionInstanceId) { }
     private final EnterpriseStore store;private final EnterpriseSessions sessions;private final ExecutionInstanceService instances;
-    private final GatewayCredentialOwnership ownership;private final String inference;
+    private final GatewayCredentialOwnership ownership;private final String inference,requestAdmissionProfile;
     public NativeThreadBootstrapService(EnterpriseStore store,EnterpriseSessions sessions,ExecutionInstanceService instances,GatewayCredentialOwnership ownership,
-        @Value("${enterprise.ai.native-credential.inference-base-url:}") String inference){
+        String inference){this(store,sessions,instances,ownership,inference,"NATIVE_REQUEST_HOLD_STORE_V1");}
+    @Autowired
+    public NativeThreadBootstrapService(EnterpriseStore store,EnterpriseSessions sessions,ExecutionInstanceService instances,GatewayCredentialOwnership ownership,
+        @Value("${enterprise.ai.native-credential.inference-base-url:}") String inference,
+        @Value("${enterprise.ai.native-credential.request-admission-profile:NATIVE_REQUEST_HOLD_STORE_V1}") String requestAdmissionProfile){
         this.store=store;this.sessions=sessions;this.instances=instances;this.ownership=ownership;this.inference=inference;
+        if(requestAdmissionProfile==null||!Set.of("NATIVE_REQUEST_HOLD_STORE_V1","NATIVE_REQUEST_ATOMIC_ADMISSION_V2").contains(requestAdmissionProfile))throw unavailable();
+        this.requestAdmissionProfile=requestAdmissionProfile;
     }
     /** Caller IDs are correlation only; actor, enterprise, session and proof always come from current server sources. */
     public Map<String,Object> current(Input input){
-        if(input==null||input.schemaVersion()!=1)throw AiJson.invalid();
+        if(input==null||!Set.of(1,2).contains(input.schemaVersion()))throw AiJson.invalid();
+        // Old Main cannot infer the new request contract. Reject instead of silently returning a legacy target.
+        if(input.schemaVersion()==1&&!requestAdmissionProfile.equals("NATIVE_REQUEST_HOLD_STORE_V1"))throw unavailable();
         for(String id:new String[]{input.creationOperationId(),input.clientTaskId(),input.executionInstanceId()})
             if(!AiJson.uuid(id).toString().equals(id))throw AiJson.invalid();
         var actor=sessions.requireDesktop();var live=sessions.requireDesktopOrigin(actor.userId(),actor.authVersion(),sessions.desktopOriginReference());
@@ -37,7 +46,9 @@ public final class NativeThreadBootstrapService {
             Instant now=Objects.requireNonNull(store.jdbc().queryForObject("select clock_timestamp()",Timestamp.class)).toInstant();
             Instant expires=Collections.min(List.of(now.plusSeconds(60),origin.expiresAt(),EnterpriseStore.instant(proof.get("expires_at"))));
             if(!expires.isAfter(now))throw unavailable();
-            var out=new LinkedHashMap<String,Object>();out.put("schemaVersion",1);out.put("profile",PROFILE);
+            var out=new LinkedHashMap<String,Object>();out.put("schemaVersion",input.schemaVersion());
+            out.put("profile",input.schemaVersion()==1?PROFILE:"NATIVE_THREAD_BOOTSTRAP_CONFIG_V2");
+            if(input.schemaVersion()==2)out.put("requestAdmissionProfile",requestAdmissionProfile);
             out.put("creationOperationId",input.creationOperationId());out.put("clientTaskId",input.clientTaskId());
             out.put("enterpriseId",origin.enterpriseId());out.put("subjectId",Long.toString(origin.userId()));out.put("authVersion",Long.toString(origin.authVersion()));
             out.put("sessionRef",origin.reference());out.put("executionInstanceId",input.executionInstanceId());out.put("proofKeyFingerprint",proof.get("key_fingerprint"));

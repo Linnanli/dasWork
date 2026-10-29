@@ -1,0 +1,99 @@
+{
+  "schemaVersion": 1,
+  "generatedAt": "2026-10-27T03:16:17.834Z",
+  "scope": "complete-production-main-preload-original-app-native-local-network-authority",
+  "completedTurns": 0,
+  "scenario": "success",
+  "javaRefusal": false,
+  "javaPositive": false,
+  "javaRotation": false,
+  "javaRotationChain": false,
+  "coldRestartProbe": false,
+  "scenarios": [],
+  "steerProbe": true,
+  "queuedFollowUpProbe": false,
+  "goalProbe": false,
+  "toolsProbe": false,
+  "autoCompactProbe": false,
+  "skillsProbe": false,
+  "pluginsProbe": false,
+  "checks": [],
+  "ownerSnapshotReadRetries": 0,
+  "failures": [
+    "locator.click: Timeout 30000ms exceeded.\nCall log:\n\u001b[2m  - waiting for getByRole('button', { name: '将追问加入队列', exact: true })\u001b[22m\n\u001b[2m    - locator resolved to <button type=\"button\" aria-label=\"将追问加入队列\" title=\"排队（按住 Shift 单次引导）\" class=\"inline-grid shrink-0 place-items-center transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring/40 disabled:cursor-not-allowed disabled:opacity-40 size-7 rounded-full bg-primary text-primary-foreground hover:bg-primary/90 hover:text-primary-foreground\">…</button>\u001b[22m\n\u001b[2m  - attempting click action\u001b[22m\n\u001b[2m    - waiting for element to be visible, enabled and stable\u001b[22m\n\u001b[2m  - element was detached from the DOM, retrying\u001b[22m\n"
+  ],
+  "resourcesClosed": true,
+  "paidCalls": 0,
+  "costCny": "0.00",
+  "limitations": [
+    "Complete production Main, preload, original App, task driver, native host and pinned app-server run without replacing IPC handlers. Login, business authority and Provider responses are explicit local network fixtures.",
+    "Actual Electron safeStorage reads the Main-owned owner journal for fixture assertions. No saved key or private runtime configuration is exposed to Renderer.",
+    "This verifies login, original model selection and three UI executions; --goal and --goal-existing also verify two automatic native turns in one generation. It does not prove real Java/PG/LiteLLM grants, paid budgets or credential renewal during a long Goal."
+  ],
+  "runtimeVersion": "codex-cli 0.158.0-alpha.2.1",
+  "diagnostic": {
+    "mainFailureStages": [
+      "[workbench-activity] HISTORY_FAILED"
+    ],
+    "stats": {
+      "registrationPosts": 1,
+      "taskPosts": 1,
+      "preparationPosts": 1,
+      "issuePosts": 1,
+      "claimPosts": 1,
+      "nativePosts": 1,
+      "nativeModelDiscoveryRequests": 4,
+      "confirmationPosts": 1,
+      "lifecyclePosts": 1,
+      "lifecycleGets": 2,
+      "lifecyclePendingGets": 1,
+      "cleanupPosts": 0,
+      "cleanupGets": 0,
+      "cleanupPendingGets": 0,
+      "closurePosts": 0,
+      "closureGets": 0,
+      "closurePendingGets": 0,
+      "upstreamCalls": 1,
+      "signatureChecks": 8,
+      "requestPromptExact": true
+    },
+    "fixtureFailures": [
+      "POST /v1/responses: FIXTURE_OPERATION_FAILED",
+      "POST /desktop/ai/tasks/2d9096f1-4af9-4760-bf51-24b40bc9871c/generations/1/lifecycle: UNEXPECTED_LOCAL_STOP",
+      "POST /desktop/ai/tasks/2d9096f1-4af9-4760-bf51-24b40bc9871c/credential-cleanup-challenges: UNEXPECTED_LOCAL_CLEANUP"
+    ],
+    "nativeState": "FAILED",
+    "activitySnapshotAvailable": false,
+    "workflowDiagnostic": {
+      "continuationCount": 0,
+      "stopRequested": true,
+      "nativeStates": [
+        "FAILED"
+      ]
+    },
+    "nativeProcessCount": 2,
+    "liveNativeProcessCount": 1,
+    "gatewayOpenConnections": 0,
+    "turnExpiresAt": "2026-10-27T03:18:01.401Z",
+    "deadlineTimes": {
+      "observedAt": "2026-10-27T03:16:32.075Z",
+      "expiresAt": "2026-10-27T03:18:30.703Z",
+      "gatewayConnectedAt": "2026-10-27T03:16:29.543Z",
+      "gatewayClosedAt": "2026-10-27T03:17:01.816Z",
+      "pendingHoldEnteredAt": null,
+      "pendingHoldClosedAt": null
+    }
+  },
+  "rendererText": "C\ndasWork\n新对话\n插件\nPROJECTS\nOpen a local project folder\nQUICK CHATS\n联调第一行 第二行\n2026/10/27 11:16:54\n联调第一行 第二行\n联调第一行 第二行\n企业模型调用未完成，请核对本次调用状态。\n重试\nMain native steer addition\nNATIVE_UNAVAILABLE\n重试\n\nFollow-up needs attention\n\nNATIVE_UNAVAILABLE\n\nFollow-up added in Queue mode.\n\nMain native steer addition\n\nNATIVE_UNAVAILABLE\n\n重试\n\n\n\n\n输入消息（@ 提及工具，/ 输入命令）\n请求批准\n隔离联调模型\n账户",
+  "ownedNativeProcesses": 2,
+  "finishedAt": "2026-10-27T03:17:07.594Z",
+  "mainFailureStages": [
+    "[workbench-activity] HISTORY_FAILED"
+  ],
+  "mainFailureObservations": [
+    {
+      "observedAt": "2026-10-27T03:16:54.617Z",
+      "stage": "[workbench-activity] HISTORY_FAILED"
+    }
+  ]
+}

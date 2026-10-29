@@ -11,8 +11,10 @@ import type { DesktopRightWorkspaceApi } from '../shared/rightWorkspaceApi'
 import type { DesktopNativeContextMenuApi } from '../shared/nativeContextMenuApi'
 import type { DesktopPluginCenterApi } from '../shared/pluginCenterApi'
 import type { DesktopEnterpriseAuthApi } from '../shared/enterpriseAuthApi'
+import type { DesktopModelDiagnosticApi } from '../shared/modelDiagnosticApi'
 
 export type DesktopAppApi = {
+  modelDiagnostics: DesktopModelDiagnosticApi
   enterprise: DesktopEnterpriseAuthApi
   environment: {
     platform: NodeJS.Platform

@@ -47,7 +47,7 @@ class ModelGrantIT {
     @BeforeAll static void context() {var beans=new DefaultListableBeanFactory();beans.registerSingleton("jsonMapper",JSON);new SpringUtil().postProcessBeanFactory(beans);}
     @BeforeEach void setup() {
         var data=new DriverManagerDataSource("jdbc:postgresql://"+postgres.getHost()+":"+postgres.getMappedPort(5432)+"/grant_test","grant_test",PASSWORD);jdbc=new JdbcTemplate(data);
-        jdbc.execute("truncate enterprise_ai_control_outbox,enterprise_ai_model_grant_item,enterprise_ai_model_grant,enterprise_ai_integration_outbox,enterprise_ai_operation,enterprise_ai_impact_item,enterprise_ai_impact_preview,enterprise_ai_origin_session,enterprise_ai_session_revocation,enterprise_ai_price_revision,enterprise_ai_model_revision,enterprise_ai_model,enterprise_ai_provider_config_revision,enterprise_ai_provider,enterprise_command,enterprise_command_claim,enterprise_audit,sys_oper_log,sys_user_role,sys_user,sys_dept restart identity cascade");
+        jdbc.execute("truncate enterprise_ai_native_permission_head,enterprise_ai_native_permission_batch,enterprise_ai_native_subject,enterprise_ai_control_outbox,enterprise_ai_model_grant_item,enterprise_ai_model_grant,enterprise_ai_integration_outbox,enterprise_ai_operation,enterprise_ai_impact_item,enterprise_ai_impact_preview,enterprise_ai_origin_session,enterprise_ai_session_revocation,enterprise_ai_price_revision,enterprise_ai_model_revision,enterprise_ai_model,enterprise_ai_provider_config_revision,enterprise_ai_provider,enterprise_command,enterprise_command_claim,enterprise_audit,sys_oper_log,sys_user_role,sys_user,sys_dept restart identity cascade");
         jdbc.update("update enterprise_instance set state='NOT_INITIALIZED',root_dept_id=null,organization_version=1,version=1 where id=1");
         jdbc.update("update enterprise_ai_control_state set version=1,policy_epoch=1,catalog_version=1,organization_version=1 where instance_id=1");
         jdbc.update("insert into enterprise_ai_model_default(instance_id) values (1)");
@@ -61,6 +61,43 @@ class ModelGrantIT {
         var models=new ModelCatalogService(store,json,List.of(grants),control);
         fixtureCredential=null;
         disable=new ModelControlService(store,json,control,impacts,operations,source,policy,providers,models);
+    }
+    @Test void personReadUsesCurrentD01AndNeverTreatsMissingQualificationAsAvailable() {
+        fixtureBinding(100);fixtureBinding(101);
+        save(enterprise,AllowMode.EXPLICIT,List.of("100","101"),List.of());
+        save(department,AllowMode.EXPLICIT,List.of("100"),List.of());
+        var reads=new PersonModelQueryService(store,new EnterpriseScopeService(store),policy);
+        var view=reads.read(actor,"2");
+        assertEquals(List.of("100"),view.items().stream().map(PersonModelContracts.Model::id).toList());
+        assertEquals(List.of("1","9","10","11","2"),view.authorizationPath().stream().map(PersonModelContracts.Layer::subjectId).toList());
+        assertNotNull(view.asOf());assertEquals(control.epoch(),view.policyEpoch());
+        long commands=count("enterprise_command"),operations=count("enterprise_ai_operation");
+        assertEquals(view.items(),reads.read(actor,"2").items());
+        assertEquals(commands,count("enterprise_command"));assertEquals(operations,count("enterprise_ai_operation"));
+        var unavailable=new PersonModelQueryService(store,new EnterpriseScopeService(store),new ModelGrantPolicy(store,json,List.of()));
+        assertTrue(unavailable.read(actor,"2").items().isEmpty());
+        save(child,AllowMode.INHERIT,List.of(),List.of("100"));assertTrue(reads.read(actor,"2").items().isEmpty());
+        jdbc.update("update sys_user set dept_id=12 where user_id=2");
+        assertEquals(List.of("100","101"),reads.read(actor,"2").items().stream().map(PersonModelContracts.Model::id).toList());
+        jdbc.update("update sys_user set account_status='DISABLED' where user_id=2");assertTrue(reads.read(actor,"2").items().isEmpty());
+    }
+    @Test void scopedPersonReadHidesAncestorsAndRejectsScopeLossAndStaleOrNonWebActors() {
+        fixtureBinding(100);save(enterprise,AllowMode.EXPLICIT,List.of("100"),List.of());
+        jdbc.update("insert into sys_user_role(user_id,role_id) select 3,role_id from sys_role where role_key='DEPARTMENT_ADMIN'");
+        jdbc.update("insert into enterprise_management_scope(user_id,dept_id,include_children) values (3,11,false)");
+        var manager=new EnterpriseActor(3,"fixture.other",EnterpriseActor.DEPARTMENT_ADMIN,EnterpriseActor.NORMAL,1,EnterpriseActor.WEB);
+        var reads=new PersonModelQueryService(store,new EnterpriseScopeService(store),policy);
+        var view=reads.read(manager,"2");assertEquals(List.of("100"),view.items().stream().map(PersonModelContracts.Model::id).toList());
+        assertEquals(3L,view.authorizationPath().stream().filter(layer->layer.visibility().equals("RESTRICTED")).count());
+        view.authorizationPath().stream().filter(layer->layer.visibility().equals("RESTRICTED")).forEach(layer->{
+            assertNull(layer.subjectId());assertNull(layer.allowMode());assertNull(layer.version());assertEquals("上级授权限制",layer.name());
+        });
+        assertCode("NOT_FOUND",()->reads.read(manager,"1"));assertCode("NOT_FOUND",()->reads.read(manager,"999"));
+        assertCode("WEB_SESSION_REQUIRED",()->reads.read(new EnterpriseActor(1,"fixture.admin",EnterpriseActor.ADMIN,EnterpriseActor.NORMAL,1,EnterpriseActor.DESKTOP),"2"));
+        assertCode("FORBIDDEN",()->reads.read(new EnterpriseActor(1,"fixture.admin",EnterpriseActor.ADMIN,EnterpriseActor.CHANGE_PASSWORD,1,EnterpriseActor.WEB),"2"));
+        assertCode("AUTH_REVOKED",()->reads.read(new EnterpriseActor(1,"fixture.admin",EnterpriseActor.ADMIN,EnterpriseActor.NORMAL,2,EnterpriseActor.WEB),"2"));
+        jdbc.update("update sys_user set dept_id=12 where user_id=2");assertCode("NOT_FOUND",()->reads.read(manager,"2"));
+        assertCode("VALIDATION_ERROR",()->reads.read(actor,"01"));
     }
     @Test void missingGrantsAreExplicitOrInheritedAndUnconnectedQualificationNeverPermitsAccess() {
         fixtureBinding(100);var root=grants.get(actor,"ENTERPRISE","1");assertEquals("0",root.version());assertEquals(AllowMode.EXPLICIT,root.allowMode());assertTrue(root.effectiveModelIds().isEmpty());
@@ -154,6 +191,353 @@ class ModelGrantIT {
         assertThrows(org.springframework.transaction.TransactionSystemException.class,()->store.tx(()->{jdbc.update("insert into enterprise_ai_model_grant(subject_type,subject_id,allow_mode,version) values ('USER',999,'INHERIT',1)");return null;}));
         assertThrows(org.springframework.dao.DataAccessException.class,()->store.tx(()->{jdbc.update("insert into enterprise_ai_model_grant_item values ('DEPARTMENT',10,100,'ALLOW')");return null;}));
         assertThrows(org.springframework.transaction.TransactionSystemException.class,()->store.tx(()->{jdbc.update("insert into enterprise_ai_model_grant(subject_type,subject_id,allow_mode,version) values ('USER',2,'INHERIT',1)");jdbc.update("insert into enterprise_ai_model_grant_item values ('USER',2,100,'ALLOW')");return null;}));
+    }
+    @Test void permissionProjectionConsumesRealGrantEventsWithoutAcknowledgingNativeEffectiveness() {
+        fixtureBinding(100);fixtureBinding(101);save(enterprise,AllowMode.EXPLICIT,List.of("100","101"),List.of());
+        save(department,AllowMode.INHERIT,List.of(),List.of("101"));
+        var repository=new NativeModelPermissionRepository(store,json);var service=new NativeModelPermissionService(store,policy,repository);
+        var calculated=service.calculatePending().orElseThrow();
+        assertEquals(List.of("100","101"),repository.desired(enterprise).orElseThrow().scope().modelIds());
+        for(var subject:List.of(department,child,user)){
+            var desired=repository.desired(subject).orElseThrow();assertEquals(List.of("dw-model-100-r1-p1"),desired.scope().routes());
+            assertEquals("PENDING",desired.nativeState());assertFalse(desired.removed());
+        }
+        assertEquals(count("enterprise_ai_control_outbox"),count("enterprise_ai_native_permission_calculation"));
+        assertEquals(0L,jdbc.queryForObject("select count(*) from enterprise_ai_control_outbox where state<>'PENDING'",Long.class));
+        assertEquals(8,calculated.entries().size());assertEquals(1L,count("enterprise_ai_native_permission_batch"));
+        assertTrue(service.calculatePending().isEmpty());assertEquals(calculated.id(),service.recalculate().id());
+        var restarted=new NativeModelPermissionRepository(store,json);
+        assertEquals(calculated,restarted.latest().orElseThrow());assertEquals(calculated.id(),restarted.desired(user).orElseThrow().batchId());
+    }
+    @Test
+    @org.junit.jupiter.api.condition.EnabledIfSystemProperty(named="daswork.native.permission-sync-cache",matches="true")
+    void productionPermissionSyncUpdatesNativeWarmKeyRestrictionsWithoutWaitingForTtl() throws Exception {
+        fixtureBinding(100);fixtureBinding(101);save(enterprise,AllowMode.EXPLICIT,List.of("100","101"),List.of());
+        var routes=List.of("dw-model-100-r1-p1","dw-model-101-r1-p1");
+        jdbc.update("update enterprise_instance set root_dept_id=9 where id=1");
+        // Explicit positive mapping fixtures; this test does not exercise native subject provisioning or budget qualification.
+        var mappingApi=mock(org.dromara.web.enterprise.gateway.NativeV1AdminAdapter.class);
+        when(mappingApi.observeBudget(any(),any())).thenAnswer(call->{
+            var row=jdbc.queryForMap("select * from enterprise_ai_native_subject where native_id=?",call.<String>getArgument(1));
+            return new org.dromara.web.enterprise.gateway.NativeV1AdminAdapter.BudgetObservation(call.getArgument(0),call.getArgument(1),
+                (String)row.get("budget_id"),(java.math.BigDecimal)row.get("initial_limit"),EnterpriseStore.instant(row.get("initial_reset_at")),
+                "1mo",null,NativeV1Contracts.Presence.SOURCE_UNAVAILABLE,Instant.now());
+        });
+        var subjects=new org.dromara.web.enterprise.gateway.NativeSubjectService(store,json,mappingApi);
+        var organization=subjects.plan(actor,command(),NativeV1Contracts.Subject.ORGANIZATION,1,new java.math.BigDecimal("1"),"原生缓存联验映射夹具");
+        assertEquals("VERIFIED",subjects.provision(actor,organization.id()).state());
+        var teams=new LinkedHashMap<Long,org.dromara.web.enterprise.gateway.NativeSubjectService.Mapping>();
+        for(long id:List.of(9L,10L,11L,12L)){
+            var mapping=subjects.plan(actor,command(),NativeV1Contracts.Subject.DEPARTMENT,id,null,"原生缓存联验映射夹具");
+            assertEquals("VERIFIED",subjects.provision(actor,mapping.id()).state());
+            teams.put(id,mapping);
+        }
+        var repository=new NativeModelPermissionRepository(store,json);var permissions=new NativeModelPermissionService(store,policy,repository);
+        var journal=new NativeModelPermissionSyncRepository(store,json);
+        try(var nativeFixture=new org.dromara.web.enterprise.gateway.NativePermissionSyncCacheFixture(routes)){
+            nativeFixture.seedOrganization(organization.nativeId());
+            for(var team:teams.values())nativeFixture.seedTeam(team.teamId(),team.organizationId(),routes);
+            permissions.calculatePending().orElseThrow();
+            var sync=new NativeModelPermissionSyncService(journal,nativeFixture.adapter());
+            for(int i=0;i<4;i++)sync.tick();
+            for(long id:teams.keySet()){
+                assertEquals("OBSERVED_ONLY",journal.current(id).orElseThrow().writeState());
+                assertEquals("MATCHED",journal.current(id).orElseThrow().readState());
+            }
+            assertEquals(0,nativeFixture.writes());
+            var removed=nativeFixture.key(organization.nativeId(),teams.get(11L).teamId(),routes.getFirst());
+            var retained=nativeFixture.key(organization.nativeId(),teams.get(11L).teamId(),routes.getLast());
+            var unaffected=nativeFixture.key(organization.nativeId(),teams.get(12L).teamId(),routes.getFirst());
+            for(int i=0;i<2;i++){
+                nativeFixture.request(removed,routes.getFirst(),true);nativeFixture.request(retained,routes.getLast(),true);
+                nativeFixture.request(unaffected,routes.getFirst(),true);
+            }
+            nativeFixture.request(removed,routes.getLast(),false);
+            var warm=nativeFixture.authenticationSnapshot(teams.get(11L).teamId(),organization.nativeId());
+            assertEquals(routes,warm.observation().routes());assertFalse(warm.observation().blocked());
+            // Explicit test-only DB mutation leaves the native authentication cache untouched.
+            nativeFixture.changeDatabaseTeamModels(teams.get(11L).teamId(),organization.nativeId(),List.of(routes.getLast()));
+            assertEquals(routes,nativeFixture.authenticationSnapshot(teams.get(11L).teamId(),organization.nativeId()).observation().routes(),
+                "Cache-first inspection must expose stale permissions instead of force-refreshing them from DB");
+            assertEquals(List.of(routes.getLast()),nativeFixture.adapter().observeProcessTeamModelAccess(nativeFixture.processId(),teams.get(11L).teamId(),organization.nativeId()).observation().routes());
+            nativeFixture.changeDatabaseTeamModels(teams.get(11L).teamId(),organization.nativeId(),routes);
+            // Real preview/save -> event calculation -> production sync consumer -> original native handler/cache.
+            save(department,AllowMode.EXPLICIT,List.of("101"),List.of());permissions.calculatePending().orElseThrow();
+            assertEquals(List.of("101"),repository.desired(child).orElseThrow().scope().modelIds());
+            for(int i=0;i<4;i++)sync.tick();
+            for(long id:List.of(10L,11L)){
+                var status=journal.current(id).orElseThrow();assertEquals("ACKNOWLEDGED",status.writeState());assertEquals("MATCHED",status.readState());
+                assertEquals("UNVERIFIED",status.fleetState());
+            }
+            assertEquals(2,nativeFixture.writes());
+            assertEquals(List.of(routes.getLast()),nativeFixture.authenticationSnapshot(teams.get(11L).teamId(),organization.nativeId()).observation().routes());
+            nativeFixture.request(removed,routes.getFirst(),false);nativeFixture.request(retained,routes.getLast(),true);
+            nativeFixture.request(unaffected,routes.getFirst(),true);
+            save(child,AllowMode.EXPLICIT,List.of(),List.of());permissions.calculatePending().orElseThrow();
+            for(int i=0;i<4;i++)sync.tick();
+            var blocked=nativeFixture.adapter().observeTeamModelAccess(teams.get(11L).teamId(),organization.nativeId());
+            assertTrue(blocked.blocked());assertEquals(List.of(routes.getLast()),blocked.routes(),"Empty D01 blocks without writing unrestricted models=[]");
+            assertEquals(3,nativeFixture.writes());
+            assertTrue(nativeFixture.authenticationSnapshot(teams.get(11L).teamId(),organization.nativeId()).observation().blocked());
+            nativeFixture.request(retained,routes.getLast(),false);nativeFixture.request(unaffected,routes.getFirst(),true);
+            String firstProcess=nativeFixture.processId();
+            var oldWrite=journal.get(journal.current(11).orElseThrow().id());
+            assertEquals(firstProcess,oldWrite.senderProcessId());assertEquals(firstProcess,oldWrite.readerProcessId());
+            assertNotNull(oldWrite.writeAckAt());
+            nativeFixture.restart();String secondProcess=nativeFixture.processId();
+            assertThrows(EnterpriseException.class,()->nativeFixture.adapter().observeProcessTeamAuthentication(firstProcess,oldWrite.scope().teamId(),organization.nativeId(),java.time.Duration.ofSeconds(5)));
+            var restartedCache=nativeFixture.authenticationSnapshot(teams.get(11L).teamId(),organization.nativeId());
+            assertEquals(secondProcess,restartedCache.processId());assertTrue(restartedCache.observation().blocked());
+            assertThrows(EnterpriseException.class,()->nativeFixture.adapter().observeProcessTeamModelAccess(firstProcess,oldWrite.scope().teamId(),organization.nativeId()));
+            assertThrows(EnterpriseException.class,()->nativeFixture.adapter().observeTrackedTeamModelAccess(firstProcess,oldWrite.id(),oldWrite.sendToken(),oldWrite.scope()));
+            assertEquals(firstProcess,journal.get(oldWrite.id()).readerProcessId(),"Historical readback is retained, never relabeled as the new process");
+            nativeFixture.request(removed,routes.getFirst(),false);nativeFixture.request(retained,routes.getLast(),false);
+            nativeFixture.request(unaffected,routes.getFirst(),true);
+            save(new Subject(SubjectType.DEPARTMENT,"12"),AllowMode.EXPLICIT,List.of(),List.of());permissions.calculatePending().orElseThrow();
+            for(int i=0;i<4;i++)sync.tick();
+            for(long id:teams.keySet())assertEquals(secondProcess,journal.get(journal.current(id).orElseThrow().id()).readerProcessId());
+            assertEquals(secondProcess,journal.get(journal.current(12).orElseThrow().id()).senderProcessId());
+            assertEquals(firstProcess,journal.get(oldWrite.id()).senderProcessId());assertEquals(oldWrite.writeAckAt(),journal.get(oldWrite.id()).writeAckAt());
+            assertEquals(4,nativeFixture.writes(),"Restart and process reads must not resend the original updates");
+            nativeFixture.request(unaffected,routes.getFirst(),false);nativeFixture.request(retained,routes.getLast(),false);
+            assertEquals("UNVERIFIED",new NativeModelPermissionReadService(store).read(actor,"ENTERPRISE","1").fleetState());
+            nativeFixture.assertNoNativeSpend();
+        }
+    }
+    @Test void stablePermissionCalculationDoesNotWaitForAnUncommittedBusinessWrite() throws Exception {
+        fixtureBinding(100);save(enterprise,AllowMode.EXPLICIT,List.of("100"),List.of());
+        var repository=new NativeModelPermissionRepository(store,json);var service=new NativeModelPermissionService(store,policy,repository);
+        var original=service.calculatePending().orElseThrow();
+        var locked=new java.util.concurrent.CountDownLatch(1);var release=new java.util.concurrent.CountDownLatch(1);
+        var writer=CompletableFuture.runAsync(()->store.tx(()->{
+            store.lockInstance();locked.countDown();
+            try{assertTrue(release.await(10,java.util.concurrent.TimeUnit.SECONDS));}
+            catch(InterruptedException failure){Thread.currentThread().interrupt();throw new AssertionError(failure);}
+            return null;
+        }));
+        assertTrue(locked.await(5,java.util.concurrent.TimeUnit.SECONDS));
+        var idle=CompletableFuture.supplyAsync(service::calculatePending);
+        try{assertTrue(idle.get(2,java.util.concurrent.TimeUnit.SECONDS).isEmpty());}
+        finally{release.countDown();writer.get(5,java.util.concurrent.TimeUnit.SECONDS);idle.get(5,java.util.concurrent.TimeUnit.SECONDS);}
+        assertEquals(original.id(),repository.latest().orElseThrow().id());
+    }
+    @Test void qualificationObservationCannotPublishWithoutTheLockedRecheck() {
+        fixtureBinding(100);save(enterprise,AllowMode.EXPLICIT,List.of("100"),List.of());
+        var checks=new java.util.concurrent.atomic.AtomicInteger();var observations=new java.util.concurrent.atomic.AtomicInteger();
+        var qualification=new AiModelQualification(){
+            @Override public List<String> blockedReasons(Binding binding){checks.incrementAndGet();return List.of("QUALIFICATION_UNAVAILABLE");}
+            @Override public List<String> observeBlockedReasons(Binding binding){observations.incrementAndGet();return List.of();}
+        };
+        var repository=new NativeModelPermissionRepository(store,json);
+        var service=new NativeModelPermissionService(store,new ModelGrantPolicy(store,json,List.of(qualification)),repository);
+        var original=service.calculatePending().orElseThrow();assertTrue(repository.desired(user).orElseThrow().scope().models().isEmpty());
+        int before=checks.get();assertTrue(service.calculatePending().isEmpty());
+        assertEquals(1,observations.get());assertTrue(checks.get()>before);
+        assertEquals(original.id(),repository.latest().orElseThrow().id());assertEquals(1L,count("enterprise_ai_native_permission_batch"));
+        assertTrue(repository.desired(user).orElseThrow().scope().models().isEmpty());
+    }
+    @Test void permissionWorkerCoalescesEventsAndResumesAfterDependencyFailureWithoutFullReadsWhenIdle() {
+        fixtureBinding(100);save(enterprise,AllowMode.EXPLICIT,List.of("100"),List.of());
+        save(department,AllowMode.INHERIT,List.of(),List.of());save(child,AllowMode.INHERIT,List.of(),List.of());
+        var repository=new NativeModelPermissionRepository(store,json);var observed=spy(policy);
+        var service=new NativeModelPermissionService(store,observed,repository);
+        doThrow(new IllegalStateException("synthetic dependency unavailable")).doCallRealMethod().when(observed).snapshot();
+        try(var worker=new NativeModelPermissionWorker(service)){
+            worker.tick();assertTrue(repository.latest().isEmpty());assertEquals(0L,count("enterprise_ai_native_permission_calculation"));
+            worker.tick();assertEquals(1L,count("enterprise_ai_native_permission_batch"));worker.tick();
+        }
+        verify(observed,times(2)).snapshot();
+        assertEquals(count("enterprise_ai_control_outbox"),count("enterprise_ai_native_permission_calculation"));
+        assertTrue(new NativeModelPermissionService(store,policy,new NativeModelPermissionRepository(store,json)).calculatePending().isEmpty());
+    }
+    @Test void staleCalculatedPermissionsCannotBeReadAsCurrentOrReplayedOverNewerSources() {
+        fixtureBinding(100);save(enterprise,AllowMode.EXPLICIT,List.of("100"),List.of());
+        var repository=new NativeModelPermissionRepository(store,json);var service=new NativeModelPermissionService(store,policy,repository);
+        var before=service.recalculate();save(department,AllowMode.EXPLICIT,List.of(),List.of());
+        assertTrue(repository.desired(user).isEmpty());assertEquals(before.id(),repository.latest().orElseThrow().id());
+        assertCode("NATIVE_PERMISSION_SOURCE_UNAVAILABLE",()->store.tx(()->{store.lockInstance();
+            return repository.publish(new NativeModelPermissionProjection.Batch(before.source(),before.entries().stream().map(NativeModelPermissionRepository.Entry::scope).toList()),Set.of(),List.of());}));
+        var after=service.calculatePending().orElseThrow();assertNotEquals(before.id(),after.id());
+        assertTrue(repository.desired(user).orElseThrow().scope().models().isEmpty());
+        assertTrue(repository.desired(child).orElseThrow().scope().models().isEmpty());
+        assertEquals(List.of("100"),repository.desired(enterprise).orElseThrow().scope().modelIds());
+    }
+    @Test void deletedSubjectsRemainEmptyRevocationTargetsAcrossRestartAndSubsequentChanges() {
+        fixtureBinding(100);save(enterprise,AllowMode.EXPLICIT,List.of("100"),List.of());
+        var repository=new NativeModelPermissionRepository(store,json);var service=new NativeModelPermissionService(store,policy,repository);service.recalculate();
+        // Explicit organization mutation fixture; production root/control locks and organization outbox listener are used.
+        store.tx(()->{store.lockInstance();jdbc.update("update sys_user set del_flag='2' where user_id=2");
+            jdbc.update("update sys_dept set del_flag='2' where dept_id=11");store.bumpOrgVersion();return null;});
+        assertTrue(repository.desired(user).isEmpty());service.calculatePending().orElseThrow();
+        for(var subject:List.of(user,child)){
+            var desired=repository.desired(subject).orElseThrow();assertTrue(desired.removed());assertTrue(desired.scope().models().isEmpty());
+        }
+        var restarted=new NativeModelPermissionService(store,policy,new NativeModelPermissionRepository(store,json));
+        save(department,AllowMode.INHERIT,List.of(),List.of("100"));restarted.calculatePending().orElseThrow();
+        assertTrue(repository.desired(user).orElseThrow().removed());assertTrue(repository.desired(child).orElseThrow().removed());
+        assertEquals(3L,count("enterprise_ai_native_permission_batch"));
+    }
+    @Test void qualificationChangesMayProduceNewDesiredScopesWithoutReusingAnOldEpochAsPermanentAuthority() {
+        fixtureBinding(100);save(enterprise,AllowMode.EXPLICIT,List.of("100"),List.of());
+        var valid=new java.util.concurrent.atomic.AtomicBoolean(true);
+        var currentPolicy=new ModelGrantPolicy(store,json,List.of(binding->valid.get()?List.of():List.of("QUALIFICATION_UNAVAILABLE")));
+        var repository=new NativeModelPermissionRepository(store,json);var service=new NativeModelPermissionService(store,currentPolicy,repository);
+        var before=service.recalculate();valid.set(false);var after=service.recalculate();
+        assertEquals(before.source(),after.source());assertNotEquals(before.id(),after.id());assertNotEquals(before.digest(),after.digest());
+        assertTrue(repository.desired(user).orElseThrow().scope().models().isEmpty());
+        assertEquals("PENDING",repository.desired(user).orElseThrow().nativeState());
+        assertThrows(org.springframework.dao.DataAccessException.class,()->jdbc.update("update enterprise_ai_native_permission_head set batch_id=?::uuid where instance_id=1",before.id()));
+        assertEquals(after.id(),repository.latest().orElseThrow().id());
+    }
+    @Test void backgroundPollingDetectsQualificationExpiryAndRecoveryWithoutAnOrganizationOrGrantEvent() {
+        fixtureBinding(100);save(enterprise,AllowMode.EXPLICIT,List.of("100"),List.of());
+        // Explicit time-dependent qualification fixture; no gateway/license evidence is manufactured.
+        var deadline=new java.util.concurrent.atomic.AtomicReference<>(Instant.now().plusSeconds(3600));
+        var observed=spy(new ModelGrantPolicy(store,json,List.of(binding->Instant.now().isBefore(deadline.get())?List.of():List.of("QUALIFICATION_UNAVAILABLE"))));
+        var repository=new NativeModelPermissionRepository(store,json);var service=new NativeModelPermissionService(store,observed,repository);
+        var before=service.calculatePending().orElseThrow();long events=count("enterprise_ai_control_outbox");
+        clearInvocations(observed);
+        assertTrue(service.calculatePending().isEmpty());
+        verify(observed,never()).snapshot();verify(observed,never()).snapshot(any(ModelGrantPolicy.Catalog.class));
+        assertEquals(1L,count("enterprise_ai_native_permission_batch"));
+        deadline.set(Instant.EPOCH);
+        try(var worker=new NativeModelPermissionWorker(service)){worker.tick();}
+        var expired=repository.latest().orElseThrow();assertNotEquals(before.id(),expired.id());assertEquals(before.source(),expired.source());
+        assertTrue(repository.desired(user).orElseThrow().scope().models().isEmpty());
+        assertEquals(events,count("enterprise_ai_control_outbox"));assertEquals(events,count("enterprise_ai_native_permission_calculation"));
+        assertTrue(service.calculatePending().isEmpty());
+        deadline.set(Instant.now().plusSeconds(3600));
+        var restarted=new NativeModelPermissionService(store,observed,new NativeModelPermissionRepository(store,json));
+        var restored=restarted.calculatePending().orElseThrow();assertEquals(before.source(),restored.source());
+        assertEquals(before.digest(),restored.digest());assertNotEquals(before.id(),restored.id());
+        assertEquals(List.of("100"),repository.desired(user).orElseThrow().scope().modelIds());
+        assertTrue(restarted.calculatePending().isEmpty());assertEquals(3L,count("enterprise_ai_native_permission_batch"));
+    }
+    @Test void backgroundPollingTreatsNullInvalidAndFailedQualificationSourcesAsDeniedInsteadOfKeepingOldAllows() {
+        fixtureBinding(100);save(enterprise,AllowMode.EXPLICIT,List.of("100"),List.of());
+        var source=mock(AiModelQualification.class);when(source.blockedReasons(any())).thenReturn(List.of());
+        doCallRealMethod().when(source).observeBlockedReasons(any());
+        var repository=new NativeModelPermissionRepository(store,json);var service=new NativeModelPermissionService(store,new ModelGrantPolicy(store,json,List.of(source)),repository);
+        var initial=service.calculatePending().orElseThrow();
+        for(int failure=0;failure<3;failure++){
+            if(failure==0)when(source.blockedReasons(any())).thenReturn(null);
+            else if(failure==1)when(source.blockedReasons(any())).thenReturn(List.of("invalid-source-code"));
+            else doThrow(new IllegalStateException("synthetic authority unavailable")).when(source).blockedReasons(any());
+            var denied=service.calculatePending().orElseThrow();assertEquals(initial.source(),denied.source());
+            assertTrue(repository.desired(user).orElseThrow().scope().models().isEmpty());assertTrue(service.calculatePending().isEmpty());
+            doReturn(List.of()).when(source).blockedReasons(any());
+            assertEquals(initial.digest(),service.calculatePending().orElseThrow().digest());
+        }
+    }
+    @Test void eligibilityBaselineTracksUnassignedModelsWithoutRepeatedlyRebuildingTheOrganization() {
+        fixtureBinding(100);fixtureBinding(101);save(enterprise,AllowMode.EXPLICIT,List.of("100"),List.of());
+        var valid=new java.util.concurrent.atomic.AtomicBoolean(true);
+        var observed=spy(new ModelGrantPolicy(store,json,List.of(binding->!binding.modelId().equals("101") || valid.get()?List.of():List.of("QUALIFICATION_UNAVAILABLE"))));
+        var repository=new NativeModelPermissionRepository(store,json);var service=new NativeModelPermissionService(store,observed,repository);
+        var initial=service.calculatePending().orElseThrow();valid.set(false);
+        var changed=service.calculatePending().orElseThrow();assertNotEquals(initial.id(),changed.id());assertEquals(initial.digest(),changed.digest());
+        assertEquals("1",jdbc.queryForObject("select jsonb_array_length(eligible_routes)::text from enterprise_ai_native_permission_batch where id=?::uuid",String.class,changed.id()));
+        clearInvocations(observed);
+        for(int i=0;i<3;i++)assertTrue(service.calculatePending().isEmpty());
+        verify(observed,never()).snapshot();verify(observed,never()).snapshot(any(ModelGrantPolicy.Catalog.class));
+        assertEquals(2L,count("enterprise_ai_native_permission_batch"));
+    }
+    @Test void concurrentBackgroundWorkersPublishOneQualificationLossBatch() throws Exception {
+        fixtureBinding(100);save(enterprise,AllowMode.EXPLICIT,List.of("100"),List.of());
+        var valid=new java.util.concurrent.atomic.AtomicBoolean(true);
+        var currentPolicy=new ModelGrantPolicy(store,json,List.of(binding->valid.get()?List.of():List.of("QUALIFICATION_UNAVAILABLE")));
+        var repository=new NativeModelPermissionRepository(store,json);var service=new NativeModelPermissionService(store,currentPolicy,repository);
+        var before=service.calculatePending().orElseThrow();valid.set(false);
+        var start=new java.util.concurrent.CountDownLatch(1);
+        var attempts=java.util.stream.IntStream.range(0,3).mapToObj(i->CompletableFuture.supplyAsync(()->{
+            try{if(!start.await(10,java.util.concurrent.TimeUnit.SECONDS))throw new AssertionError("start timeout");}
+            catch(InterruptedException interrupted){Thread.currentThread().interrupt();throw new AssertionError(interrupted);}
+            return service.calculatePending();
+        })).toList();start.countDown();
+        int winners=0;for(var attempt:attempts)if(attempt.get(20,java.util.concurrent.TimeUnit.SECONDS).isPresent())winners++;
+        assertEquals(1,winners);assertEquals(2L,count("enterprise_ai_native_permission_batch"));
+        assertEquals(before.source(),repository.latest().orElseThrow().source());assertTrue(repository.desired(user).orElseThrow().scope().models().isEmpty());
+    }
+    @Test void eligibilityBaselineAndScopesRejectMutationAndRoutesOutsideTheCalculatedUniverse() {
+        fixtureBinding(100);save(enterprise,AllowMode.EXPLICIT,List.of("100"),List.of());
+        var service=new NativeModelPermissionService(store,policy,new NativeModelPermissionRepository(store,json));var original=service.calculatePending().orElseThrow();
+        assertThrows(org.springframework.dao.DataAccessException.class,()->jdbc.update("update enterprise_ai_native_permission_batch set eligible_routes='[]'::jsonb where id=?::uuid",original.id()));
+        for(String routes:List.of("null","{}","[{}]","[{\"modelId\":\"100\",\"modelRevision\":\"1\",\"priceRevision\":\"2\"}]",
+            "[{\"modelId\":\"100\",\"modelRevision\":\"1\",\"priceRevision\":\"1\"},{\"modelId\":\"100\",\"modelRevision\":\"1\",\"priceRevision\":\"1\"}]"))
+            assertThrows(org.springframework.dao.DataAccessException.class,()->store.tx(()->{
+                jdbc.update("insert into enterprise_ai_native_permission_batch(id,control_version,policy_epoch,organization_version,digest,scope_count,eligible_routes) select ?::uuid,version,policy_epoch,organization_version,repeat('a',64),1,?::jsonb from enterprise_ai_control_state where instance_id=1",command(),routes);return null;
+            }));
+        assertThrows(org.springframework.dao.DataAccessException.class,()->store.tx(()->{
+            String id=command();jdbc.update("insert into enterprise_ai_native_permission_batch(id,control_version,policy_epoch,organization_version,digest,scope_count,eligible_routes) select ?::uuid,version,policy_epoch,organization_version,repeat('a',64),1,'[]'::jsonb from enterprise_ai_control_state where instance_id=1",id);
+            jdbc.update("insert into enterprise_ai_native_permission_scope(batch_id,subject_type,subject_id,removed,models) select ?::uuid,'ENTERPRISE',1,false,models from enterprise_ai_native_permission_scope where batch_id=?::uuid and subject_type='ENTERPRISE'",id,original.id());return null;
+        }));
+        assertEquals(1L,count("enterprise_ai_native_permission_batch"));
+    }
+    @Test void organizationEventsRecalculateMovedAndDisabledUsers() {
+        fixtureBinding(100);save(enterprise,AllowMode.EXPLICIT,List.of("100"),List.of());save(department,AllowMode.INHERIT,List.of(),List.of("100"));
+        var repository=new NativeModelPermissionRepository(store,json);var service=new NativeModelPermissionService(store,policy,repository);service.recalculate();
+        assertTrue(repository.desired(user).orElseThrow().scope().models().isEmpty());
+        store.tx(()->{store.lockInstance();jdbc.update("update sys_user set dept_id=12 where user_id=2");store.bumpOrgVersion();return null;});
+        service.calculatePending().orElseThrow();assertEquals(List.of("100"),repository.desired(user).orElseThrow().scope().modelIds());
+        store.tx(()->{store.lockInstance();jdbc.update("update sys_user set account_status='DISABLED' where user_id=2");store.bumpOrgVersion();return null;});
+        service.calculatePending().orElseThrow();assertTrue(repository.desired(user).orElseThrow().scope().models().isEmpty());
+        assertFalse(repository.desired(user).orElseThrow().removed());
+    }
+    @Test void concurrentCalculationWorkersPublishOneCompleteBatch() throws Exception {
+        fixtureBinding(100);save(enterprise,AllowMode.EXPLICIT,List.of("100"),List.of());
+        var repository=new NativeModelPermissionRepository(store,json);var observed=spy(policy);
+        var service=new NativeModelPermissionService(store,observed,repository);
+        var ready=new java.util.concurrent.CountDownLatch(2);var start=new java.util.concurrent.CountDownLatch(1);
+        var attempts=new ArrayList<CompletableFuture<Optional<NativeModelPermissionRepository.Projection>>>();
+        for(int i=0;i<2;i++)attempts.add(CompletableFuture.supplyAsync(()->{
+            ready.countDown();try{if(!start.await(10,java.util.concurrent.TimeUnit.SECONDS))throw new AssertionError("start timeout");}
+            catch(InterruptedException failure){Thread.currentThread().interrupt();throw new AssertionError(failure);}
+            return service.calculatePending();
+        }));
+        assertTrue(ready.await(10,java.util.concurrent.TimeUnit.SECONDS));start.countDown();
+        int winners=0;for(var attempt:attempts)if(attempt.get(20,java.util.concurrent.TimeUnit.SECONDS).isPresent())winners++;
+        assertEquals(1,winners);verify(observed,times(1)).snapshot();assertEquals(1L,count("enterprise_ai_native_permission_batch"));
+        assertEquals(count("enterprise_ai_control_outbox"),count("enterprise_ai_native_permission_calculation"));
+        assertEquals(8,repository.latest().orElseThrow().entries().size());
+    }
+    @Test void receiptFailureRollsBackHeadAndScopesBeforeRetry() {
+        fixtureBinding(100);save(enterprise,AllowMode.EXPLICIT,List.of("100"),List.of());
+        var repository=new NativeModelPermissionRepository(store,json);var service=new NativeModelPermissionService(store,policy,repository);
+        jdbc.execute("create function fixture_permission_receipt_fail() returns trigger language plpgsql as $$ begin raise exception 'synthetic late receipt failure'; end $$");
+        jdbc.execute("create trigger fixture_permission_receipt_fail before insert on enterprise_ai_native_permission_calculation for each row execute function fixture_permission_receipt_fail()");
+        try{
+            assertThrows(org.springframework.dao.DataAccessException.class,service::calculatePending);
+            for(String table:List.of("enterprise_ai_native_permission_batch","enterprise_ai_native_permission_scope","enterprise_ai_native_permission_head","enterprise_ai_native_permission_calculation"))assertEquals(0L,count(table),table);
+        }finally{jdbc.execute("drop trigger fixture_permission_receipt_fail on enterprise_ai_native_permission_calculation");jdbc.execute("drop function fixture_permission_receipt_fail()");}
+        assertTrue(service.calculatePending().isPresent());assertEquals(1L,count("enterprise_ai_native_permission_batch"));
+        assertEquals(count("enterprise_ai_control_outbox"),count("enterprise_ai_native_permission_calculation"));
+    }
+    @Test void firstCalculationIncludesRetainedNativeSubjectsMissingFromTheCurrentDirectory() {
+        // Unverified original mapping fixtures exercise target discovery, not native Key enforcement or provision completion.
+        var subjects=new org.dromara.web.enterprise.gateway.NativeSubjectService(store,json,null);
+        var organization=subjects.plan(actor,command(),NativeV1Contracts.Subject.ORGANIZATION,1,new java.math.BigDecimal("1"),"映射目标夹具");
+        jdbc.update("""
+            insert into enterprise_ai_native_subject(id,subject_type,subject_id,native_id,organization_id,initial_reset_at)
+            values(?::uuid,'USER',777,'dw-removed-user',?,(date_trunc('month',clock_timestamp() at time zone 'Asia/Shanghai')+interval '1 month') at time zone 'Asia/Shanghai')
+            """,command(),organization.nativeId());
+        var repository=new NativeModelPermissionRepository(store,json);new NativeModelPermissionService(store,policy,repository).calculatePending().orElseThrow();
+        var missing=repository.desired(new Subject(SubjectType.USER,"777")).orElseThrow();
+        assertTrue(missing.removed());assertTrue(missing.scope().models().isEmpty());assertEquals("PENDING",missing.nativeState());
+    }
+    @Test void projectionDatabaseRejectsMutationAppendAndPartialPublication() {
+        fixtureBinding(100);save(enterprise,AllowMode.EXPLICIT,List.of("100"),List.of());
+        var repository=new NativeModelPermissionRepository(store,json);var service=new NativeModelPermissionService(store,policy,repository);var projected=service.recalculate();
+        for(String sql:List.of("update enterprise_ai_native_permission_batch set digest=repeat('b',64)",
+            "delete from enterprise_ai_native_permission_scope", "delete from enterprise_ai_native_permission_calculation",
+            "delete from enterprise_ai_native_permission_head",
+            "insert into enterprise_ai_native_permission_scope(batch_id,subject_type,subject_id,removed,models) values('"+projected.id()+"','USER',999,true,'[]')"))
+            assertThrows(org.springframework.dao.DataAccessException.class,()->jdbc.execute(sql),sql);
+        long batches=count("enterprise_ai_native_permission_batch");
+        assertThrows(org.springframework.dao.DataAccessException.class,()->store.tx(()->{
+            String id=command();jdbc.update("insert into enterprise_ai_native_permission_batch(id,control_version,policy_epoch,organization_version,digest,scope_count,eligible_routes) select ?::uuid,version,policy_epoch,organization_version,repeat('a',64),1,'[]'::jsonb from enterprise_ai_control_state where instance_id=1",id);
+            jdbc.update("update enterprise_ai_native_permission_head set batch_id=?::uuid where instance_id=1",id);return null;
+        }));
+        assertEquals(batches,count("enterprise_ai_native_permission_batch"));assertEquals(projected,repository.latest().orElseThrow());
     }
     private void seedOperation(String id,String origin,long modelId,String kind,String phase) {
         String target=Long.toString(modelId);

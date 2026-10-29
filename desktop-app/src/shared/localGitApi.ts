@@ -661,7 +661,8 @@ export const localCommitRequestSchema = z
   .object({
     target: gitRepositoryTargetSchema,
     message: z.string().max(LOCAL_GIT_COMMIT_MESSAGE_MAX_CHARACTERS),
-    includeUnstaged: z.boolean()
+    includeUnstaged: z.boolean(),
+    generationRequestId: z.string().uuid().optional()
   })
   .strict()
 export type LocalCommitRequest = z.infer<typeof localCommitRequestSchema>
@@ -676,6 +677,24 @@ export const localCommitResultSchema = z.discriminatedUnion('status', [
     .strict()
 ])
 export type LocalCommitResult = z.infer<typeof localCommitResultSchema>
+
+export const localCommitMessageRequestSchema = z
+  .object({
+    target: gitRepositoryTargetSchema,
+    requestId: z.string().uuid()
+  })
+  .strict()
+export type LocalCommitMessageRequest = z.infer<typeof localCommitMessageRequestSchema>
+export const localCommitMessageStateSchema = z
+  .object({
+    requestId: z.string().uuid(),
+    status: z.enum(['generating', 'generated', 'failed', 'cancel-requested', 'unknown']),
+    message: z.string().max(LOCAL_GIT_COMMIT_MESSAGE_MAX_CHARACTERS).optional(),
+    archived: z.boolean().nullable(),
+    credentialCleanupState: z.enum(['UNCONFIRMED', 'PENDING', 'CONFIRMED'])
+  })
+  .strict()
+export type LocalCommitMessageState = z.infer<typeof localCommitMessageStateSchema>
 
 /** A bounded working-tree selection summary used by the commit/publish menu. */
 export const localGitSelectionSummarySchema = z
@@ -793,6 +812,9 @@ export const gitIpcChannels = {
   createBranch: 'git:create-branch',
   checkoutBranch: 'git:checkout-branch',
   commitChanges: 'git:commit-changes',
+  readCommitMessage: 'git:read-commit-message',
+  listCommitMessages: 'git:list-commit-messages',
+  cancelCommitMessage: 'git:cancel-commit-message',
   getPublishStatus: 'git:get-publish-status',
   pushChanges: 'git:push-changes',
   changed: 'git:changed'

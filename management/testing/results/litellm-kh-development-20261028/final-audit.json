@@ -1,0 +1,40 @@
+{
+  "checkedAt": "2026-10-28T03:05:54.794174+00:00",
+  "status": "PASSED",
+  "applicableV2Entries": 13,
+  "productionDigest": "f6fa57875515a7f55d399736d56d44c8ca292006168bdf9573b8f71048530363",
+  "currentBuildMatchesEveryPassedEntry": true,
+  "currentFixtureChecksMatchSources": true,
+  "currentJavaTestMatchesExecutedSource": true,
+  "checks": {
+    "unstagedDiffCheck": {
+      "exitCode": 0,
+      "output": ""
+    },
+    "protectedSourcesDiff": {
+      "exitCode": 0,
+      "output": ""
+    }
+  },
+  "missingLocalLinks": [],
+  "preExistingContainerCount": 28,
+  "currentContainerIdsMatchBeforeAndVerifiedRestoration": true,
+  "immediateJavaResourcesClosed": false,
+  "delayedResourceRestoration": "java-final-attempt1/resource-restoration.json",
+  "documents": {
+    "docs/specs/litellm-a04-implementation-plan.md": "887ba04553a8d7bd496d827422dab5b24f8db7a8da859d4aaee12b07360048e4",
+    "docs/specs/litellm-l09-l10-acceptance-20261027.md": "c6cde93c1941d91eb0448823252cc9e2443af4ffb7532dbdf7d9f5ed04fbc4f9",
+    "docs/specs/litellm-a04-t01-contract-checklist.md": "6aacdb11a818452dc4f33de24c1a90730e0baba1737fa361eadccd1afe6ebb1e",
+    "docs/adr/2026-10-27-litellm-task-key-without-continuous-process-evidence.md": "46c50fa8564a198c7d7b5dbc379129ddd03177efc7d4cf822ed102ae6c5c903b",
+    "docs/adr/2026-10-27-litellm-resume-without-full-history-validation.md": "26ff975a4b214092d585e95b2e8717fb945ee8e7e8766fc6e1e575cb0b933f0a",
+    "docs/adr/2026-10-27-litellm-diagnostics-recovery-export-simplification.md": "3cb5e3a78e13d8065e89e2fcf0bb0139749a12ee275f32169e488948a9bb9cde"
+  },
+  "paidProviderCalls": 0,
+  "externalConditionsRemainOpen": [
+    "formal enterprise licence",
+    "paid supplier CNY evidence",
+    "complete production budget acceptance",
+    "independent OS process identity",
+    "multi-worker/load-balancer deployment"
+  ]
+}

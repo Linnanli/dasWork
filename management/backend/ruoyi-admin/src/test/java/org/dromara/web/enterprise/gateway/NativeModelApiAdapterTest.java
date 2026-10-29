@@ -51,6 +51,57 @@ class NativeModelApiAdapterTest {
             "model_info",JSON.write(spec.metadata()),"litellm_params","encrypted-return-must-not-be-parsed"));});
         assertEquals(spec.identity(),adapter.create(spec).identity());
     }
+    @Test void offPeakConfigurationIsSentAsNativeNumbersAndScheduleDriftIsRejected() throws Exception {
+        var base=specification();var offPeak=new LinkedHashMap<String,Object>();offPeak.putAll(base.cost().fields());
+        offPeak.put("windows",new ArrayList<>(List.of(new LinkedHashMap<>(Map.of("hours_utc",List.of("00:00-06:00"),"weekdays",List.of(1,2,3,4,5))))));
+        offPeak.put("weekday_timezone","Asia/Shanghai");
+        offPeak.put("off_peak_dates",List.of("2026-10-02","2026-10-01"));
+        var cost=new NativeModelApiAdapter.CostConfiguration("fixture/catalog","1","c".repeat(64),"CNY",base.cost().fields(),offPeak);
+        var spec=new NativeModelApiAdapter.Specification(base.identity(),base.providerConfigVersion(),base.protocolProfileId(),base.apiBase(),base.upstreamModel(),base.credential(),cost);
+        var response=new AtomicReference<Object>(visible(spec));var captured=new AtomicReference<Map<String,Object>>();
+        start(exchange->{if("POST".equals(exchange.getRequestMethod())){captured.set(body(exchange));reply(exchange,200,Map.of("model_id",spec.identity().deploymentId(),"model_name",spec.identity().route(),"model_info",spec.metadata()));}
+            else reply(exchange,200,response.get());});
+        adapter.create(spec);assertEquals(spec.identity(),adapter.lookup(spec).identity());
+        var params=(Map<?,?>)captured.get().get("litellm_params");assertFalse(params.containsKey("off_peak_pricing"));
+        var schedule=(Map<?,?>)((Map<?,?>)captured.get().get("model_info")).get("off_peak_pricing");assertInstanceOf(Number.class,schedule.get("input_cost_per_token"));
+        assertEquals("Asia/Shanghai",schedule.get("weekday_timezone"));
+        assertEquals(List.of("2026-10-01","2026-10-02"),schedule.get("off_peak_dates"));
+        assertNotEquals(base.cost().effectiveDigest(),cost.effectiveDigest());offPeak.clear();assertFalse(cost.offPeakPricing().isEmpty());
+        var changed=new LinkedHashMap<>(cost.offPeakPricing());changed.put("windows",List.of(Map.of("hours_utc",List.of("01:00-06:00"),"weekdays",List.of(1,2,3,4,5))));
+        var row=row(spec);var drift=new LinkedHashMap<>(spec.metadata());drift.put("off_peak_pricing",changed);row.put("model_info",drift);response.set(Map.of("data",List.of(row)));unknown(()->adapter.lookup(spec));
+        assertNotEquals(cost.effectiveDigest(),new NativeModelApiAdapter.CostConfiguration(cost.catalogId(),cost.catalogVersion(),cost.catalogDigest(),"CNY",cost.fields(),changed).effectiveDigest());
+        assertThrows(UnsupportedOperationException.class,()->((List<?>)cost.offPeakPricing().get("windows")).clear());
+        changed=new LinkedHashMap<>(cost.offPeakPricing());changed.put("weekday_timezone","UTC");
+        drift=new LinkedHashMap<>(spec.metadata());drift.put("off_peak_pricing",changed);row=row(spec);row.put("model_info",drift);
+        response.set(Map.of("data",List.of(row)));unknown(()->adapter.lookup(spec));
+        assertNotEquals(cost.effectiveDigest(),new NativeModelApiAdapter.CostConfiguration(cost.catalogId(),cost.catalogVersion(),cost.catalogDigest(),"CNY",cost.fields(),changed).effectiveDigest());
+        for(Object zone:List.of("Asia/Tokyo","Asia/shanghai","",42)){
+            var invalid=new LinkedHashMap<>(cost.offPeakPricing());invalid.put("weekday_timezone",zone);
+            assertThrows(EnterpriseException.class,()->new NativeModelApiAdapter.CostConfiguration(cost.catalogId(),cost.catalogVersion(),cost.catalogDigest(),"CNY",cost.fields(),invalid));
+        }
+        for(Object dates:List.of(List.of(),List.of("2026-02-30"),List.of("20261001"),List.of("2026-10-01","2026-10-01"),List.of(1),List.of("0000-10-01"),"2026-10-01")){
+            var invalid=new LinkedHashMap<>(cost.offPeakPricing());invalid.put("off_peak_dates",dates);
+            assertThrows(EnterpriseException.class,()->new NativeModelApiAdapter.CostConfiguration(cost.catalogId(),cost.catalogVersion(),cost.catalogDigest(),"CNY",cost.fields(),invalid));
+        }
+        var noCalendar=new LinkedHashMap<>(cost.offPeakPricing());noCalendar.remove("weekday_timezone");
+        assertThrows(EnterpriseException.class,()->new NativeModelApiAdapter.CostConfiguration(cost.catalogId(),cost.catalogVersion(),cost.catalogDigest(),"CNY",cost.fields(),noCalendar));
+        changed=new LinkedHashMap<>(cost.offPeakPricing());changed.put("off_peak_dates",List.of("2026-10-01"));
+        assertNotEquals(cost.effectiveDigest(),new NativeModelApiAdapter.CostConfiguration(cost.catalogId(),cost.catalogVersion(),cost.catalogDigest(),"CNY",cost.fields(),changed).effectiveDigest());
+    }
+    @Test void undeclaredOffPeakConfigurationCannotBeAcceptedAsTheOriginalMapping() throws Exception {
+        var spec=specification();var row=row(spec);var params=new LinkedHashMap<>(spec.parameters());params.put("off_peak_pricing",Map.of("input_cost_per_token",BigDecimal.ZERO));row.put("litellm_params",params);
+        start(exchange->reply(exchange,200,Map.of("data",List.of(row))));unknown(()->adapter.lookup(spec));
+    }
+    @Test void oldScalarCostSerializationAndDigestStayUnchanged(){
+        var original=specification().cost();assertFalse(JSON.map(original).containsKey("offPeakPricing"));
+        var text=new StringBuilder("LITELLM_NATIVE_COST_FIELDS_V1\nCNY\n");original.fields().forEach((k,v)->text.append(k).append('=').append(v.toPlainString()).append('\n'));
+        try{assertEquals(HexFormat.of().formatHex(java.security.MessageDigest.getInstance("SHA-256").digest(text.toString().getBytes(StandardCharsets.UTF_8))),original.effectiveDigest());}
+        catch(java.security.NoSuchAlgorithmException impossible){throw new AssertionError(impossible);}
+        var offPeak=new LinkedHashMap<String,Object>();offPeak.putAll(original.fields());offPeak.put("windows",List.of(Map.of("hours_utc",List.of("00:00-06:00"),"weekdays",List.of(1))));
+        for(Object invalid:List.of(List.of(),List.of(Map.of("hours_utc",List.of("25:00-06:00"),"weekdays",List.of(1))),List.of(Map.of("hours_utc",List.of("00:00-06:00"),"weekdays",List.of(0))),List.of(Map.of("hours_utc",List.of("00:00-06:00"),"weekdays",List.of(1,1))))){
+            offPeak.put("windows",invalid);assertThrows(EnterpriseException.class,()->new NativeModelApiAdapter.CostConfiguration(original.catalogId(),original.catalogVersion(),original.catalogDigest(),"CNY",original.fields(),offPeak));
+        }
+    }
     @Test void originalAckCannotBeFabricatedFromSuccessFlagOrAnotherRevisionRow() throws Exception {
         var spec=specification();var response=new AtomicReference<Object>(Map.of("success",true));var writes=new AtomicInteger();
         start(exchange->{writes.incrementAndGet();body(exchange);reply(exchange,200,response.get());});

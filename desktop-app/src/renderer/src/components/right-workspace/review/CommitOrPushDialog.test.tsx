@@ -61,6 +61,62 @@ describe('CommitOrPushDialog', () => {
     expect(actionButton('push').disabled).toBe(false)
   })
 
+  it('looks up an original generation after reopening and only fills the result on explicit use', async () => {
+    const target = { conversationId: 'draft', hostId: 'local', cwd: '/repo', gitRoot: '/repo' }
+    const requestId = '00000000-0000-4000-8000-000000000001'
+    const state = {
+      requestId,
+      status: 'unknown',
+      archived: false,
+      credentialCleanupState: 'UNCONFIRMED'
+    }
+    const listCommitMessages = vi.fn().mockResolvedValue([state])
+    const readCommitMessage = vi
+      .fn()
+      .mockResolvedValue({ ...state, status: 'generated', message: 'Restore original subject' })
+    window.desktopApp = { git: { listCommitMessages, readCommitMessage } } as never
+    await render({ target })
+    expect(listCommitMessages).toHaveBeenCalledWith({ target })
+    expect(onAction).not.toHaveBeenCalled()
+    await act(async () => buttonWithText('查询原结果')!.click())
+    expect(readCommitMessage).toHaveBeenCalledWith({ target, requestId })
+    expect(textarea().value).toBe('')
+    await act(async () => buttonWithText('填入提交信息')!.click())
+    expect(textarea().value).toBe('Restore original subject')
+    expect(onAction).not.toHaveBeenCalled()
+  })
+
+  it('keeps cancellation available while generation is pending and uses the original operation ID', async () => {
+    const target = { conversationId: 'draft', hostId: 'local', cwd: '/repo', gitRoot: '/repo' }
+    const cancelCommitMessage = vi.fn(async ({ requestId }) => ({
+      requestId,
+      status: 'cancel-requested',
+      archived: false,
+      credentialCleanupState: 'UNCONFIRMED'
+    }))
+    window.desktopApp = {
+      git: { listCommitMessages: vi.fn().mockResolvedValue([]), cancelCommitMessage }
+    } as never
+    let release!: () => void
+    onAction.mockReturnValueOnce(
+      new Promise<void>((resolve) => {
+        release = resolve
+      })
+    )
+    await render({ target })
+    await act(async () => actionButton('commit').click())
+    const requestId = onAction.mock.calls[0][0].generationRequestId
+    expect(requestId).toMatch(/^[a-f0-9-]{36}$/)
+    expect(actionButton('commit').disabled).toBe(true)
+    await act(async () => buttonWithText('取消生成')!.click())
+    expect(cancelCommitMessage).toHaveBeenCalledWith({ target, requestId })
+    expect(onAction).toHaveBeenCalledTimes(1)
+    await act(async () => {
+      release()
+      await flush()
+    })
+  })
+
   it('uses the compact typography required by the design contract', async () => {
     await render()
 

@@ -89,6 +89,34 @@ function createClient(): ConversationThreadClientLike {
 }
 
 describe('ConversationApiService', () => {
+  it('includes Main business recovery with history and performs no native turn or stop', async () => {
+    const threadClient = createClient()
+    vi.mocked(threadClient.readThreadWithFullTurns).mockResolvedValue({
+      id: 'thread-local',
+      title: 'Original',
+      messages: []
+    } as unknown as AppServerThreadRow)
+    const executionRecovery = {
+      phase: 'UNKNOWN' as const,
+      observation: 'CURRENT' as const,
+      closure: null,
+      credentialCleanup: null,
+      upstreamStopState: 'UNKNOWN' as const,
+      costSettlementState: 'UNKNOWN' as const
+    }
+    const readExecutionRecovery = vi.fn().mockResolvedValue(executionRecovery)
+    const service = new ConversationApiService({
+      threadClient,
+      projectStore: { getState: async () => baseProjectState },
+      readExecutionRecovery
+    })
+    expect(await service.openConversation({ conversationId: 'thread-local' })).toMatchObject({
+      threadId: 'thread-local',
+      executionRecovery
+    })
+    expect(readExecutionRecovery).toHaveBeenCalledWith('thread-local')
+    expect(threadClient.archiveThread).not.toHaveBeenCalled()
+  })
   it('deduplicates the initial load and then serves the snapshot without another list request', async () => {
     const threadClient = createClient()
     const service = new ConversationApiService({

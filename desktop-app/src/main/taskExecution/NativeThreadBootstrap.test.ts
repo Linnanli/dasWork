@@ -104,9 +104,10 @@ async function fixture(
       expect(init?.body).toBeUndefined()
       expect(intents).toHaveLength(1)
       const intent = intents[0]
+      if (intent.schemaVersion !== 2) throw new Error('Expected V2 bootstrap intent')
       expect(target.pathname + target.search).toBe(
         nativeThreadBootstrapConfigPath({
-          schemaVersion: 1,
+          schemaVersion: 2,
           creationOperationId: input.creationOperationId,
           clientTaskId: input.clientTaskId,
           executionInstanceId: intent.executionInstanceId
@@ -114,7 +115,8 @@ async function fixture(
       )
       const config: NativeThreadBootstrapConfig = {
         ...intent,
-        profile: 'NATIVE_THREAD_BOOTSTRAP_CONFIG_V1',
+        profile: 'NATIVE_THREAD_BOOTSTRAP_CONFIG_V2',
+        requestAdmissionProfile: 'NATIVE_REQUEST_ATOMIC_ADMISSION_V2',
         authVersion: '3',
         serviceId: 'service-fixture',
         gatewayId: 'gateway-fixture',
@@ -186,6 +188,38 @@ describe('Main native bootstrap configuration source', () => {
       await f.identity.shutdown()
     }
   })
+  it.each(['missing', 'unknown', 'legacy-response', 'explicit-v1'] as const)(
+    'requires explicit V2 protocol selection: %s',
+    async (mode) => {
+      const f = await fixture({
+        observed: (config) => {
+          const value = { ...config } as Record<string, unknown>
+          if (mode === 'missing') delete value.requestAdmissionProfile
+          if (mode === 'unknown') value.requestAdmissionProfile = 'caller-selected'
+          if (mode === 'legacy-response') {
+            value.schemaVersion = 1
+            value.profile = 'NATIVE_THREAD_BOOTSTRAP_CONFIG_V1'
+            delete value.requestAdmissionProfile
+          }
+          if (mode === 'explicit-v1') value.requestAdmissionProfile = 'NATIVE_REQUEST_HOLD_STORE_V1'
+          return value
+        }
+      })
+      try {
+        if (mode === 'explicit-v1')
+          expect(await f.prepare()).toMatchObject({
+            schemaVersion: 2,
+            requestAdmissionProfile: 'NATIVE_REQUEST_HOLD_STORE_V1'
+          })
+        else await expect(f.prepare()).rejects.toThrow()
+        expect(
+          f.calls.filter((call) => call.path === '/desktop/ai/native-bootstrap-config')
+        ).toHaveLength(1)
+      } finally {
+        await f.identity.shutdown()
+      }
+    }
+  )
   it('sends no configuration GET when intent persistence fails', async () => {
     const f = await fixture()
     try {

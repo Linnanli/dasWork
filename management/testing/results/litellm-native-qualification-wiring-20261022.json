@@ -1,0 +1,143 @@
+{
+  "schemaVersion": 1,
+  "recordedAt": "2026-10-22T03:27:17.587488+08:00",
+  "scope": "A04 L14/L15 selected-report qualification and actual activation receipt wiring; full plan incomplete",
+  "status": "PRODUCTION_RULE_WIRING_IMPLEMENTED_AND_SCOPED_TESTS_PASSED",
+  "authorization": "Development/testing without enterprise license; no license bypass or production qualification from fixtures",
+  "behavior": [
+    "Activation passes the explicitly selected checkId to the production AiModelQualification implementation.",
+    "Qualification rechecks original report payload hash, immutable/current business binding, original credential authority, current native cost/deployment, mapping/price completeness, retirement and post-report latest Key absence under the local root transaction lock.",
+    "Active employee model eligibility resolves the latest actual activation receipt and its original check; it never selects any unrelated passed report.",
+    "Independent COST/SERVING_FLEET/FEES authorities must be unique and return an exactly bound report/cost identity; missing, duplicated, malformed, mismatched or failed sources block qualification.",
+    "Diagnostic detail projects current qualification reasons separately from immutable signed functional results, raw cost observation and supplier-stop UNKNOWN.",
+    "Frontend shows Chinese qualification reasons and refreshes current status; existing V014 migration is included in browser fixture schema assertions."
+  ],
+  "validation": [
+    {
+      "name": "Java unit/controller/signed outcome tests",
+      "passed": 8,
+      "exitCode": 0,
+      "log": "/tmp/litellm-a04-qualification-java-final.log"
+    },
+    {
+      "name": "PostgreSQL activation and report tests",
+      "passed": 34,
+      "classes": {
+        "NativeModelActivationIT": 28,
+        "DesktopNativeDiagnosticResultIT": 6
+      },
+      "exitCode": 0,
+      "log": "/tmp/litellm-a04-qualification-java-final.log",
+      "scope": "Real migrations, guards, Ed25519 result intake, command/worker/CAS/receipt and ModelGrantPolicy; prior native/Main records and independent cost/fleet/fees authorities are explicit fixtures."
+    },
+    {
+      "name": "Chromium current built pages",
+      "passed": 2,
+      "exitCode": 0,
+      "log": "/tmp/litellm-a04-qualification-browser.log",
+      "scope": "Real Java/PG/Redis and built frontend; check/qualification/native prerequisite HTTP responses are explicit fixtures, not real native acceptance."
+    },
+    {
+      "name": "Frontend application TypeScript",
+      "exitCode": 0,
+      "log": "/tmp/litellm-a04-qualification-frontend-typecheck-final.log"
+    },
+    {
+      "name": "Frontend test TypeScript",
+      "exitCode": 0,
+      "log": "/tmp/litellm-a04-qualification-frontend-test-typecheck.log"
+    },
+    {
+      "name": "Changed frontend files oxlint",
+      "exitCode": 0,
+      "log": "/tmp/litellm-a04-qualification-frontend-lint.log"
+    },
+    {
+      "name": "Frontend production build",
+      "exitCode": 0,
+      "log": "/tmp/litellm-a04-qualification-frontend-build.log"
+    },
+    {
+      "name": "Frozen migrations, protected app-server and diff check",
+      "status": "PASS"
+    }
+  ],
+  "earlierFailures": [
+    {
+      "log": "/tmp/litellm-a04-qualification-java.log",
+      "reason": "Incorrect AiCatalogContracts import; corrected before final validation."
+    },
+    {
+      "log": "/tmp/litellm-a04-qualification-java-verified.log",
+      "reason": "Seven new IT errors from explicit prerequisite fixture missing the original Key claim FK owner; seeded original claim fixture and reran all selected tests, without weakening production guards."
+    },
+    {
+      "reason": "Initial frontend application typecheck found a missing reasons import; corrected and final typecheck/build/browser passed."
+    }
+  ],
+  "unverified": [
+    "Production COST/SERVING_FLEET/FEES authority implementations and their real native sources remain incomplete; production without them returns explicit blockers.",
+    "CNY provenance, immutable price retention across restart, complete serving fleet, final native fee evidence, actual enterprise budget execution and same check/activation/employee positive request remain incomplete.",
+    "The fixture-backed activation test is not actual authenticated employee Key/inference acceptance.",
+    "Formal enterprise acceptance still requires a valid license; no license checks changed.",
+    "Full Desktop and AI-free client regression not rerun; no Desktop/client behavior changed in this step."
+  ],
+  "paidValidation": {
+    "additionalCalls": 0,
+    "additionalCostCny": "0",
+    "historicalCumulativeCapCny": "1.00",
+    "capReset": false
+  },
+  "changes": {
+    "newSqlMigration": false,
+    "frozenV001toV009SameAsHead": true,
+    "protectedAppServerChanged": false,
+    "deployed": false,
+    "staged": false,
+    "committed": false
+  },
+  "cleanup": {
+    "trackedTestcontainers": 8,
+    "remainingTestcontainers": [],
+    "remainingManagementBrowserContainers": []
+  },
+  "sourceSha256": {
+    "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/model/AiModelQualification.java": "7e698b8c40153020208513fdf02f964dea974a4464b6c87ce62d9c8eefb72a0d",
+    "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/model/NativeModelQualificationService.java": "0bb14f61d9689e20c4e687728692fb894251b8e70deeb1e67bc409421a8c6588",
+    "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/model/NativeModelQualificationEvidence.java": "1b987d82bf500fd75fa9e5cdae6878a6864ebb06db376d023f60a6cc3a0989a4",
+    "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/model/NativeModelActivationRepository.java": "ddc39b3a27a4762844a692c0af553dd266ebdc78cf23d68cbfe7e48094465ed7",
+    "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/model/DesktopNativeDiagnosticResultService.java": "f683d6dae0e76315e09f74c5a78244e80ea6c5bcbc36f39ce9467fc5e4336793",
+    "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/model/NativeModelActivationIT.java": "4acb94d2ddf9363251a7a9713d89d25ff8e21f42d66cee259f1211b1506b0550",
+    "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/model/DesktopNativeDiagnosticResultIT.java": "38a2c1560e560c042f8bd83e6122b89527aab4ad338e21ec8803524d5c844cce",
+    "management/frontend/src/api/enterprise/aiTypes.ts": "7026d531e4c7a880a58279e916f4f96a3d827be0ef8425ed8dbdfad5f3f9b23d",
+    "management/frontend/src/pages/admin/ai-catalog/OperationDetail.tsx": "d16f5b74b396e2e7815fb0391570797e7fa58953271926ea67e052442c322488",
+    "management/frontend/src/pages/admin/ai-catalog/labels.ts": "8f7b6ac68cf2de3f8fc2873ddb542e8585f00252057a40a6eadf61cdacb174c7",
+    "management/frontend/tests/e2e/ai-native-activation.spec.ts": "6bac1f263aec4abb5499dbe1cfe8a8b61e2962ff64c4602783aa147be1a076be",
+    "management/frontend/tests/e2e/ai-native-diagnostic-launch.spec.ts": "d941733480ea59bf4f65e7d1c529889c5ab32f5c30d4be2d213519657af5a6b4",
+    "management/frontend/tests/fixtures/enterprise.ts": "d6d4a748bbdbd6a3929060638e0e5cd97ae90b05040b85b86f4e1cee4e12a74d",
+    "docs/specs/litellm-a04-implementation-plan.md": "f996079820860233491e8c105f307c87f677eaaa9d5558224573a510ee0f3807",
+    "docs/specs/litellm-a04-development-20261022.md": "670fa438d10e824dd1b469bed8ab3ba30344a9c4b50fd5db38d38070982ecc89",
+    "management/testing/README.md": "0c4db44a58e81ec3822c3b3683538c41a42f2412a13c47473911d612871b0342"
+  },
+  "logSha256": {
+    "/tmp/litellm-a04-qualification-java-final.log": "07b8d9672b635304118e1a42040f9d11ae6cdb0a426eb9c62a6ab712f7ca04ab",
+    "/tmp/litellm-a04-qualification-browser.log": "1ad371d4a2bacc6ae46fa0dd054fdd397e28bef9ebadde4517dd9737bf2b8ec6",
+    "/tmp/litellm-a04-qualification-frontend-typecheck-final.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "/tmp/litellm-a04-qualification-frontend-test-typecheck.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "/tmp/litellm-a04-qualification-frontend-lint.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "/tmp/litellm-a04-qualification-frontend-build.log": "75a26003354b498c021c28b81b665d29e1d62e09f047d39e0b25e73023598c06",
+    "/tmp/litellm-a04-qualification-guards.json": "05bd8e18c0a18a780c9a8ad0b9eeaaf663321c3535d089301f0be53b9388567e",
+    "/tmp/litellm-a04-qualification-cleanup.json": "cc4d86b4b9c85b89332ce7abf3ec80348ceff6992defd108b691f312b85f467b"
+  },
+  "frozenMigrationSha256": {
+    "management/database/enterprise/migrations/V001__upstream_schema.sql": "270c2c74d0d4baee2907a7a0c58a07fba1f49bc39f6be69b7819d188b8d83459",
+    "management/database/enterprise/migrations/V002__enterprise_contract.sql": "b9bfafb56f7785b2161a16ed630a465d5a1218ba6423f51580ca35fecb318396",
+    "management/database/enterprise/migrations/V003__recovery_credentials.sql": "c1d3ca70168d9ae9c9ac8626d27e775fd9c25801fa6901317e8713a9c69f822e",
+    "management/database/enterprise/migrations/V004__restore_template_menus.sql": "acff505ff0de824ad69e3aa7e10625c5e291e15b8d1edd9792225eb248ab4f51",
+    "management/database/enterprise/migrations/V005__template_parity_and_row_import.sql": "a2a69951bb52abc5b3f68cb2faf7d22ba01b4dc2647a846cd67ede142ce5c8ae",
+    "management/database/enterprise/migrations/V006__row_import_command_claim.sql": "3ae0adceef11eeb2001561fdb2be16d3729d70e2e422b0da11cab2c7e2334559",
+    "management/database/enterprise/migrations/V007__enterprise_root_department.sql": "2f152036b58a3aa06c10dfcb13ec65723d6f0efa8f60ea9ea5efdfb55f2d78ba",
+    "management/database/enterprise/migrations/V008__command_digest_metadata.sql": "5f049fcb61fcd92b366a1d9aff8a76365f1a269966fb8d23661984eb87cc6437",
+    "management/database/enterprise/migrations/V009__litellm_native_baseline.sql": "795d2c11b604c8944b7c5a47b1a6536f44848a1dddb97267b5c362e680dbeea1"
+  }
+}

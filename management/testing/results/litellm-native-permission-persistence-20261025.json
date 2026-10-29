@@ -1,0 +1,468 @@
+{
+  "schemaVersion": 1,
+  "date": "2026-10-25",
+  "status": "COMPONENT_PASS_FULL_PLAN_OPEN",
+  "goal": "按照litellm-a04-implementation-plan.md计划完成开发",
+  "scope": [
+    "PF01/PF02/PF08 versioned desired model scopes and local outbox calculation only",
+    "V031 additive schema and upgrade rollback/retry",
+    "No per-request authorization replacement or native synchronization claim"
+  ],
+  "environment": {
+    "postgresImage": "postgres:17-alpine",
+    "postgresImageId": "sha256:b0f9560a2de083e2cc7382e75f808c7381a32852a7ec49117deedb300e552b24",
+    "javaRelease": 21,
+    "databaseIsolation": "two dedicated PostgreSQL Testcontainers; production migration runner",
+    "nativeGatewayCalls": 0,
+    "supplierCalls": 0,
+    "composeRedeployed": false,
+    "desktopChanged": false,
+    "formalLicenseAcceptance": false,
+    "formalCnyOrBudgetAcceptance": false
+  },
+  "contracts": [
+    "Reuse production D01; immutable batch source includes control, policy and organization versions.",
+    "Publish complete desired scopes/head/calculation receipts atomically; preserve original outbox state.",
+    "Deleted directory subjects and retained native mappings remain empty revocation targets.",
+    "Idle consumer does not load full organization or catalog; pending work is coalesced under root/control lock.",
+    "Dependencies fail without acknowledging work; another worker or reconstructed service can resume.",
+    "Current-source targeted reads suppress stale desired scopes; prior committed batches cannot be repointed as the head.",
+    "Recalculate current qualification even when epochs are unchanged; these results are never permanent qualification or native effectiveness."
+  ],
+  "fixtures": [
+    "ModelGrantIT uses production grant/impact/control/store/projection and real PG; existing fixture active bindings and provider credential acknowledgements are synthetic.",
+    "Qualification is an explicit local callback, including an expiry-like toggle. No independent live qualification authority is proven.",
+    "Directory moves/deletion/disable use explicit SQL mutation fixtures under production root/control locks and organization listener.",
+    "A synthetic late receipt trigger validates transaction rollback; an unverified retained native subject tests target discovery only.",
+    "Worker retry/concurrency tests invoke production tick/calculatePending; Spring process restart and deployed scheduler startup are not exercised."
+  ],
+  "finalTests": {
+    "total": 55,
+    "unit": 9,
+    "postgresIntegration": 20,
+    "migrationBaseline": 26,
+    "newPersistenceIntegrationCases": 10,
+    "newUpgradeCases": 1,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "reports": {
+      "org.dromara.web.enterprise.model.NativeModelPermissionProjectionTest": {
+        "tests": 7,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "seconds": 0.151,
+        "sourceReport": "management/backend/ruoyi-admin/target/surefire-reports/TEST-org.dromara.web.enterprise.model.NativeModelPermissionProjectionTest.xml",
+        "sourceReportSha256": "32f3ee4222097e60f898c9a10b54dd96600b508b7a7c12dccc36d199b2140002",
+        "cases": [
+          {
+            "name": "mixedSourceVersionsAndDuplicateSubjectsCannotBecomeOneBatch",
+            "seconds": 0.067,
+            "status": "PASS"
+          },
+          {
+            "name": "disabledOrUnqualifiedModelCannotAppearEvenWhenAllGrantsAllowIt",
+            "seconds": 0.005,
+            "status": "PASS"
+          },
+          {
+            "name": "departmentProjectionUsesEveryAncestorAndEmployeeRestrictionRemainsSeparate",
+            "seconds": 0.026,
+            "status": "PASS"
+          },
+          {
+            "name": "aKeyRemainsBoundToExactlyItsSelectedModelAndPriceRevision",
+            "seconds": 0.005,
+            "status": "PASS"
+          },
+          {
+            "name": "departmentMoveAndAccountDisableRecomputeTheAffectedEmployee",
+            "seconds": 0.004,
+            "status": "PASS"
+          },
+          {
+            "name": "emptyExplicitScopeBlocksAllDescendantsAndInheritanceAddsNoRestriction",
+            "seconds": 0.002,
+            "status": "PASS"
+          },
+          {
+            "name": "missingOrAmbiguousBindingsPreventPublishingAnIncompleteProjection",
+            "seconds": 0.002,
+            "status": "PASS"
+          }
+        ]
+      },
+      "org.dromara.web.enterprise.model.ModelGrantEvaluatorTest": {
+        "tests": 2,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "seconds": 0.01,
+        "sourceReport": "management/backend/ruoyi-admin/target/surefire-reports/TEST-org.dromara.web.enterprise.model.ModelGrantEvaluatorTest.xml",
+        "sourceReportSha256": "b5b8d93ed1562b00793c5a86f97c38c48e8cbd8982b88aedaba0e10cdd4b0b5b",
+        "cases": [
+          {
+            "name": "everyExplicitAncestorIntersectsAndAnyDenyWins",
+            "seconds": 0.004,
+            "status": "PASS"
+          },
+          {
+            "name": "unconfiguredEnterpriseAndExplicitEmptyFailClosedButInheritanceDoesNotAddAnIntersection",
+            "seconds": 0.002,
+            "status": "PASS"
+          }
+        ]
+      },
+      "org.dromara.web.enterprise.model.ModelGrantIT": {
+        "tests": 20,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "seconds": 55.812,
+        "sourceReport": "management/backend/ruoyi-admin/target/failsafe-reports/TEST-org.dromara.web.enterprise.model.ModelGrantIT.xml",
+        "sourceReportSha256": "d685cbbaaf3b524569d5743fc11de4f993d931853716ac8a12832f96eaee47a9",
+        "cases": [
+          {
+            "name": "staleCalculatedPermissionsCannotBeReadAsCurrentOrReplayedOverNewerSources",
+            "seconds": 5.059,
+            "status": "PASS"
+          },
+          {
+            "name": "organizationEventsRecalculateMovedAndDisabledUsers",
+            "seconds": 2.819,
+            "status": "PASS"
+          },
+          {
+            "name": "providerDisableFencesPendingChecksWithoutPretendingTheyAreCancelled",
+            "seconds": 2.307,
+            "status": "PASS"
+          },
+          {
+            "name": "permissionProjectionConsumesRealGrantEventsWithoutAcknowledgingNativeEffectiveness",
+            "seconds": 2.346,
+            "status": "PASS"
+          },
+          {
+            "name": "missingGrantsAreExplicitOrInheritedAndUnconnectedQualificationNeverPermitsAccess",
+            "seconds": 1.495,
+            "status": "PASS"
+          },
+          {
+            "name": "modelDisableClearsDefaultRetainsAuthorizationAndNewRepeatedDisableAdvancesEpoch",
+            "seconds": 2.01,
+            "status": "PASS"
+          },
+          {
+            "name": "qualificationChangesMayProduceNewDesiredScopesWithoutReusingAnOldEpochAsPermanentAuthority",
+            "seconds": 1.57,
+            "status": "PASS"
+          },
+          {
+            "name": "concurrentCalculationWorkersPublishOneCompleteBatch",
+            "seconds": 1.588,
+            "status": "PASS"
+          },
+          {
+            "name": "personReadUsesCurrentD01AndNeverTreatsMissingQualificationAsAvailable",
+            "seconds": 2.786,
+            "status": "PASS"
+          },
+          {
+            "name": "firstCalculationIncludesRetainedNativeSubjectsMissingFromTheCurrentDirectory",
+            "seconds": 0.838,
+            "status": "PASS"
+          },
+          {
+            "name": "persistedIntersectionDenialAndExplicitEmptyHaveRealOriginReasons",
+            "seconds": 2.14,
+            "status": "PASS"
+          },
+          {
+            "name": "scopedPersonReadHidesAncestorsAndRejectsScopeLossAndStaleOrNonWebActors",
+            "seconds": 1.494,
+            "status": "PASS"
+          },
+          {
+            "name": "normalizedIdempotenceAndFirstSaveConcurrencyDoNotBumpEpochTwice",
+            "seconds": 1.965,
+            "status": "PASS"
+          },
+          {
+            "name": "parentNarrowingPreservesStoredAllowsAndRestorationPreviewShowsGainsAndDefaultLoss",
+            "seconds": 2.631,
+            "status": "PASS"
+          },
+          {
+            "name": "receiptFailureRollsBackHeadAndScopesBeforeRetry",
+            "seconds": 1.794,
+            "status": "PASS"
+          },
+          {
+            "name": "deletedSubjectsRemainEmptyRevocationTargetsAcrossRestartAndSubsequentChanges",
+            "seconds": 1.916,
+            "status": "PASS"
+          },
+          {
+            "name": "dbRejectsOverlapInheritanceAllowsAndNonexistentSubjectsAndPolicyRecomputesMovedUsers",
+            "seconds": 1.778,
+            "status": "PASS"
+          },
+          {
+            "name": "permissionWorkerCoalescesEventsAndResumesAfterDependencyFailureWithoutFullReadsWhenIdle",
+            "seconds": 2.117,
+            "status": "PASS"
+          },
+          {
+            "name": "projectionDatabaseRejectsMutationAppendAndPartialPublication",
+            "seconds": 1.805,
+            "status": "PASS"
+          },
+          {
+            "name": "previewIsBoundToActorContentCurrentControlAndOrganizationAndRollbackIncludesOutbox",
+            "seconds": 1.653,
+            "status": "PASS"
+          }
+        ]
+      },
+      "org.dromara.web.enterprise.NativeBaselineIT": {
+        "tests": 26,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "seconds": 162.198,
+        "sourceReport": "management/backend/ruoyi-admin/target/failsafe-reports/TEST-org.dromara.web.enterprise.NativeBaselineIT.xml",
+        "sourceReportSha256": "a09e91cbce590ca31d048b61071f0ae7a992ad5defd64f4fd301ee7c8bda5904",
+        "cases": [
+          {
+            "name": "pendingRequestBarrierUpgradeRollsBackAndRetainsPriorHistory",
+            "seconds": 6.101,
+            "status": "PASS"
+          },
+          {
+            "name": "usageExportUpgradeRollsBackAndPreservesPreviousMigrationHistory",
+            "seconds": 4.886,
+            "status": "PASS"
+          },
+          {
+            "name": "incompatibleHistoriesAreRejectedWithoutDdlOrDataChanges",
+            "seconds": 12.497,
+            "status": "PASS"
+          },
+          {
+            "name": "workerCleanupUpgradePreservesBaselineAndRollsBackAsOneMigration",
+            "seconds": 3.736,
+            "status": "PASS"
+          },
+          {
+            "name": "resultUpgradePreservesHistoryAndRollsBackAsOneMigration",
+            "seconds": 4.166,
+            "status": "PASS"
+          },
+          {
+            "name": "reportBindingUpgradePreservesHistoricalUnknownAndRollsBackAsOneMigration",
+            "seconds": 4.772,
+            "status": "PASS"
+          },
+          {
+            "name": "lateBaselineFailureRollsBackEveryNativeObjectAndCanRetry",
+            "seconds": 5.355,
+            "status": "PASS"
+          },
+          {
+            "name": "nativeFeeUpgradePreservesHistoryAndFailureRollsBackCompletely",
+            "seconds": 4.809,
+            "status": "PASS"
+          },
+          {
+            "name": "anUnversionedExistingDatabaseIsRejectedWithoutCreatingHistory",
+            "seconds": 1.099,
+            "status": "PASS"
+          },
+          {
+            "name": "activationUpgradePreservesHistoryAndRollsBackAsOneMigration",
+            "seconds": 4.815,
+            "status": "PASS"
+          },
+          {
+            "name": "credentialReplacementUpgradeRollsBackAndRetainsEveryPreviousMigration",
+            "seconds": 4.99,
+            "status": "PASS"
+          },
+          {
+            "name": "credentialCleanupRetryUpgradeIsAtomicAndDoesNotChangeAuthorizationFunctions",
+            "seconds": 6.217,
+            "status": "PASS"
+          },
+          {
+            "name": "preparedAuthorizationPlannerUpgradeRollsBackWithoutChangingFunctionBodies",
+            "seconds": 6.137,
+            "status": "PASS"
+          },
+          {
+            "name": "nativeAdoptionUpgradeRollsBackFunctionsAndKeepsPriorHistory",
+            "seconds": 6.282,
+            "status": "PASS"
+          },
+          {
+            "name": "replacementDeliveryUpgradeRollsBackAllGuardsAndKeepsPriorHistory",
+            "seconds": 6.077,
+            "status": "PASS"
+          },
+          {
+            "name": "readinessUpgradePreservesHistoryAndFailureRollsBackCompletely",
+            "seconds": 4.486,
+            "status": "PASS"
+          },
+          {
+            "name": "permissionProjectionUpgradePreservesExistingAuthorityAndRollsBackAsOneMigration",
+            "seconds": 6.499,
+            "status": "PASS"
+          },
+          {
+            "name": "claimedCandidateExpiryUpgradeRollsBackFunctionsAndKeepsStrictControlSource",
+            "seconds": 7.315,
+            "status": "PASS"
+          },
+          {
+            "name": "replacementCleanupUpgradeRollsBackSourceAndRestoresOriginalGuard",
+            "seconds": 5.584,
+            "status": "PASS"
+          },
+          {
+            "name": "authenticatedObservationUpgradeRollsBackAllObjectsAndKeepsPriorHistory",
+            "seconds": 6.664,
+            "status": "PASS"
+          },
+          {
+            "name": "signedReplacementUpgradeRollsBackNamespaceAndKeepsPriorHistory",
+            "seconds": 5.525,
+            "status": "PASS"
+          },
+          {
+            "name": "credentialSuccessorUpgradeIsAtomicAndPreservesOriginalHistories",
+            "seconds": 7.194,
+            "status": "PASS"
+          },
+          {
+            "name": "directIngressUpgradePreservesHistoryAndFailureRollsBackCompletely",
+            "seconds": 6.733,
+            "status": "PASS"
+          },
+          {
+            "name": "nativeCostSourceUpgradePreservesHistoryAndFailureRollsBackCompletely",
+            "seconds": 6.022,
+            "status": "PASS"
+          },
+          {
+            "name": "freshInstallIsRepeatableAndCreatesNoExecutionAuthority",
+            "seconds": 8.809,
+            "status": "PASS"
+          },
+          {
+            "name": "rollbackUpgradePreservesHistoryAndRestoresTheOriginalGuardAfterFailure",
+            "seconds": 6.173,
+            "status": "PASS"
+          }
+        ]
+      }
+    }
+  },
+  "command": "PATH=\"/usr/local/bin:$PATH\" ./mvnw -o -B -ntp -Pdev,gen,integration-tests -pl ruoyi-admin -am verify -Dtest=NativeModelPermissionProjectionTest,ModelGrantEvaluatorTest -Dsurefire.failIfNoSpecifiedTests=false -Dit.test=ModelGrantIT,NativeBaselineIT -Dfailsafe.failIfNoSpecifiedTests=false",
+  "commandWorkingDirectory": "management/backend",
+  "build": "SUCCESS",
+  "failedRounds": [],
+  "log": {
+    "path": "/tmp/litellm-permission-persistence-r1-20261025.log",
+    "sha256": "e47e842046376dc1eded81f8fe5c84117d19b9fe7c76a3e98aad35f0e6f768be"
+  },
+  "sourceSha256": {
+    "management/database/enterprise/migrations/V031__native_model_permission_projection.sql": "be3fcce4a8d0decbf9a4f0d2f5d6819227bd707cb78b10c606a5a73c5a68b15a",
+    "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/model/NativeModelPermissionRepository.java": "61bce15b6d8c08703d6dee8f5d7588c87c2fbe3d768f19b521a673e905ef11aa",
+    "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/model/NativeModelPermissionService.java": "87720d3889d6a2482aa824efa51742cb0297f52d2fb9dfb934b7b2d76860da6b",
+    "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/model/NativeModelPermissionWorker.java": "33536b9eaa3ce4bebcf18900ed42f7475c24a202d6b9d8fb6696b3116b6041b3",
+    "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/model/NativeModelPermissionProjection.java": "e8e7d3d6b53c352650268c541908f9983cd01434579769263d5288652984dd99",
+    "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/model/ModelGrantPolicy.java": "0e6ac09f5abfd1b26433ea29bf651637831be67cb666aa036287349ded4c809c",
+    "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/model/AiControlService.java": "0b8cc83cc231b7cc52c147a8f9300ba0a3cc5e9d8d8bdb0c5ff584e8097bb16c",
+    "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/model/ModelGrantIT.java": "020042900a5e30797b8897376b584ae315fb4217ffc071064971a4327d4477ec",
+    "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/NativeBaselineIT.java": "85e35e98ccccc7c70ce0bc741023ca3d41a3516bb9f85454b2e85b4c1f397cc3"
+  },
+  "frozenV001ThroughV030": {
+    "status": "UNCHANGED_FROM_PRE_EDIT_WORKTREE",
+    "count": 30,
+    "sha256": {
+      "V001__upstream_schema.sql": "270c2c74d0d4baee2907a7a0c58a07fba1f49bc39f6be69b7819d188b8d83459",
+      "V002__enterprise_contract.sql": "b9bfafb56f7785b2161a16ed630a465d5a1218ba6423f51580ca35fecb318396",
+      "V003__recovery_credentials.sql": "c1d3ca70168d9ae9c9ac8626d27e775fd9c25801fa6901317e8713a9c69f822e",
+      "V004__restore_template_menus.sql": "acff505ff0de824ad69e3aa7e10625c5e291e15b8d1edd9792225eb248ab4f51",
+      "V005__template_parity_and_row_import.sql": "a2a69951bb52abc5b3f68cb2faf7d22ba01b4dc2647a846cd67ede142ce5c8ae",
+      "V006__row_import_command_claim.sql": "3ae0adceef11eeb2001561fdb2be16d3729d70e2e422b0da11cab2c7e2334559",
+      "V007__enterprise_root_department.sql": "2f152036b58a3aa06c10dfcb13ec65723d6f0efa8f60ea9ea5efdfb55f2d78ba",
+      "V008__command_digest_metadata.sql": "5f049fcb61fcd92b366a1d9aff8a76365f1a269966fb8d23661984eb87cc6437",
+      "V009__litellm_native_baseline.sql": "795d2c11b604c8944b7c5a47b1a6536f44848a1dddb97267b5c362e680dbeea1",
+      "V010__native_diagnostic_worker_cleanup.sql": "f1b0a0ac816c57f60e04de784cbccaf1e05098c149d36bccff772a2891208ab6",
+      "V011__native_diagnostic_results.sql": "5c175b86811dcb26a5c1a9a395f1e41fae3abc80b31e21e1d071797a8994d3be",
+      "V012__native_model_activation.sql": "29c9777acb64ca083c644b77d96035bc8320f46817e7c28a4b69e80d965d53ae",
+      "V013__native_check_business_binding.sql": "d94551c9de2b0b0ad0bd8c4f05805ae848026fde177150d631e147e503a670ce",
+      "V014__native_diagnostic_readiness.sql": "90ae0ae85afa3117cd350a68cc1da1676b8deb27a3f202e6cc6d9b56dbaad269",
+      "V015__native_diagnostic_fee_observations.sql": "6ee4f841e9328ef343cff0f44f32efe138248f1ff078154f92071daf1e04496e",
+      "V016__native_check_cost_sources.sql": "f5d98575826f849ed4569a0ebf5895d0b644758847cfb018a699d5fda41f51ff",
+      "V017__native_direct_ingress_observations.sql": "26e4c51b8e7020c9b75d0a364a6f4b1843a329245e70d6650379b313816736fd",
+      "V018__native_model_rollback.sql": "c5c4c327f0e4da46e18e37732959a257e273cda8c38797bd10ae600e01651886",
+      "V019__native_usage_exports.sql": "3842d54aeaf8d1df769e8552f1520158fdb647a855aa0854439e1112f2ed8f7a",
+      "V020__native_credential_replacement_intents.sql": "1a7e16ef1c55cf6411924b0a2f38f6a274c9b16aa77980d08779cb7a89835ac3",
+      "V021__signed_credential_replacement.sql": "de37c132768d35de30474169b6e9ff31dece176c34ab66aaa51b5a0646276b6e",
+      "V022__signed_replacement_key_delivery.sql": "8fe5bfaaeb31cd91c0045903e60d1f485d69fcb7382731bf90877c60c007a82b",
+      "V023__native_authenticated_request_observation.sql": "8a1df96b59d6618f6763e2033416c1e0cd9fac9a78ade8684ad5fd74e929e133",
+      "V024__native_credential_adoption.sql": "f1e9a9d1ff2b79ffa4417f56664243eb65d2c1ddc0deca081fea4f7d9ab8ac0c",
+      "V025__native_replacement_key_cleanup.sql": "8fa340b1763b4f1dbf6e4d043e74bcc3db5ba329040af1ee680565dbe0306cd1",
+      "V026__native_lease_pending_request_barrier.sql": "3febe0f51aed45872c5a9693b781686a44cc3674340bd08fd4da200dd2ae6f5e",
+      "V027__claimed_candidate_independent_expiry.sql": "e58dac226875885c1ef5a47b678aa1441c45d5cfdfe7e18bd151920849f569b5",
+      "V028__bounded_prepared_authorization_planning.sql": "2377a44bfc95b9d1a857d304f11bff48102f9ed5c8a0d4d0894a84f45d13f7e3",
+      "V029__native_credential_cleanup_retry.sql": "e085a442b9281772c225b2887a0c1468ee61328e75b49045eae150dc8b7d2355",
+      "V030__native_credential_successor_chain.sql": "f06d61c8214a5ce9a2979c0f8d447178f4a8306b0ef34287242b0dd4fbac1cad"
+    }
+  },
+  "resourceAudit": {
+    "status": "PASS_RECORDED_CONTAINERS_ABSENT",
+    "recordedContainerIds": [
+      "6fcb3143eb68a885b78e0e376c4819784c63d9fc4521a89834383206162cf08e",
+      "43578c2dde53d48b60dbf68d53a63845cfa65a6889924e046e30b3403982a888",
+      "bd05d8c9206e64b17f5d08a3b1de331a8c3b208a2504a04fc3c763e8ba949e79"
+    ],
+    "containersStillPresent": [],
+    "otherContainersModified": false
+  },
+  "limits": [
+    "Desired PENDING is not a native applied state, fleet/cache acknowledgement, issuance or dispatch authority. Public UI/status APIs are not connected.",
+    "No production native update/revocation workflow is wired; existing, pending and rotating Keys still need native synchronization.",
+    "Automatic invalidation/expiry scheduling for dynamic qualification and integration of desired scopes into directory/issuance remain open.",
+    "No new Main, hook, final atomic admission or execution-check contract is implemented. Current full D01/dispatch protections remain.",
+    "Full root/control lock and full change-time D01 calculation remain; PF07 lock narrowing and PF08 incremental calculation remain open.",
+    "No multiworker native cache/restart/pending-Main revocation or end-to-end PF/L23/performance acceptance.",
+    "Earlier 53 Java/69 Python/1 native integration evidence remains in its original report and was not rerun in this round."
+  ],
+  "nextActions": [
+    "Durable native synchronization ownership, ordered targets and UNKNOWN query recovery",
+    "Synchronize all existing/pending/rotating Keys and tombstones; handle qualification expiry",
+    "Prove complete serving-fleet/cache and pending-Main revocation",
+    "Only then replace hot-path full D01 and implement PF03/PF04 final admission; complete PF05-PF08 and all remaining L01-L23 gates"
+  ],
+  "documentationValidation": {
+    "status": "PASS",
+    "files": 4,
+    "localLinks": 137,
+    "brokenLinks": 0,
+    "gitDiffCheck": "PASS",
+    "sourceHashesVerified": 9,
+    "frozenMigrationHashesVerified": 30
+  },
+  "compiledClassSha256": {
+    "management/backend/ruoyi-admin/target/classes/org/dromara/web/enterprise/model/NativeModelPermissionRepository$Desired.class": "072345283cff0f4bc42c0a067199bd607c2becbdfd16fbef8fa4b315b2935689",
+    "management/backend/ruoyi-admin/target/classes/org/dromara/web/enterprise/model/NativeModelPermissionRepository$Entry.class": "e5e97f953c47a544534b6e5ed7ce6c29a11a010e8d5bab038883127c21eb185c",
+    "management/backend/ruoyi-admin/target/classes/org/dromara/web/enterprise/model/NativeModelPermissionRepository$Projection.class": "81226a026f55e76a88f1884e13fd08ebe69137bf5c6cc8a778de78a3e56a3ca0",
+    "management/backend/ruoyi-admin/target/classes/org/dromara/web/enterprise/model/NativeModelPermissionRepository.class": "81bd2a23de9bf8e3319d528d9f7dc37aed17a6963ecfff3fed86b2b559b32995",
+    "management/backend/ruoyi-admin/target/classes/org/dromara/web/enterprise/model/NativeModelPermissionService.class": "b89b62b7da5272baa8c2b7c1ecaaa49579059fe95c15c5019d7519ac832a7eae",
+    "management/backend/ruoyi-admin/target/classes/org/dromara/web/enterprise/model/NativeModelPermissionWorker.class": "ee50aea664e144f173e23a0ed3d3f287031868c60f22326c7ddc8b490e1ef19b"
+  }
+}

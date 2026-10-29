@@ -1,0 +1,405 @@
+{
+  "schemaVersion": 1,
+  "generatedAt": "2026-10-25T18:52:48.559424+00:00",
+  "scope": "PF01-PF04 actual local Compose V2 single employee SSE; whole performance and product gates remain open",
+  "status": "SINGLE_EMPLOYEE_V2_SSE_DEVELOPMENT_PASSED",
+  "finalRound": {
+    "archive": "/tmp/litellm-native-atomic-compose-r8-20261026",
+    "command": [
+      "./mvnw",
+      "-o",
+      "-B",
+      "-ntp",
+      "-Pdev,gen,integration-tests",
+      "-pl",
+      "ruoyi-admin",
+      "-am",
+      "verify",
+      "-Dtest=NativeRequestRegistrationControllerTest",
+      "-Dsurefire.failIfNoSpecifiedTests=false",
+      "-Dit.test=NativeDiagnosticWorkbenchIT",
+      "-Dfailsafe.failIfNoSpecifiedTests=false",
+      "-Ddaswork.native.desktop-diagnostic=true",
+      "-Ddaswork.native.desktop-diagnostic-litellm=true",
+      "-Ddaswork.native.desktop-diagnostic-worker=true",
+      "-Ddaswork.native.desktop-diagnostic-compose=true",
+      "-Ddaswork.native.desktop-diagnostic-subjects=true",
+      "-Ddaswork.native.desktop-diagnostic-ingress=true",
+      "-Ddaswork.native.desktop-diagnostic-pid=true",
+      "-Ddaswork.native.desktop-diagnostic-process-profile=true",
+      "-Ddaswork.native.desktop-diagnostic-configuration=true",
+      "-Ddaswork.native.desktop-diagnostic-admission=true",
+      "-Ddaswork.native.desktop-diagnostic-activation=true",
+      "-Ddaswork.native.desktop-diagnostic-employee=true",
+      "-Ddaswork.native.desktop-diagnostic-atomic-admission=true",
+      "-Ddaswork.native.desktop-diagnostic-linux-cli-path=/tmp/litellm-a04-linux-collector-tools-20261022/docker",
+      "-Ddaswork.native.desktop-diagnostic-linux-cli-sha256=6c066cf4c3fe6d7475fef6d708d5daa83bfa16eeed77c901ef6de1046684f741",
+      "-Ddaswork.native.desktop-java.node=/Users/nallylin/.nvm/versions/node/v22.23.2/bin/node"
+    ],
+    "cwd": "management/backend",
+    "exitCode": 0,
+    "tests": 10,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "verification": {
+      "runtimeInputs": 2250,
+      "inputsUnchanged": true,
+      "changedInputs": [],
+      "productionClasses": 746,
+      "containersBefore": 28,
+      "containersAfter": 28,
+      "containerIdsUnchanged": true,
+      "results": [
+        {
+          "name": "org.dromara.web.enterprise.gateway.NativeRequestRegistrationControllerTest",
+          "tests": "9",
+          "failures": "0",
+          "errors": "0",
+          "skipped": "0",
+          "time": "2.709",
+          "timestamp": null,
+          "report": "/tmp/litellm-native-atomic-compose-r8-20261026/target-reports/TEST-org.dromara.web.enterprise.gateway.NativeRequestRegistrationControllerTest.xml",
+          "sha256": "b9da63c54d2d8f5b83809ef8a7b98e6606d2a1fc9e84e226263ba82c24471b8a"
+        },
+        {
+          "name": "org.dromara.web.enterprise.gateway.NativeDiagnosticWorkbenchIT",
+          "tests": "1",
+          "failures": "0",
+          "errors": "0",
+          "skipped": "0",
+          "time": "229.546",
+          "timestamp": null,
+          "report": "/tmp/litellm-native-atomic-compose-r8-20261026/target-reports/TEST-org.dromara.web.enterprise.gateway.NativeDiagnosticWorkbenchIT.xml",
+          "sha256": "c5adf02bfcc718fb8374d447a29a9aac8a6afc1e25d8433c02ae9e918f58530c"
+        }
+      ],
+      "exitCode": 0,
+      "configurationInputs": 50,
+      "changedConfigurationInputs": [],
+      "changedProductionClassesFromR7": []
+    }
+  },
+  "identity": {
+    "imageTag": "daswork/litellm-native-policy:246c0e12-atomic-admission-r1-20261026",
+    "imageId": "sha256:582b432ef8efe12537e037d051817ecf0db359c641d9456557cdeba541133026",
+    "core": "1.106.0",
+    "coreCommit": "246c0e126b6ef09654af058a9f0cb966ad78c18d",
+    "enterprise": "0.1.76",
+    "mockLicense": true,
+    "physicalMtls": true,
+    "appServerVersion": "codex-cli 0.158.0-alpha.2.1",
+    "schemaHistoryCount": 41
+  },
+  "actualChain": {
+    "diagnosticStatus": "PASSED",
+    "diagnosticNativeCalls": 7,
+    "ordinaryUpstreamSends": 1,
+    "completedTurns": 1,
+    "mainChecks": [
+      {
+        "actualOriginalClosureAcceptedBeforeReload": true
+      },
+      {
+        "actualMainV2RequestProofs": 1,
+        "legacyHoldCalls": 0
+      },
+      {
+        "loginToOriginalWorkbench": true,
+        "backendModelSelectedInOriginalSelector": true,
+        "reloadCreatedNoModelEffects": true
+      }
+    ],
+    "requestAdmissionProfile": "NATIVE_REQUEST_ATOMIC_ADMISSION_V2",
+    "gatewayFinalAdmissionCalls": 1,
+    "gatewayCalls": [
+      {
+        "method": "POST",
+        "path": "/enterprise/internal/ai/native-request-registrations",
+        "startedAt": "2026-10-25T18:50:49.860894Z",
+        "finishedAt": "2026-10-25T18:50:51.204004Z",
+        "status": 200,
+        "durationMillis": 1343
+      },
+      {
+        "method": "GET",
+        "path": "/enterprise/internal/ai/native-request-registrations/bb147444-e387-478a-af36-70c93010b5fc",
+        "startedAt": "2026-10-25T18:50:51.324114Z",
+        "finishedAt": "2026-10-25T18:50:51.602247Z",
+        "status": 200,
+        "durationMillis": 278
+      },
+      {
+        "method": "GET",
+        "path": "/enterprise/internal/ai/native-request-registrations/bb147444-e387-478a-af36-70c93010b5fc",
+        "startedAt": "2026-10-25T18:50:51.721382Z",
+        "finishedAt": "2026-10-25T18:50:51.740790Z",
+        "status": 200,
+        "durationMillis": 19
+      },
+      {
+        "method": "GET",
+        "path": "/enterprise/internal/ai/native-request-registrations/bb147444-e387-478a-af36-70c93010b5fc",
+        "startedAt": "2026-10-25T18:50:51.857417Z",
+        "finishedAt": "2026-10-25T18:50:51.874044Z",
+        "status": 200,
+        "durationMillis": 16
+      },
+      {
+        "method": "GET",
+        "path": "/enterprise/internal/ai/native-request-registrations/bb147444-e387-478a-af36-70c93010b5fc",
+        "startedAt": "2026-10-25T18:50:51.994Z",
+        "finishedAt": "2026-10-25T18:50:52.071273Z",
+        "status": 200,
+        "durationMillis": 77
+      },
+      {
+        "method": "POST",
+        "path": "/enterprise/internal/ai/native-request-registrations/bb147444-e387-478a-af36-70c93010b5fc:admit",
+        "startedAt": "2026-10-25T18:50:52.087530Z",
+        "finishedAt": "2026-10-25T18:50:53.164969Z",
+        "status": 200,
+        "durationMillis": 1077
+      },
+      {
+        "method": "GET",
+        "path": "/enterprise/internal/ai/native-request-registrations/bb147444-e387-478a-af36-70c93010b5fc/execution-deadline",
+        "startedAt": "2026-10-25T18:50:53.173754Z",
+        "finishedAt": "2026-10-25T18:50:53.244782Z",
+        "status": 200,
+        "durationMillis": 71,
+        "executionDeadline": {
+          "leaseSequence": "1",
+          "expiresAt": "2026-10-25T18:52:39.080707Z",
+          "authorityExpiresAt": "2026-10-25T18:52:39.080707Z",
+          "maySend": false
+        }
+      },
+      {
+        "method": "POST",
+        "path": "/enterprise/internal/ai/native-request-registrations/bb147444-e387-478a-af36-70c93010b5fc:finish",
+        "startedAt": "2026-10-25T18:50:53.490904Z",
+        "finishedAt": "2026-10-25T18:50:53.565813Z",
+        "status": 200,
+        "durationMillis": 74
+      }
+    ],
+    "consumedCalls": 1,
+    "registrations": [
+      {
+        "id": "bb147444-e387-478a-af36-70c93010b5fc",
+        "state": "PROVED"
+      }
+    ],
+    "admissions": [
+      {
+        "registration_id": "bb147444-e387-478a-af36-70c93010b5fc",
+        "hold_id": "bb147444-e387-478a-af36-70c93010b5fc",
+        "confirmation_hash": "c671587b1f68064a3e3534cbd2a0cd1e1217a6c17fa2debc32954ab299873e20"
+      }
+    ],
+    "holdStates": [
+      {
+        "id": "bb147444-e387-478a-af36-70c93010b5fc",
+        "state": "UPSTREAM_FINISHED"
+      }
+    ],
+    "generationStates": [
+      {
+        "task_id": "45e4e09e-85b8-4f8c-ba93-e8568a922c67",
+        "generation": 1,
+        "state": "CLOSED",
+        "native_turn_id": "01a17466-a8f4-75e3-98e1-a81cf4a81e8a"
+      }
+    ],
+    "sourceRefreshFailures": [],
+    "keyCleanup": {
+      "state": "REVOKED",
+      "cleanupState": "CONFIRMED"
+    },
+    "qualificationAuthorityMocked": false,
+    "permissionEffectivenessAuthorityMocked": false,
+    "resourcesClosed": true
+  },
+  "performanceObservation": {
+    "measurement": "JDBC execute invocations per original transaction; PostgreSQL nested statements and whole HTTP costs are not counted as JDBC invocations",
+    "recordsOmitted": 0,
+    "transactions": [
+      {
+        "stage": "org.dromara.web.enterprise.gateway.NativeRequestRegistrationStore.register:32",
+        "kind": "TRANSACTION",
+        "startedAt": "2026-10-25T18:50:49.898385Z",
+        "finishedAt": "2026-10-25T18:50:51.200765Z",
+        "durationMillis": 1302,
+        "thread": "qtp531204642-53",
+        "postgresBackendPid": 541,
+        "queryCount": 8,
+        "queryMillis": 1286,
+        "callers": [
+          "org.dromara.web.enterprise.EnterpriseStore.tx:47",
+          "org.dromara.web.enterprise.gateway.NativeRequestRegistrationStore.register:32",
+          "org.dromara.web.enterprise.gateway.GatewayRequestRegistrationController.register:29",
+          "org.dromara.web.enterprise.gateway.GatewayServiceFilter.doFilterInternal:22"
+        ],
+        "outcome": "commit"
+      },
+      {
+        "stage": "org.dromara.web.enterprise.gateway.NativeRequestRegistrationStore.prove:61",
+        "kind": "TRANSACTION",
+        "startedAt": "2026-10-25T18:50:51.777892Z",
+        "finishedAt": "2026-10-25T18:50:51.813005Z",
+        "durationMillis": 35,
+        "thread": "qtp664116302-90",
+        "postgresBackendPid": 1064,
+        "queryCount": 2,
+        "queryMillis": 32,
+        "callers": [
+          "org.dromara.web.enterprise.EnterpriseStore.tx:47",
+          "org.dromara.web.enterprise.gateway.NativeDiagnosticWorkbenchEmployee.lambda$run$3:113",
+          "org.dromara.web.enterprise.EnterpriseSessions.requireDesktopOrigin:256",
+          "org.dromara.web.enterprise.gateway.NativeRequestRegistrationStore.prove:61"
+        ],
+        "outcome": "commit"
+      },
+      {
+        "stage": "org.dromara.web.enterprise.gateway.NativeRequestRegistrationStore.prove:62",
+        "kind": "TRANSACTION",
+        "startedAt": "2026-10-25T18:50:51.813467Z",
+        "finishedAt": "2026-10-25T18:50:51.894961Z",
+        "durationMillis": 81,
+        "thread": "qtp664116302-90",
+        "postgresBackendPid": 1064,
+        "queryCount": 13,
+        "queryMillis": 74,
+        "callers": [
+          "org.dromara.web.enterprise.EnterpriseStore.tx:47",
+          "org.dromara.web.enterprise.gateway.NativeRequestRegistrationStore.prove:62",
+          "org.dromara.web.enterprise.gateway.DesktopRequestRegistrationController.prove:31",
+          "org.dromara.web.enterprise.gateway.NativeDiagnosticWorkbenchEmployee$4.doFilterInternal:185"
+        ],
+        "outcome": "commit"
+      },
+      {
+        "stage": "org.dromara.web.enterprise.gateway.NativeRequestAdmissionStore.admit:29",
+        "kind": "TRANSACTION",
+        "startedAt": "2026-10-25T18:50:52.097585Z",
+        "finishedAt": "2026-10-25T18:50:53.163769Z",
+        "durationMillis": 1066,
+        "thread": "qtp531204642-80",
+        "postgresBackendPid": 1066,
+        "queryCount": 158,
+        "queryMillis": 908,
+        "callers": [
+          "org.dromara.web.enterprise.EnterpriseStore.tx:47",
+          "org.dromara.web.enterprise.gateway.NativeRequestAdmissionStore.admit:29",
+          "org.dromara.web.enterprise.gateway.GatewayRequestRegistrationController.admit:39",
+          "org.dromara.web.enterprise.gateway.GatewayServiceFilter.doFilterInternal:22"
+        ],
+        "outcome": "commit"
+      },
+      {
+        "stage": "org.dromara.web.enterprise.gateway.NativeRequestAdmissionStore.executionDeadline:94",
+        "kind": "TRANSACTION",
+        "startedAt": "2026-10-25T18:50:53.177579Z",
+        "finishedAt": "2026-10-25T18:50:53.229482Z",
+        "durationMillis": 51,
+        "thread": "qtp531204642-52",
+        "postgresBackendPid": 1066,
+        "queryCount": 8,
+        "queryMillis": 45,
+        "callers": [
+          "org.dromara.web.enterprise.EnterpriseStore.tx:47",
+          "org.dromara.web.enterprise.gateway.NativeRequestAdmissionStore.executionDeadline:94",
+          "org.dromara.web.enterprise.gateway.GatewayRequestRegistrationController.executionDeadline:35",
+          "org.dromara.web.enterprise.gateway.GatewayServiceFilter.doFilterInternal:22"
+        ],
+        "outcome": "commit"
+      }
+    ],
+    "comparison": "Single actual request, no same-load V1 baseline or p50/p95/p99; no whole-performance claim"
+  },
+  "previousFailure": {
+    "archive": "/tmp/litellm-native-atomic-compose-r7-20261026",
+    "status": "MODEL_COMPLETED_VERIFIER_FAILED",
+    "exitCode": 1,
+    "tests": 10,
+    "passed": 9,
+    "failed": 1,
+    "analysis": {
+      "path": "/tmp/litellm-native-atomic-compose-r7-20261026/reload-baseline-analysis.json",
+      "sha256": "6230951ac30158b87845ab79af57277f68d76cc1ea92bc3c241bb21bb55584ed"
+    },
+    "correction": "Wait for the original accepted CLOSED generation closure before freezing reload baseline. No post-reload mutation exemption.",
+    "changedRuntimeInputs": [
+      "desktop-app/scripts/verify-workbench-native-chat.mjs"
+    ],
+    "productionClassChanges": []
+  },
+  "artifacts": [
+    {
+      "path": "/tmp/litellm-native-atomic-compose-r8-20261026/maven.log",
+      "sha256": "a49bc111c87d3a220de1099c1168d7e4aec8f55d9201911d968bedb9f621adb4"
+    },
+    {
+      "path": "/tmp/litellm-native-atomic-compose-r8-20261026/verification.json",
+      "sha256": "8e4b52f87fa4d108129d965c7f62ea8974f9061ef5a6297be76ee34cd8b6fba6"
+    },
+    {
+      "path": "/tmp/litellm-native-atomic-compose-r8-20261026/inputs-before.json",
+      "sha256": "c09f0332cb121bdd642b7f236eb88683634537b25c5775099746ff926206b0e3"
+    },
+    {
+      "path": "/tmp/litellm-native-atomic-compose-r8-20261026/inputs-after.json",
+      "sha256": "c09f0332cb121bdd642b7f236eb88683634537b25c5775099746ff926206b0e3"
+    },
+    {
+      "path": "/tmp/litellm-native-atomic-compose-r8-20261026/configuration-inputs-before.json",
+      "sha256": "46ed54b203f277edbf897a0364a26fe0d9b38ea5ba18374592ed571bcf5a4eb0"
+    },
+    {
+      "path": "/tmp/litellm-native-atomic-compose-r8-20261026/configuration-inputs-after.json",
+      "sha256": "46ed54b203f277edbf897a0364a26fe0d9b38ea5ba18374592ed571bcf5a4eb0"
+    },
+    {
+      "path": "/tmp/litellm-native-atomic-compose-r8-20261026/production-classes.json",
+      "sha256": "9443e9ec501cbd23b9639b3d8b7dc63818e635ed108d9270760ba065d0b2cf01"
+    },
+    {
+      "path": "/tmp/litellm-native-atomic-compose-r8-20261026/target-reports/native-diagnostic-workbench-employee.json",
+      "sha256": "4040c3f53fdf22923cbf990fc729ea21fbc39dcdcf6c5c3fb54fbe9b8f13eff9"
+    },
+    {
+      "path": "/tmp/litellm-native-atomic-compose-r8-20261026/target-reports/native-diagnostic-workbench-employee-chat-node.json",
+      "sha256": "7d7181ea3df2818e6ac0f2df5fcaba4636c054052df2ed7186053fc285428248"
+    },
+    {
+      "path": "/tmp/litellm-native-atomic-compose-r8-20261026/target-reports/native-diagnostic-workbench-employee-node.json",
+      "sha256": "567e09f9699c4288e1e99648ebd674a22cfecce0ee33abdf8bf483a8559898fd"
+    },
+    {
+      "path": "/tmp/litellm-native-atomic-compose-r8-20261026/target-reports/native-diagnostic-workbench-employee-cleanup.json",
+      "sha256": "4e02516e1e59bfc66ead0c69c952e5b7641fe12a0a2f202a9653551815db7d52"
+    },
+    {
+      "path": "/tmp/litellm-native-atomic-compose-r8-20261026/target-reports/TEST-org.dromara.web.enterprise.gateway.NativeDiagnosticWorkbenchIT.xml",
+      "sha256": "c5adf02bfcc718fb8374d447a29a9aac8a6afc1e25d8433c02ae9e918f58530c"
+    },
+    {
+      "path": "/tmp/litellm-native-atomic-compose-r8-20261026/target-reports/TEST-org.dromara.web.enterprise.gateway.NativeRequestRegistrationControllerTest.xml",
+      "sha256": "b9da63c54d2d8f5b83809ef8a7b98e6606d2a1fc9e84e226263ba82c24471b8a"
+    }
+  ],
+  "boundaries": [
+    "Local Compose mock enterprise license; no alteration of original license checks or formal enterprise acceptance",
+    "Actual Main/preload/original App and pinned Codex app-server; login transport, initial model/provider/catalog inputs, price audit and supplier responses include explicit local fixtures",
+    "Single native worker and one employee HTTP request; this does not prove all ingress paths, multi-worker/restart/revoke or multiple candidate adoptions",
+    "Gateway V2 JSON and SSE have separate component evidence; this actual round proves desktop SSE only",
+    "Native spend readback uses local fixture prices and usage, not a paid supplier invoice; native reservation/release and full layered budget boundaries remain open",
+    "Final admission retains repeated source checks and root/control locks; PF05/PF07 and full same-load performance acceptance remain open"
+  ],
+  "supplierPaidCalls": 0,
+  "supplierCostCny": "0.00",
+  "formalEnterpriseAcceptance": false,
+  "closedPerformanceItems": [],
+  "goalComplete": false
+}

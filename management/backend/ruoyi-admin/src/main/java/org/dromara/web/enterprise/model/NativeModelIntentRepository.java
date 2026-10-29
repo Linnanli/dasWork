@@ -48,11 +48,17 @@ public final class NativeModelIntentRepository {
             || !row.get("config_digest").equals(mapping.configDigest()) || mapping.credentialVersion()!=null
             || mapping.upstreamModel()==null)throw sourceUnavailable();
         var values=NativeCostSchema.readEvidence(row.get("effective_cost_snapshot").toString());var fields=new TreeMap<String,BigDecimal>();
+        Map<String,Object> offPeak=Map.of();
+        if(values.containsKey("off_peak_pricing")){
+            if(!(values.get("off_peak_pricing") instanceof Map<?,?> raw))throw sourceUnavailable();
+            offPeak=new LinkedHashMap<>();for(var entry:raw.entrySet()){if(!(entry.getKey() instanceof String key))throw sourceUnavailable();offPeak.put(key,entry.getValue());}
+        }
         for(Object key:values.keySet()){
+            if("off_peak_pricing".equals(key))continue;
             Object value=values.get(key);if(!(key instanceof String name) || !(value instanceof Number))throw sourceUnavailable();
             try{fields.put(name,new BigDecimal(value.toString()));}catch(NumberFormatException invalid){throw sourceUnavailable();}
         }
-        var cost=new NativeModelApiAdapter.CostConfiguration(row.get("cost_catalog_id").toString(),row.get("cost_catalog_version").toString(),row.get("cost_catalog_digest").toString(),row.get("currency").toString(),fields);
+        var cost=new NativeModelApiAdapter.CostConfiguration(row.get("cost_catalog_id").toString(),row.get("cost_catalog_version").toString(),row.get("cost_catalog_digest").toString(),row.get("currency").toString(),fields,offPeak);
         if(!cost.effectiveDigest().equals(row.get("effective_cost_digest")))throw sourceUnavailable();
         var identity=new NativeModelApiAdapter.Identity(model,revision,price,row.get("deployment_id").toString(),command,operation);
         String upstream=mapping.upstreamModel().startsWith("openai/")?mapping.upstreamModel():"openai/"+mapping.upstreamModel();

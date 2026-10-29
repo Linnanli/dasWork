@@ -11,7 +11,12 @@ import { setTimeout as delay } from 'node:timers/promises'
 export class NativeDiagnosticConfirmation {
   constructor(
     private readonly journal: NativeDiagnosticCaseJournal,
-    private readonly identity: ExecutionIdentity
+    private readonly identity: Pick<
+      ExecutionIdentity,
+      | 'findNativeDiagnosticHold'
+      | 'confirmNativeDiagnosticCase'
+      | 'readNativeDiagnosticCaseConfirmation'
+    >
   ) {}
 
   async confirm(

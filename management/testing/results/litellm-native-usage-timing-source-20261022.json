@@ -1,0 +1,85 @@
+{
+  "status": "PARTIAL",
+  "overallGoalComplete": false,
+  "incrementStatus": "PASS",
+  "task": "L21 native timing source qualification only; application fields remain unimplemented",
+  "asOf": "2026-10-22T14:13:22.080589+00:00",
+  "applicationIntegrationComplete": false,
+  "scope": "Pinned, offline helper/source inspection; no gateway startup, actual native API, full writer or model call. CSV increment remains separately recorded.",
+  "script": {
+    "path": "management/testing/native-source-contract/check-usage-timing.py",
+    "sha256": "9ea92642d615a7afbd81eda94d8d49cd3c6c2b490f380ebcd927593ca9d9be81"
+  },
+  "results": {
+    "status": "PASS",
+    "helperCases": 9,
+    "sourceChecks": 5,
+    "sourceSha256": {
+      "proxy/db/db_spend_update_writer.py": "26af6692e69467a85fc7d9fdf27bd86d5719c376241899a9134ae4ed929f9640",
+      "repositories/daily_activity_sql.py": "d6fcf4991bb83396e64dc7eed8c0fc470c7bfbac0d1b7848680e7938ef0df5af",
+      "proxy/management_endpoints/common_daily_activity.py": "535ec0e1a97ae191657dd76b1c35466902510fdb1e539f10903e1010ef512cb7",
+      "types/proxy/management_endpoints/common_daily_activity.py": "e0f9521167c5655d631141a558221087c55e74014fae59bd3200cf2b33879c91"
+    },
+    "supports": [
+      "recorded successful non-internal call timing",
+      "valid zero milliseconds is a timed sample",
+      "sum milliseconds divided by timed sample count, never all requests"
+    ],
+    "doesNotProve": [
+      "writer execution or real latency",
+      "all model calls",
+      "business end-to-end latency",
+      "all-success coverage",
+      "TTFT",
+      "percentiles",
+      "Shanghai day boundaries"
+    ],
+    "supplierCalls": 0
+  },
+  "runtime": {
+    "image": "daswork/litellm-native-policy:246c0e12-budget-patch-v1",
+    "imageId": "sha256:8d5d95ef09a7eb0f8fa51dbdb6f3f4a075c2c7a7858ef050d2b87cb80ecb311c",
+    "network": "none",
+    "runLabel": "a0442201",
+    "labelAudit": [
+      {
+        "kind": "container",
+        "remaining": []
+      },
+      {
+        "kind": "network",
+        "remaining": []
+      },
+      {
+        "kind": "volume",
+        "remaining": []
+      }
+    ],
+    "exitCode": 0
+  },
+  "covered": [
+    "Actual pinned source hash verified for all four files. Native pure helper extracted using AST with deferred type annotations, without changing its function body. Nine explicit input/status/internal-call cases pass.",
+    "Five source-check groups: unique helper, exact writer sample/sum expressions, SQL sum fields, response metadata mapping, DTO defaults and absence of TTFT/percentile fields.",
+    "Only successful, non-internal, valid nonnegative integer milliseconds contribute. A true0ms timing sample counts; missing/invalid/failed/internal do not. Mean denominator is timed_requests, not all api_requests.",
+    "Metadata calls the denominator total_timed_requests; daily metrics uses timed_requests. Both numerator and denominator have default0, so count0 cannot be displayed as an observed0ms mean."
+  ],
+  "boundaries": [
+    "Pure helper and source contract, not execution of full native writer or instrumentation. No proof of real latency, complete timing coverage, model-only call kind, business end-to-end time, TTFT, P50/P95 or Shanghai day semantics.",
+    "No backend DTO, UI or CSV timing fields added yet. Actual native API aggregation with timed samples, permission/fault behavior and frontend integration remain necessary.",
+    "No formal enterprise license, CNY cost or budget acceptance; full L21/L23 and overall goal remain open."
+  ],
+  "resourceAudit": "Only a0442201 containers/networks/volumes inspected; all empty after --rm source/probe containers. Not a historical audit.",
+  "cost": {
+    "supplierCalls": 0,
+    "addedCny": "0.00",
+    "cumulativeCapCny": "1.00",
+    "capReset": false
+  },
+  "evidence": [
+    {
+      "path": "/tmp/litellm-a04-usage-timing-source-attempt-01-20261022/manifest.json",
+      "sha256": "0d58a33b53bebbf7037022f54f5279010c056280c3c1b10d36623dc84b2ae075",
+      "entries": 13
+    }
+  ]
+}

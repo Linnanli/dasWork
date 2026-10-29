@@ -30,15 +30,17 @@ public final class NativeModelCheckSpendLogReadService {
     private final NativeModelCheckReadService checks;
     private final NativeModelCheckKeyJournal keys;
     private final ObjectProvider<NativeV1AdminAdapter> nativeAdmin;
+    private final NativeModelCheckFeeJournal fees;
 
     public NativeModelCheckSpendLogReadService(EnterpriseStore store, EnterpriseSessions sessions,
                                                NativeModelCheckReadService checks, NativeModelCheckKeyJournal keys,
-                                               ObjectProvider<NativeV1AdminAdapter> nativeAdmin) {
+                                               ObjectProvider<NativeV1AdminAdapter> nativeAdmin,NativeModelCheckFeeJournal fees) {
         this.store = store;
         this.sessions = sessions;
         this.checks = checks;
         this.keys = keys;
         this.nativeAdmin = nativeAdmin;
+        this.fees = fees;
     }
 
     public Observation refresh(EnterpriseActor actor, String rawOperationId, String caseId) {
@@ -66,28 +68,37 @@ public final class NativeModelCheckSpendLogReadService {
         var admin = nativeAdmin.getIfAvailable();
         if (admin == null) throw new EnterpriseException("NATIVE_MANAGEMENT_NOT_READY", 503,
             "原生管理读取尚未配置");
-        Optional<NativeV1AdminAdapter.DiagnosticSpendLog> observed;
+        var source=fees.begin(operationId,caseId,admin.channelDigest());
+        Optional<NativeV1AdminAdapter.SpendLog> observed;
         try {
             observed = admin.observeDiagnosticSpendByPolicyCallId(journal.original().diagnosticKey(),
                 acknowledgement.fingerprint(), journal.original().deploymentId(), callId);
         } catch (RuntimeException nativeFailure) {
             requireSameAdmin(actor, sessionRef);
             checks.read(actor, operationId);
-            return empty(operationId, caseId, ordinal, "UNKNOWN");
+            return retain(actor,sessionRef,source,empty(operationId, caseId, ordinal, "UNKNOWN"));
         }
         requireSameAdmin(actor, sessionRef);
         checks.read(actor, operationId);
-        if (observed.isEmpty()) return empty(operationId, caseId, ordinal, "MISSING");
+        if (observed.isEmpty()) return retain(actor,sessionRef,source,empty(operationId, caseId, ordinal, "MISSING"));
         var log = observed.get();
         if (!callId.equals(log.litellmCallId())
             || !acknowledgement.fingerprint().equals(log.keyFingerprint())
             || !journal.original().deploymentId().equals(log.deploymentId())
             || !journal.original().diagnosticKey().route().equals(log.route())
-            || !"UNVERIFIED".equals(log.currencyEvidence())) throw unavailable();
-        return new Observation(operationId, caseId, ordinal, "PRESENT", log.requestId(),
+            || !"UNVERIFIED".equals(log.currencyEvidence())) {
+            retain(actor,sessionRef,source,empty(operationId,caseId,ordinal,"UNKNOWN"));
+            throw unavailable();
+        }
+        return retain(actor,sessionRef,source,new Observation(operationId, caseId, ordinal, "PRESENT", log.requestId(),
             log.rawSpend().toPlainString(), log.currencyEvidence(), log.status(),
             log.startedAt().toString(), log.endedAt().toString(), log.observedAt().toString(),
-            "LITELLM_SPEND_LOGS_V2");
+            "LITELLM_SPEND_LOGS_V2"));
+    }
+
+    private Observation retain(EnterpriseActor actor,String sessionRef,NativeModelCheckFeeJournal.Source source,Observation reading) {
+        fees.record(actor,sessionRef,source,reading);
+        return reading;
     }
 
     private EnterpriseActor requireSameAdmin(EnterpriseActor actor, String sessionRef) {

@@ -1,0 +1,306 @@
+{
+  "schemaVersion": 1,
+  "date": "2026-10-25",
+  "round": "r3",
+  "recordedAt": "2026-10-25T12:35:00.864840+00:00",
+  "status": "PASS",
+  "fullPlanCompleted": false,
+  "sourceManifest": "/tmp/litellm-permission-refresh-r3-20261025/source-sha256.json",
+  "sourceArchive": "/tmp/litellm-permission-refresh-r3-20261025/sources",
+  "frozenInputs": 2737,
+  "sourceChangesDuringRun": [],
+  "java": {
+    "buildSuccess": true,
+    "totals": {
+      "tests": 31,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "suites": [
+      {
+        "name": "org.dromara.web.enterprise.model.NativeModelPermissionFailureReadControllerTest",
+        "tests": 1,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "cases": [
+          {
+            "name": "historyRequiresCurrentAdministratorOneContractAndOnlyPagination",
+            "status": "PASS"
+          }
+        ]
+      },
+      {
+        "name": "org.dromara.web.enterprise.model.NativeModelPermissionProjectionTest",
+        "tests": 7,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "cases": [
+          {
+            "name": "mixedSourceVersionsAndDuplicateSubjectsCannotBecomeOneBatch",
+            "status": "PASS"
+          },
+          {
+            "name": "disabledOrUnqualifiedModelCannotAppearEvenWhenAllGrantsAllowIt",
+            "status": "PASS"
+          },
+          {
+            "name": "departmentProjectionUsesEveryAncestorAndEmployeeRestrictionRemainsSeparate",
+            "status": "PASS"
+          },
+          {
+            "name": "aKeyRemainsBoundToExactlyItsSelectedModelAndPriceRevision",
+            "status": "PASS"
+          },
+          {
+            "name": "departmentMoveAndAccountDisableRecomputeTheAffectedEmployee",
+            "status": "PASS"
+          },
+          {
+            "name": "emptyExplicitScopeBlocksAllDescendantsAndInheritanceAddsNoRestriction",
+            "status": "PASS"
+          },
+          {
+            "name": "missingOrAmbiguousBindingsPreventPublishingAnIncompleteProjection",
+            "status": "PASS"
+          }
+        ]
+      },
+      {
+        "name": "org.dromara.web.enterprise.model.NativeModelPermissionSyncWorkerTest",
+        "tests": 6,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "cases": [
+          {
+            "name": "slowObservationsAreBoundedAndDoNotStopNativeWriteScheduling",
+            "status": "PASS"
+          },
+          {
+            "name": "explicitDriverWithoutObservationRetainsOriginalWriteFailureHandling",
+            "status": "PASS"
+          },
+          {
+            "name": "closingBeforeStartPreventsAnyWork",
+            "status": "PASS"
+          },
+          {
+            "name": "aFailedObservationDoesNotKillItsRecurringJob",
+            "status": "PASS"
+          },
+          {
+            "name": "idleObservationJobsShareOneDatabasePollAndResumeAfterTheOriginalInterval",
+            "status": "PASS"
+          },
+          {
+            "name": "invalidConcurrencyCannotStartUnboundedBackgroundWork",
+            "status": "PASS"
+          }
+        ]
+      },
+      {
+        "name": "org.dromara.web.enterprise.gateway.NativeExecutionCredentialIT",
+        "tests": 17,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "cases": [
+          {
+            "name": "permissionRefreshConcurrentWorkersDoNotDuplicateAnInFlightTeam",
+            "status": "PASS"
+          },
+          {
+            "name": "permissionRefreshCapacityComparesThirtyDepartmentsWithTheSameBoundedNativeDelay",
+            "status": "PASS"
+          },
+          {
+            "name": "permissionSyncLostWriteReplySurvivesServiceReconstructionWithoutAnotherPost",
+            "status": "PASS"
+          },
+          {
+            "name": "permissionEffectivenessMissingEvidenceRefusesIssueWithoutNativeCallsButKeepsMappingDiagnostics",
+            "status": "PASS"
+          },
+          {
+            "name": "permissionEffectivenessFailureHistoryRetainsOriginalPhaseAndTimesWithoutLeakingOrRetrying(String)[1]",
+            "status": "PASS"
+          },
+          {
+            "name": "permissionEffectivenessFailureHistoryRetainsOriginalPhaseAndTimesWithoutLeakingOrRetrying(String)[2]",
+            "status": "PASS"
+          },
+          {
+            "name": "permissionEffectivenessFailureHistoryRetainsOriginalPhaseAndTimesWithoutLeakingOrRetrying(String)[3]",
+            "status": "PASS"
+          },
+          {
+            "name": "permissionEffectivenessFailureHistoryRetainsOriginalPhaseAndTimesWithoutLeakingOrRetrying(String)[4]",
+            "status": "PASS"
+          },
+          {
+            "name": "permissionSyncConcurrentWorkersShareOnePostAndSchedulerFailureDoesNotLoseIntent",
+            "status": "PASS"
+          },
+          {
+            "name": "permissionSyncUnknownOriginalResultNeverChangesItsPersistedProcessOrAcknowledgesReadback",
+            "status": "PASS"
+          },
+          {
+            "name": "permissionEffectivenessProbeMismatchIsPersistedUnknownWithoutRewritingTeamOrIssuingKey",
+            "status": "PASS"
+          },
+          {
+            "name": "permissionEffectivenessCurrentBatchAndActualIngressMustStillMatchAtUse",
+            "status": "PASS"
+          },
+          {
+            "name": "permissionEffectivenessBeforeCommitFailureRollsBackIntentAndLeavesOriginalCleanupAvailable",
+            "status": "PASS"
+          },
+          {
+            "name": "permissionEffectivenessRestoredGrantWaitsForOriginalPermissionKeyCleanup",
+            "status": "PASS"
+          },
+          {
+            "name": "permissionRefreshRunsOtherDepartmentsWhileOneObservationIsBlocked",
+            "status": "PASS"
+          },
+          {
+            "name": "permissionEffectivenessExpiredAuthenticationCannotBeRenewedByMetadataRead",
+            "status": "PASS"
+          },
+          {
+            "name": "permissionEffectivenessFailureSupersedesPriorSuccessAndReconstructionCannotReuseIt",
+            "status": "PASS"
+          }
+        ]
+      }
+    ]
+  },
+  "capacity": {
+    "departments": 30,
+    "observationConcurrency": 4,
+    "injectedNativeDelayMillis": 200,
+    "sequentialCycleMillis": 15338,
+    "signedIngressAndNativeObservationFixtures": true,
+    "jdbcPool": "DriverManagerDataSource: unpooled",
+    "concurrentCycleMillisIncludingTwoSecondStartup": 9906,
+    "completedDepartments": 30,
+    "peakNativeObservations": 4,
+    "activeNativeObservationsAfterStop": 0,
+    "latestStatesAfterStop": [
+      {
+        "state": "MATCHED",
+        "attempts": 60
+      },
+      {
+        "state": "PENDING",
+        "attempts": 2
+      }
+    ],
+    "supplierCalls": 0,
+    "comparison": {
+      "sequentialBaseline": "Direct sequential observation ticks; no former periodic scheduler wait included.",
+      "concurrentBaseline": "Four managed periodic observation jobs; includes the two-second initial delay.",
+      "cycleReductionPercent": 35.42,
+      "rawStateFieldNote": "latestStatesAfterStop groups all retained attempts, not latest per Team. Sixty MATCHED records span two cycles; two PENDING remain. This does not prove all Teams are currently usable."
+    }
+  },
+  "identity": {
+    "enterpriseClasses": 733,
+    "changedProductionClassesFromPreviousFeature": [
+      "management/backend/ruoyi-admin/target/classes/org/dromara/web/enterprise/model/NativeModelPermissionEffectivenessService$1.class",
+      "management/backend/ruoyi-admin/target/classes/org/dromara/web/enterprise/model/NativeModelPermissionEffectivenessService$Attempt.class",
+      "management/backend/ruoyi-admin/target/classes/org/dromara/web/enterprise/model/NativeModelPermissionEffectivenessService.class",
+      "management/backend/ruoyi-admin/target/classes/org/dromara/web/enterprise/model/NativeModelPermissionSyncWorker.class"
+    ],
+    "jarClassMismatch": [],
+    "jarSha256": "4721736ac38c52de8530e412ba2d5e8e5382c6234148a5d34ba26035f85a351e",
+    "existingMigrations": 38,
+    "existingMigrationChanges": []
+  },
+  "cleanup": {
+    "ownedContainerIds": [
+      "061e4e241f234b822df593684804369a9c3250d6dbeb794fd89b1e226085d507",
+      "76e87494c6c8a8fdc59933547f97a19d70ce9045a511e841dac97fddaf6d5162",
+      "f7dd5d62d06fcc8fd66e7a91d247659a7f83e881cad5dc7c232f1fe416338b77"
+    ],
+    "remainingOwnedContainers": [],
+    "preexistingContainerCount": 28,
+    "missingPreexistingContainers": []
+  },
+  "supplierCalls": 0,
+  "supplierCostIncrementCny": "0.00",
+  "scope": "Bounded background authentication observation concurrency, independent native management write scheduling; real PG, signed synthetic ingress and injected native-read delay. No model request or upstream supplier call.",
+  "boundaries": [
+    "Capacity comparison uses 30 departments, four observation jobs, unpooled JDBC and 200ms explicitly injected native delay. It is not production fleet capacity or a percentile benchmark.",
+    "Latest PENDING/UNKNOWN and the original ten-second expiry continue to invalidate earlier evidence; no authority is inferred from historical successful counts.",
+    "Actual Main/candidate/revocation/restart full chain, original sender unavailable recovery, PF03/PF04 and full L01-L23 remain open."
+  ],
+  "priorFailedRounds": [
+    "/tmp/litellm-permission-refresh-r1-20261025/result.json",
+    "/tmp/litellm-permission-refresh-r2-20261025/result.json"
+  ],
+  "artifacts": {
+    "/tmp/litellm-permission-refresh-r3-20261025/before-container-ids.txt": "6604b616ad8706cfa70aef7d791efd74d06d111ced6596e9e8e6644d349ff22d",
+    "/tmp/litellm-permission-refresh-r3-20261025/result.json": "edd6d0e66ab70e50ddb79eb6ae3fa213a8d79aeadedc6d1a93edc4b9499927e8",
+    "/tmp/litellm-permission-refresh-r3-20261025/source-sha256.json": "4848cd176b93184f1df3bd7d7451a64d6c563a4e317a917939464916f01caec1",
+    "/tmp/litellm-permission-refresh-r3-20261025/commands.json": "f549436725ff978fe13141da94b8358d810184c255a2664caeea9ac3086cdb20",
+    "/tmp/litellm-permission-refresh-r3-20261025/cleanup.json": "988f05375c9049d978a6f871ba3fc98c5c05a1e8d60c32d364fa0a32d81ef7fd",
+    "/tmp/litellm-permission-refresh-r3-20261025/java.log": "9008d30f21217507d6ba53acd797614e194ce9bde3e961dd0095111f2db00ef8",
+    "/tmp/litellm-permission-refresh-r3-20261025/TEST-org.dromara.web.enterprise.model.NativeModelPermissionFailureReadControllerTest.xml": "cadd417bd621f14f069bd37a5d2e9cc33f516cc643cd0c3d63b51b75f6fe9d32",
+    "/tmp/litellm-permission-refresh-r3-20261025/started-at.txt": "17a035767d4fc0361de302a53f5b269b89dc887376e09616db210ed4fef654e7",
+    "/tmp/litellm-permission-refresh-r3-20261025/TEST-org.dromara.web.enterprise.model.NativeModelPermissionProjectionTest.xml": "47f23cde03289f1fbe3643e068345ab1de42d31798e9c9c32816ee2bf7d0be7d",
+    "/tmp/litellm-permission-refresh-r3-20261025/changes-from-r2.json": "4e7f423bdef9b72692d200b126fa94646ceec25951d56a3cfeddfebed6ffbea0",
+    "/tmp/litellm-permission-refresh-r3-20261025/compiled-sha256.json": "562f47915df552ffbdfbe0e9857bcf5b8b7ae2938b8c9191233861c486309bfe",
+    "/tmp/litellm-permission-refresh-r3-20261025/native-permission-refresh-capacity.json": "623d04da7c0448304a62033c9600b6c44f632092e5e613d2bbb05cf28b71a70d",
+    "/tmp/litellm-permission-refresh-r3-20261025/TEST-org.dromara.web.enterprise.model.NativeModelPermissionSyncWorkerTest.xml": "3d2cfa202eb73e0e7a659a3d02fcea7335c41ff105f91e445c6a4950cce9574a",
+    "/tmp/litellm-permission-refresh-r3-20261025/TEST-org.dromara.web.enterprise.gateway.NativeExecutionCredentialIT.xml": "18ed10b0e3ad80cfbda29ee3fffe1842f99449a70e289a8ddbe79c4fbb10b4f8"
+  },
+  "priorFailureDetails": [
+    {
+      "round": "r1",
+      "status": "FAILED_TEST_COMPILATION",
+      "cause": "New test read scope from administrator Status instead of the internal Plan; no tests executed. Corrected only the test lookup.",
+      "result": "/tmp/litellm-permission-refresh-r1-20261025/result.json"
+    },
+    {
+      "round": "r2",
+      "status": "FAIL",
+      "tests": 30,
+      "passed": 27,
+      "failures": 3,
+      "errors": 0,
+      "skipped": 0,
+      "cause": "New Spring test contexts lacked worker enabling properties; no managed workers were created. Added enabling properties and bean-count assertions.",
+      "result": "/tmp/litellm-permission-refresh-r2-20261025/result.json"
+    },
+    {
+      "round": "r3",
+      "status": "PASS",
+      "tests": 31,
+      "note": "Also added production idle database backoff and its unit test after r2; reran the complete affected selection. Final 31-case success is one build, not aggregated from failed rounds."
+    }
+  ],
+  "verificationCommand": "/tmp/litellm-permission-refresh-r3-20261025/commands.json",
+  "postVerificationDocumentation": {
+    "recordedAt": "2026-10-25T12:41:38.922623+00:00",
+    "files": {
+      "docs/specs/litellm-native-performance-design.md": "f674ca6619156a64feb91e6dd209bc2bf398c54b94e93c63336e05701d192f48",
+      "docs/specs/litellm-a04-implementation-plan.md": "dee630fa66566fbcc0f7cd0510e02c0ad32678a990b1388ebea5ff1dccd9e4a7",
+      "docs/specs/litellm-a04-development-20261025.md": "fde78f740a3d466752ae7fd983ce9b062f4c59ab98744fc650704d4fe3ed20b0",
+      "docs/specs/litellm-a04-t01-contract-checklist.md": "61c650bc23e5fbbedbddc53b663ee6765b60fab1a271c36f17c2a7c97d7f1958",
+      "docs/adr/2026-10-25-litellm-permission-effectiveness.md": "3dadebd99ca457b8e5dcdb3e3b59549c077cfdd8a85765b042ce1acdd34b39cb",
+      "docs/adr/2026-10-25-litellm-permission-refresh-concurrency.md": "d491859d3127ea69667df9e79f7ce80f246eeb8194ffcfc020ed1e54eedd125f",
+      "management/testing/README.md": "21937256c0f3b29bdf91032abd2735a311cfc99db43ae7cc51fea0a2baaf294a"
+    },
+    "localFileLinksChecked": 509,
+    "missingLocalFileLinks": [],
+    "scopedGitDiffCheck": "PASS",
+    "frozenInputChangesAfterDocumentation": [],
+    "note": "Documentation and result metadata only after terminal r3 verification; no application test rerun."
+  }
+}

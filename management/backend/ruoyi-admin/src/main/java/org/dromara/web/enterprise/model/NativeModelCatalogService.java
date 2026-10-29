@@ -3,6 +3,7 @@ package org.dromara.web.enterprise.model;
 import org.dromara.web.enterprise.*;
 import org.dromara.web.enterprise.command.CommandDigest;
 import org.dromara.web.enterprise.credential.NativeModelCredentialReferences;
+import org.dromara.web.enterprise.credential.NativeCredentialIntentRepository;
 import org.dromara.web.enterprise.gateway.*;
 import org.dromara.web.enterprise.integration.*;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
@@ -25,9 +26,15 @@ public final class NativeModelCatalogService {
     private final EnterpriseStore store;private final EnterpriseSessions sessions;private final AiJson json;private final AiCatalogPolicy policy;
     private final CommandDigest digest;private final AiControlService control;private final NativeModelRegistrationService registration;
     private final NativeModelCredentialReferences references;
+    private final NativeCredentialIntentRepository credentialIntents;
     public NativeModelCatalogService(EnterpriseStore store,EnterpriseSessions sessions,AiJson json,AiCatalogPolicy policy,CommandDigest digest,
-        AiControlService control,NativeModelRegistrationService registration,NativeModelCredentialReferences references){
-        this.store=store;this.sessions=sessions;this.json=json;this.policy=policy;this.digest=digest;this.control=control;this.registration=registration;this.references=references;
+        AiControlService control,NativeModelRegistrationService registration,NativeModelCredentialReferences references,
+        NativeCredentialIntentRepository credentialIntents){
+        this.store=store;this.sessions=sessions;this.json=json;this.policy=policy;this.digest=digest;this.control=control;this.registration=registration;this.references=references;this.credentialIntents=credentialIntents;
+    }
+    /** Nonsecret instance identity for deployment-owned price authority; same actor and organization lock as catalog reads. */
+    public String enterpriseId(EnterpriseActor actor) {
+        return read(actor,()->store.jdbc().queryForObject("select public_id::text from enterprise_ai_desktop_identity where instance_id=1",String.class));
     }
     public RevisionResult addRevision(EnterpriseActor actor,String origin,String id,CreateRevision request){
         if(request==null)throw AiJson.invalid();requireVersion(request.contractVersion(),request.executionBackend());
@@ -69,26 +76,46 @@ public final class NativeModelCatalogService {
             var source=credential(AiJson.version(revision.providerId(),false),AiJson.version(revision.providerConfigVersion(),false),AiJson.version(revision.credentialVersion(),false));
             if(!"CNY".equals(request.currency()))throw gap();
             var sources=sources(model,request.sourceRefs());var fields=new TreeMap<String,BigDecimal>();var views=new ArrayList<CostFieldView>();
-            if(request.fields()==null || request.fields().isEmpty() || request.fields().size()>32)throw AiJson.invalid();
-            for(var field:request.fields()){
-                if(field==null || field.name()==null || !"CNY_PER_TOKEN".equals(field.unit()) || field.sourceIndex()==null || field.sourceIndex()<0 || field.sourceIndex()>=sources.size() || fields.containsKey(field.name()))throw AiJson.invalid();
-                if(!Set.of("input_cost_per_token","output_cost_per_token","cache_read_input_token_cost").contains(field.name()))throw gap();
-                var amount=new BigDecimal(AiCatalogPolicy.price(field.amount()));String zero=field.zeroPriceReason();
-                if(amount.signum()==0)zero=AiCatalogPolicy.text(zero,1,500);else if(zero!=null)throw AiJson.invalid();
-                fields.put(field.name(),amount);views.add(new CostFieldView(field.name(),field.unit(),amount.stripTrailingZeros().toPlainString(),sources.get(field.sourceIndex()).sourceId(),zero));
+            costFields(request.fields(),sources,fields,views);
+            var offPeak=new TreeMap<String,Object>();OffPeakPricingView offPeakView=null;
+            if(request.offPeakPricing()!=null){
+                var declared=request.offPeakPricing();var rates=new TreeMap<String,BigDecimal>();var rateViews=new ArrayList<CostFieldView>();
+                costFields(declared.fields(),sources,rates,rateViews);
+                if(declared.sourceIndex()==null || declared.sourceIndex()<0 || declared.sourceIndex()>=sources.size()
+                    || declared.windows()==null || declared.windows().isEmpty() || declared.windows().size()>64)throw AiJson.invalid();
+                var windows=new ArrayList<Map<String,Object>>();
+                for(var window:declared.windows()){
+                    if(window==null || window.hoursUtc()==null || window.weekdays()==null || window.hoursUtc().stream().anyMatch(Objects::isNull)
+                        || window.weekdays().stream().anyMatch(Objects::isNull))throw AiJson.invalid();
+                    windows.add(Map.of("hours_utc",window.hoursUtc(),"weekdays",window.weekdays()));
+                }
+                offPeak.putAll(rates);offPeak.put("windows",windows);
+                if(declared.weekdayTimezone()!=null)offPeak.put("weekday_timezone",declared.weekdayTimezone());
+                if(declared.offPeakDates()!=null)offPeak.put("off_peak_dates",declared.offPeakDates());
+                offPeakView=new OffPeakPricingView(rateViews.stream().sorted(Comparator.comparing(CostFieldView::name)).toList(),declared.windows(),sources.get(declared.sourceIndex()).sourceId(),declared.weekdayTimezone(),declared.offPeakDates());
             }
-            if(!fields.keySet().containsAll(Set.of("input_cost_per_token","output_cost_per_token","cache_read_input_token_cost")))throw new EnterpriseException("NATIVE_COST_FIELDS_INCOMPLETE",409,"请明确提供输入、输出及缓存读取成本和对应依据，未知不能当作零");
-            var cost=new NativeModelApiAdapter.CostConfiguration(request.costCatalogId(),request.costCatalogVersion(),request.costCatalogDigest(),request.currency(),fields);
+            var cost=new NativeModelApiAdapter.CostConfiguration(request.costCatalogId(),request.costCatalogVersion(),request.costCatalogDigest(),request.currency(),fields,offPeak);
             long priceId=store.nextId(),price=number(current,"next_price_revision"),version=number(current,"version")+1;String effective=AiCatalogPolicy.utc(request.effectiveAt());
-            var snapshot=new PriceView(VERSION,LITELLM_DB_API,String.valueOf(priceId),id,String.valueOf(price),request.modelRevision(),"CNY",cost.catalogId(),cost.catalogVersion(),cost.catalogDigest(),"DECLARED_UNVERIFIED",cost.effectiveDigest(),views.stream().sorted(Comparator.comparing(CostFieldView::name)).toList(),sources,effective,"PROVIDED_UNVERIFIED",List.of("NATIVE_EFFECTIVE_COST_FREEZE_UNVERIFIED","NATIVE_CNY_SOURCE_UNVERIFIED"),null);
+            var snapshot=new PriceView(VERSION,LITELLM_DB_API,String.valueOf(priceId),id,String.valueOf(price),request.modelRevision(),"CNY",cost.catalogId(),cost.catalogVersion(),cost.catalogDigest(),"DECLARED_UNVERIFIED",cost.effectiveDigest(),views.stream().sorted(Comparator.comparing(CostFieldView::name)).toList(),sources,effective,"PROVIDED_UNVERIFIED",List.of("NATIVE_EFFECTIVE_COST_FREEZE_UNVERIFIED","NATIVE_CNY_SOURCE_UNVERIFIED"),null,offPeakView);
             store.jdbc().update("insert into enterprise_ai_price_revision(id,model_id,revision,model_revision,currency,effective_at,snapshot,cost_source) values(?,?,?,?,?,?::timestamptz,?::jsonb,'LITELLM_NATIVE')",priceId,model,price,mapping,"CNY",effective,json.write(snapshot));
             for(int i=0;i<sources.size();i++)store.jdbc().update("insert into enterprise_ai_price_source_ref(model_id,price_revision,source_id,ordinal) values(?,?,?,?)",model,price,AiJson.version(sources.get(i).sourceId(),false),i);
-            store.jdbc().update("insert into enterprise_ai_native_model_revision(model_id,model_revision,price_revision,deployment_id,route,cost_catalog_id,cost_catalog_version,cost_catalog_digest,effective_cost_digest,effective_cost_snapshot,currency) values(?,?,?,?::uuid,?,?,?,?,?,?::jsonb,'CNY')",model,mapping,price,UUID.randomUUID().toString(),"dw-model-"+model+"-r"+mapping+"-p"+price,cost.catalogId(),cost.catalogVersion(),cost.catalogDigest(),cost.effectiveDigest(),NativeCostSchema.writeValues(cost.fields()));
+            store.jdbc().update("insert into enterprise_ai_native_model_revision(model_id,model_revision,price_revision,deployment_id,route,cost_catalog_id,cost_catalog_version,cost_catalog_digest,effective_cost_digest,effective_cost_snapshot,currency) values(?,?,?,?::uuid,?,?,?,?,?,?::jsonb,'CNY')",model,mapping,price,UUID.randomUUID().toString(),"dw-model-"+model+"-r"+mapping+"-p"+price,cost.catalogId(),cost.catalogVersion(),cost.catalogDigest(),cost.effectiveDigest(),NativeCostSchema.writeValues(cost.pricing()));
             references.bind(model,mapping,price,source);
             store.jdbc().update("update enterprise_ai_model set next_price_revision=next_price_revision+1,version=version+1,updated_at=now() where id=?",model);control.catalogChanged();
             var accepted=registration.acceptInCommand(actor,origin,model,mapping,price,version,request.commandId(),request.reason());
             store.audit(actor,"AI_NATIVE_MODEL_PRICE_CREATE","AI_MODEL",id,Map.of(),json.map(snapshot),request.reason());return json.map(accepted);
         })),AiContracts.Accepted.class);
+    }
+    private static void costFields(List<CostField> inputs,List<AiCatalogContracts.SourceView> sources,Map<String,BigDecimal> fields,List<CostFieldView> views){
+        if(inputs==null || inputs.isEmpty() || inputs.size()>32)throw AiJson.invalid();
+        for(var field:inputs){
+            if(field==null || field.name()==null || !"CNY_PER_TOKEN".equals(field.unit()) || field.sourceIndex()==null || field.sourceIndex()<0 || field.sourceIndex()>=sources.size() || fields.containsKey(field.name()))throw AiJson.invalid();
+            if(!Set.of("input_cost_per_token","output_cost_per_token","cache_read_input_token_cost").contains(field.name()))throw gap();
+            var amount=new BigDecimal(AiCatalogPolicy.price(field.amount()));String zero=field.zeroPriceReason();
+            if(amount.signum()==0)zero=AiCatalogPolicy.text(zero,1,500);else if(zero!=null)throw AiJson.invalid();
+            fields.put(field.name(),amount);views.add(new CostFieldView(field.name(),field.unit(),amount.stripTrailingZeros().toPlainString(),sources.get(field.sourceIndex()).sourceId(),zero));
+        }
+        if(!fields.keySet().containsAll(Set.of("input_cost_per_token","output_cost_per_token","cache_read_input_token_cost")))throw new EnterpriseException("NATIVE_COST_FIELDS_INCOMPLETE",409,"请明确提供输入、输出及缓存读取成本和对应依据，未知不能当作零");
     }
     public RevisionView getRevision(EnterpriseActor actor,String model,String revision){return read(actor,()->revision(AiJson.version(model,false),AiJson.version(revision,false)));}
     public DeploymentReference findDeployment(EnterpriseActor actor,String model,String revision,String price){
@@ -101,6 +128,49 @@ public final class NativeModelCatalogService {
             String deployment=row.get("deployment_id").toString(),route=row.get("route").toString(),cost=row.get("effective_cost_digest").toString();
             if(!("dw-model-"+id+"-r"+mapping+"-p"+pricing).equals(route) || !cost.matches("[0-9a-f]{64}"))throw sourceUnavailable();
             return new DeploymentReference(deployment,route,cost);
+        });
+    }
+    /** Immutable full pricing snapshot for a process-local comparison; never promotes the old management sample. */
+    public NativeWorkerChannelService.CostExpectation costAdoptionExpectation(EnterpriseActor actor,String model,String revision,String price) {
+        long id=AiJson.version(model,false),mapping=AiJson.version(revision,false),pricing=AiJson.version(price,false);
+        return read(actor,()->{
+            var rows=store.jdbc().queryForList("""
+                select currency,cost_catalog_id,cost_catalog_version,cost_catalog_digest,effective_cost_digest,effective_cost_snapshot
+                from enterprise_ai_native_model_revision where model_id=? and model_revision=? and price_revision=?
+                """,id,mapping,pricing);
+            if(rows.isEmpty())return null;
+            if(rows.size()!=1)throw NativeCostSchema.unavailable();
+            var row=rows.getFirst();
+            if(!"CNY".equals(row.get("currency")) || !NativeCostSchema.CATALOG_ID.equals(row.get("cost_catalog_id"))
+                || !NativeCostSchema.CATALOG_VERSION.equals(row.get("cost_catalog_version"))
+                || !NativeCostSchema.CATALOG_SHA256.equals(row.get("cost_catalog_digest")))throw NativeCostSchema.unavailable();
+            return new NativeWorkerChannelService.CostExpectation(row.get("effective_cost_digest").toString(),
+                NativeCostSchema.readEvidence(row.get("effective_cost_snapshot").toString()));
+        });
+    }
+    /** Private original content authority for a process challenge. No HTTP projection exposes the intent or stamp. */
+    public NativeCredentialIntentRepository.Plan credentialAdoptionPlan(EnterpriseActor actor,String model,String revision,String price) {
+        long id=AiJson.version(model,false),mapping=AiJson.version(revision,false),pricing=AiJson.version(price,false);
+        return read(actor,()->{
+            var rows=store.jdbc().queryForList("""
+                select ref.credential_operation_id
+                from enterprise_ai_native_model_credential ref
+                join enterprise_ai_model_revision r on (r.model_id,r.revision)=(ref.model_id,ref.model_revision)
+                join enterprise_ai_provider p on p.id=r.provider_id
+                join enterprise_ai_native_provider_credential c on c.operation_id=ref.credential_operation_id
+                join enterprise_ai_operation o on o.id=c.operation_id
+                where ref.model_id=? and ref.model_revision=? and ref.price_revision=?
+                  and c.provider_id=ref.provider_id and c.credential_version=ref.credential_version
+                  and r.provider_id=ref.provider_id and p.state='ENABLED' and r.retired_at is null
+                  and p.current_config_version=r.provider_config_version and c.provider_config_version=r.provider_config_version
+                  and c.send_state='SEND_CLAIMED' and c.write_ack_at is not null
+                  and not o.cancel_requested and o.state not in ('FAILED','CANCELLED')
+                  and not exists(select 1 from enterprise_ai_native_credential_reference_fence f
+                    where f.provider_id=c.provider_id and f.credential_version=c.credential_version)
+                """,id,mapping,pricing);
+            if(rows.isEmpty())return null;
+            if(rows.size()!=1)throw sourceUnavailable();
+            return credentialIntents.get(rows.getFirst().get("credential_operation_id").toString());
         });
     }
     public AiContracts.Page<RevisionView> revisions(EnterpriseActor actor,String id,int page,int size){

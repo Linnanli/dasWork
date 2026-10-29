@@ -13,6 +13,7 @@ import {
   NativeCreation,
   nativeCreationConfig,
   nativeCreationLaunch,
+  nativeEnterpriseProviderConfig,
   type NativeCreationStart,
   type NativeCreationResume,
   type NativeCreationTurn,
@@ -166,7 +167,7 @@ function deferred<T>(): { promise: Promise<T>; resolve(value: T): void } {
   })
   return { promise, resolve }
 }
-async function fixture(): Promise<{
+async function fixture(admissionV2 = false): Promise<{
   root: string
   source: NativeCreationSource
   input: NativeCreationStart
@@ -207,6 +208,19 @@ async function fixture(): Promise<{
       executionAuthorized: false
     }
   }
+  if (admissionV2) {
+    source.intent = {
+      ...source.intent,
+      schemaVersion: 2,
+      profile: 'NATIVE_THREAD_BOOTSTRAP_INTENT_V2'
+    }
+    source.receipt = {
+      ...source.receipt!,
+      schemaVersion: 2,
+      profile: 'NATIVE_THREAD_BOOTSTRAP_CONFIG_V2',
+      requestAdmissionProfile: 'NATIVE_REQUEST_ATOMIC_ADMISSION_V2'
+    }
+  }
   const controller = new AbortController()
   return {
     root,
@@ -243,6 +257,13 @@ function claim(f: Awaited<ReturnType<typeof fixture>>, id: string): CredentialCl
   }
 }
 describe('original production native creation', () => {
+  it('refreshes native helper authentication through the existing provider configuration', async () => {
+    const f = await fixture()
+    const config = parse(nativeEnterpriseProviderConfig(f.source.receipt!, paths))
+    expect(config.model_providers).toMatchObject({
+      daswork_enterprise: { auth: { refresh_interval_ms: 1000 } }
+    })
+  })
   it('loads the current account plugin store through native config without changing the provider file', async () => {
     const f = await fixture()
     const root = join(f.root, 'account', 'plugins')
@@ -333,7 +354,7 @@ describe('original production native creation', () => {
     expect(mocks.hosts[0].shutdown).toHaveBeenCalledOnce()
   })
 
-  it('uses original workspace, attachments, tool snapshot and approval routes with V2 terminal metadata', async () => {
+  it('uses original workspace, attachments, tool snapshot and approval routes with V3 terminal metadata', async () => {
     const f = await fixture()
     const command = vi.fn(async () => 'accept'),
       fileChange = vi.fn(async () => 'accept')
@@ -432,7 +453,7 @@ describe('original production native creation', () => {
           data: [
             {
               ...terminal,
-              itemsView: 'full',
+              itemsView: 'notLoaded',
               items: [
                 { id: 'input', type: 'userMessage' },
                 { id: 'patch', type: 'fileChange' },
@@ -456,9 +477,8 @@ describe('original production native creation', () => {
       onTerminal: () => undefined
     })
     expect(result.activityEvidence).toMatchObject({
-      schemaVersion: 2,
-      profile: 'MAIN_NATIVE_WORKBENCH_ACTIVITY_V2',
-      itemCount: 3
+      schemaVersion: 3,
+      profile: 'MAIN_NATIVE_EXECUTION_TERMINAL_V3'
     })
     expect(host.request).toHaveBeenCalledWith(
       'turn/start',
@@ -1051,7 +1071,7 @@ describe('original native connection turn entry', () => {
       expect(host.request.mock.calls[0][1]).toMatchObject({ model: 'dw-model-1-r1-p1' })
     }
   )
-  async function turnFixture(): Promise<{
+  async function turnFixture(admissionV2 = false): Promise<{
     f: Awaited<ReturnType<typeof fixture>>
     creation: NativeCreation
     host: (typeof mocks.hosts)[number]
@@ -1059,7 +1079,7 @@ describe('original native connection turn entry', () => {
     known: ReturnType<typeof vi.fn>
     terminal: ReturnType<typeof vi.fn>
   }> {
-    const f = await fixture(),
+    const f = await fixture(admissionV2),
       creation = await start(f),
       host = mocks.hosts[0]
     const known = vi.fn<(id: string) => Promise<void>>().mockResolvedValue(undefined),
@@ -1117,7 +1137,7 @@ describe('original native connection turn entry', () => {
             data: [
               {
                 ...terminal,
-                itemsView: 'full',
+                itemsView: 'notLoaded',
                 items: [
                   {
                     id: 'input',
@@ -1144,10 +1164,9 @@ describe('original native connection turn entry', () => {
           nativeThreadId: threadId,
           nativeTurnId: id,
           nativeResult: 'COMPLETED',
-          itemCount: 2
+          schemaVersion: 3
         })
-        expect(result.activitySnapshot?.activity).toEqual(result.activityEvidence)
-        expect(result.activitySnapshot?.items.length).toBe(result.activityEvidence?.itemCount)
+        expect(result.activitySnapshot).toBeUndefined()
       }
       expect(JSON.stringify(result)).not.toContain('private')
       expect(f.host.request.mock.calls.filter(([method]) => method === 'turn/start')).toHaveLength(
@@ -1316,36 +1335,41 @@ describe('original native connection turn entry', () => {
         ])
     }
   )
-  it('starts one typed actual turn and persists the notification ID once despite an equal response', async () => {
-    const f = await turnFixture(),
-      id = randomUUID()
-    f.host.request.mockImplementation(async (method) => {
-      expect(method).toBe('turn/start')
-      await f.host.notify('turn/started', {
-        threadId: f.creation.id,
-        turn: { id, status: 'inProgress' }
-      })
-      expect(f.known).toHaveBeenCalledWith(id)
-      queueMicrotask(() => {
-        void f.host.notify('turn/completed', {
+  it.each([false, true])(
+    'starts one typed actual turn and persists its notification once (V2 admission=%s)',
+    async (admissionV2) => {
+      const f = await turnFixture(admissionV2),
+        id = randomUUID()
+      f.host.request.mockImplementation(async (method) => {
+        expect(method).toBe('turn/start')
+        await f.host.notify('turn/started', {
           threadId: f.creation.id,
-          turn: { id, status: 'completed' }
+          turn: { id, status: 'inProgress' }
         })
+        expect(f.known).toHaveBeenCalledWith(id)
+        queueMicrotask(() => {
+          void f.host.notify('turn/completed', {
+            threadId: f.creation.id,
+            turn: { id, status: 'completed' }
+          })
+        })
+        return { turn: { id, status: 'inProgress' } }
       })
-      return { turn: { id, status: 'inProgress' } }
-    })
-    expect(await f.creation.turn(f.creation.id, f.input)).toEqual({ id, status: 'completed' })
-    expect(f.known).toHaveBeenCalledTimes(1)
-    expect(f.host.request).toHaveBeenLastCalledWith('turn/start', {
-      threadId: f.creation.id,
-      input: [{ type: 'text', text: 'unit text', text_elements: [] }],
-      model: 'dw-model-1-r1-p1',
-      approvalPolicy: 'never',
-      sandboxPolicy: { type: 'readOnly', networkAccess: false },
-      environments: []
-    })
-    expect(f.host.request.mock.calls.filter(([method]) => method === 'turn/start')).toHaveLength(1)
-  })
+      expect(await f.creation.turn(f.creation.id, f.input)).toEqual({ id, status: 'completed' })
+      expect(f.known).toHaveBeenCalledTimes(1)
+      expect(f.host.request).toHaveBeenLastCalledWith('turn/start', {
+        threadId: f.creation.id,
+        input: [{ type: 'text', text: 'unit text', text_elements: [] }],
+        model: 'dw-model-1-r1-p1',
+        approvalPolicy: 'never',
+        sandboxPolicy: { type: 'readOnly', networkAccess: false },
+        environments: []
+      })
+      expect(f.host.request.mock.calls.filter(([method]) => method === 'turn/start')).toHaveLength(
+        1
+      )
+    }
+  )
   it('retains a known actual response after logout and never starts a replacement', async () => {
     const f = await turnFixture(),
       returned = deferred<unknown>(),
@@ -1430,7 +1454,7 @@ async function resumeFixture(workbench = false): Promise<{
   }>
   input(): NativeCreationTurn
   successor(
-    prior: NonNullable<Awaited<ReturnType<NativeCreation['turn']>>['activitySnapshot']>[]
+    terminal: NonNullable<Awaited<ReturnType<NativeCreation['turn']>>['activityEvidence']>
   ): NativeCreationResume
 }> {
   const f = await fixture()
@@ -1483,7 +1507,11 @@ async function resumeFixture(workbench = false): Promise<{
           status: { type: 'idle' }
         }
       }
-    if (method === 'thread/turns/list') return { data: structuredClone(history), nextCursor: null }
+    if (method === 'thread/turns/list')
+      return {
+        data: structuredClone(history.slice(-1)),
+        nextCursor: history.length > 1 ? 'older' : null
+      }
     if (method === 'thread/backgroundTerminals/list') return { data: [], nextCursor: null }
     if (method === 'turn/start') {
       resumed.delete(index)
@@ -1493,7 +1521,7 @@ async function resumeFixture(workbench = false): Promise<{
       history.push({
         id,
         status: 'completed',
-        itemsView: 'full',
+        itemsView: 'notLoaded',
         items: [
           { id: inputId, type: 'userMessage', content: [{ type: 'text', text: 'private text' }] },
           { id: output, type: 'agentMessage', text: 'private answer' }
@@ -1528,10 +1556,12 @@ async function resumeFixture(workbench = false): Promise<{
       onKnownTurn: vi.fn(),
       onTerminal: vi.fn()
     }),
-    successor: (prior) => {
+    successor: (terminal) => {
       const source = structuredClone(f.source)
       const intent = {
         ...source.intent,
+        schemaVersion: 1 as const,
+        profile: 'NATIVE_THREAD_BOOTSTRAP_INTENT_V1' as const,
         creationOperationId: randomUUID(),
         sessionRef: randomUUID(),
         executionInstanceId: randomUUID(),
@@ -1550,7 +1580,11 @@ async function resumeFixture(workbench = false): Promise<{
         bootstrap: { intent, receipt },
         layout: f.source,
         nativeThreadId: thread,
-        prior
+        closedPosition: {
+          nativeThreadId: terminal.nativeThreadId,
+          nativeTurnId: terminal.nativeTurnId,
+          nativeResult: terminal.nativeResult
+        }
       }
     }
   }
@@ -1560,8 +1594,8 @@ describe('fresh native cache with original-thread resume', () => {
   it('retires the original process/cache before one typed resume and current-history turn', async () => {
     const f = await resumeFixture()
     const first = await f.manager.turn(f.thread, f.f.source, f.input())
-    if (!first.activitySnapshot) throw new Error('Expected first activity snapshot')
-    const next = f.successor([first.activitySnapshot])
+    if (!first.activityEvidence) throw new Error('Expected first terminal evidence')
+    const next = f.successor(first.activityEvidence!)
     expect(await f.manager.resume(next)).toBe(f.thread)
     expect(mocks.hosts).toHaveLength(2)
     expect(mocks.hosts[0].shutdown).toHaveBeenCalledTimes(1)
@@ -1577,7 +1611,6 @@ describe('fresh native cache with original-thread resume', () => {
       'thread/resume',
       'thread/read',
       'thread/turns/list',
-      'thread/backgroundTerminals/list',
       'thread/read'
     ])
     expect(mocks.hosts[1].request).toHaveBeenCalledWith(
@@ -1598,13 +1631,13 @@ describe('fresh native cache with original-thread resume', () => {
     expect(mocks.hosts).toHaveLength(2)
     const second = await f.manager.turn(f.thread, next.bootstrap, f.input())
     expect(second.id).not.toBe(first.id)
-    expect(second.activitySnapshot?.activity.nativeTurnId).toBe(second.id)
+    expect(second.activityEvidence?.nativeTurnId).toBe(second.id)
     expect(f.history).toHaveLength(2)
     await expect(f.manager.turn(f.thread, next.bootstrap, f.input())).rejects.toThrow()
     expect(
       mocks.hosts[1].request.mock.calls.filter(([method]) => method === 'turn/start')
     ).toHaveLength(1)
-    const third = f.successor([first.activitySnapshot, second.activitySnapshot!])
+    const third = f.successor(second.activityEvidence!)
     await expect(f.manager.resume(third)).resolves.toBe(f.thread)
     expect(mocks.hosts[1].shutdown).toHaveBeenCalledTimes(1)
   })
@@ -1612,8 +1645,8 @@ describe('fresh native cache with original-thread resume', () => {
   it('keeps a slow workbench resume pending without starting or duplicating a turn', async () => {
     const f = await resumeFixture(true)
     const first = await f.manager.turn(f.thread, f.f.source, f.input())
-    expect(first.activitySnapshot?.schemaVersion).toBe(2)
-    const next = f.successor([first.activitySnapshot!])
+    expect(first.activityEvidence?.schemaVersion).toBe(3)
+    const next = f.successor(first.activityEvidence!)
     const original = mocks.request!
     const entered = deferred<void>()
     const scheduled = deferred<void>()
@@ -1665,7 +1698,7 @@ describe('fresh native cache with original-thread resume', () => {
     ])
     const second = await f.manager.turn(f.thread, next.bootstrap, f.input())
     expect(second.id).not.toBe(first.id)
-    expect(second.activitySnapshot?.schemaVersion).toBe(2)
+    expect(second.activityEvidence?.schemaVersion).toBe(3)
     expect(f.history).toHaveLength(2)
     await expect(f.manager.turn(f.thread, next.bootstrap, f.input())).rejects.toThrow()
     expect(
@@ -1682,16 +1715,15 @@ describe('fresh native cache with original-thread resume', () => {
     'gatewayId',
     'inferenceBaseUrl',
     'missing-receipt',
-    'empty-history',
-    'duplicate-turn',
+    'missing-position',
+    'wrong-turn',
     'foreign-thread',
-    'digest',
     'expired',
     'authority'
   ])('rejects invalid %s before retiring a valid old cache', async (change) => {
     const f = await resumeFixture(),
       first = await f.manager.turn(f.thread, f.f.source, f.input())
-    const next = f.successor([first.activitySnapshot!])
+    const next = f.successor(first.activityEvidence!)
     if (
       change === 'enterpriseId' ||
       change === 'subjectId' ||
@@ -1712,19 +1744,9 @@ describe('fresh native cache with original-thread resume', () => {
         [change]: change === 'inferenceBaseUrl' ? 'https://other.fixture.invalid/v1' : 'other'
       })
     if (change === 'missing-receipt') next.bootstrap.receipt = null
-    if (change === 'empty-history') next.prior = []
-    if (change === 'duplicate-turn') next.prior = [first.activitySnapshot!, first.activitySnapshot!]
+    if (change === 'missing-position') Object.assign(next.closedPosition, { nativeTurnId: '' })
+    if (change === 'wrong-turn') next.closedPosition.nativeTurnId = 'another'
     if (change === 'foreign-thread') next.nativeThreadId = 'foreign'
-    if (change === 'digest') {
-      const snapshot = first.activitySnapshot!
-      if (snapshot.schemaVersion !== 1) throw new Error('Expected legacy snapshot fixture')
-      next.prior = [
-        {
-          ...snapshot,
-          activity: { ...snapshot.activity, digest: 'b'.repeat(64) }
-        }
-      ]
-    }
     if (change === 'expired')
       Object.assign(next.bootstrap.receipt!, {
         issuedAt: new Date(Date.now() - 61_000).toISOString(),
@@ -1735,6 +1757,34 @@ describe('fresh native cache with original-thread resume', () => {
     expect(mocks.hosts).toHaveLength(1)
     expect(mocks.hosts[0].shutdown).not.toHaveBeenCalled()
     await expect(f.manager.recipient(f.thread, f.f.source)).resolves.toBeDefined()
+  })
+
+  it('accepts changed older items and paginated history while keeping reads bounded to the accepted tail', async () => {
+    const f = await resumeFixture(true)
+    const first = await f.manager.turn(f.thread, f.f.source, f.input())
+    f.history[0].items = []
+    const next = f.successor(first.activityEvidence!)
+    await expect(f.manager.resume(next)).resolves.toBe(f.thread)
+    const second = await f.manager.turn(f.thread, next.bootstrap, f.input())
+    f.history[0].id = 'unavailable-old-page'
+    f.history[0].items = []
+    await expect(f.manager.resume(f.successor(second.activityEvidence!))).resolves.toBe(f.thread)
+    for (const host of mocks.hosts)
+      for (const [method, params] of host.request.mock.calls)
+        if (method === 'thread/turns/list')
+          expect(params).toMatchObject({ limit: 1, sortDirection: 'desc', itemsView: 'notLoaded' })
+  })
+
+  it('keeps the resume observation fence until the next execution handoff', async () => {
+    const f = await resumeFixture(true)
+    const first = await f.manager.turn(f.thread, f.f.source, f.input())
+    const next = f.successor(first.activityEvidence!)
+    await f.manager.resume(next)
+    await mocks.hosts[1].notify('turn/started', { threadId: f.thread, turn: { id: 'unexpected' } })
+    await expect(f.manager.turn(f.thread, next.bootstrap, f.input())).rejects.toThrow()
+    expect(
+      mocks.hosts[1].request.mock.calls.filter(([method]) => method === 'turn/start')
+    ).toHaveLength(0)
   })
 
   it('cannot repeat one native turn with the same cached credential', async () => {
@@ -1749,8 +1799,8 @@ describe('fresh native cache with original-thread resume', () => {
   it('serializes concurrent successors on the same immutable home', async () => {
     const f = await resumeFixture(),
       first = await f.manager.turn(f.thread, f.f.source, f.input())
-    const a = f.successor([first.activitySnapshot!]),
-      b = f.successor([first.activitySnapshot!])
+    const a = f.successor(first.activityEvidence!),
+      b = f.successor(first.activityEvidence!)
     const results = await Promise.allSettled([f.manager.resume(a), f.manager.resume(b)])
     expect(results.filter((result) => result.status === 'fulfilled')).toHaveLength(1)
     expect(mocks.hosts).toHaveLength(2)
@@ -1762,7 +1812,6 @@ describe('fresh native cache with original-thread resume', () => {
     'wrong-thread',
     'settings',
     'history',
-    'compaction',
     'activity',
     'authentication',
     'environment-root',
@@ -1783,8 +1832,6 @@ describe('fresh native cache with original-thread resume', () => {
             ...((await original(method, params, index)) as object),
             approvalPolicy: 'on-request'
           }
-        if (change === 'compaction')
-          await mocks.hosts[index].notify('thread/compacted', { threadId: f.thread })
         if (change === 'activity')
           await mocks.hosts[index].notify('turn/started', {
             threadId: f.thread,
@@ -1818,12 +1865,12 @@ describe('fresh native cache with original-thread resume', () => {
         return { data: [], nextCursor: null }
       return original(method, params, index)
     }
-    const next = f.successor([first.activitySnapshot!])
+    const next = f.successor(first.activityEvidence!)
     await expect(f.manager.resume(next)).rejects.toThrow()
     expect(mocks.hosts).toHaveLength(2)
     expect(mocks.hosts.every((host) => host.shutdown.mock.calls.length === 1)).toBe(true)
     await expect(f.manager.resume(next)).rejects.toThrow()
-    await expect(f.manager.resume(f.successor([first.activitySnapshot!]))).rejects.toThrow()
+    await expect(f.manager.resume(f.successor(first.activityEvidence!))).rejects.toThrow()
     await expect(f.manager.recipient(f.thread, next.bootstrap)).rejects.toThrow()
     expect(mocks.hosts).toHaveLength(2)
   })
@@ -1834,7 +1881,7 @@ describe('fresh native cache with original-thread resume', () => {
     await f.manager.shutdown()
     const manager = new NativeThreadHost(f.f.root, process.env, paths)
     managers.push(manager)
-    const next = f.successor([first.activitySnapshot!])
+    const next = f.successor(first.activityEvidence!)
     const entered = deferred<void>(),
       gate = deferred<void>(),
       original = mocks.request!
@@ -1865,7 +1912,7 @@ describe('fresh native cache with original-thread resume', () => {
     const f = await resumeFixture(),
       first = await f.manager.turn(f.thread, f.f.source, f.input())
     await f.manager.shutdown()
-    const next = f.successor([first.activitySnapshot!])
+    const next = f.successor(first.activityEvidence!)
     next.layout = structuredClone(f.f.source)
     Object.assign(next.layout.receipt!, {
       issuedAt: new Date(Date.now() - 120_000).toISOString(),
@@ -1884,7 +1931,7 @@ describe('fresh native cache with original-thread resume', () => {
     // A separate collector cannot supply a live predecessor snapshot which was never observed there.
     const other = await resumeFixture(),
       first = await other.manager.turn(other.thread, other.f.source, other.input())
-    const next = f.successor([first.activitySnapshot!])
+    const next = f.successor(first.activityEvidence!)
     next.nativeThreadId = other.thread
     await expect(f.manager.resume(next)).rejects.toThrow()
     expect(f.history.length).toBe(initial)

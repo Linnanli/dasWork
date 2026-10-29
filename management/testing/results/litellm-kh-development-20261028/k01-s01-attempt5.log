@@ -1,0 +1,1355 @@
+[INFO] Scanning for projects...
+[INFO] ------------------------------------------------------------------------
+[INFO] Reactor Build Order:
+[INFO] 
+[INFO] RuoYi-Vue-Plus                                                     [pom]
+[INFO] ruoyi-common                                                       [pom]
+[INFO] ruoyi-common-core                                                  [jar]
+[INFO] ruoyi-common-doc                                                   [jar]
+[INFO] ruoyi-common-json                                                  [jar]
+[INFO] ruoyi-common-redis                                                 [jar]
+[INFO] ruoyi-common-social                                                [jar]
+[INFO] ruoyi-common-mail                                                  [jar]
+[INFO] ruoyi-api                                                          [jar]
+[INFO] ruoyi-common-satoken                                               [jar]
+[INFO] ruoyi-common-mybatis                                               [jar]
+[INFO] ruoyi-common-translation                                           [jar]
+[INFO] ruoyi-common-oss                                                   [jar]
+[INFO] ruoyi-common-log                                                   [jar]
+[INFO] ruoyi-common-excel                                                 [jar]
+[INFO] ruoyi-common-sms                                                   [jar]
+[INFO] ruoyi-common-security                                              [jar]
+[INFO] ruoyi-common-web                                                   [jar]
+[INFO] ruoyi-common-sensitive                                             [jar]
+[INFO] ruoyi-common-encrypt                                               [jar]
+[INFO] ruoyi-common-push                                                  [jar]
+[INFO] ruoyi-modules                                                      [pom]
+[INFO] ruoyi-system                                                       [jar]
+[INFO] ruoyi-gen                                                          [jar]
+[INFO] ruoyi-admin                                                        [jar]
+[INFO] 
+[INFO] ---------------------< org.dromara:ruoyi-vue-plus >---------------------
+[INFO] Building RuoYi-Vue-Plus 6.0.0                                     [1/25]
+[INFO]   from pom.xml
+[INFO] --------------------------------[ pom ]---------------------------------
+[INFO] 
+[INFO] --- flatten:1.7.3:flatten (flatten) @ ruoyi-vue-plus ---
+[INFO] Generating flattened POM of project org.dromara:ruoyi-vue-plus:pom:6.0.0...
+[INFO] 
+[INFO] ----------------------< org.dromara:ruoyi-common >----------------------
+[INFO] Building ruoyi-common 6.0.0                                       [2/25]
+[INFO]   from ruoyi-common/pom.xml
+[INFO] --------------------------------[ pom ]---------------------------------
+[INFO] 
+[INFO] --- flatten:1.7.3:flatten (flatten) @ ruoyi-common ---
+[INFO] Generating flattened POM of project org.dromara:ruoyi-common:pom:6.0.0...
+[INFO] 
+[INFO] -------------------< org.dromara:ruoyi-common-core >--------------------
+[INFO] Building ruoyi-common-core 6.0.0                                  [3/25]
+[INFO]   from ruoyi-common/ruoyi-common-core/pom.xml
+[INFO] --------------------------------[ jar ]---------------------------------
+[INFO] 
+[INFO] --- resources:3.3.1:resources (default-resources) @ ruoyi-common-core ---
+[INFO] Copying 1 resource from src/main/resources to target/classes
+[INFO] Copying 0 resource from src/main/resources to target/classes
+[INFO] 
+[INFO] --- flatten:1.7.3:flatten (flatten) @ ruoyi-common-core ---
+[INFO] Generating flattened POM of project org.dromara:ruoyi-common-core:jar:6.0.0...
+[INFO] 
+[INFO] --- compiler:3.15.0:compile (default-compile) @ ruoyi-common-core ---
+[INFO] Nothing to compile - all classes are up to date.
+[INFO] 
+[INFO] --- resources:3.3.1:testResources (default-testResources) @ ruoyi-common-core ---
+[INFO] skip non existing resourceDirectory /Users/nallylin/Documents/code/dasCowork/management/backend/ruoyi-common/ruoyi-common-core/src/test/resources
+[INFO] 
+[INFO] --- compiler:3.15.0:testCompile (default-testCompile) @ ruoyi-common-core ---
+[INFO] No sources to compile
+[INFO] 
+[INFO] --- surefire:3.5.5:test (default-test) @ ruoyi-common-core ---
+[INFO] No tests to run.
+[INFO] 
+[INFO] --- jar:3.4.1:jar (default-jar) @ ruoyi-common-core ---
+[INFO] 
+[INFO] --------------------< org.dromara:ruoyi-common-doc >--------------------
+[INFO] Building ruoyi-common-doc 6.0.0                                   [4/25]
+[INFO]   from ruoyi-common/ruoyi-common-doc/pom.xml
+[INFO] --------------------------------[ jar ]---------------------------------
+[INFO] 
+[INFO] --- resources:3.3.1:resources (default-resources) @ ruoyi-common-doc ---
+[INFO] Copying 1 resource from src/main/resources to target/classes
+[INFO] Copying 0 resource from src/main/resources to target/classes
+[INFO] 
+[INFO] --- flatten:1.7.3:flatten (flatten) @ ruoyi-common-doc ---
+[INFO] Generating flattened POM of project org.dromara:ruoyi-common-doc:jar:6.0.0...
+[INFO] 
+[INFO] --- compiler:3.15.0:compile (default-compile) @ ruoyi-common-doc ---
+[INFO] Nothing to compile - all classes are up to date.
+[INFO] 
+[INFO] --- resources:3.3.1:testResources (default-testResources) @ ruoyi-common-doc ---
+[INFO] skip non existing resourceDirectory /Users/nallylin/Documents/code/dasCowork/management/backend/ruoyi-common/ruoyi-common-doc/src/test/resources
+[INFO] 
+[INFO] --- compiler:3.15.0:testCompile (default-testCompile) @ ruoyi-common-doc ---
+[INFO] No sources to compile
+[INFO] 
+[INFO] --- surefire:3.5.5:test (default-test) @ ruoyi-common-doc ---
+[INFO] No tests to run.
+[INFO] 
+[INFO] --- jar:3.4.1:jar (default-jar) @ ruoyi-common-doc ---
+[INFO] 
+[INFO] -------------------< org.dromara:ruoyi-common-json >--------------------
+[INFO] Building ruoyi-common-json 6.0.0                                  [5/25]
+[INFO]   from ruoyi-common/ruoyi-common-json/pom.xml
+[INFO] --------------------------------[ jar ]---------------------------------
+[INFO] 
+[INFO] --- resources:3.3.1:resources (default-resources) @ ruoyi-common-json ---
+[INFO] Copying 1 resource from src/main/resources to target/classes
+[INFO] Copying 0 resource from src/main/resources to target/classes
+[INFO] 
+[INFO] --- flatten:1.7.3:flatten (flatten) @ ruoyi-common-json ---
+[INFO] Generating flattened POM of project org.dromara:ruoyi-common-json:jar:6.0.0...
+[INFO] 
+[INFO] --- compiler:3.15.0:compile (default-compile) @ ruoyi-common-json ---
+[INFO] Nothing to compile - all classes are up to date.
+[INFO] 
+[INFO] --- resources:3.3.1:testResources (default-testResources) @ ruoyi-common-json ---
+[INFO] skip non existing resourceDirectory /Users/nallylin/Documents/code/dasCowork/management/backend/ruoyi-common/ruoyi-common-json/src/test/resources
+[INFO] 
+[INFO] --- compiler:3.15.0:testCompile (default-testCompile) @ ruoyi-common-json ---
+[INFO] No sources to compile
+[INFO] 
+[INFO] --- surefire:3.5.5:test (default-test) @ ruoyi-common-json ---
+[INFO] No tests to run.
+[INFO] 
+[INFO] --- jar:3.4.1:jar (default-jar) @ ruoyi-common-json ---
+[INFO] 
+[INFO] -------------------< org.dromara:ruoyi-common-redis >-------------------
+[INFO] Building ruoyi-common-redis 6.0.0                                 [6/25]
+[INFO]   from ruoyi-common/ruoyi-common-redis/pom.xml
+[INFO] --------------------------------[ jar ]---------------------------------
+[INFO] 
+[INFO] --- resources:3.3.1:resources (default-resources) @ ruoyi-common-redis ---
+[INFO] Copying 2 resources from src/main/resources to target/classes
+[INFO] Copying 0 resource from src/main/resources to target/classes
+[INFO] 
+[INFO] --- flatten:1.7.3:flatten (flatten) @ ruoyi-common-redis ---
+[INFO] Generating flattened POM of project org.dromara:ruoyi-common-redis:jar:6.0.0...
+[INFO] 
+[INFO] --- compiler:3.15.0:compile (default-compile) @ ruoyi-common-redis ---
+[INFO] Nothing to compile - all classes are up to date.
+[INFO] 
+[INFO] --- resources:3.3.1:testResources (default-testResources) @ ruoyi-common-redis ---
+[INFO] skip non existing resourceDirectory /Users/nallylin/Documents/code/dasCowork/management/backend/ruoyi-common/ruoyi-common-redis/src/test/resources
+[INFO] 
+[INFO] --- compiler:3.15.0:testCompile (default-testCompile) @ ruoyi-common-redis ---
+[INFO] No sources to compile
+[INFO] 
+[INFO] --- surefire:3.5.5:test (default-test) @ ruoyi-common-redis ---
+[INFO] No tests to run.
+[INFO] 
+[INFO] --- jar:3.4.1:jar (default-jar) @ ruoyi-common-redis ---
+[INFO] 
+[INFO] ------------------< org.dromara:ruoyi-common-social >-------------------
+[INFO] Building ruoyi-common-social 6.0.0                                [7/25]
+[INFO]   from ruoyi-common/ruoyi-common-social/pom.xml
+[INFO] --------------------------------[ jar ]---------------------------------
+[INFO] 
+[INFO] --- resources:3.3.1:resources (default-resources) @ ruoyi-common-social ---
+[INFO] Copying 1 resource from src/main/resources to target/classes
+[INFO] Copying 0 resource from src/main/resources to target/classes
+[INFO] 
+[INFO] --- flatten:1.7.3:flatten (flatten) @ ruoyi-common-social ---
+[INFO] Generating flattened POM of project org.dromara:ruoyi-common-social:jar:6.0.0...
+[INFO] 
+[INFO] --- compiler:3.15.0:compile (default-compile) @ ruoyi-common-social ---
+[INFO] Nothing to compile - all classes are up to date.
+[INFO] 
+[INFO] --- resources:3.3.1:testResources (default-testResources) @ ruoyi-common-social ---
+[INFO] skip non existing resourceDirectory /Users/nallylin/Documents/code/dasCowork/management/backend/ruoyi-common/ruoyi-common-social/src/test/resources
+[INFO] 
+[INFO] --- compiler:3.15.0:testCompile (default-testCompile) @ ruoyi-common-social ---
+[INFO] No sources to compile
+[INFO] 
+[INFO] --- surefire:3.5.5:test (default-test) @ ruoyi-common-social ---
+[INFO] No tests to run.
+[INFO] 
+[INFO] --- jar:3.4.1:jar (default-jar) @ ruoyi-common-social ---
+[INFO] 
+[INFO] -------------------< org.dromara:ruoyi-common-mail >--------------------
+[INFO] Building ruoyi-common-mail 6.0.0                                  [8/25]
+[INFO]   from ruoyi-common/ruoyi-common-mail/pom.xml
+[INFO] --------------------------------[ jar ]---------------------------------
+[INFO] 
+[INFO] --- resources:3.3.1:resources (default-resources) @ ruoyi-common-mail ---
+[INFO] Copying 1 resource from src/main/resources to target/classes
+[INFO] Copying 0 resource from src/main/resources to target/classes
+[INFO] 
+[INFO] --- flatten:1.7.3:flatten (flatten) @ ruoyi-common-mail ---
+[INFO] Generating flattened POM of project org.dromara:ruoyi-common-mail:jar:6.0.0...
+[INFO] 
+[INFO] --- compiler:3.15.0:compile (default-compile) @ ruoyi-common-mail ---
+[INFO] Nothing to compile - all classes are up to date.
+[INFO] 
+[INFO] --- resources:3.3.1:testResources (default-testResources) @ ruoyi-common-mail ---
+[INFO] skip non existing resourceDirectory /Users/nallylin/Documents/code/dasCowork/management/backend/ruoyi-common/ruoyi-common-mail/src/test/resources
+[INFO] 
+[INFO] --- compiler:3.15.0:testCompile (default-testCompile) @ ruoyi-common-mail ---
+[INFO] No sources to compile
+[INFO] 
+[INFO] --- surefire:3.5.5:test (default-test) @ ruoyi-common-mail ---
+[INFO] No tests to run.
+[INFO] 
+[INFO] --- jar:3.4.1:jar (default-jar) @ ruoyi-common-mail ---
+[INFO] 
+[INFO] -----------------------< org.dromara:ruoyi-api >------------------------
+[INFO] Building ruoyi-api 6.0.0                                          [9/25]
+[INFO]   from ruoyi-api/pom.xml
+[INFO] --------------------------------[ jar ]---------------------------------
+[INFO] 
+[INFO] --- resources:3.3.1:resources (default-resources) @ ruoyi-api ---
+[INFO] skip non existing resourceDirectory /Users/nallylin/Documents/code/dasCowork/management/backend/ruoyi-api/src/main/resources
+[INFO] skip non existing resourceDirectory /Users/nallylin/Documents/code/dasCowork/management/backend/ruoyi-api/src/main/resources
+[INFO] 
+[INFO] --- flatten:1.7.3:flatten (flatten) @ ruoyi-api ---
+[INFO] Generating flattened POM of project org.dromara:ruoyi-api:jar:6.0.0...
+[INFO] 
+[INFO] --- compiler:3.15.0:compile (default-compile) @ ruoyi-api ---
+[INFO] Nothing to compile - all classes are up to date.
+[INFO] 
+[INFO] --- resources:3.3.1:testResources (default-testResources) @ ruoyi-api ---
+[INFO] skip non existing resourceDirectory /Users/nallylin/Documents/code/dasCowork/management/backend/ruoyi-api/src/test/resources
+[INFO] 
+[INFO] --- compiler:3.15.0:testCompile (default-testCompile) @ ruoyi-api ---
+[INFO] No sources to compile
+[INFO] 
+[INFO] --- surefire:3.5.5:test (default-test) @ ruoyi-api ---
+[INFO] No tests to run.
+[INFO] 
+[INFO] --- jar:3.4.1:jar (default-jar) @ ruoyi-api ---
+[INFO] 
+[INFO] ------------------< org.dromara:ruoyi-common-satoken >------------------
+[INFO] Building ruoyi-common-satoken 6.0.0                              [10/25]
+[INFO]   from ruoyi-common/ruoyi-common-satoken/pom.xml
+[INFO] --------------------------------[ jar ]---------------------------------
+[INFO] 
+[INFO] --- resources:3.3.1:resources (default-resources) @ ruoyi-common-satoken ---
+[INFO] Copying 2 resources from src/main/resources to target/classes
+[INFO] Copying 0 resource from src/main/resources to target/classes
+[INFO] 
+[INFO] --- flatten:1.7.3:flatten (flatten) @ ruoyi-common-satoken ---
+[INFO] Generating flattened POM of project org.dromara:ruoyi-common-satoken:jar:6.0.0...
+[INFO] 
+[INFO] --- compiler:3.15.0:compile (default-compile) @ ruoyi-common-satoken ---
+[INFO] Nothing to compile - all classes are up to date.
+[INFO] 
+[INFO] --- resources:3.3.1:testResources (default-testResources) @ ruoyi-common-satoken ---
+[INFO] skip non existing resourceDirectory /Users/nallylin/Documents/code/dasCowork/management/backend/ruoyi-common/ruoyi-common-satoken/src/test/resources
+[INFO] 
+[INFO] --- compiler:3.15.0:testCompile (default-testCompile) @ ruoyi-common-satoken ---
+[INFO] No sources to compile
+[INFO] 
+[INFO] --- surefire:3.5.5:test (default-test) @ ruoyi-common-satoken ---
+[INFO] No tests to run.
+[INFO] 
+[INFO] --- jar:3.4.1:jar (default-jar) @ ruoyi-common-satoken ---
+[INFO] 
+[INFO] ------------------< org.dromara:ruoyi-common-mybatis >------------------
+[INFO] Building ruoyi-common-mybatis 6.0.0                              [11/25]
+[INFO]   from ruoyi-common/ruoyi-common-mybatis/pom.xml
+[INFO] --------------------------------[ jar ]---------------------------------
+[INFO] 
+[INFO] --- resources:3.3.1:resources (default-resources) @ ruoyi-common-mybatis ---
+[INFO] Copying 2 resources from src/main/resources to target/classes
+[INFO] Copying 0 resource from src/main/resources to target/classes
+[INFO] 
+[INFO] --- flatten:1.7.3:flatten (flatten) @ ruoyi-common-mybatis ---
+[INFO] Generating flattened POM of project org.dromara:ruoyi-common-mybatis:jar:6.0.0...
+[INFO] 
+[INFO] --- compiler:3.15.0:compile (default-compile) @ ruoyi-common-mybatis ---
+[INFO] Nothing to compile - all classes are up to date.
+[INFO] 
+[INFO] --- resources:3.3.1:testResources (default-testResources) @ ruoyi-common-mybatis ---
+[INFO] skip non existing resourceDirectory /Users/nallylin/Documents/code/dasCowork/management/backend/ruoyi-common/ruoyi-common-mybatis/src/test/resources
+[INFO] 
+[INFO] --- compiler:3.15.0:testCompile (default-testCompile) @ ruoyi-common-mybatis ---
+[INFO] No sources to compile
+[INFO] 
+[INFO] --- surefire:3.5.5:test (default-test) @ ruoyi-common-mybatis ---
+[INFO] No tests to run.
+[INFO] 
+[INFO] --- jar:3.4.1:jar (default-jar) @ ruoyi-common-mybatis ---
+[INFO] 
+[INFO] ----------------< org.dromara:ruoyi-common-translation >----------------
+[INFO] Building ruoyi-common-translation 6.0.0                          [12/25]
+[INFO]   from ruoyi-common/ruoyi-common-translation/pom.xml
+[INFO] --------------------------------[ jar ]---------------------------------
+[INFO] 
+[INFO] --- resources:3.3.1:resources (default-resources) @ ruoyi-common-translation ---
+[INFO] Copying 1 resource from src/main/resources to target/classes
+[INFO] Copying 0 resource from src/main/resources to target/classes
+[INFO] 
+[INFO] --- flatten:1.7.3:flatten (flatten) @ ruoyi-common-translation ---
+[INFO] Generating flattened POM of project org.dromara:ruoyi-common-translation:jar:6.0.0...
+[INFO] 
+[INFO] --- compiler:3.15.0:compile (default-compile) @ ruoyi-common-translation ---
+[INFO] Nothing to compile - all classes are up to date.
+[INFO] 
+[INFO] --- resources:3.3.1:testResources (default-testResources) @ ruoyi-common-translation ---
+[INFO] skip non existing resourceDirectory /Users/nallylin/Documents/code/dasCowork/management/backend/ruoyi-common/ruoyi-common-translation/src/test/resources
+[INFO] 
+[INFO] --- compiler:3.15.0:testCompile (default-testCompile) @ ruoyi-common-translation ---
+[INFO] No sources to compile
+[INFO] 
+[INFO] --- surefire:3.5.5:test (default-test) @ ruoyi-common-translation ---
+[INFO] No tests to run.
+[INFO] 
+[INFO] --- jar:3.4.1:jar (default-jar) @ ruoyi-common-translation ---
+[INFO] 
+[INFO] --------------------< org.dromara:ruoyi-common-oss >--------------------
+[INFO] Building ruoyi-common-oss 6.0.0                                  [13/25]
+[INFO]   from ruoyi-common/ruoyi-common-oss/pom.xml
+[INFO] --------------------------------[ jar ]---------------------------------
+[INFO] 
+[INFO] --- resources:3.3.1:resources (default-resources) @ ruoyi-common-oss ---
+[INFO] skip non existing resourceDirectory /Users/nallylin/Documents/code/dasCowork/management/backend/ruoyi-common/ruoyi-common-oss/src/main/resources
+[INFO] skip non existing resourceDirectory /Users/nallylin/Documents/code/dasCowork/management/backend/ruoyi-common/ruoyi-common-oss/src/main/resources
+[INFO] 
+[INFO] --- flatten:1.7.3:flatten (flatten) @ ruoyi-common-oss ---
+[INFO] Generating flattened POM of project org.dromara:ruoyi-common-oss:jar:6.0.0...
+[INFO] 
+[INFO] --- compiler:3.15.0:compile (default-compile) @ ruoyi-common-oss ---
+[INFO] Nothing to compile - all classes are up to date.
+[INFO] 
+[INFO] --- resources:3.3.1:testResources (default-testResources) @ ruoyi-common-oss ---
+[INFO] skip non existing resourceDirectory /Users/nallylin/Documents/code/dasCowork/management/backend/ruoyi-common/ruoyi-common-oss/src/test/resources
+[INFO] 
+[INFO] --- compiler:3.15.0:testCompile (default-testCompile) @ ruoyi-common-oss ---
+[INFO] No sources to compile
+[INFO] 
+[INFO] --- surefire:3.5.5:test (default-test) @ ruoyi-common-oss ---
+[INFO] No tests to run.
+[INFO] 
+[INFO] --- jar:3.4.1:jar (default-jar) @ ruoyi-common-oss ---
+[INFO] 
+[INFO] --------------------< org.dromara:ruoyi-common-log >--------------------
+[INFO] Building ruoyi-common-log 6.0.0                                  [14/25]
+[INFO]   from ruoyi-common/ruoyi-common-log/pom.xml
+[INFO] --------------------------------[ jar ]---------------------------------
+[INFO] 
+[INFO] --- resources:3.3.1:resources (default-resources) @ ruoyi-common-log ---
+[INFO] Copying 1 resource from src/main/resources to target/classes
+[INFO] Copying 0 resource from src/main/resources to target/classes
+[INFO] 
+[INFO] --- flatten:1.7.3:flatten (flatten) @ ruoyi-common-log ---
+[INFO] Generating flattened POM of project org.dromara:ruoyi-common-log:jar:6.0.0...
+[INFO] 
+[INFO] --- compiler:3.15.0:compile (default-compile) @ ruoyi-common-log ---
+[INFO] Nothing to compile - all classes are up to date.
+[INFO] 
+[INFO] --- resources:3.3.1:testResources (default-testResources) @ ruoyi-common-log ---
+[INFO] skip non existing resourceDirectory /Users/nallylin/Documents/code/dasCowork/management/backend/ruoyi-common/ruoyi-common-log/src/test/resources
+[INFO] 
+[INFO] --- compiler:3.15.0:testCompile (default-testCompile) @ ruoyi-common-log ---
+[INFO] No sources to compile
+[INFO] 
+[INFO] --- surefire:3.5.5:test (default-test) @ ruoyi-common-log ---
+[INFO] No tests to run.
+[INFO] 
+[INFO] --- jar:3.4.1:jar (default-jar) @ ruoyi-common-log ---
+[INFO] 
+[INFO] -------------------< org.dromara:ruoyi-common-excel >-------------------
+[INFO] Building ruoyi-common-excel 6.0.0                                [15/25]
+[INFO]   from ruoyi-common/ruoyi-common-excel/pom.xml
+[INFO] --------------------------------[ jar ]---------------------------------
+[INFO] 
+[INFO] --- resources:3.3.1:resources (default-resources) @ ruoyi-common-excel ---
+[INFO] skip non existing resourceDirectory /Users/nallylin/Documents/code/dasCowork/management/backend/ruoyi-common/ruoyi-common-excel/src/main/resources
+[INFO] skip non existing resourceDirectory /Users/nallylin/Documents/code/dasCowork/management/backend/ruoyi-common/ruoyi-common-excel/src/main/resources
+[INFO] 
+[INFO] --- flatten:1.7.3:flatten (flatten) @ ruoyi-common-excel ---
+[INFO] Generating flattened POM of project org.dromara:ruoyi-common-excel:jar:6.0.0...
+[INFO] 
+[INFO] --- compiler:3.15.0:compile (default-compile) @ ruoyi-common-excel ---
+[INFO] Nothing to compile - all classes are up to date.
+[INFO] 
+[INFO] --- resources:3.3.1:testResources (default-testResources) @ ruoyi-common-excel ---
+[INFO] skip non existing resourceDirectory /Users/nallylin/Documents/code/dasCowork/management/backend/ruoyi-common/ruoyi-common-excel/src/test/resources
+[INFO] 
+[INFO] --- compiler:3.15.0:testCompile (default-testCompile) @ ruoyi-common-excel ---
+[INFO] No sources to compile
+[INFO] 
+[INFO] --- surefire:3.5.5:test (default-test) @ ruoyi-common-excel ---
+[INFO] No tests to run.
+[INFO] 
+[INFO] --- jar:3.4.1:jar (default-jar) @ ruoyi-common-excel ---
+[INFO] 
+[INFO] --------------------< org.dromara:ruoyi-common-sms >--------------------
+[INFO] Building ruoyi-common-sms 6.0.0                                  [16/25]
+[INFO]   from ruoyi-common/ruoyi-common-sms/pom.xml
+[INFO] --------------------------------[ jar ]---------------------------------
+[INFO] 
+[INFO] --- resources:3.3.1:resources (default-resources) @ ruoyi-common-sms ---
+[INFO] Copying 1 resource from src/main/resources to target/classes
+[INFO] Copying 0 resource from src/main/resources to target/classes
+[INFO] 
+[INFO] --- flatten:1.7.3:flatten (flatten) @ ruoyi-common-sms ---
+[INFO] Generating flattened POM of project org.dromara:ruoyi-common-sms:jar:6.0.0...
+[INFO] 
+[INFO] --- compiler:3.15.0:compile (default-compile) @ ruoyi-common-sms ---
+[INFO] Nothing to compile - all classes are up to date.
+[INFO] 
+[INFO] --- resources:3.3.1:testResources (default-testResources) @ ruoyi-common-sms ---
+[INFO] skip non existing resourceDirectory /Users/nallylin/Documents/code/dasCowork/management/backend/ruoyi-common/ruoyi-common-sms/src/test/resources
+[INFO] 
+[INFO] --- compiler:3.15.0:testCompile (default-testCompile) @ ruoyi-common-sms ---
+[INFO] No sources to compile
+[INFO] 
+[INFO] --- surefire:3.5.5:test (default-test) @ ruoyi-common-sms ---
+[INFO] No tests to run.
+[INFO] 
+[INFO] --- jar:3.4.1:jar (default-jar) @ ruoyi-common-sms ---
+[INFO] 
+[INFO] -----------------< org.dromara:ruoyi-common-security >------------------
+[INFO] Building ruoyi-common-security 6.0.0                             [17/25]
+[INFO]   from ruoyi-common/ruoyi-common-security/pom.xml
+[INFO] --------------------------------[ jar ]---------------------------------
+[INFO] 
+[INFO] --- resources:3.3.1:resources (default-resources) @ ruoyi-common-security ---
+[INFO] Copying 1 resource from src/main/resources to target/classes
+[INFO] Copying 0 resource from src/main/resources to target/classes
+[INFO] 
+[INFO] --- flatten:1.7.3:flatten (flatten) @ ruoyi-common-security ---
+[INFO] Generating flattened POM of project org.dromara:ruoyi-common-security:jar:6.0.0...
+[INFO] 
+[INFO] --- compiler:3.15.0:compile (default-compile) @ ruoyi-common-security ---
+[INFO] Nothing to compile - all classes are up to date.
+[INFO] 
+[INFO] --- resources:3.3.1:testResources (default-testResources) @ ruoyi-common-security ---
+[INFO] skip non existing resourceDirectory /Users/nallylin/Documents/code/dasCowork/management/backend/ruoyi-common/ruoyi-common-security/src/test/resources
+[INFO] 
+[INFO] --- compiler:3.15.0:testCompile (default-testCompile) @ ruoyi-common-security ---
+[INFO] No sources to compile
+[INFO] 
+[INFO] --- surefire:3.5.5:test (default-test) @ ruoyi-common-security ---
+[INFO] No tests to run.
+[INFO] 
+[INFO] --- jar:3.4.1:jar (default-jar) @ ruoyi-common-security ---
+[INFO] 
+[INFO] --------------------< org.dromara:ruoyi-common-web >--------------------
+[INFO] Building ruoyi-common-web 6.0.0                                  [18/25]
+[INFO]   from ruoyi-common/ruoyi-common-web/pom.xml
+[INFO] --------------------------------[ jar ]---------------------------------
+[INFO] 
+[INFO] --- resources:3.3.1:resources (default-resources) @ ruoyi-common-web ---
+[INFO] Copying 1 resource from src/main/resources to target/classes
+[INFO] Copying 0 resource from src/main/resources to target/classes
+[INFO] 
+[INFO] --- flatten:1.7.3:flatten (flatten) @ ruoyi-common-web ---
+[INFO] Generating flattened POM of project org.dromara:ruoyi-common-web:jar:6.0.0...
+[INFO] 
+[INFO] --- compiler:3.15.0:compile (default-compile) @ ruoyi-common-web ---
+[INFO] Nothing to compile - all classes are up to date.
+[INFO] 
+[INFO] --- resources:3.3.1:testResources (default-testResources) @ ruoyi-common-web ---
+[INFO] skip non existing resourceDirectory /Users/nallylin/Documents/code/dasCowork/management/backend/ruoyi-common/ruoyi-common-web/src/test/resources
+[INFO] 
+[INFO] --- compiler:3.15.0:testCompile (default-testCompile) @ ruoyi-common-web ---
+[INFO] No sources to compile
+[INFO] 
+[INFO] --- surefire:3.5.5:test (default-test) @ ruoyi-common-web ---
+[INFO] No tests to run.
+[INFO] 
+[INFO] --- jar:3.4.1:jar (default-jar) @ ruoyi-common-web ---
+[INFO] 
+[INFO] -----------------< org.dromara:ruoyi-common-sensitive >-----------------
+[INFO] Building ruoyi-common-sensitive 6.0.0                            [19/25]
+[INFO]   from ruoyi-common/ruoyi-common-sensitive/pom.xml
+[INFO] --------------------------------[ jar ]---------------------------------
+[INFO] 
+[INFO] --- resources:3.3.1:resources (default-resources) @ ruoyi-common-sensitive ---
+[INFO] Copying 1 resource from src/main/resources to target/classes
+[INFO] Copying 0 resource from src/main/resources to target/classes
+[INFO] 
+[INFO] --- flatten:1.7.3:flatten (flatten) @ ruoyi-common-sensitive ---
+[INFO] Generating flattened POM of project org.dromara:ruoyi-common-sensitive:jar:6.0.0...
+[INFO] 
+[INFO] --- compiler:3.15.0:compile (default-compile) @ ruoyi-common-sensitive ---
+[INFO] Nothing to compile - all classes are up to date.
+[INFO] 
+[INFO] --- resources:3.3.1:testResources (default-testResources) @ ruoyi-common-sensitive ---
+[INFO] skip non existing resourceDirectory /Users/nallylin/Documents/code/dasCowork/management/backend/ruoyi-common/ruoyi-common-sensitive/src/test/resources
+[INFO] 
+[INFO] --- compiler:3.15.0:testCompile (default-testCompile) @ ruoyi-common-sensitive ---
+[INFO] No sources to compile
+[INFO] 
+[INFO] --- surefire:3.5.5:test (default-test) @ ruoyi-common-sensitive ---
+[INFO] No tests to run.
+[INFO] 
+[INFO] --- jar:3.4.1:jar (default-jar) @ ruoyi-common-sensitive ---
+[INFO] 
+[INFO] ------------------< org.dromara:ruoyi-common-encrypt >------------------
+[INFO] Building ruoyi-common-encrypt 6.0.0                              [20/25]
+[INFO]   from ruoyi-common/ruoyi-common-encrypt/pom.xml
+[INFO] --------------------------------[ jar ]---------------------------------
+[INFO] 
+[INFO] --- resources:3.3.1:resources (default-resources) @ ruoyi-common-encrypt ---
+[INFO] Copying 1 resource from src/main/resources to target/classes
+[INFO] Copying 0 resource from src/main/resources to target/classes
+[INFO] 
+[INFO] --- flatten:1.7.3:flatten (flatten) @ ruoyi-common-encrypt ---
+[INFO] Generating flattened POM of project org.dromara:ruoyi-common-encrypt:jar:6.0.0...
+[INFO] 
+[INFO] --- compiler:3.15.0:compile (default-compile) @ ruoyi-common-encrypt ---
+[INFO] Nothing to compile - all classes are up to date.
+[INFO] 
+[INFO] --- resources:3.3.1:testResources (default-testResources) @ ruoyi-common-encrypt ---
+[INFO] skip non existing resourceDirectory /Users/nallylin/Documents/code/dasCowork/management/backend/ruoyi-common/ruoyi-common-encrypt/src/test/resources
+[INFO] 
+[INFO] --- compiler:3.15.0:testCompile (default-testCompile) @ ruoyi-common-encrypt ---
+[INFO] No sources to compile
+[INFO] 
+[INFO] --- surefire:3.5.5:test (default-test) @ ruoyi-common-encrypt ---
+[INFO] No tests to run.
+[INFO] 
+[INFO] --- jar:3.4.1:jar (default-jar) @ ruoyi-common-encrypt ---
+[INFO] 
+[INFO] -------------------< org.dromara:ruoyi-common-push >--------------------
+[INFO] Building ruoyi-common-push 6.0.0                                 [21/25]
+[INFO]   from ruoyi-common/ruoyi-common-push/pom.xml
+[INFO] --------------------------------[ jar ]---------------------------------
+[INFO] 
+[INFO] --- resources:3.3.1:resources (default-resources) @ ruoyi-common-push ---
+[INFO] Copying 1 resource from src/main/resources to target/classes
+[INFO] Copying 0 resource from src/main/resources to target/classes
+[INFO] 
+[INFO] --- flatten:1.7.3:flatten (flatten) @ ruoyi-common-push ---
+[INFO] Generating flattened POM of project org.dromara:ruoyi-common-push:jar:6.0.0...
+[INFO] 
+[INFO] --- compiler:3.15.0:compile (default-compile) @ ruoyi-common-push ---
+[INFO] Nothing to compile - all classes are up to date.
+[INFO] 
+[INFO] --- resources:3.3.1:testResources (default-testResources) @ ruoyi-common-push ---
+[INFO] skip non existing resourceDirectory /Users/nallylin/Documents/code/dasCowork/management/backend/ruoyi-common/ruoyi-common-push/src/test/resources
+[INFO] 
+[INFO] --- compiler:3.15.0:testCompile (default-testCompile) @ ruoyi-common-push ---
+[INFO] No sources to compile
+[INFO] 
+[INFO] --- surefire:3.5.5:test (default-test) @ ruoyi-common-push ---
+[INFO] No tests to run.
+[INFO] 
+[INFO] --- jar:3.4.1:jar (default-jar) @ ruoyi-common-push ---
+[INFO] 
+[INFO] ---------------------< org.dromara:ruoyi-modules >----------------------
+[INFO] Building ruoyi-modules 6.0.0                                     [22/25]
+[INFO]   from ruoyi-modules/pom.xml
+[INFO] --------------------------------[ pom ]---------------------------------
+[INFO] 
+[INFO] --- flatten:1.7.3:flatten (flatten) @ ruoyi-modules ---
+[INFO] Generating flattened POM of project org.dromara:ruoyi-modules:pom:6.0.0...
+[INFO] 
+[INFO] ----------------------< org.dromara:ruoyi-system >----------------------
+[INFO] Building ruoyi-system 6.0.0                                      [23/25]
+[INFO]   from ruoyi-modules/ruoyi-system/pom.xml
+[INFO] --------------------------------[ jar ]---------------------------------
+[INFO] 
+[INFO] --- resources:3.3.1:resources (default-resources) @ ruoyi-system ---
+[INFO] Copying 21 resources from src/main/resources to target/classes
+[INFO] Copying 0 resource from src/main/resources to target/classes
+[INFO] 
+[INFO] --- flatten:1.7.3:flatten (flatten) @ ruoyi-system ---
+[INFO] Generating flattened POM of project org.dromara:ruoyi-system:jar:6.0.0...
+[INFO] 
+[INFO] --- compiler:3.15.0:compile (default-compile) @ ruoyi-system ---
+[INFO] Nothing to compile - all classes are up to date.
+[INFO] 
+[INFO] --- resources:3.3.1:testResources (default-testResources) @ ruoyi-system ---
+[INFO] skip non existing resourceDirectory /Users/nallylin/Documents/code/dasCowork/management/backend/ruoyi-modules/ruoyi-system/src/test/resources
+[INFO] 
+[INFO] --- compiler:3.15.0:testCompile (default-testCompile) @ ruoyi-system ---
+[INFO] No sources to compile
+[INFO] 
+[INFO] --- surefire:3.5.5:test (default-test) @ ruoyi-system ---
+[INFO] No tests to run.
+[INFO] 
+[INFO] --- jar:3.4.1:jar (default-jar) @ ruoyi-system ---
+[INFO] 
+[INFO] -----------------------< org.dromara:ruoyi-gen >------------------------
+[INFO] Building ruoyi-gen 6.0.0                                         [24/25]
+[INFO]   from ruoyi-modules/ruoyi-gen/pom.xml
+[INFO] --------------------------------[ jar ]---------------------------------
+[INFO] 
+[INFO] --- resources:3.3.1:resources (default-resources) @ ruoyi-gen ---
+[INFO] Copying 24 resources from src/main/resources to target/classes
+[INFO] Copying 0 resource from src/main/resources to target/classes
+[INFO] 
+[INFO] --- flatten:1.7.3:flatten (flatten) @ ruoyi-gen ---
+[INFO] Generating flattened POM of project org.dromara:ruoyi-gen:jar:6.0.0...
+[INFO] 
+[INFO] --- compiler:3.15.0:compile (default-compile) @ ruoyi-gen ---
+[INFO] Nothing to compile - all classes are up to date.
+[INFO] 
+[INFO] --- resources:3.3.1:testResources (default-testResources) @ ruoyi-gen ---
+[INFO] skip non existing resourceDirectory /Users/nallylin/Documents/code/dasCowork/management/backend/ruoyi-modules/ruoyi-gen/src/test/resources
+[INFO] 
+[INFO] --- compiler:3.15.0:testCompile (default-testCompile) @ ruoyi-gen ---
+[INFO] No sources to compile
+[INFO] 
+[INFO] --- surefire:3.5.5:test (default-test) @ ruoyi-gen ---
+[INFO] No tests to run.
+[INFO] 
+[INFO] --- jar:3.4.1:jar (default-jar) @ ruoyi-gen ---
+[INFO] 
+[INFO] ----------------------< org.dromara:ruoyi-admin >-----------------------
+[INFO] Building ruoyi-admin 6.0.0                                       [25/25]
+[INFO]   from ruoyi-admin/pom.xml
+[INFO] --------------------------------[ jar ]---------------------------------
+[INFO] 
+[INFO] --- resources:3.3.1:resources (default-resources) @ ruoyi-admin ---
+[INFO] Copying 12 resources from src/main/resources to target/classes
+[INFO] Copying 6 resources from src/main/resources to target/classes
+[INFO] 
+[INFO] --- flatten:1.7.3:flatten (flatten) @ ruoyi-admin ---
+[INFO] Generating flattened POM of project org.dromara:ruoyi-admin:jar:6.0.0...
+[INFO] 
+[INFO] --- compiler:3.15.0:compile (default-compile) @ ruoyi-admin ---
+[INFO] Nothing to compile - all classes are up to date.
+[INFO] 
+[INFO] --- resources:3.3.1:testResources (default-testResources) @ ruoyi-admin ---
+[INFO] Copying 9 resources from src/test/resources to target/test-classes
+[INFO] 
+[INFO] --- compiler:3.15.0:testCompile (default-testCompile) @ ruoyi-admin ---
+[INFO] Nothing to compile - all classes are up to date.
+[INFO] 
+[INFO] --- surefire:3.5.5:test (default-test) @ ruoyi-admin ---
+[INFO] Using auto detected provider org.apache.maven.surefire.junitplatform.JUnitPlatformProvider
+[INFO] 
+[INFO] -------------------------------------------------------
+[INFO]  T E S T S
+[INFO] -------------------------------------------------------
+[INFO] Running org.dromara.web.enterprise.model.NativeModelPermissionSyncWorkerTest
+Mockito is currently self-attaching to enable the inline-mock-maker. This will no longer work in future releases of the JDK. Please add Mockito as an agent to your build as described in Mockito's documentation: https://javadoc.io/doc/org.mockito/mockito-core/latest/org.mockito/org/mockito/Mockito.html#0.3
+WARNING: A Java agent has been loaded dynamically (/Users/nallylin/.m2/repository/net/bytebuddy/byte-buddy-agent/1.18.10/byte-buddy-agent-1.18.10.jar)
+WARNING: If a serviceability tool is in use, please run with -XX:+EnableDynamicAgentLoading to hide this warning
+WARNING: If a serviceability tool is not in use, please run with -Djdk.instrument.traceUsage for more information
+WARNING: Dynamic loading of agents will be disallowed by default in a future release
+[INFO] Tests run: 6, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 11.83 s -- in org.dromara.web.enterprise.model.NativeModelPermissionSyncWorkerTest
+[INFO] 
+[INFO] Results:
+[INFO] 
+[INFO] Tests run: 6, Failures: 0, Errors: 0, Skipped: 0
+[INFO] 
+[INFO] 
+[INFO] --- jar:3.5.0:jar (default-jar) @ ruoyi-admin ---
+[INFO] 
+[INFO] --- spring-boot:4.1.0:repackage (default) @ ruoyi-admin ---
+[INFO] Replacing main artifact /Users/nallylin/Documents/code/dasCowork/management/backend/ruoyi-admin/target/ruoyi-admin.jar with repackaged archive, adding nested dependencies in BOOT-INF/.
+[INFO] The original artifact has been renamed to /Users/nallylin/Documents/code/dasCowork/management/backend/ruoyi-admin/target/ruoyi-admin.jar.original
+[INFO] 
+[INFO] --- failsafe:3.5.5:integration-test (default) @ ruoyi-admin ---
+[INFO] Using auto detected provider org.apache.maven.surefire.junitplatform.JUnitPlatformProvider
+[INFO] 
+[INFO] -------------------------------------------------------
+[INFO]  T E S T S
+[INFO] -------------------------------------------------------
+[INFO] Running org.dromara.web.enterprise.model.NativeModelManagedConfigurationSourceIT
+06:59:56.688 [main] INFO org.testcontainers.images.PullPolicy -- Image pull policy will be performed by: DefaultPullPolicy()
+06:59:56.700 [main] INFO org.testcontainers.utility.ImageNameSubstitutor -- Image name substitution will be performed by: DefaultImageNameSubstitutor (composite of 'ConfigurationFileImageNameSubstitutor' and 'PrefixingImageNameSubstitutor')
+06:59:56.731 [main] INFO org.testcontainers.DockerClientFactory -- Testcontainers version: 2.0.5
+06:59:57.313 [main] INFO org.testcontainers.dockerclient.DockerClientProviderStrategy -- Loaded org.testcontainers.dockerclient.UnixSocketClientProviderStrategy from ~/.testcontainers.properties, will try it first
+06:59:58.137 [main] INFO org.testcontainers.dockerclient.DockerClientProviderStrategy -- Found Docker environment with Environment variables, system properties and defaults. Resolved dockerHost=unix:///Users/nallylin/.docker/run/docker.sock
+06:59:58.138 [main] INFO org.testcontainers.DockerClientFactory -- Docker host IP address is localhost
+06:59:58.164 [main] INFO org.testcontainers.DockerClientFactory -- Connected to docker: 
+  Server Version: 29.2.1
+  API Version: 1.53
+  Operating System: Docker Desktop
+  Total Memory: 7838 MB
+  Labels: 
+    com.docker.desktop.address=unix:///Users/nallylin/Library/Containers/com.docker.docker/Data/docker-cli.sock
+06:59:59.240 [main] INFO tc.testcontainers/ryuk:0.14.0 -- Creating container for image: testcontainers/ryuk:0.14.0
+07:00:29.325 [main] INFO org.testcontainers.utility.RegistryAuthLocator -- Failure when attempting to lookup auth config. Please ignore if you don't have images in an authenticated registry. Details: (dockerImageName: testcontainers/ryuk:0.14.0, configFile: /Users/nallylin/.docker/config.json, configEnv: DOCKER_AUTH_CONFIG). Falling back to docker-java default behaviour. Exception message: Timed out waiting for Process[pid=49995, exitValue="not exited"] to finish, timeout: 30 seconds, executed command [docker-credential-desktop, get]
+07:00:29.614 [main] INFO tc.testcontainers/ryuk:0.14.0 -- Container testcontainers/ryuk:0.14.0 is starting: 3f7df54dce259b914540b7757ba71a4ad003859fd60bb89e836b742c06dc1225
+07:00:30.403 [main] INFO tc.testcontainers/ryuk:0.14.0 -- Container testcontainers/ryuk:0.14.0 started in PT31.163105S
+07:00:30.423 [main] INFO org.testcontainers.utility.RyukResourceReaper -- Ryuk started - will monitor and terminate Testcontainers containers on JVM exit
+07:00:30.423 [main] INFO org.testcontainers.DockerClientFactory -- Checking the system...
+07:00:30.424 [main] INFO org.testcontainers.DockerClientFactory -- ✔︎ Docker server version should be at least 1.6.0
+07:00:30.425 [main] INFO tc.postgres:17-alpine -- Creating container for image: postgres:17-alpine
+07:00:30.951 [main] INFO tc.postgres:17-alpine -- Container postgres:17-alpine is starting: 4793c9d91a048b22e374f3151dd599dbb9edb83433849ac9fa54ba05b831b5c2
+07:01:31.669 [main] ERROR tc.postgres:17-alpine -- Could not start container
+java.lang.IllegalStateException: Wait strategy failed. Container exited with code 1
+	at org.testcontainers.containers.GenericContainer.tryStart(GenericContainer.java:520)
+	at org.testcontainers.containers.GenericContainer.lambda$doStart$0(GenericContainer.java:341)
+	at org.rnorth.ducttape.unreliables.Unreliables.retryUntilSuccess(Unreliables.java:81)
+	at org.testcontainers.containers.GenericContainer.doStart(GenericContainer.java:331)
+	at org.testcontainers.containers.GenericContainer.start(GenericContainer.java:317)
+	at org.testcontainers.junit.jupiter.TestcontainersExtension$StoreAdapter.start(TestcontainersExtension.java:276)
+	at org.testcontainers.junit.jupiter.TestcontainersExtension$StoreAdapter.access$200(TestcontainersExtension.java:263)
+	at org.testcontainers.junit.jupiter.TestcontainersExtension.lambda$startContainers$4(TestcontainersExtension.java:83)
+	at org.junit.platform.engine.support.store.NamespacedHierarchicalStore.lambda$getOrComputeIfAbsent$0(NamespacedHierarchicalStore.java:224)
+	at java.base/java.util.concurrent.FutureTask.run(FutureTask.java:317)
+	at org.junit.platform.engine.support.store.NamespacedHierarchicalStore$DeferredSupplier.run(NamespacedHierarchicalStore.java:686)
+	at org.junit.platform.engine.support.store.NamespacedHierarchicalStore$StoredValue$DeferredValue.execute(NamespacedHierarchicalStore.java:595)
+	at org.junit.platform.engine.support.store.NamespacedHierarchicalStore.getOrComputeIfAbsent(NamespacedHierarchicalStore.java:249)
+	at org.junit.jupiter.engine.execution.NamespaceAwareStore.lambda$getOrComputeIfAbsent$0(NamespaceAwareStore.java:62)
+	at org.junit.jupiter.engine.execution.NamespaceAwareStore.accessStore(NamespaceAwareStore.java:120)
+	at org.junit.jupiter.engine.execution.NamespaceAwareStore.getOrComputeIfAbsent(NamespaceAwareStore.java:64)
+	at org.testcontainers.junit.jupiter.TestcontainersExtension.lambda$startContainers$5(TestcontainersExtension.java:83)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
+	at org.testcontainers.junit.jupiter.TestcontainersExtension.startContainers(TestcontainersExtension.java:83)
+	at org.testcontainers.junit.jupiter.TestcontainersExtension.beforeAll(TestcontainersExtension.java:57)
+	at org.junit.jupiter.engine.descriptor.CallbackSupport.lambda$invokeBeforeCallbacks$0(CallbackSupport.java:34)
+	at org.junit.platform.engine.support.hierarchical.ThrowableCollector.execute(ThrowableCollector.java:74)
+	at org.junit.jupiter.engine.descriptor.CallbackSupport.invokeBeforeCallbacks(CallbackSupport.java:34)
+	at org.junit.jupiter.engine.descriptor.ClassBasedTestDescriptor.invokeBeforeAllCallbacks(ClassBasedTestDescriptor.java:436)
+	at org.junit.jupiter.engine.descriptor.ClassBasedTestDescriptor.before(ClassBasedTestDescriptor.java:247)
+	at org.junit.jupiter.engine.descriptor.ClassBasedTestDescriptor.before(ClassBasedTestDescriptor.java:88)
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.lambda$executeRecursively$2(NodeTestTask.java:173)
+	at org.junit.platform.engine.support.hierarchical.ThrowableCollector.execute(ThrowableCollector.java:74)
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.lambda$executeRecursively$1(NodeTestTask.java:166)
+	at org.junit.platform.engine.support.hierarchical.Node.around(Node.java:138)
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.lambda$executeRecursively$0(NodeTestTask.java:164)
+	at org.junit.platform.engine.support.hierarchical.ThrowableCollector.execute(ThrowableCollector.java:74)
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.executeRecursively(NodeTestTask.java:163)
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.execute(NodeTestTask.java:116)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
+	at org.junit.platform.engine.support.hierarchical.SameThreadHierarchicalTestExecutorService.invokeAll(SameThreadHierarchicalTestExecutorService.java:42)
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.lambda$executeRecursively$2(NodeTestTask.java:180)
+	at org.junit.platform.engine.support.hierarchical.ThrowableCollector.execute(ThrowableCollector.java:74)
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.lambda$executeRecursively$1(NodeTestTask.java:166)
+	at org.junit.platform.engine.support.hierarchical.Node.around(Node.java:138)
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.lambda$executeRecursively$0(NodeTestTask.java:164)
+	at org.junit.platform.engine.support.hierarchical.ThrowableCollector.execute(ThrowableCollector.java:74)
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.executeRecursively(NodeTestTask.java:163)
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.execute(NodeTestTask.java:116)
+	at org.junit.platform.engine.support.hierarchical.SameThreadHierarchicalTestExecutorService.submit(SameThreadHierarchicalTestExecutorService.java:36)
+	at org.junit.platform.engine.support.hierarchical.HierarchicalTestExecutor.execute(HierarchicalTestExecutor.java:52)
+	at org.junit.platform.engine.support.hierarchical.HierarchicalTestEngine.execute(HierarchicalTestEngine.java:58)
+	at org.junit.platform.launcher.core.EngineExecutionOrchestrator.executeEngine(EngineExecutionOrchestrator.java:246)
+	at org.junit.platform.launcher.core.EngineExecutionOrchestrator.failOrExecuteEngine(EngineExecutionOrchestrator.java:218)
+	at org.junit.platform.launcher.core.EngineExecutionOrchestrator.execute(EngineExecutionOrchestrator.java:179)
+	at org.junit.platform.launcher.core.EngineExecutionOrchestrator.execute(EngineExecutionOrchestrator.java:108)
+	at org.junit.platform.launcher.core.EngineExecutionOrchestrator.lambda$execute$0(EngineExecutionOrchestrator.java:66)
+	at org.junit.platform.launcher.core.EngineExecutionOrchestrator.withInterceptedStreams(EngineExecutionOrchestrator.java:157)
+	at org.junit.platform.launcher.core.EngineExecutionOrchestrator.execute(EngineExecutionOrchestrator.java:65)
+	at org.junit.platform.launcher.core.DefaultLauncher.execute(DefaultLauncher.java:125)
+	at org.junit.platform.launcher.core.DefaultLauncher.execute(DefaultLauncher.java:114)
+	at org.junit.platform.launcher.core.DelegatingLauncher.execute(DelegatingLauncher.java:58)
+	at org.junit.platform.launcher.core.InterceptingLauncher.lambda$execute$2(InterceptingLauncher.java:57)
+	at org.junit.platform.launcher.core.ClasspathAlignmentCheckingLauncherInterceptor.intercept(ClasspathAlignmentCheckingLauncherInterceptor.java:25)
+	at org.junit.platform.launcher.core.InterceptingLauncher.execute(InterceptingLauncher.java:56)
+	at org.junit.platform.launcher.core.DelegatingLauncher.execute(DelegatingLauncher.java:58)
+	at java.base/jdk.internal.reflect.DirectMethodHandleAccessor.invoke(DirectMethodHandleAccessor.java:103)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:580)
+	at org.apache.maven.surefire.api.util.ReflectionUtils.invokeMethodWithArray(ReflectionUtils.java:125)
+	at org.apache.maven.surefire.junitplatform.LauncherAdapter.executeWithCancellationToken(LauncherAdapter.java:68)
+	at org.apache.maven.surefire.junitplatform.LauncherAdapter.execute(LauncherAdapter.java:54)
+	at org.apache.maven.surefire.junitplatform.JUnitPlatformProvider.execute(JUnitPlatformProvider.java:203)
+	at org.apache.maven.surefire.junitplatform.JUnitPlatformProvider.invokeAllTests(JUnitPlatformProvider.java:168)
+	at org.apache.maven.surefire.junitplatform.JUnitPlatformProvider.invoke(JUnitPlatformProvider.java:134)
+	at org.apache.maven.surefire.booter.ForkedBooter.runSuitesInProcess(ForkedBooter.java:385)
+	at org.apache.maven.surefire.booter.ForkedBooter.execute(ForkedBooter.java:162)
+	at org.apache.maven.surefire.booter.ForkedBooter.run(ForkedBooter.java:507)
+	at org.apache.maven.surefire.booter.ForkedBooter.main(ForkedBooter.java:495)
+Caused by: org.testcontainers.containers.ContainerLaunchException: Timed out waiting for log output matching '.*database system is ready to accept connections.*\n'
+	at org.testcontainers.containers.wait.strategy.LogMessageWaitStrategy.waitUntilReady(LogMessageWaitStrategy.java:47)
+	at org.testcontainers.containers.wait.strategy.AbstractWaitStrategy.waitUntilReady(AbstractWaitStrategy.java:52)
+	at org.testcontainers.containers.GenericContainer.waitUntilContainerStarted(GenericContainer.java:904)
+	at org.testcontainers.containers.GenericContainer.tryStart(GenericContainer.java:487)
+	... 72 common frames omitted
+07:01:31.778 [main] ERROR tc.postgres:17-alpine -- Log output from the failed container:
+The files belonging to this database system will be owned by user "postgres".
+This user must also own the server process.
+
+The database cluster will be initialized with locale "en_US.utf8".
+The default database encoding has accordingly been set to "UTF8".
+The default text search configuration will be set to "english".
+
+Data page checksums are disabled.
+
+fixing permissions on existing directory /var/lib/postgresql/data ... ok
+creating subdirectories ... ok
+selecting dynamic shared memory implementation ... posix
+selecting default "max_connections" ... 100
+selecting default "shared_buffers" ... 128MB
+selecting default time zone ... UTC
+creating configuration files ... ok
+running bootstrap script ... ok
+sh: locale: not found
+2026-10-27 23:00:32.903 UTC [35] WARNING:  no usable system locales were found
+performing post-bootstrap initialization ... ok
+syncing data to disk ... ok
+
+
+Success. You can now start the database server using:
+
+    pg_ctl -D /var/lib/postgresql/data -l logfile start
+
+initdb: warning: enabling "trust" authentication for local connections
+initdb: hint: You can change this by editing pg_hba.conf or using the option -A, or --auth-local and --auth-host, the next time you run initdb.
+waiting for server to start....2026-10-27 23:00:34.028 UTC [41] LOG:  starting PostgreSQL 17.11 on x86_64-pc-linux-musl, compiled by gcc (Alpine 15.2.0) 15.2.0, 64-bit
+2026-10-27 23:00:34.030 UTC [41] LOG:  listening on Unix socket "/var/run/postgresql/.s.PGSQL.5432"
+2026-10-27 23:00:34.038 UTC [44] LOG:  database system was shut down at 2026-10-27 23:00:33 UTC
+2026-10-27 23:00:34.046 UTC [41] LOG:  database system is ready to accept connections
+ done
+server started
+CREATE DATABASE
+
+
+/usr/local/bin/docker-entrypoint.sh: running /docker-entrypoint-initdb.d/001-bootstrap.sh
+Migration manifest must be contiguous from V001.
+
+[ERROR] Tests run: 1, Failures: 0, Errors: 1, Skipped: 0, Time elapsed: 95.61 s <<< FAILURE! -- in org.dromara.web.enterprise.model.NativeModelManagedConfigurationSourceIT
+[ERROR] org.dromara.web.enterprise.model.NativeModelManagedConfigurationSourceIT -- Time elapsed: 95.61 s <<< ERROR!
+org.testcontainers.containers.ContainerLaunchException: Container startup failed for image postgres:17-alpine
+	at org.testcontainers.containers.GenericContainer.doStart(GenericContainer.java:346)
+	at org.testcontainers.containers.GenericContainer.start(GenericContainer.java:317)
+	at org.testcontainers.junit.jupiter.TestcontainersExtension$StoreAdapter.start(TestcontainersExtension.java:276)
+	at org.testcontainers.junit.jupiter.TestcontainersExtension$StoreAdapter.access$200(TestcontainersExtension.java:263)
+	at org.testcontainers.junit.jupiter.TestcontainersExtension.lambda$startContainers$4(TestcontainersExtension.java:83)
+	at java.base/java.util.concurrent.FutureTask.run(FutureTask.java:317)
+	at org.testcontainers.junit.jupiter.TestcontainersExtension.lambda$startContainers$5(TestcontainersExtension.java:83)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
+	at org.testcontainers.junit.jupiter.TestcontainersExtension.startContainers(TestcontainersExtension.java:83)
+	at org.testcontainers.junit.jupiter.TestcontainersExtension.beforeAll(TestcontainersExtension.java:57)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
+Caused by: org.rnorth.ducttape.RetryCountExceededException: Retry limit hit with exception
+	at org.rnorth.ducttape.unreliables.Unreliables.retryUntilSuccess(Unreliables.java:88)
+	at org.testcontainers.containers.GenericContainer.doStart(GenericContainer.java:331)
+	... 10 more
+Caused by: org.testcontainers.containers.ContainerLaunchException: Could not create/start container
+	at org.testcontainers.containers.GenericContainer.tryStart(GenericContainer.java:551)
+	at org.testcontainers.containers.GenericContainer.lambda$doStart$0(GenericContainer.java:341)
+	at org.rnorth.ducttape.unreliables.Unreliables.retryUntilSuccess(Unreliables.java:81)
+	... 11 more
+Caused by: java.lang.IllegalStateException: Wait strategy failed. Container exited with code 1
+	at org.testcontainers.containers.GenericContainer.tryStart(GenericContainer.java:520)
+	... 13 more
+Caused by: org.testcontainers.containers.ContainerLaunchException: Timed out waiting for log output matching '.*database system is ready to accept connections.*\n'
+	at org.testcontainers.containers.wait.strategy.LogMessageWaitStrategy.waitUntilReady(LogMessageWaitStrategy.java:47)
+	at org.testcontainers.containers.wait.strategy.AbstractWaitStrategy.waitUntilReady(AbstractWaitStrategy.java:52)
+	at org.testcontainers.containers.GenericContainer.waitUntilContainerStarted(GenericContainer.java:904)
+	at org.testcontainers.containers.GenericContainer.tryStart(GenericContainer.java:487)
+	... 13 more
+
+[INFO] Running org.dromara.web.enterprise.model.NativeModelActivationIT
+07:01:36.000 [main] INFO org.testcontainers.images.PullPolicy -- Image pull policy will be performed by: DefaultPullPolicy()
+07:01:36.014 [main] INFO org.testcontainers.utility.ImageNameSubstitutor -- Image name substitution will be performed by: DefaultImageNameSubstitutor (composite of 'ConfigurationFileImageNameSubstitutor' and 'PrefixingImageNameSubstitutor')
+07:01:36.046 [main] INFO org.testcontainers.DockerClientFactory -- Testcontainers version: 2.0.5
+07:01:36.704 [main] INFO org.testcontainers.dockerclient.DockerClientProviderStrategy -- Loaded org.testcontainers.dockerclient.UnixSocketClientProviderStrategy from ~/.testcontainers.properties, will try it first
+07:01:37.692 [main] INFO org.testcontainers.dockerclient.DockerClientProviderStrategy -- Found Docker environment with Environment variables, system properties and defaults. Resolved dockerHost=unix:///Users/nallylin/.docker/run/docker.sock
+07:01:37.693 [main] INFO org.testcontainers.DockerClientFactory -- Docker host IP address is localhost
+07:01:37.720 [main] INFO org.testcontainers.DockerClientFactory -- Connected to docker: 
+  Server Version: 29.2.1
+  API Version: 1.53
+  Operating System: Docker Desktop
+  Total Memory: 7838 MB
+  Labels: 
+    com.docker.desktop.address=unix:///Users/nallylin/Library/Containers/com.docker.docker/Data/docker-cli.sock
+07:01:38.736 [main] INFO tc.testcontainers/ryuk:0.14.0 -- Creating container for image: testcontainers/ryuk:0.14.0
+07:01:38.982 [main] INFO org.testcontainers.utility.RegistryAuthLocator -- Credential helper/store (docker-credential-desktop) does not have credentials for https://index.docker.io/v1/
+07:01:39.215 [main] INFO tc.testcontainers/ryuk:0.14.0 -- Container testcontainers/ryuk:0.14.0 is starting: 43027f5fa45fb4f3d33fbac5426abd048f269041029c22f2f1a87f4d12465aa5
+07:01:40.177 [main] INFO tc.testcontainers/ryuk:0.14.0 -- Container testcontainers/ryuk:0.14.0 started in PT1.441273S
+07:01:40.199 [main] INFO org.testcontainers.utility.RyukResourceReaper -- Ryuk started - will monitor and terminate Testcontainers containers on JVM exit
+07:01:40.199 [main] INFO org.testcontainers.DockerClientFactory -- Checking the system...
+07:01:40.200 [main] INFO org.testcontainers.DockerClientFactory -- ✔︎ Docker server version should be at least 1.6.0
+07:01:40.202 [main] INFO tc.postgres:17-alpine -- Creating container for image: postgres:17-alpine
+07:01:40.778 [main] INFO tc.postgres:17-alpine -- Container postgres:17-alpine is starting: 502531d23c6a5026a016e0062999af6f330e13781f56409edc8341961539fc9c
+07:02:41.460 [main] ERROR tc.postgres:17-alpine -- Could not start container
+java.lang.IllegalStateException: Wait strategy failed. Container exited with code 1
+	at org.testcontainers.containers.GenericContainer.tryStart(GenericContainer.java:520)
+	at org.testcontainers.containers.GenericContainer.lambda$doStart$0(GenericContainer.java:341)
+	at org.rnorth.ducttape.unreliables.Unreliables.retryUntilSuccess(Unreliables.java:81)
+	at org.testcontainers.containers.GenericContainer.doStart(GenericContainer.java:331)
+	at org.testcontainers.containers.GenericContainer.start(GenericContainer.java:317)
+	at org.testcontainers.junit.jupiter.TestcontainersExtension$StoreAdapter.start(TestcontainersExtension.java:276)
+	at org.testcontainers.junit.jupiter.TestcontainersExtension$StoreAdapter.access$200(TestcontainersExtension.java:263)
+	at org.testcontainers.junit.jupiter.TestcontainersExtension.lambda$startContainers$4(TestcontainersExtension.java:83)
+	at org.junit.platform.engine.support.store.NamespacedHierarchicalStore.lambda$getOrComputeIfAbsent$0(NamespacedHierarchicalStore.java:224)
+	at java.base/java.util.concurrent.FutureTask.run(FutureTask.java:317)
+	at org.junit.platform.engine.support.store.NamespacedHierarchicalStore$DeferredSupplier.run(NamespacedHierarchicalStore.java:686)
+	at org.junit.platform.engine.support.store.NamespacedHierarchicalStore$StoredValue$DeferredValue.execute(NamespacedHierarchicalStore.java:595)
+	at org.junit.platform.engine.support.store.NamespacedHierarchicalStore.getOrComputeIfAbsent(NamespacedHierarchicalStore.java:249)
+	at org.junit.jupiter.engine.execution.NamespaceAwareStore.lambda$getOrComputeIfAbsent$0(NamespaceAwareStore.java:62)
+	at org.junit.jupiter.engine.execution.NamespaceAwareStore.accessStore(NamespaceAwareStore.java:120)
+	at org.junit.jupiter.engine.execution.NamespaceAwareStore.getOrComputeIfAbsent(NamespaceAwareStore.java:64)
+	at org.testcontainers.junit.jupiter.TestcontainersExtension.lambda$startContainers$5(TestcontainersExtension.java:83)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
+	at org.testcontainers.junit.jupiter.TestcontainersExtension.startContainers(TestcontainersExtension.java:83)
+	at org.testcontainers.junit.jupiter.TestcontainersExtension.beforeAll(TestcontainersExtension.java:57)
+	at org.junit.jupiter.engine.descriptor.CallbackSupport.lambda$invokeBeforeCallbacks$0(CallbackSupport.java:34)
+	at org.junit.platform.engine.support.hierarchical.ThrowableCollector.execute(ThrowableCollector.java:74)
+	at org.junit.jupiter.engine.descriptor.CallbackSupport.invokeBeforeCallbacks(CallbackSupport.java:34)
+	at org.junit.jupiter.engine.descriptor.ClassBasedTestDescriptor.invokeBeforeAllCallbacks(ClassBasedTestDescriptor.java:436)
+	at org.junit.jupiter.engine.descriptor.ClassBasedTestDescriptor.before(ClassBasedTestDescriptor.java:247)
+	at org.junit.jupiter.engine.descriptor.ClassBasedTestDescriptor.before(ClassBasedTestDescriptor.java:88)
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.lambda$executeRecursively$2(NodeTestTask.java:173)
+	at org.junit.platform.engine.support.hierarchical.ThrowableCollector.execute(ThrowableCollector.java:74)
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.lambda$executeRecursively$1(NodeTestTask.java:166)
+	at org.junit.platform.engine.support.hierarchical.Node.around(Node.java:138)
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.lambda$executeRecursively$0(NodeTestTask.java:164)
+	at org.junit.platform.engine.support.hierarchical.ThrowableCollector.execute(ThrowableCollector.java:74)
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.executeRecursively(NodeTestTask.java:163)
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.execute(NodeTestTask.java:116)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
+	at org.junit.platform.engine.support.hierarchical.SameThreadHierarchicalTestExecutorService.invokeAll(SameThreadHierarchicalTestExecutorService.java:42)
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.lambda$executeRecursively$2(NodeTestTask.java:180)
+	at org.junit.platform.engine.support.hierarchical.ThrowableCollector.execute(ThrowableCollector.java:74)
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.lambda$executeRecursively$1(NodeTestTask.java:166)
+	at org.junit.platform.engine.support.hierarchical.Node.around(Node.java:138)
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.lambda$executeRecursively$0(NodeTestTask.java:164)
+	at org.junit.platform.engine.support.hierarchical.ThrowableCollector.execute(ThrowableCollector.java:74)
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.executeRecursively(NodeTestTask.java:163)
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.execute(NodeTestTask.java:116)
+	at org.junit.platform.engine.support.hierarchical.SameThreadHierarchicalTestExecutorService.submit(SameThreadHierarchicalTestExecutorService.java:36)
+	at org.junit.platform.engine.support.hierarchical.HierarchicalTestExecutor.execute(HierarchicalTestExecutor.java:52)
+	at org.junit.platform.engine.support.hierarchical.HierarchicalTestEngine.execute(HierarchicalTestEngine.java:58)
+	at org.junit.platform.launcher.core.EngineExecutionOrchestrator.executeEngine(EngineExecutionOrchestrator.java:246)
+	at org.junit.platform.launcher.core.EngineExecutionOrchestrator.failOrExecuteEngine(EngineExecutionOrchestrator.java:218)
+	at org.junit.platform.launcher.core.EngineExecutionOrchestrator.execute(EngineExecutionOrchestrator.java:179)
+	at org.junit.platform.launcher.core.EngineExecutionOrchestrator.execute(EngineExecutionOrchestrator.java:108)
+	at org.junit.platform.launcher.core.EngineExecutionOrchestrator.lambda$execute$0(EngineExecutionOrchestrator.java:66)
+	at org.junit.platform.launcher.core.EngineExecutionOrchestrator.withInterceptedStreams(EngineExecutionOrchestrator.java:157)
+	at org.junit.platform.launcher.core.EngineExecutionOrchestrator.execute(EngineExecutionOrchestrator.java:65)
+	at org.junit.platform.launcher.core.DefaultLauncher.execute(DefaultLauncher.java:125)
+	at org.junit.platform.launcher.core.DefaultLauncher.execute(DefaultLauncher.java:114)
+	at org.junit.platform.launcher.core.DelegatingLauncher.execute(DelegatingLauncher.java:58)
+	at org.junit.platform.launcher.core.InterceptingLauncher.lambda$execute$2(InterceptingLauncher.java:57)
+	at org.junit.platform.launcher.core.ClasspathAlignmentCheckingLauncherInterceptor.intercept(ClasspathAlignmentCheckingLauncherInterceptor.java:25)
+	at org.junit.platform.launcher.core.InterceptingLauncher.execute(InterceptingLauncher.java:56)
+	at org.junit.platform.launcher.core.DelegatingLauncher.execute(DelegatingLauncher.java:58)
+	at java.base/jdk.internal.reflect.DirectMethodHandleAccessor.invoke(DirectMethodHandleAccessor.java:103)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:580)
+	at org.apache.maven.surefire.api.util.ReflectionUtils.invokeMethodWithArray(ReflectionUtils.java:125)
+	at org.apache.maven.surefire.junitplatform.LauncherAdapter.executeWithCancellationToken(LauncherAdapter.java:68)
+	at org.apache.maven.surefire.junitplatform.LauncherAdapter.execute(LauncherAdapter.java:54)
+	at org.apache.maven.surefire.junitplatform.JUnitPlatformProvider.execute(JUnitPlatformProvider.java:203)
+	at org.apache.maven.surefire.junitplatform.JUnitPlatformProvider.invokeAllTests(JUnitPlatformProvider.java:168)
+	at org.apache.maven.surefire.junitplatform.JUnitPlatformProvider.invoke(JUnitPlatformProvider.java:134)
+	at org.apache.maven.surefire.booter.ForkedBooter.runSuitesInProcess(ForkedBooter.java:385)
+	at org.apache.maven.surefire.booter.ForkedBooter.execute(ForkedBooter.java:162)
+	at org.apache.maven.surefire.booter.ForkedBooter.run(ForkedBooter.java:507)
+	at org.apache.maven.surefire.booter.ForkedBooter.main(ForkedBooter.java:495)
+Caused by: org.testcontainers.containers.ContainerLaunchException: Timed out waiting for log output matching '.*database system is ready to accept connections.*\n'
+	at org.testcontainers.containers.wait.strategy.LogMessageWaitStrategy.waitUntilReady(LogMessageWaitStrategy.java:47)
+	at org.testcontainers.containers.wait.strategy.AbstractWaitStrategy.waitUntilReady(AbstractWaitStrategy.java:52)
+	at org.testcontainers.containers.GenericContainer.waitUntilContainerStarted(GenericContainer.java:904)
+	at org.testcontainers.containers.GenericContainer.tryStart(GenericContainer.java:487)
+	... 72 common frames omitted
+07:02:41.500 [main] ERROR tc.postgres:17-alpine -- Log output from the failed container:
+The files belonging to this database system will be owned by user "postgres".
+This user must also own the server process.
+
+The database cluster will be initialized with locale "en_US.utf8".
+The default database encoding has accordingly been set to "UTF8".
+The default text search configuration will be set to "english".
+
+Data page checksums are disabled.
+
+fixing permissions on existing directory /var/lib/postgresql/data ... ok
+creating subdirectories ... ok
+selecting dynamic shared memory implementation ... posix
+selecting default "max_connections" ... 100
+selecting default "shared_buffers" ... 128MB
+selecting default time zone ... UTC
+creating configuration files ... ok
+running bootstrap script ... ok
+sh: locale: not found
+2026-10-27 23:01:41.949 UTC [34] WARNING:  no usable system locales were found
+performing post-bootstrap initialization ... ok
+syncing data to disk ... ok
+
+
+Success. You can now start the database server using:
+
+    pg_ctl -D /var/lib/postgresql/data -l logfile start
+
+initdb: warning: enabling "trust" authentication for local connections
+initdb: hint: You can change this by editing pg_hba.conf or using the option -A, or --auth-local and --auth-host, the next time you run initdb.
+waiting for server to start....2026-10-27 23:01:43.156 UTC [40] LOG:  starting PostgreSQL 17.11 on x86_64-pc-linux-musl, compiled by gcc (Alpine 15.2.0) 15.2.0, 64-bit
+2026-10-27 23:01:43.163 UTC [40] LOG:  listening on Unix socket "/var/run/postgresql/.s.PGSQL.5432"
+2026-10-27 23:01:43.189 UTC [43] LOG:  database system was shut down at 2026-10-27 23:01:42 UTC
+2026-10-27 23:01:43.200 UTC [40] LOG:  database system is ready to accept connections
+ done
+server started
+CREATE DATABASE
+
+
+/usr/local/bin/docker-entrypoint.sh: running /docker-entrypoint-initdb.d/001-bootstrap.sh
+Migration manifest must be contiguous from V001.
+
+[ERROR] Tests run: 1, Failures: 0, Errors: 1, Skipped: 0, Time elapsed: 65.87 s <<< FAILURE! -- in org.dromara.web.enterprise.model.NativeModelActivationIT
+[ERROR] org.dromara.web.enterprise.model.NativeModelActivationIT -- Time elapsed: 65.87 s <<< ERROR!
+org.testcontainers.containers.ContainerLaunchException: Container startup failed for image postgres:17-alpine
+	at org.testcontainers.containers.GenericContainer.doStart(GenericContainer.java:346)
+	at org.testcontainers.containers.GenericContainer.start(GenericContainer.java:317)
+	at org.testcontainers.junit.jupiter.TestcontainersExtension$StoreAdapter.start(TestcontainersExtension.java:276)
+	at org.testcontainers.junit.jupiter.TestcontainersExtension$StoreAdapter.access$200(TestcontainersExtension.java:263)
+	at org.testcontainers.junit.jupiter.TestcontainersExtension.lambda$startContainers$4(TestcontainersExtension.java:83)
+	at java.base/java.util.concurrent.FutureTask.run(FutureTask.java:317)
+	at org.testcontainers.junit.jupiter.TestcontainersExtension.lambda$startContainers$5(TestcontainersExtension.java:83)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
+	at org.testcontainers.junit.jupiter.TestcontainersExtension.startContainers(TestcontainersExtension.java:83)
+	at org.testcontainers.junit.jupiter.TestcontainersExtension.beforeAll(TestcontainersExtension.java:57)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
+Caused by: org.rnorth.ducttape.RetryCountExceededException: Retry limit hit with exception
+	at org.rnorth.ducttape.unreliables.Unreliables.retryUntilSuccess(Unreliables.java:88)
+	at org.testcontainers.containers.GenericContainer.doStart(GenericContainer.java:331)
+	... 10 more
+Caused by: org.testcontainers.containers.ContainerLaunchException: Could not create/start container
+	at org.testcontainers.containers.GenericContainer.tryStart(GenericContainer.java:551)
+	at org.testcontainers.containers.GenericContainer.lambda$doStart$0(GenericContainer.java:341)
+	at org.rnorth.ducttape.unreliables.Unreliables.retryUntilSuccess(Unreliables.java:81)
+	... 11 more
+Caused by: java.lang.IllegalStateException: Wait strategy failed. Container exited with code 1
+	at org.testcontainers.containers.GenericContainer.tryStart(GenericContainer.java:520)
+	... 13 more
+Caused by: org.testcontainers.containers.ContainerLaunchException: Timed out waiting for log output matching '.*database system is ready to accept connections.*\n'
+	at org.testcontainers.containers.wait.strategy.LogMessageWaitStrategy.waitUntilReady(LogMessageWaitStrategy.java:47)
+	at org.testcontainers.containers.wait.strategy.AbstractWaitStrategy.waitUntilReady(AbstractWaitStrategy.java:52)
+	at org.testcontainers.containers.GenericContainer.waitUntilContainerStarted(GenericContainer.java:904)
+	at org.testcontainers.containers.GenericContainer.tryStart(GenericContainer.java:487)
+	... 13 more
+
+[INFO] Running org.dromara.web.enterprise.model.NativeModelQualificationCostSourceIT
+07:02:43.516 [main] INFO org.testcontainers.images.PullPolicy -- Image pull policy will be performed by: DefaultPullPolicy()
+07:02:43.528 [main] INFO org.testcontainers.utility.ImageNameSubstitutor -- Image name substitution will be performed by: DefaultImageNameSubstitutor (composite of 'ConfigurationFileImageNameSubstitutor' and 'PrefixingImageNameSubstitutor')
+07:02:43.559 [main] INFO org.testcontainers.DockerClientFactory -- Testcontainers version: 2.0.5
+07:02:44.199 [main] INFO org.testcontainers.dockerclient.DockerClientProviderStrategy -- Loaded org.testcontainers.dockerclient.UnixSocketClientProviderStrategy from ~/.testcontainers.properties, will try it first
+07:02:44.900 [main] INFO org.testcontainers.dockerclient.DockerClientProviderStrategy -- Found Docker environment with Environment variables, system properties and defaults. Resolved dockerHost=unix:///Users/nallylin/.docker/run/docker.sock
+07:02:44.902 [main] INFO org.testcontainers.DockerClientFactory -- Docker host IP address is localhost
+07:02:44.932 [main] INFO org.testcontainers.DockerClientFactory -- Connected to docker: 
+  Server Version: 29.2.1
+  API Version: 1.53
+  Operating System: Docker Desktop
+  Total Memory: 7838 MB
+  Labels: 
+    com.docker.desktop.address=unix:///Users/nallylin/Library/Containers/com.docker.docker/Data/docker-cli.sock
+07:02:46.179 [main] INFO tc.testcontainers/ryuk:0.14.0 -- Creating container for image: testcontainers/ryuk:0.14.0
+07:02:46.431 [main] INFO org.testcontainers.utility.RegistryAuthLocator -- Credential helper/store (docker-credential-desktop) does not have credentials for https://index.docker.io/v1/
+07:02:46.720 [main] INFO tc.testcontainers/ryuk:0.14.0 -- Container testcontainers/ryuk:0.14.0 is starting: 5567c58ef785021ffbd8f3739c24f0e9e7cd34b10b883128a15ecc6b57dc23bf
+07:02:47.543 [main] INFO tc.testcontainers/ryuk:0.14.0 -- Container testcontainers/ryuk:0.14.0 started in PT1.363548S
+07:02:47.567 [main] INFO org.testcontainers.utility.RyukResourceReaper -- Ryuk started - will monitor and terminate Testcontainers containers on JVM exit
+07:02:47.567 [main] INFO org.testcontainers.DockerClientFactory -- Checking the system...
+07:02:47.568 [main] INFO org.testcontainers.DockerClientFactory -- ✔︎ Docker server version should be at least 1.6.0
+07:02:47.569 [main] INFO tc.postgres:17-alpine -- Creating container for image: postgres:17-alpine
+07:02:48.002 [main] INFO tc.postgres:17-alpine -- Container postgres:17-alpine is starting: c6cd3ebb652e3ee3237f688aa24feaf1d9da14c023b096052733c304e54ac63a
+07:03:48.876 [main] ERROR tc.postgres:17-alpine -- Could not start container
+java.lang.IllegalStateException: Wait strategy failed. Container exited with code 1
+	at org.testcontainers.containers.GenericContainer.tryStart(GenericContainer.java:520)
+	at org.testcontainers.containers.GenericContainer.lambda$doStart$0(GenericContainer.java:341)
+	at org.rnorth.ducttape.unreliables.Unreliables.retryUntilSuccess(Unreliables.java:81)
+	at org.testcontainers.containers.GenericContainer.doStart(GenericContainer.java:331)
+	at org.testcontainers.containers.GenericContainer.start(GenericContainer.java:317)
+	at org.testcontainers.junit.jupiter.TestcontainersExtension$StoreAdapter.start(TestcontainersExtension.java:276)
+	at org.testcontainers.junit.jupiter.TestcontainersExtension$StoreAdapter.access$200(TestcontainersExtension.java:263)
+	at org.testcontainers.junit.jupiter.TestcontainersExtension.lambda$startContainers$4(TestcontainersExtension.java:83)
+	at org.junit.platform.engine.support.store.NamespacedHierarchicalStore.lambda$getOrComputeIfAbsent$0(NamespacedHierarchicalStore.java:224)
+	at java.base/java.util.concurrent.FutureTask.run(FutureTask.java:317)
+	at org.junit.platform.engine.support.store.NamespacedHierarchicalStore$DeferredSupplier.run(NamespacedHierarchicalStore.java:686)
+	at org.junit.platform.engine.support.store.NamespacedHierarchicalStore$StoredValue$DeferredValue.execute(NamespacedHierarchicalStore.java:595)
+	at org.junit.platform.engine.support.store.NamespacedHierarchicalStore.getOrComputeIfAbsent(NamespacedHierarchicalStore.java:249)
+	at org.junit.jupiter.engine.execution.NamespaceAwareStore.lambda$getOrComputeIfAbsent$0(NamespaceAwareStore.java:62)
+	at org.junit.jupiter.engine.execution.NamespaceAwareStore.accessStore(NamespaceAwareStore.java:120)
+	at org.junit.jupiter.engine.execution.NamespaceAwareStore.getOrComputeIfAbsent(NamespaceAwareStore.java:64)
+	at org.testcontainers.junit.jupiter.TestcontainersExtension.lambda$startContainers$5(TestcontainersExtension.java:83)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
+	at org.testcontainers.junit.jupiter.TestcontainersExtension.startContainers(TestcontainersExtension.java:83)
+	at org.testcontainers.junit.jupiter.TestcontainersExtension.beforeAll(TestcontainersExtension.java:57)
+	at org.junit.jupiter.engine.descriptor.CallbackSupport.lambda$invokeBeforeCallbacks$0(CallbackSupport.java:34)
+	at org.junit.platform.engine.support.hierarchical.ThrowableCollector.execute(ThrowableCollector.java:74)
+	at org.junit.jupiter.engine.descriptor.CallbackSupport.invokeBeforeCallbacks(CallbackSupport.java:34)
+	at org.junit.jupiter.engine.descriptor.ClassBasedTestDescriptor.invokeBeforeAllCallbacks(ClassBasedTestDescriptor.java:436)
+	at org.junit.jupiter.engine.descriptor.ClassBasedTestDescriptor.before(ClassBasedTestDescriptor.java:247)
+	at org.junit.jupiter.engine.descriptor.ClassBasedTestDescriptor.before(ClassBasedTestDescriptor.java:88)
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.lambda$executeRecursively$2(NodeTestTask.java:173)
+	at org.junit.platform.engine.support.hierarchical.ThrowableCollector.execute(ThrowableCollector.java:74)
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.lambda$executeRecursively$1(NodeTestTask.java:166)
+	at org.junit.platform.engine.support.hierarchical.Node.around(Node.java:138)
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.lambda$executeRecursively$0(NodeTestTask.java:164)
+	at org.junit.platform.engine.support.hierarchical.ThrowableCollector.execute(ThrowableCollector.java:74)
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.executeRecursively(NodeTestTask.java:163)
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.execute(NodeTestTask.java:116)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
+	at org.junit.platform.engine.support.hierarchical.SameThreadHierarchicalTestExecutorService.invokeAll(SameThreadHierarchicalTestExecutorService.java:42)
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.lambda$executeRecursively$2(NodeTestTask.java:180)
+	at org.junit.platform.engine.support.hierarchical.ThrowableCollector.execute(ThrowableCollector.java:74)
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.lambda$executeRecursively$1(NodeTestTask.java:166)
+	at org.junit.platform.engine.support.hierarchical.Node.around(Node.java:138)
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.lambda$executeRecursively$0(NodeTestTask.java:164)
+	at org.junit.platform.engine.support.hierarchical.ThrowableCollector.execute(ThrowableCollector.java:74)
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.executeRecursively(NodeTestTask.java:163)
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.execute(NodeTestTask.java:116)
+	at org.junit.platform.engine.support.hierarchical.SameThreadHierarchicalTestExecutorService.submit(SameThreadHierarchicalTestExecutorService.java:36)
+	at org.junit.platform.engine.support.hierarchical.HierarchicalTestExecutor.execute(HierarchicalTestExecutor.java:52)
+	at org.junit.platform.engine.support.hierarchical.HierarchicalTestEngine.execute(HierarchicalTestEngine.java:58)
+	at org.junit.platform.launcher.core.EngineExecutionOrchestrator.executeEngine(EngineExecutionOrchestrator.java:246)
+	at org.junit.platform.launcher.core.EngineExecutionOrchestrator.failOrExecuteEngine(EngineExecutionOrchestrator.java:218)
+	at org.junit.platform.launcher.core.EngineExecutionOrchestrator.execute(EngineExecutionOrchestrator.java:179)
+	at org.junit.platform.launcher.core.EngineExecutionOrchestrator.execute(EngineExecutionOrchestrator.java:108)
+	at org.junit.platform.launcher.core.EngineExecutionOrchestrator.lambda$execute$0(EngineExecutionOrchestrator.java:66)
+	at org.junit.platform.launcher.core.EngineExecutionOrchestrator.withInterceptedStreams(EngineExecutionOrchestrator.java:157)
+	at org.junit.platform.launcher.core.EngineExecutionOrchestrator.execute(EngineExecutionOrchestrator.java:65)
+	at org.junit.platform.launcher.core.DefaultLauncher.execute(DefaultLauncher.java:125)
+	at org.junit.platform.launcher.core.DefaultLauncher.execute(DefaultLauncher.java:114)
+	at org.junit.platform.launcher.core.DelegatingLauncher.execute(DelegatingLauncher.java:58)
+	at org.junit.platform.launcher.core.InterceptingLauncher.lambda$execute$2(InterceptingLauncher.java:57)
+	at org.junit.platform.launcher.core.ClasspathAlignmentCheckingLauncherInterceptor.intercept(ClasspathAlignmentCheckingLauncherInterceptor.java:25)
+	at org.junit.platform.launcher.core.InterceptingLauncher.execute(InterceptingLauncher.java:56)
+	at org.junit.platform.launcher.core.DelegatingLauncher.execute(DelegatingLauncher.java:58)
+	at java.base/jdk.internal.reflect.DirectMethodHandleAccessor.invoke(DirectMethodHandleAccessor.java:103)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:580)
+	at org.apache.maven.surefire.api.util.ReflectionUtils.invokeMethodWithArray(ReflectionUtils.java:125)
+	at org.apache.maven.surefire.junitplatform.LauncherAdapter.executeWithCancellationToken(LauncherAdapter.java:68)
+	at org.apache.maven.surefire.junitplatform.LauncherAdapter.execute(LauncherAdapter.java:54)
+	at org.apache.maven.surefire.junitplatform.JUnitPlatformProvider.execute(JUnitPlatformProvider.java:203)
+	at org.apache.maven.surefire.junitplatform.JUnitPlatformProvider.invokeAllTests(JUnitPlatformProvider.java:168)
+	at org.apache.maven.surefire.junitplatform.JUnitPlatformProvider.invoke(JUnitPlatformProvider.java:134)
+	at org.apache.maven.surefire.booter.ForkedBooter.runSuitesInProcess(ForkedBooter.java:385)
+	at org.apache.maven.surefire.booter.ForkedBooter.execute(ForkedBooter.java:162)
+	at org.apache.maven.surefire.booter.ForkedBooter.run(ForkedBooter.java:507)
+	at org.apache.maven.surefire.booter.ForkedBooter.main(ForkedBooter.java:495)
+Caused by: org.testcontainers.containers.ContainerLaunchException: Timed out waiting for log output matching '.*database system is ready to accept connections.*\n'
+	at org.testcontainers.containers.wait.strategy.LogMessageWaitStrategy.waitUntilReady(LogMessageWaitStrategy.java:47)
+	at org.testcontainers.containers.wait.strategy.AbstractWaitStrategy.waitUntilReady(AbstractWaitStrategy.java:52)
+	at org.testcontainers.containers.GenericContainer.waitUntilContainerStarted(GenericContainer.java:904)
+	at org.testcontainers.containers.GenericContainer.tryStart(GenericContainer.java:487)
+	... 72 common frames omitted
+07:03:48.950 [main] ERROR tc.postgres:17-alpine -- Log output from the failed container:
+The files belonging to this database system will be owned by user "postgres".
+This user must also own the server process.
+
+The database cluster will be initialized with locale "en_US.utf8".
+The default database encoding has accordingly been set to "UTF8".
+The default text search configuration will be set to "english".
+
+Data page checksums are disabled.
+
+fixing permissions on existing directory /var/lib/postgresql/data ... ok
+creating subdirectories ... ok
+selecting dynamic shared memory implementation ... posix
+selecting default "max_connections" ... 100
+selecting default "shared_buffers" ... 128MB
+selecting default time zone ... UTC
+creating configuration files ... ok
+running bootstrap script ... ok
+sh: locale: not found
+2026-10-27 23:02:49.801 UTC [36] WARNING:  no usable system locales were found
+performing post-bootstrap initialization ... ok
+syncing data to disk ... ok
+
+
+Success. You can now start the database server using:
+
+    pg_ctl -D /var/lib/postgresql/data -l logfile start
+
+initdb: warning: enabling "trust" authentication for local connections
+initdb: hint: You can change this by editing pg_hba.conf or using the option -A, or --auth-local and --auth-host, the next time you run initdb.
+waiting for server to start....2026-10-27 23:02:50.995 UTC [42] LOG:  starting PostgreSQL 17.11 on x86_64-pc-linux-musl, compiled by gcc (Alpine 15.2.0) 15.2.0, 64-bit
+2026-10-27 23:02:50.997 UTC [42] LOG:  listening on Unix socket "/var/run/postgresql/.s.PGSQL.5432"
+2026-10-27 23:02:51.004 UTC [45] LOG:  database system was shut down at 2026-10-27 23:02:50 UTC
+2026-10-27 23:02:51.009 UTC [42] LOG:  database system is ready to accept connections
+ done
+server started
+CREATE DATABASE
+
+
+/usr/local/bin/docker-entrypoint.sh: running /docker-entrypoint-initdb.d/001-bootstrap.sh
+Migration manifest must be contiguous from V001.
+
+[ERROR] Tests run: 1, Failures: 0, Errors: 1, Skipped: 0, Time elapsed: 65.79 s <<< FAILURE! -- in org.dromara.web.enterprise.model.NativeModelQualificationCostSourceIT
+[ERROR] org.dromara.web.enterprise.model.NativeModelQualificationCostSourceIT -- Time elapsed: 65.79 s <<< ERROR!
+org.testcontainers.containers.ContainerLaunchException: Container startup failed for image postgres:17-alpine
+	at org.testcontainers.containers.GenericContainer.doStart(GenericContainer.java:346)
+	at org.testcontainers.containers.GenericContainer.start(GenericContainer.java:317)
+	at org.testcontainers.junit.jupiter.TestcontainersExtension$StoreAdapter.start(TestcontainersExtension.java:276)
+	at org.testcontainers.junit.jupiter.TestcontainersExtension$StoreAdapter.access$200(TestcontainersExtension.java:263)
+	at org.testcontainers.junit.jupiter.TestcontainersExtension.lambda$startContainers$4(TestcontainersExtension.java:83)
+	at java.base/java.util.concurrent.FutureTask.run(FutureTask.java:317)
+	at org.testcontainers.junit.jupiter.TestcontainersExtension.lambda$startContainers$5(TestcontainersExtension.java:83)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
+	at org.testcontainers.junit.jupiter.TestcontainersExtension.startContainers(TestcontainersExtension.java:83)
+	at org.testcontainers.junit.jupiter.TestcontainersExtension.beforeAll(TestcontainersExtension.java:57)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
+Caused by: org.rnorth.ducttape.RetryCountExceededException: Retry limit hit with exception
+	at org.rnorth.ducttape.unreliables.Unreliables.retryUntilSuccess(Unreliables.java:88)
+	at org.testcontainers.containers.GenericContainer.doStart(GenericContainer.java:331)
+	... 10 more
+Caused by: org.testcontainers.containers.ContainerLaunchException: Could not create/start container
+	at org.testcontainers.containers.GenericContainer.tryStart(GenericContainer.java:551)
+	at org.testcontainers.containers.GenericContainer.lambda$doStart$0(GenericContainer.java:341)
+	at org.rnorth.ducttape.unreliables.Unreliables.retryUntilSuccess(Unreliables.java:81)
+	... 11 more
+Caused by: java.lang.IllegalStateException: Wait strategy failed. Container exited with code 1
+	at org.testcontainers.containers.GenericContainer.tryStart(GenericContainer.java:520)
+	... 13 more
+Caused by: org.testcontainers.containers.ContainerLaunchException: Timed out waiting for log output matching '.*database system is ready to accept connections.*\n'
+	at org.testcontainers.containers.wait.strategy.LogMessageWaitStrategy.waitUntilReady(LogMessageWaitStrategy.java:47)
+	at org.testcontainers.containers.wait.strategy.AbstractWaitStrategy.waitUntilReady(AbstractWaitStrategy.java:52)
+	at org.testcontainers.containers.GenericContainer.waitUntilContainerStarted(GenericContainer.java:904)
+	at org.testcontainers.containers.GenericContainer.tryStart(GenericContainer.java:487)
+	... 13 more
+
+[INFO] Running org.dromara.web.enterprise.gateway.NativeExecutionCredentialIT
+07:03:51.899 [main] INFO org.testcontainers.images.PullPolicy -- Image pull policy will be performed by: DefaultPullPolicy()
+07:03:51.908 [main] INFO org.testcontainers.utility.ImageNameSubstitutor -- Image name substitution will be performed by: DefaultImageNameSubstitutor (composite of 'ConfigurationFileImageNameSubstitutor' and 'PrefixingImageNameSubstitutor')
+07:03:51.943 [main] INFO org.testcontainers.DockerClientFactory -- Testcontainers version: 2.0.5
+07:03:52.449 [main] INFO org.testcontainers.dockerclient.DockerClientProviderStrategy -- Loaded org.testcontainers.dockerclient.UnixSocketClientProviderStrategy from ~/.testcontainers.properties, will try it first
+07:03:53.540 [main] INFO org.testcontainers.dockerclient.DockerClientProviderStrategy -- Found Docker environment with Environment variables, system properties and defaults. Resolved dockerHost=unix:///Users/nallylin/.docker/run/docker.sock
+07:03:53.543 [main] INFO org.testcontainers.DockerClientFactory -- Docker host IP address is localhost
+07:03:53.591 [main] INFO org.testcontainers.DockerClientFactory -- Connected to docker: 
+  Server Version: 29.2.1
+  API Version: 1.53
+  Operating System: Docker Desktop
+  Total Memory: 7838 MB
+  Labels: 
+    com.docker.desktop.address=unix:///Users/nallylin/Library/Containers/com.docker.docker/Data/docker-cli.sock
+07:03:55.291 [main] INFO tc.testcontainers/ryuk:0.14.0 -- Creating container for image: testcontainers/ryuk:0.14.0
+07:03:55.606 [main] INFO org.testcontainers.utility.RegistryAuthLocator -- Credential helper/store (docker-credential-desktop) does not have credentials for https://index.docker.io/v1/
+07:03:55.875 [main] INFO tc.testcontainers/ryuk:0.14.0 -- Container testcontainers/ryuk:0.14.0 is starting: 378808173bbbc47374348b79d656fa2a147b3b9204aad5dd21d8d218cdab5b3c
+07:03:56.870 [main] INFO tc.testcontainers/ryuk:0.14.0 -- Container testcontainers/ryuk:0.14.0 started in PT1.578586S
+07:03:56.899 [main] INFO org.testcontainers.utility.RyukResourceReaper -- Ryuk started - will monitor and terminate Testcontainers containers on JVM exit
+07:03:56.900 [main] INFO org.testcontainers.DockerClientFactory -- Checking the system...
+07:03:56.902 [main] INFO org.testcontainers.DockerClientFactory -- ✔︎ Docker server version should be at least 1.6.0
+07:03:56.903 [main] INFO tc.redis:7.4-alpine -- Creating container for image: redis:7.4-alpine
+07:03:57.073 [main] INFO tc.redis:7.4-alpine -- Container redis:7.4-alpine is starting: fde666c60a6ec229cb9ff1b68c87f41b19d3702efa51ae66d44be34fd494bc29
+07:03:58.102 [main] INFO tc.redis:7.4-alpine -- Container redis:7.4-alpine started in PT1.199132S
+07:03:58.102 [main] INFO tc.postgres:17-alpine -- Creating container for image: postgres:17-alpine
+07:03:58.547 [main] INFO tc.postgres:17-alpine -- Container postgres:17-alpine is starting: d80f33756e38f87bc2511862789cc952b0202c35d10e3474acda8a8430b5eb5a
+07:04:02.618 [main] INFO tc.postgres:17-alpine -- Container postgres:17-alpine started in PT4.515135S
+07:04:02.884 [main] WARN config -- password setting is deprecated. Use password setting in Config instead.
+07:04:02.998 [main] INFO org.redisson.Version -- Redisson 4.6.1
+07:04:02.999 [main] WARN config -- password setting is deprecated. Use password setting in Config instead.
+07:04:03.035 [main] WARN config -- password setting is deprecated. Use password setting in Config instead.
+07:04:03.308 [main] WARN io.netty.resolver.dns.DnsServerAddressStreamProviders -- Can not find io.netty.resolver.dns.macos.MacOSDnsServerAddressStreamProvider in the classpath, fallback to system defaults. This may result in incorrect DNS resolutions on MacOS. Check whether you have a dependency on 'io.netty:netty-resolver-dns-native-macos'
+07:04:03.662 [redisson-netty-1-6] INFO org.redisson.connection.ConnectionsHolder -- 1 connections initialized for localhost/127.0.0.1:55000
+07:04:03.663 [redisson-netty-1-5] INFO org.redisson.connection.ConnectionsHolder -- 1 connections initialized for localhost/127.0.0.1:55000
+[ERROR] Tests run: 5, Failures: 5, Errors: 0, Skipped: 0, Time elapsed: 17.08 s <<< FAILURE! -- in org.dromara.web.enterprise.gateway.NativeExecutionCredentialIT
+[ERROR] org.dromara.web.enterprise.gateway.NativeExecutionCredentialIT.changeConfirmationRejectsChangedChannelAndDoesNotTreatAnAckAsAuthentication -- Time elapsed: 0.956 s <<< FAILURE!
+org.opentest4j.AssertionFailedError: 
+Migration manifest must be contiguous from V001.
+ ==> expected: <0> but was: <1>
+	at org.junit.jupiter.api.AssertionFailureBuilder.build(AssertionFailureBuilder.java:158)
+	at org.junit.jupiter.api.AssertionFailureBuilder.buildAndThrow(AssertionFailureBuilder.java:139)
+	at org.junit.jupiter.api.AssertEquals.failNotEqual(AssertEquals.java:201)
+	at org.junit.jupiter.api.AssertEquals.assertEquals(AssertEquals.java:152)
+	at org.junit.jupiter.api.Assertions.assertEquals(Assertions.java:590)
+	at org.dromara.web.enterprise.gateway.NativeExecutionCredentialIT.migrate(NativeExecutionCredentialIT.java:1474)
+	at org.dromara.web.enterprise.gateway.NativeExecutionCredentialIT.setup(NativeExecutionCredentialIT.java:76)
+
+[ERROR] org.dromara.web.enterprise.gateway.NativeExecutionCredentialIT.changeConfirmationRechecksPermissionAtCommitAndDoesNotReviveAnOldBatch -- Time elapsed: 0.777 s <<< FAILURE!
+org.opentest4j.AssertionFailedError: 
+Migration manifest must be contiguous from V001.
+ ==> expected: <0> but was: <1>
+	at org.junit.jupiter.api.AssertionFailureBuilder.build(AssertionFailureBuilder.java:158)
+	at org.junit.jupiter.api.AssertionFailureBuilder.buildAndThrow(AssertionFailureBuilder.java:139)
+	at org.junit.jupiter.api.AssertEquals.failNotEqual(AssertEquals.java:201)
+	at org.junit.jupiter.api.AssertEquals.assertEquals(AssertEquals.java:152)
+	at org.junit.jupiter.api.Assertions.assertEquals(Assertions.java:590)
+	at org.dromara.web.enterprise.gateway.NativeExecutionCredentialIT.migrate(NativeExecutionCredentialIT.java:1474)
+	at org.dromara.web.enterprise.gateway.NativeExecutionCredentialIT.setup(NativeExecutionCredentialIT.java:76)
+
+[ERROR] org.dromara.web.enterprise.gateway.NativeExecutionCredentialIT.changeConfirmationSqlRejectsMismatchedCacheAndCollectorPayload -- Time elapsed: 0.564 s <<< FAILURE!
+org.opentest4j.AssertionFailedError: 
+Migration manifest must be contiguous from V001.
+ ==> expected: <0> but was: <1>
+	at org.junit.jupiter.api.AssertionFailureBuilder.build(AssertionFailureBuilder.java:158)
+	at org.junit.jupiter.api.AssertionFailureBuilder.buildAndThrow(AssertionFailureBuilder.java:139)
+	at org.junit.jupiter.api.AssertEquals.failNotEqual(AssertEquals.java:201)
+	at org.junit.jupiter.api.AssertEquals.assertEquals(AssertEquals.java:152)
+	at org.junit.jupiter.api.Assertions.assertEquals(Assertions.java:590)
+	at org.dromara.web.enterprise.gateway.NativeExecutionCredentialIT.migrate(NativeExecutionCredentialIT.java:1474)
+	at org.dromara.web.enterprise.gateway.NativeExecutionCredentialIT.setup(NativeExecutionCredentialIT.java:76)
+
+[ERROR] org.dromara.web.enterprise.gateway.NativeExecutionCredentialIT.changeConfirmationPublishesKeyWithoutAnyCollectorAndDoesNotRenewUnchangedEvidence -- Time elapsed: 0.594 s <<< FAILURE!
+org.opentest4j.AssertionFailedError: 
+Migration manifest must be contiguous from V001.
+ ==> expected: <0> but was: <1>
+	at org.junit.jupiter.api.AssertionFailureBuilder.build(AssertionFailureBuilder.java:158)
+	at org.junit.jupiter.api.AssertionFailureBuilder.buildAndThrow(AssertionFailureBuilder.java:139)
+	at org.junit.jupiter.api.AssertEquals.failNotEqual(AssertEquals.java:201)
+	at org.junit.jupiter.api.AssertEquals.assertEquals(AssertEquals.java:152)
+	at org.junit.jupiter.api.Assertions.assertEquals(Assertions.java:590)
+	at org.dromara.web.enterprise.gateway.NativeExecutionCredentialIT.migrate(NativeExecutionCredentialIT.java:1474)
+	at org.dromara.web.enterprise.gateway.NativeExecutionCredentialIT.setup(NativeExecutionCredentialIT.java:76)
+
+[ERROR] org.dromara.web.enterprise.gateway.NativeExecutionCredentialIT.changeConfirmationNewerUnknownBlocksOldSuccessWithoutRewritingOrResending -- Time elapsed: 0.543 s <<< FAILURE!
+org.opentest4j.AssertionFailedError: 
+Migration manifest must be contiguous from V001.
+ ==> expected: <0> but was: <1>
+	at org.junit.jupiter.api.AssertionFailureBuilder.build(AssertionFailureBuilder.java:158)
+	at org.junit.jupiter.api.AssertionFailureBuilder.buildAndThrow(AssertionFailureBuilder.java:139)
+	at org.junit.jupiter.api.AssertEquals.failNotEqual(AssertEquals.java:201)
+	at org.junit.jupiter.api.AssertEquals.assertEquals(AssertEquals.java:152)
+	at org.junit.jupiter.api.Assertions.assertEquals(Assertions.java:590)
+	at org.dromara.web.enterprise.gateway.NativeExecutionCredentialIT.migrate(NativeExecutionCredentialIT.java:1474)
+	at org.dromara.web.enterprise.gateway.NativeExecutionCredentialIT.setup(NativeExecutionCredentialIT.java:76)
+
+[INFO] 
+[INFO] Results:
+[INFO] 
+[ERROR] Failures: 
+[ERROR]   NativeExecutionCredentialIT.setup:76->migrate:1474 Migration manifest must be contiguous from V001.
+ ==> expected: <0> but was: <1>
+[ERROR]   NativeExecutionCredentialIT.setup:76->migrate:1474 Migration manifest must be contiguous from V001.
+ ==> expected: <0> but was: <1>
+[ERROR]   NativeExecutionCredentialIT.setup:76->migrate:1474 Migration manifest must be contiguous from V001.
+ ==> expected: <0> but was: <1>
+[ERROR]   NativeExecutionCredentialIT.setup:76->migrate:1474 Migration manifest must be contiguous from V001.
+ ==> expected: <0> but was: <1>
+[ERROR]   NativeExecutionCredentialIT.setup:76->migrate:1474 Migration manifest must be contiguous from V001.
+ ==> expected: <0> but was: <1>
+[ERROR] Errors: 
+[ERROR]   NativeModelActivationIT » ContainerLaunch Container startup failed for image postgres:17-alpine
+[ERROR]   NativeModelManagedConfigurationSourceIT » ContainerLaunch Container startup failed for image postgres:17-alpine
+[ERROR]   NativeModelQualificationCostSourceIT » ContainerLaunch Container startup failed for image postgres:17-alpine
+[INFO] 
+[ERROR] Tests run: 8, Failures: 5, Errors: 3, Skipped: 0
+[INFO] 
+[INFO] 
+[INFO] --- failsafe:3.5.5:verify (default) @ ruoyi-admin ---
+[INFO] ------------------------------------------------------------------------
+[INFO] Reactor Summary for RuoYi-Vue-Plus 6.0.0:
+[INFO] 
+[INFO] RuoYi-Vue-Plus ..................................... SUCCESS [  0.640 s]
+[INFO] ruoyi-common ....................................... SUCCESS [  0.173 s]
+[INFO] ruoyi-common-core .................................. SUCCESS [  2.357 s]
+[INFO] ruoyi-common-doc ................................... SUCCESS [  0.513 s]
+[INFO] ruoyi-common-json .................................. SUCCESS [  0.186 s]
+[INFO] ruoyi-common-redis ................................. SUCCESS [  0.605 s]
+[INFO] ruoyi-common-social ................................ SUCCESS [  0.273 s]
+[INFO] ruoyi-common-mail .................................. SUCCESS [  0.292 s]
+[INFO] ruoyi-api .......................................... SUCCESS [  0.201 s]
+[INFO] ruoyi-common-satoken ............................... SUCCESS [  0.219 s]
+[INFO] ruoyi-common-mybatis ............................... SUCCESS [  0.423 s]
+[INFO] ruoyi-common-translation ........................... SUCCESS [  0.117 s]
+[INFO] ruoyi-common-oss ................................... SUCCESS [  0.475 s]
+[INFO] ruoyi-common-log ................................... SUCCESS [  0.244 s]
+[INFO] ruoyi-common-excel ................................. SUCCESS [  0.446 s]
+[INFO] ruoyi-common-sms ................................... SUCCESS [  0.385 s]
+[INFO] ruoyi-common-security .............................. SUCCESS [  0.616 s]
+[INFO] ruoyi-common-web ................................... SUCCESS [  0.843 s]
+[INFO] ruoyi-common-sensitive ............................. SUCCESS [  0.323 s]
+[INFO] ruoyi-common-encrypt ............................... SUCCESS [  0.375 s]
+[INFO] ruoyi-common-push .................................. SUCCESS [  0.305 s]
+[INFO] ruoyi-modules ...................................... SUCCESS [  0.173 s]
+[INFO] ruoyi-system ....................................... SUCCESS [  0.716 s]
+[INFO] ruoyi-gen .......................................... SUCCESS [  0.446 s]
+[INFO] ruoyi-admin ........................................ FAILURE [04:32 min]
+[INFO] ------------------------------------------------------------------------
+[INFO] BUILD FAILURE
+[INFO] ------------------------------------------------------------------------
+[INFO] Total time:  04:45 min
+[INFO] Finished at: 2026-10-28T07:04:08+08:00
+[INFO] ------------------------------------------------------------------------
+[ERROR] Failed to execute goal org.apache.maven.plugins:maven-failsafe-plugin:3.5.5:verify (default) on project ruoyi-admin: There are test failures.
+[ERROR] 
+[ERROR] See /Users/nallylin/Documents/code/dasCowork/management/backend/ruoyi-admin/target/failsafe-reports for the individual test results.
+[ERROR] See dump files (if any exist) [date].dump, [date]-jvmRun[N].dump and [date].dumpstream.
+[ERROR] -> [Help 1]
+[ERROR] 
+[ERROR] To see the full stack trace of the errors, re-run Maven with the -e switch.
+[ERROR] Re-run Maven using the -X switch to enable full debug logging.
+[ERROR] 
+[ERROR] For more information about the errors and possible solutions, please read the following articles:
+[ERROR] [Help 1] http://cwiki.apache.org/confluence/display/MAVEN/MojoFailureException
+[ERROR] 
+[ERROR] After correcting the problems, you can resume the build with the command
+[ERROR]   mvn <args> -rf :ruoyi-admin

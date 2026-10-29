@@ -1,0 +1,207 @@
+{
+  "schemaVersion": "LITELLM_COMPONENT_VALIDATION_V1",
+  "date": "2026-10-25",
+  "recordedAt": "2026-10-25T07:14:17.624816+00:00",
+  "status": "COMPONENT_PASS_FULL_PLAN_OPEN",
+  "scope": "PF02 change-time permission recalculation and original Key revocation connected to existing authenticated HELD/CONFIRMED business admission; PF03 replacement not implemented",
+  "round": 1,
+  "workingDirectory": "management/backend",
+  "command": "PATH=\"/usr/local/bin:$PATH\" ./mvnw -o -B -ntp -Pdev,gen,integration-tests -pl ruoyi-admin -am verify -Dtest=NativeModelPermissionProjectionTest -Dsurefire.failIfNoSpecifiedTests=false '-Dit.test=NativeTurnActivationIT#businessPermissionRecalculation*+businessAuthorityRejectsGrantWithdrawalBeforeObservation+businessAuthorityRejectsGrantWithdrawalAfterConfirmation+businessAuthorityRejectsNativeKeyWithdrawalBeforeClaim+businessAuthorityRejectsChangedDepartmentBinding+businessCandidateAdoptionKeepsOldInFlightRequestAndOriginalLostReplyFacts' -Dfailsafe.failIfNoSpecifiedTests=false",
+  "tests": {
+    "tests": 16,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "unit": 7,
+    "integration": 9,
+    "newWaitingRevocationCases": 4,
+    "suites": [
+      {
+        "name": "org.dromara.web.enterprise.model.NativeModelPermissionProjectionTest",
+        "phase": "unit",
+        "tests": 7,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "xml": {
+          "path": "/tmp/litellm-permission-pending-hold-r1-evidence-20261025/TEST-org.dromara.web.enterprise.model.NativeModelPermissionProjectionTest.xml",
+          "sha256": "2548b555ab8c78e08e50df20332a38c89332989aa6c3f9ae32a3a565d710f979",
+          "bytes": 85514
+        },
+        "cases": [
+          {
+            "name": "mixedSourceVersionsAndDuplicateSubjectsCannotBecomeOneBatch",
+            "seconds": 0.071,
+            "status": "PASS"
+          },
+          {
+            "name": "disabledOrUnqualifiedModelCannotAppearEvenWhenAllGrantsAllowIt",
+            "seconds": 0.005,
+            "status": "PASS"
+          },
+          {
+            "name": "departmentProjectionUsesEveryAncestorAndEmployeeRestrictionRemainsSeparate",
+            "seconds": 0.024,
+            "status": "PASS"
+          },
+          {
+            "name": "aKeyRemainsBoundToExactlyItsSelectedModelAndPriceRevision",
+            "seconds": 0.004,
+            "status": "PASS"
+          },
+          {
+            "name": "departmentMoveAndAccountDisableRecomputeTheAffectedEmployee",
+            "seconds": 0.005,
+            "status": "PASS"
+          },
+          {
+            "name": "emptyExplicitScopeBlocksAllDescendantsAndInheritanceAddsNoRestriction",
+            "seconds": 0.004,
+            "status": "PASS"
+          },
+          {
+            "name": "missingOrAmbiguousBindingsPreventPublishingAnIncompleteProjection",
+            "seconds": 0.003,
+            "status": "PASS"
+          }
+        ]
+      },
+      {
+        "name": "org.dromara.web.enterprise.gateway.NativeTurnActivationIT",
+        "phase": "integration",
+        "tests": 9,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "xml": {
+          "path": "/tmp/litellm-permission-pending-hold-r1-evidence-20261025/TEST-org.dromara.web.enterprise.gateway.NativeTurnActivationIT.xml",
+          "sha256": "3fe5ddc171a5e52435de9419f3e23b067a0125093e54c57aef2ead3661408e42",
+          "bytes": 95876
+        },
+        "cases": [
+          {
+            "name": "businessAuthorityRejectsNativeKeyWithdrawalBeforeClaim",
+            "seconds": 15.049,
+            "status": "PASS"
+          },
+          {
+            "name": "businessAuthorityRejectsChangedDepartmentBinding",
+            "seconds": 5.187,
+            "status": "PASS"
+          },
+          {
+            "name": "businessPermissionRecalculationRevokesWaitingRequestAndRestoreCannotReviveItsKey(String)[1]",
+            "seconds": 8.585,
+            "status": "PASS"
+          },
+          {
+            "name": "businessPermissionRecalculationRevokesWaitingRequestAndRestoreCannotReviveItsKey(String)[2]",
+            "seconds": 6.498,
+            "status": "PASS"
+          },
+          {
+            "name": "businessPermissionRecalculationRevokesWaitingRequestAndRestoreCannotReviveItsKey(String)[3]",
+            "seconds": 6.583,
+            "status": "PASS"
+          },
+          {
+            "name": "businessPermissionRecalculationRevokesWaitingRequestAndRestoreCannotReviveItsKey(String)[4]",
+            "seconds": 6.988,
+            "status": "PASS"
+          },
+          {
+            "name": "businessAuthorityRejectsGrantWithdrawalAfterConfirmation",
+            "seconds": 5.851,
+            "status": "PASS"
+          },
+          {
+            "name": "businessAuthorityRejectsGrantWithdrawalBeforeObservation",
+            "seconds": 5.137,
+            "status": "PASS"
+          },
+          {
+            "name": "businessCandidateAdoptionKeepsOldInFlightRequestAndOriginalLostReplyFacts",
+            "seconds": 9.736,
+            "status": "PASS"
+          }
+        ]
+      }
+    ]
+  },
+  "sourceManifest": {
+    "path": "/tmp/litellm-permission-pending-hold-r1-source-sha256-20261025.json",
+    "sha256": "c14e0505c1b293d5dbe6cb55674aad05307ad075957babd43df3283dadb337aa",
+    "bytes": 83343
+  },
+  "changedSourcesSinceEligibilityRound": [
+    "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/gateway/NativeTurnActivationIT.java"
+  ],
+  "productionSourcesChanged": false,
+  "sourceStableDuringTests": true,
+  "sourceSnapshotNote": "Initial capture helper expected absolute paths and stopped at its path assertion. Relative-path assertion was corrected and the snapshot saved while Maven was still compiling tests, before test execution; the same Maven process continued.",
+  "log": {
+    "path": "/tmp/litellm-permission-pending-hold-java-r1-20261025.log",
+    "sha256": "e5f79891b5e803fddbf92599a4c042b1e866ecf02f796659cd437c0f183934e5",
+    "bytes": 48520
+  },
+  "build": {
+    "productionClassCount": 722,
+    "unchangedFromEligibilityRound": true,
+    "classManifest": {
+      "path": "/tmp/litellm-permission-pending-hold-r1-evidence-20261025/compiled-sha256.json",
+      "sha256": "9cb37283b6c1e21b1a146e2fddb32c4930b2faf187cc92e4ecf388f366dcd622",
+      "bytes": 105427
+    },
+    "bootJar": {
+      "path": "/Users/nallylin/Documents/code/dasCowork/management/backend/ruoyi-admin/target/ruoyi-admin.jar",
+      "sha256": "04bb7e5b4bc8847f47742cc0726ddef47f86801c0fc4acc621cabe90323409a5",
+      "bytes": 144422679
+    },
+    "bootJarClassesMatch": true
+  },
+  "cleanup": {
+    "ownedContainerIds": [
+      "1b251042753c3c04e51ef82704bc0291c7c80caca65261866e61c874356e4d09",
+      "baa80680a1d4e86f722cbf3f1f177d59dd0363fa0d9a2d2e69b4c1f2b6acfc22",
+      "1938748db48a327e980ddf64b44a6e461492564713d410b577bc8dd337ca74e2"
+    ],
+    "remainingOwnedContainerIds": [],
+    "sharedComposeRedeployed": false,
+    "otherResourcesChanged": false
+  },
+  "cleanupArtifact": {
+    "path": "/tmp/litellm-permission-pending-hold-r1-evidence-20261025/resource-audit.json",
+    "sha256": "a4a2984780e660ec47a141e116d945a4ac101cbdade120599b4833dd79cdeccf",
+    "bytes": 354
+  },
+  "contracts": [
+    "Production grant preview/save and background permission calculation revoke the original Key while Main is still pending or confirmation has completed.",
+    "Qualification loss and recovery without source epoch changes revoke the original Key and do not revive it.",
+    "After restoring the allowed model set, the exact original Key and delivery remain revoked/invalidated.",
+    "The tested business-source rejection occurs before any DesktopModelCatalogService call. This does not measure SQL helper scans or prove that the complete request path has removed D01.",
+    "Original pending request has no SEND_CLAIMED event or extra activation and cannot register another request with the revoked Key.",
+    "Existing adopted-old-Key in-flight completion and original UNKNOWN/lost-reply facts remain valid."
+  ],
+  "boundaries": {
+    "actualPostgreSql": true,
+    "actualEncryptedRedis": true,
+    "productionGrantPreviewSave": true,
+    "qualificationUsesExplicitFixture": true,
+    "initialKeyAndPositiveRuntimeSourcesUseExplicitFixtures": true,
+    "actualNativeAuthenticatedHttpRequest": false,
+    "actualMainProcess": false,
+    "nativeCacheOrServingFleetVerified": false,
+    "newFinalAtomicAdmissionImplemented": false,
+    "oldPerRequestD01OrSendPermitRemoved": false,
+    "providerCalls": 0,
+    "additionalProviderCostCny": "0",
+    "formalLicenseVerified": false
+  },
+  "remaining": [
+    "Actual fixed native gateway/cache and complete serving-fleet revocation while waiting for Main",
+    "Current qualification and native-effectiveness issue/adoption gates",
+    "Original Team write recovery after process loss or failed handlers",
+    "PF03-PF08 and all remaining L01-L23 acceptance"
+  ],
+  "fullPlanCompleted": false
+}

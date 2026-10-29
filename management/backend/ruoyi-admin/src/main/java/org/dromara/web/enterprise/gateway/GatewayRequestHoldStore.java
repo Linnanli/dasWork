@@ -26,16 +26,24 @@ public final class GatewayRequestHoldStore {
     public interface Authority {
         /** Verify the gateway-allocated request ID, native credential, session, configured admission scope, model grants and retained source. Caller tags cannot allocate this ID. */
         Owner currentCommit(String credentialId,String logicalRequestId,Phase phase);
+        /** Only observeAuthenticated calls this after the native hook supplies the actually authenticated fingerprint. */
+        default Owner authenticatedObserveCommit(String credentialId,String logicalRequestId){return currentCommit(credentialId,logicalRequestId,Phase.OBSERVE);}
         /** Called with the uncommitted CONFIRMED row only after Ed25519 verification. Atomically bind the actual turn under a separately versioned activation contract. */
         void confirmTurnCommit(Hold original);
         /** Recheck real turn/binding activation, current admission scope, revocation and task-wide call/time/failure limits. */
         void requireDispatchCommit(Hold original);
+        /** Read-only continuation of this already sent request. Never grants another send or changes its signed owner. */
+        default ExecutionDeadline executionDeadlineCommit(Hold original){throw unavailable("REQUEST_EXECUTION_SOURCE_UNAVAILABLE");}
+
     }
     /** Metadata only. A persisted state or a GET result is never a permission to send. */
     public record Hold(String id,String serviceId,String gatewayId,Owner owner,String nativeTurnId,String requestDigest,
         String ownerHash,String nonce,Instant issuedAt,Instant expiresAt,String state,long version,String confirmationHash,Instant sendClaimedAt) { }
     /** Only the call that committed the one-way claim may return true; this value is deliberately never persisted. */
     public record Claim(Hold original,boolean maySend) { }
+    /** Physical-gateway observation for an already sent request; the original hold remains immutable. */
+    public record ExecutionDeadline(int schemaVersion,String profile,String holdId,String ownerHash,String confirmationHash,
+        String leaseSequence,Instant observedAt,Instant expiresAt,Instant authorityExpiresAt,boolean maySend) { }
     /** A denial receipt, never a send permission or authoritative native completion. */
     public record AuthenticationFailure(String taskId,String generation,String holdId,String nativeThreadId,String nativeTurnId,Instant detectedAt) { }
     /** Original generation denial without inventing a hold, logical request or native turn. */
@@ -66,10 +74,22 @@ public final class GatewayRequestHoldStore {
             if(rows.size()!=1)throw unavailable("REQUEST_HOLD_NATIVE_KEY_UNAVAILABLE");
             var credential=rows.getFirst();GatewayCredentialOwnership.requireGatewayCommit(store,credential.get("id").toString(),principal.id(),principal.gatewayId());
             GatewayAuthenticationTermination.requireOpenCommit(store,credential.get("task_id").toString(),EnterpriseStore.number(credential.get("generation")));
-            Owner owner=current(credential.get("id").toString(),logicalRequestId,Phase.OBSERVE);
+            Owner owner=authenticatedCurrent(credential.get("id").toString(),logicalRequestId);
             if(!authenticatedKeyFingerprint.equals(owner.nativeKeyFingerprint()))throw conflict();
-            return observeCommit(principal,owner,threadId,turnId,digest,authenticatedKeyFingerprint);
+            Hold observed=observeCommit(principal,owner,threadId,turnId,digest,authenticatedKeyFingerprint);
+            recordAuthenticationCommit(observed,authenticatedKeyFingerprint);return observed;
         });
+    }
+    /** Immutable post-auth source, not a Main adoption receipt or dispatch permission. No body or secret is retained. */
+    private void recordAuthenticationCommit(Hold hold,String fingerprint){
+        var prior=store.jdbc().queryForList("select native_key_fingerprint from enterprise_ai_native_authenticated_request where hold_id=?::uuid",hold.id());
+        if(!prior.isEmpty()){if(!fingerprint.equals(prior.getFirst().get("native_key_fingerprint")))throw conflict();return;}
+        store.jdbc().update("""
+            insert into enterprise_ai_native_authenticated_request(hold_id,service_id,gateway_id,credential_id,logical_request_id,
+                native_key_fingerprint,native_thread_id,native_turn_id,request_digest,owner_hash)
+            select id,service_id,gateway_id,credential_id,logical_request_id,?,native_thread_id,native_turn_id,request_digest,owner_hash
+            from enterprise_ai_native_request_hold where id=?::uuid
+            """,fingerprint,hold.id());
     }
     private Hold observeCommit(GatewayServiceIdentity.Principal principal,Owner owner,String threadId,String turnId,String digest,String authenticatedKeyFingerprint) {
         GatewayCredentialOwnership.requireGatewayCommit(store,owner.credentialId(),principal.id(),principal.gatewayId());
@@ -114,9 +134,13 @@ public final class GatewayRequestHoldStore {
     }
     /** Timeout/cancellation never releases an original identity for reuse. A claimed send becomes UNKNOWN. */
     public Hold cancel(GatewayServiceIdentity.Principal principal,String id) {
-        outsideTransaction();AiJson.uuid(id);return store.tx(()->{control(principal);Hold old=row(id);owned(old,principal);
-            String next=switch(old.state()){case "HELD","CONFIRMED"->"CANCELLED";case "SEND_CLAIMED"->"UNKNOWN";default->old.state();};
-            transition(old,next);return row(id);});
+        outsideTransaction();AiJson.uuid(id);return store.tx(()->cancelCommit(principal,id));
+    }
+    /** The V2 owner holds its registration lock before reusing this original lifecycle transition. */
+    Hold cancelCommit(GatewayServiceIdentity.Principal principal,String id) {
+        transaction();control(principal);Hold old=row(id);owned(old,principal);
+        String next=switch(old.state()){case "HELD","CONFIRMED"->"CANCELLED";case "SEND_CLAIMED"->"UNKNOWN";default->old.state();};
+        transition(old,next);return row(id);
     }
     /** Upstream transport completion is not a business result, cost settlement or authoritative native turn closure. */
     public Hold finish(GatewayServiceIdentity.Principal principal,String id,boolean transportFinished) {
@@ -169,6 +193,16 @@ public final class GatewayRequestHoldStore {
             identities.require(principal);Hold old=row(id,false);owned(old,principal);return old;
         });
     }
+    /** Only this physical gateway may read the current continuation bound of its authenticated, sent request. */
+    public ExecutionDeadline executionDeadline(GatewayServiceIdentity.Principal principal,String id){
+        outsideTransaction();AiJson.uuid(id);return store.tx(()->{
+            control(principal);Hold original=row(id);owned(original,principal);
+            if(!original.state().equals("SEND_CLAIMED")||authority==null||!Boolean.TRUE.equals(store.jdbc().queryForObject(
+                "select exists(select 1 from enterprise_ai_native_authenticated_request where hold_id=?::uuid)",Boolean.class,id)))
+                throw unavailable("REQUEST_EXECUTION_SOURCE_UNAVAILABLE");
+            return authority.executionDeadlineCommit(original);
+        });
+    }
     /** Main owner read: current legal login may recover old metadata, including after gateway revocation. No send capability is returned. */
     Hold desktopGetCommit(String id,EnterpriseSessions.DesktopOrigin origin) {
         transaction();lockControl();Hold old=row(id);desktopOwned(old,origin);return old;
@@ -176,20 +210,7 @@ public final class GatewayRequestHoldStore {
     /** Read-only discovery, bounded to one unexpired pending request of this exact Main-owned scope. Never chooses among ambiguous requests. */
     List<Hold> desktopDiscoverCommit(DiscoveryScope scope,EnterpriseSessions.DesktopOrigin origin) {
         transaction();lockControl();
-        var source=store.jdbc().queryForList("""
-            select p.task_id from enterprise_ai_generation_preparation p
-            join enterprise_ai_desktop_task_owner o on o.task_id=p.task_id
-            join enterprise_ai_generation g on g.task_id=p.task_id and g.generation=p.generation
-            join enterprise_ai_native_credential c on c.id=p.credential_id
-            where p.task_id=?::uuid and p.generation=? and p.credential_id=?::uuid and p.binding_id=?::uuid
-                and p.lease_id=?::uuid and p.runtime_execution_instance_id=?::uuid and g.thread_id=?
-                and o.actor_id=? and p.runtime_actor_id=? and p.runtime_enterprise_id=?::uuid
-                and p.runtime_session_ref=?::uuid and p.runtime_auth_version=?
-                and c.task_id=p.task_id and c.generation=p.generation and c.binding_id=p.binding_id and c.lease_id=p.lease_id
-                and c.session_ref=p.runtime_session_ref and c.execution_instance_id=p.runtime_execution_instance_id
-            """,scope.taskId(),AiJson.version(scope.generation(),false),scope.credentialId(),scope.bindingId(),scope.leaseId(),
-            scope.executionInstanceId(),scope.nativeThreadId(),origin.userId(),origin.userId(),origin.enterpriseId(),origin.reference(),origin.authVersion());
-        if(source.size()!=1)throw new EnterpriseException("NOT_FOUND",404,"原暂扣请求归属不存在");
+        desktopDiscoverySourceCommit(store,scope,origin);
         var matches=store.jdbc().queryForList("""
             select * from enterprise_ai_native_request_hold where task_id=?::uuid and generation=? and credential_id=?::uuid
                 and binding_id=?::uuid and lease_id=?::uuid and native_thread_id=? and native_turn_id=?
@@ -200,6 +221,26 @@ public final class GatewayRequestHoldStore {
             scope.nativeThreadId(),scope.nativeTurnId(),origin.enterpriseId(),origin.reference(),Long.toString(origin.authVersion()),scope.executionInstanceId());
         if(matches.size()>1)throw unavailable("REQUEST_HOLD_AMBIGUOUS");
         return matches.stream().map(this::held).toList();
+    }
+    /** Immutable preparation/Key/Main association. Replacement guards retain ancestry at every hop; discovery grants no admission. */
+    static void desktopDiscoverySourceCommit(EnterpriseStore store,DiscoveryScope scope,EnterpriseSessions.DesktopOrigin origin) {
+        transaction();
+        var source=store.jdbc().queryForList("""
+            select p.task_id from enterprise_ai_generation_preparation p
+            join enterprise_ai_desktop_task_owner o on o.task_id=p.task_id
+            join enterprise_ai_generation g on g.task_id=p.task_id and g.generation=p.generation
+            join enterprise_ai_native_credential c on c.task_id=p.task_id and c.generation=p.generation
+            where p.task_id=?::uuid and p.generation=? and c.id=?::uuid and p.binding_id=?::uuid
+                and p.lease_id=?::uuid and p.runtime_execution_instance_id=?::uuid and g.thread_id=?
+                and (c.id=p.credential_id or exists(select 1 from enterprise_ai_native_credential_replacement r
+                    where r.credential_id=c.id and r.binding_id=p.binding_id and r.lease_id=p.lease_id))
+                and o.actor_id=? and p.runtime_actor_id=? and p.runtime_enterprise_id=?::uuid
+                and p.runtime_session_ref=?::uuid and p.runtime_auth_version=?
+                and c.task_id=p.task_id and c.generation=p.generation and c.binding_id=p.binding_id and c.lease_id=p.lease_id
+                and c.session_ref=p.runtime_session_ref and c.execution_instance_id=p.runtime_execution_instance_id
+            """,scope.taskId(),AiJson.version(scope.generation(),false),scope.credentialId(),scope.bindingId(),scope.leaseId(),
+            scope.executionInstanceId(),scope.nativeThreadId(),origin.userId(),origin.userId(),origin.enterpriseId(),origin.reference(),origin.authVersion());
+        if(source.size()!=1)throw new EnterpriseException("NOT_FOUND",404,"原暂扣请求归属不存在");
     }
     /** Main has authenticated its current bearer separately; it does not impersonate the gateway's TLS principal. */
     Hold desktopConfirmCommit(String id,String signature,EnterpriseSessions.DesktopOrigin origin) {
@@ -234,7 +275,12 @@ public final class GatewayRequestHoldStore {
             original.ownerHash(),original.nativeTurnId(),original.requestDigest(),original.nonce(),original.issuedAt().toString(),original.expiresAt().toString(),"").getBytes(StandardCharsets.UTF_8);
     }
     private Owner current(String credentialId,String logicalRequestId,Phase phase){
-        if(authority==null)throw unavailable("REQUEST_HOLD_AUTHORITY_UNAVAILABLE");Owner value=authority.currentCommit(credentialId,logicalRequestId,phase);
+        if(authority==null)throw unavailable("REQUEST_HOLD_AUTHORITY_UNAVAILABLE");return checked(authority.currentCommit(credentialId,logicalRequestId,phase),credentialId,logicalRequestId);
+    }
+    private Owner authenticatedCurrent(String credentialId,String logicalRequestId){
+        if(authority==null)throw unavailable("REQUEST_HOLD_AUTHORITY_UNAVAILABLE");return checked(authority.authenticatedObserveCommit(credentialId,logicalRequestId),credentialId,logicalRequestId);
+    }
+    private Owner checked(Owner value,String credentialId,String logicalRequestId){
         if(value==null||!credentialId.equals(value.credentialId())||!logicalRequestId.equals(value.logicalRequestId()))throw unavailable("REQUEST_HOLD_SOURCE_UNAVAILABLE");
         for(String id:List.of(value.enterpriseId(),value.credentialId(),value.logicalRequestId(),value.taskId(),value.bindingId(),value.leaseId(),value.sessionRef(),value.executionInstanceId()))AiJson.uuid(id);
         for(String version:List.of(value.generation(),value.taskVersion(),value.authVersion(),value.policyEpoch(),value.leaseSequence()))AiJson.version(version,false);

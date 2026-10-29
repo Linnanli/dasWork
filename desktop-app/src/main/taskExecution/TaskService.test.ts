@@ -1,8 +1,18 @@
-import {
-  nativeChatContinuationSource,
-  requireNativeChatContinuationCapacity
-} from './NativeChatContinuation'
+import { nativeChatContinuationSource } from './NativeChatContinuation'
 import { nativeTextActivitySnapshotSchema } from './NativeActivity'
+import {
+  desktopCredentialReplacementBodyHash,
+  desktopReplacementKeyBodyHash,
+  type DesktopCredentialReplacementReceipt,
+  type DesktopReplacementKeyReceipt
+} from './DesktopCredentialReplacementProof'
+import {
+  adoptedCredentialPredecessors,
+  requireCredentialRotationOwner,
+  requireNewCredentialRotation,
+  type LocalCredentialReplacement,
+  type LocalReplacementKeyOperation
+} from './CredentialRotationJournal'
 import {
   generationClosureBodyHash,
   type GenerationClosureIntent,
@@ -17,9 +27,11 @@ import type { UIMessageChunk } from 'ai'
 import {
   nativeChatTextHash,
   nativeChatStepIds,
+  nativeChatWorkflows,
   type NativeChatContinuation
 } from './NativeChatWorkflow'
 import { nativeRequestHoldOwnerHash, type NativeRequestHold } from './NativeRequestHoldProof'
+import type { NativeRequestRegistration, NativeRequestSnapshot } from './NativeRequestRegistration'
 import type { NativeCreationTurn } from './NativeCreation'
 import { createHash, randomUUID } from 'node:crypto'
 import { mkdtemp, readFile, writeFile, rm, symlink, mkdir } from 'node:fs/promises'
@@ -29,7 +41,12 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { ThreadOwnerStore, localThreadOwnerSchema, type LocalThreadOwner } from './ThreadOwnerStore'
 import { NativeThreadHost } from './NativeThreadHost'
 import { ExecutionIdentity } from './ExecutionIdentity'
-import { TaskService, type CredentialRecipient } from './TaskService'
+import { TaskService, type CredentialClaimScope, type CredentialRecipient } from './TaskService'
+import { CredentialRotationRunner, type CredentialRotationTarget } from './CredentialRotationRunner'
+import { NativeExecution } from './NativeExecution'
+import { replacementCredentialDelivery } from './CredentialReplacementDelivery'
+import { requireNativeTurnOwner, type NativeTurnIntent, type LocalNativeTurn } from './NativeTurn'
+import { nativeTurnCredentials } from './NativeTurnCredentials'
 import type {
   NativeThreadBootstrapIntent,
   NativeThreadBootstrapConfig
@@ -64,6 +81,56 @@ let root: string,
   identity: ExecutionIdentity,
   service: TaskService,
   session: PrivateSession
+function selectAtomicAdmission(): void {
+  const prepare = vi.mocked(identity.prepareNativeThreadBootstrap).getMockImplementation()!
+  vi.mocked(identity.prepareNativeThreadBootstrap).mockImplementation(async (input, persist) => {
+    const config = await prepare(input, async (intent) =>
+      persist({ ...intent, schemaVersion: 2, profile: 'NATIVE_THREAD_BOOTSTRAP_INTENT_V2' })
+    )
+    return {
+      ...config,
+      schemaVersion: 2,
+      profile: 'NATIVE_THREAD_BOOTSTRAP_CONFIG_V2',
+      requestAdmissionProfile: 'NATIVE_REQUEST_ATOMIC_ADMISSION_V2'
+    }
+  })
+}
+
+function registrationForHold(hold: NativeRequestHold): NativeRequestRegistration {
+  const { sendClaimedAt, ...common } = hold
+  expect(sendClaimedAt).toBeNull()
+  return {
+    ...common,
+    schemaVersion: 2,
+    profile: 'NATIVE_REQUEST_REGISTRATION_V2',
+    route: 'dw-model-1-r1-p1',
+    state: 'REGISTERED'
+  }
+}
+function admittedSnapshot(
+  original: NativeRequestRegistration,
+  confirmationHash: string
+): NativeRequestSnapshot {
+  return {
+    schemaVersion: 2,
+    profile: 'NATIVE_REQUEST_SNAPSHOT_V2',
+    registration: { ...original, state: 'PROVED', version: '2', confirmationHash },
+    execution: {
+      schemaVersion: 2,
+      profile: 'NATIVE_REQUEST_EXECUTION_V2',
+      registrationId: original.id,
+      serviceId: original.serviceId,
+      gatewayId: original.gatewayId,
+      ownerHash: original.ownerHash,
+      nativeTurnId: original.nativeTurnId,
+      requestDigest: original.requestDigest,
+      confirmationHash,
+      state: 'SEND_CLAIMED',
+      version: '1',
+      sendClaimedAt: original.issuedAt
+    }
+  }
+}
 const verifySession = vi.fn<() => Promise<boolean>>()
 const currentGenerationSelection = vi.fn<() => Promise<DesktopGenerationIntent['selection']>>()
 const deferred = <T>(): { promise: Promise<T>; resolve(value: T): void } => {
@@ -499,6 +566,7 @@ async function claimOwner(
 afterEach(async () => {
   await service.shutdown()
   await identity.shutdown()
+  vi.useRealTimers()
   vi.restoreAllMocks()
   await rm(root, { recursive: true, force: true })
 })
@@ -1030,8 +1098,8 @@ describe('durable native thread ownership', () => {
     // Unit-only codec simulates a pre-upgrade journal; production update cannot remove this evidence.
     const path = join(root, 'enterprise', 'thread-owners.json'),
       envelope = JSON.parse(await readFile(path, 'utf8')),
-      document = JSON.parse(Buffer.from(envelope.encrypted, 'base64').toString())
-    delete document.owners[0].credentialOperations[1].delivery
+      document = { schemaVersion: 1, owners: await store.read() }
+    delete document.owners[0].credentialOperations![1].delivery
     envelope.encrypted = Buffer.from(JSON.stringify(document)).toString('base64')
     await writeFile(path, JSON.stringify(envelope), { mode: 0o600 })
     const legacy = (await store.read())[0]
@@ -2018,7 +2086,7 @@ describe('private Main actual turn and first request orchestration', () => {
       nativeKeyFingerprint: original.credentialOperations![1].delivery!.fingerprint,
       proofKeyFingerprint: identity.currentProof!.keyFingerprint,
       publicKey: Buffer.alloc(44, 1).toString('base64'),
-      expiresAt: turn.intent.expiresAt
+      expiresAt: turn.intent.serverDeadline?.expiresAt ?? turn.intent.expiresAt
     }
     return {
       schemaVersion: 1,
@@ -2046,6 +2114,207 @@ describe('private Main actual turn and first request orchestration', () => {
     }
     throw new Error('Expected behavior not observed')
   }
+  it.each(['proof-only', 'admitted'] as const)(
+    'retains V2 %s evidence without inferring activation from a signature',
+    async (mode) => {
+      selectAtomicAdmission()
+      const f = await ready(),
+        id = randomUUID()
+      let offered: import('./NativeRequestRegistration').NativeRequestRegistration | undefined
+      let discovered = 0
+      const read = vi
+        .spyOn(identity, 'readNativeRequestRegistration')
+        .mockImplementation(async (requestId) => {
+          const entry = (await store.read())[0].nativeTurns![0].registrations!.find(
+            (item) => item.original.id === requestId
+          )!
+          if (mode === 'proof-only') return entry.outcome!
+          return admittedSnapshot(entry.original, entry.confirmationHash!)
+        })
+      vi.spyOn(identity, 'findNativeRequestRegistration').mockImplementation(async () => {
+        if (discovered >= 2) return undefined
+        const current = (await store.read())[0].nativeTurns![0]
+        if (!current.nativeTurnId) return undefined
+        if (discovered > 0 && !current.registrations?.[discovered - 1]?.outcome) return undefined
+        const { sendClaimedAt, ...common } = await makeHold(id)
+        expect(sendClaimedAt).toBeNull()
+        offered = {
+          ...common,
+          schemaVersion: 2,
+          profile: 'NATIVE_REQUEST_REGISTRATION_V2',
+          route: 'dw-model-1-r1-p1',
+          state: 'REGISTERED'
+        }
+        discovered++
+        return offered
+      })
+      const tasksBefore = vi.mocked(identity.readCurrentTask).mock.calls.length
+      const claimsBefore = vi.mocked(identity.readCredentialOperation).mock.calls.length
+      vi.spyOn(identity, 'proveNativeRequestRegistration').mockImplementation(
+        async (input, hooks) => {
+          expect(input.registrationId).toBe(offered!.id)
+          const original = offered!
+          await hooks.beforeSign(original)
+          expect((await store.read())[0].nativeTurns![0].registrations!.at(-1)).toMatchObject({
+            original,
+            confirmationHash: null,
+            outcome: null
+          })
+          await hooks.beforePost('d'.repeat(64))
+          expect(
+            (await store.read())[0].nativeTurns![0].registrations!.at(-1)!.confirmationHash
+          ).toBe('d'.repeat(64))
+          return {
+            schemaVersion: 2,
+            profile: 'NATIVE_REQUEST_SNAPSHOT_V2',
+            registration: {
+              ...original,
+              state: 'PROVED',
+              version: '2',
+              confirmationHash: 'd'.repeat(64)
+            },
+            execution: null
+          }
+        }
+      )
+      vi.spyOn(native, 'turn').mockImplementation(async (_thread, _source, callbacks) => {
+        await callbacks.onKnownTurn(id)
+        await until(
+          async () =>
+            (await store.read())[0].nativeTurns![0].registrations?.filter(
+              (entry) => entry.outcome !== null
+            ).length === 2 &&
+            (mode === 'proof-only' ||
+              (await store.read())[0].nativeTurns![0].registrations!.every(
+                (entry) => entry.outcome?.execution !== null
+              ))
+        )
+        const current = (await store.read())[0]
+        if (mode === 'proof-only')
+          expect(() =>
+            requireNewCredentialRotation(
+              current,
+              current.nativeTurns![0].intent.preparationOperationId
+            )
+          ).toThrow()
+        else
+          expect(() =>
+            requireNewCredentialRotation(
+              current,
+              current.nativeTurns![0].intent.preparationOperationId
+            )
+          ).not.toThrow()
+        callbacks.onTerminal()
+        return { id, status: 'completed' }
+      })
+      await service.startNativeTurn(f.input)
+      const recorded = (await new ThreadOwnerStore(root, secrets).read())[0].nativeTurns![0]
+      expect(recorded.intent).toMatchObject({ schemaVersion: 2, profile: 'MAIN_NATIVE_TURN_V2' })
+      expect(recorded.confirmations).toEqual([])
+      expect(recorded.registrations).toHaveLength(2)
+      expect(recorded.registrations!.every((entry) => entry.outcome!.execution === null)).toBe(
+        mode === 'proof-only'
+      )
+      expect(identity.proveNativeRequestRegistration).toHaveBeenCalledTimes(2)
+      expect(identity.findNativeRequestHold).not.toHaveBeenCalled()
+      expect(identity.confirmNativeRequestHold).not.toHaveBeenCalled()
+      // Initial turn preflight remains; proof adds no current task/Key read.
+      expect(vi.mocked(identity.readCurrentTask).mock.calls.length - tasksBefore).toBe(1)
+      expect(vi.mocked(identity.readCredentialOperation).mock.calls.length - claimsBefore).toBe(1)
+      const observedReads = read.mock.calls.length
+      if (mode === 'admitted') expect(observedReads).toBe(2)
+      // Reopen the actual journal as a new Main owner. Recovery reads original V2 snapshots only.
+      read.mockImplementation(async (requestId) => {
+        const entry = recorded.registrations!.find((item) => item.original.id === requestId)
+        if (!entry?.outcome) throw new Error('Original snapshot unavailable')
+        return entry.outcome
+      })
+      const legacyRead = vi.spyOn(identity, 'readNativeRequestHold')
+      const reopened = new ThreadOwnerStore(root, secrets)
+      const recovered = await new NativeExecution(reopened, native, identity).recover(
+        f.original.operationId,
+        recorded.intent.operationId
+      )
+      expect(recovered).toEqual(recorded)
+      expect(identity.readNativeRequestRegistration).toHaveBeenCalledTimes(observedReads + 2)
+      expect(legacyRead).not.toHaveBeenCalled()
+      expect(identity.proveNativeRequestRegistration).toHaveBeenCalledTimes(2)
+      expect(native.turn).toHaveBeenCalledTimes(1)
+    }
+  )
+  it.each(['terminal', 'unknown', 'cancelled', 'expired'] as const)(
+    'closes the original V2 admission observation on %s without another proof',
+    async (mode) => {
+      selectAtomicAdmission()
+      const f = await ready(),
+        id = randomUUID()
+      let offered: NativeRequestRegistration | undefined
+      let issued = false,
+        readAborted = false
+      vi.spyOn(identity, 'findNativeRequestRegistration').mockImplementation(async () => {
+        if (issued) return undefined
+        issued = true
+        offered = registrationForHold(await makeHold(id))
+        return offered
+      })
+      vi.spyOn(identity, 'proveNativeRequestRegistration').mockImplementation(
+        async (_input, hooks) => {
+          await hooks.beforeSign(offered!)
+          await hooks.beforePost('d'.repeat(64))
+          const outcome = admittedSnapshot(offered!, 'd'.repeat(64))
+          outcome.execution = null
+          return outcome
+        }
+      )
+      const read = vi
+        .spyOn(identity, 'readNativeRequestRegistration')
+        .mockImplementation(async (_id, signal) => {
+          if (mode === 'terminal') {
+            signal!.throwIfAborted()
+            return new Promise<NativeRequestSnapshot>((_resolve, reject) => {
+              signal!.addEventListener(
+                'abort',
+                () => {
+                  readAborted = true
+                  reject(new Error('Original observation stopped'))
+                },
+                { once: true }
+              )
+            })
+          }
+          const outcome = admittedSnapshot(offered!, 'd'.repeat(64))
+          if (mode === 'unknown') outcome.execution!.state = 'UNKNOWN'
+          else {
+            outcome.execution = null
+            outcome.registration.state = mode === 'cancelled' ? 'CANCELLED' : 'EXPIRED'
+            outcome.registration.version = '3'
+          }
+          return outcome
+        })
+      vi.spyOn(native, 'turn').mockImplementation(async (_thread, _source, input) => {
+        await input.onKnownTurn(id)
+        if (mode === 'terminal') {
+          await until(async () => read.mock.calls.length === 1)
+          input.onTerminal()
+          return { id, status: 'completed' }
+        }
+        await new Promise<void>((resolve) =>
+          input.signal.addEventListener('abort', () => resolve(), { once: true })
+        )
+        throw new Error('Original native request stopped without terminal evidence')
+      })
+      if (mode === 'terminal') await service.startNativeTurn(f.input)
+      else await expect(service.startNativeTurn(f.input)).rejects.toThrow()
+      const turn = (await new ThreadOwnerStore(root, secrets).read())[0].nativeTurns![0]
+      expect(turn.state).toBe(mode === 'terminal' ? 'COMPLETED' : 'UNKNOWN')
+      expect(turn.registrations).toHaveLength(1)
+      expect(readAborted).toBe(mode === 'terminal')
+      expect(read).toHaveBeenCalledTimes(1)
+      expect(identity.proveNativeRequestRegistration).toHaveBeenCalledTimes(1)
+      expect(identity.confirmNativeRequestHold).not.toHaveBeenCalled()
+      expect(native.turn).toHaveBeenCalledTimes(1)
+    }
+  )
   it.each(['before-turn-id', 'without-http', 'pending-hold-read'] as const)(
     'independently aborts at the server task deadline %s and never invents a stopped result',
     async (mode) => {
@@ -2056,7 +2325,7 @@ describe('private Main actual turn and first request orchestration', () => {
         const result = await readDeadline(...args)
         const expiresAt = new Date(Date.now() + 300).toISOString()
         return {
-          original: { ...result.original, expiresAt },
+          original: { ...result.original, expiresAt: new Date(Date.now() + 60_000).toISOString() },
           localExpiresAt: expiresAt
         }
       })
@@ -2113,27 +2382,299 @@ describe('private Main actual turn and first request orchestration', () => {
     expect(turn).not.toHaveBeenCalled()
     expect((await store.read())[0].nativeTurns ?? []).toEqual([])
   })
+  it('runs automatic candidate delivery beside hold admission, keeps the native turn and cleans the exact candidate after completion', async () => {
+    const f = await ready()
+    const prepared = f.original.generationOperations![0].receipt!
+    if (prepared.state !== 'PREPARED') throw new Error('Preparation required')
+    const originalDeadline = vi.mocked(identity.readTaskExecutionDeadline).getMockImplementation()!
+    vi.mocked(identity.readTaskExecutionDeadline).mockImplementation(async (...args) => {
+      const value = await originalDeadline(...args),
+        expiresAt = new Date(Date.now() + 900_000).toISOString()
+      return { original: { ...value.original, expiresAt }, localExpiresAt: expiresAt }
+    })
+    vi.spyOn(Date, 'now').mockReturnValue(Date.parse(prepared.preparation.lease.expiresAt) - 45_000)
+    let activated = false
+    vi.mocked(identity.readCurrentTask).mockImplementation(async (original) => ({
+      ...original,
+      state: activated ? 'RUNNING' : 'READY',
+      version: activated ? '3' : '2'
+    }))
+    vi.spyOn(identity, 'prepareCredentialReplacement').mockImplementation(
+      async (input, persist) => {
+        const intent = {
+          ...input,
+          schemaVersion: 1 as const,
+          executionInstanceId: prepared.executionInstanceId
+        }
+        await persist(intent)
+        return {
+          ...intent,
+          profile: 'DESKTOP_CREDENTIAL_REPLACEMENT_V1',
+          enterpriseId: session.enterpriseId,
+          sessionRef: session.sessionRef,
+          bodyHash: desktopCredentialReplacementBodyHash(intent),
+          createdAt: new Date(Date.now()).toISOString(),
+          executionAuthorized: false,
+          adoptionState: 'UNCONFIRMED',
+          oldKeyRevocationState: 'NOT_REQUESTED',
+          state: 'ACCEPTED',
+          errorCode: null,
+          httpStatus: 200,
+          credential: {
+            id: randomUUID(),
+            deliveryId: randomUUID(),
+            replacesCredentialId: prepared.preparation.credentialId,
+            preparedState: 'ISSUING'
+          },
+          lease: {
+            id: prepared.preparation.lease.id,
+            sequenceBefore: '1',
+            sequenceAfter: '2',
+            expiresAt: new Date(Date.now() + 300_000).toISOString()
+          }
+        }
+      }
+    )
+    const keyReceipt = (
+      input: LocalReplacementKeyOperation['intent'],
+      source: DesktopCredentialReplacementReceipt
+    ): DesktopReplacementKeyReceipt => {
+      if (source.state !== 'ACCEPTED') throw new Error('Accepted source required')
+      return {
+        ...input,
+        profile:
+          input.action === 'ISSUE'
+            ? 'DESKTOP_REPLACEMENT_KEY_ISSUE_V1'
+            : 'DESKTOP_REPLACEMENT_KEY_CLAIM_V1',
+        enterpriseId: session.enterpriseId,
+        sessionRef: session.sessionRef,
+        bodyHash: desktopReplacementKeyBodyHash(input),
+        createdAt: new Date(Date.now()).toISOString(),
+        executionAuthorized: false,
+        adoptionState: 'UNCONFIRMED',
+        oldKeyRevocationState: 'NOT_REQUESTED',
+        state: 'ACCEPTED',
+        errorCode: null,
+        httpStatus: 200,
+        version: input.expectedVersion,
+        credential: {
+          id: source.credential.id,
+          deliveryId: source.credential.deliveryId,
+          state: 'ACTIVE',
+          version: '1',
+          cleanupState: 'NOT_REQUESTED'
+        }
+      }
+    }
+    vi.spyOn(identity, 'issueReplacementKey').mockImplementation(async (input, source, persist) => {
+      const intent = {
+        ...input,
+        schemaVersion: 1 as const,
+        executionInstanceId: prepared.executionInstanceId
+      }
+      await persist(intent)
+      return keyReceipt(intent, source)
+    })
+    vi.spyOn(identity, 'claimReplacementKey').mockImplementation(
+      async (input, source, persist, consume, signal) => {
+        const intent = {
+          ...input,
+          schemaVersion: 1 as const,
+          executionInstanceId: prepared.executionInstanceId
+        }
+        await persist(intent)
+        if (source.state !== 'ACCEPTED') throw new Error('Accepted source required')
+        const receipt = keyReceipt(intent, source),
+          bytes = Buffer.from('sk-main-auto-component-only')
+        try {
+          await consume(
+            {
+              schemaVersion: 1,
+              operationId: input.operationId,
+              fingerprint: createHash('sha256').update(bytes).digest('hex'),
+              expiresAt: source.lease.expiresAt,
+              executionAuthorized: false
+            },
+            bytes,
+            signal!,
+            receipt
+          )
+          return { receipt, delivery: 'CONSUMED' }
+        } finally {
+          bytes.fill(0)
+        }
+      }
+    )
+    vi.spyOn(identity, 'readReplacementKeyOperation').mockImplementation(async (intent) => {
+      const current = (await store.read())[0]
+      return keyReceipt(intent, current.credentialReplacements![0].receipt!)
+    })
+    f.f.recipient.replace = vi.fn(async (scope, evidence) => {
+      expect((await store.read())[0].replacementKeyOperations!.at(-1)!.materialState).toBe(
+        'CONSUMING'
+      )
+      return replacementCredentialDelivery(scope, evidence, Date.parse(session.expiresAt)).scope
+    })
+    const offered = new Map<string, NativeRequestHold>()
+    vi.mocked(identity.findNativeRequestHold).mockImplementation(async (input) => {
+      if (offered.has(input.credentialId)) return undefined
+      const current = (await store.read())[0],
+        turn = current.nativeTurns![0]
+      const replacement = current.replacementKeyOperations?.find(
+        (entry) => entry.materialState === 'CONSUMED'
+      )
+      const candidate = input.credentialId !== prepared.preparation.credentialId
+      if (candidate && !replacement) return undefined
+      const hold = await makeHold(turn.nativeTurnId!, activated ? '3' : '2')
+      hold.owner.credentialId = input.credentialId
+      hold.owner.leaseSequence = candidate ? '2' : '1'
+      hold.owner.nativeKeyFingerprint = candidate
+        ? replacement!.delivery!.fingerprint
+        : hold.owner.nativeKeyFingerprint
+      hold.owner.expiresAt = candidate
+        ? replacement!.delivery!.expiresAt
+        : prepared.preparation.lease.expiresAt
+      hold.ownerHash = nativeRequestHoldOwnerHash(hold.owner)
+      hold.issuedAt = new Date(Date.now()).toISOString()
+      hold.expiresAt = new Date(Date.now() + 9000).toISOString()
+      offered.set(input.credentialId, hold)
+      return hold
+    })
+    vi.mocked(identity.confirmNativeRequestHold).mockImplementation(async (input, options) => {
+      const original = [...offered.values()].find((entry) => entry.id === input.holdId)
+      if (!original) throw new Error('Original discovered hold required')
+      await options.beforeSign(original)
+      await options.beforePost('d'.repeat(64))
+      activated = true
+      return {
+        ...original,
+        state: 'SEND_CLAIMED',
+        version: '3',
+        confirmationHash: 'd'.repeat(64),
+        sendClaimedAt: new Date(Date.now()).toISOString()
+      }
+    })
+    vi.spyOn(identity, 'cleanupCredential').mockImplementation(async (input, persist) => {
+      const intent = {
+        ...input,
+        schemaVersion: 1 as const,
+        executionInstanceId: prepared.executionInstanceId
+      }
+      await persist(intent)
+      const current = (await store.read())[0],
+        renewal = current.credentialReplacements![0].receipt!
+      if (renewal.state !== 'ACCEPTED') throw new Error('Accepted source required')
+      return {
+        ...intent,
+        profile: 'DESKTOP_CREDENTIAL_CLEANUP_V1',
+        enterpriseId: session.enterpriseId,
+        sessionRef: session.sessionRef,
+        bodyHash: desktopCredentialCleanupBodyHash(intent),
+        createdAt: new Date(Date.now()).toISOString(),
+        executionAuthorized: false,
+        state: 'ACCEPTED',
+        errorCode: null,
+        httpStatus: 200,
+        credential: {
+          id: renewal.credential.id,
+          deliveryId: renewal.credential.deliveryId,
+          state: 'REVOKED',
+          version: '2',
+          cleanupState: 'PENDING'
+        }
+      }
+    })
+    const candidateRecorded = deferred<void>()
+    const updateTurn = store.updateNativeTurn.bind(store)
+    vi.spyOn(store, 'updateNativeTurn').mockImplementation(async (...args) => {
+      const recorded = await updateTurn(...args)
+      if (
+        recorded.confirmations.some(
+          (entry) =>
+            entry.original.owner.credentialId !== prepared.preparation.credentialId && entry.outcome
+        )
+      )
+        candidateRecorded.resolve()
+      return recorded
+    })
+    let invalidationsAtOldStatus = 0
+    vi.spyOn(native, 'turn').mockImplementation(async (_id, _bootstrap, input) => {
+      await input.onKnownTurn('automatic-rotation-turn')
+      const interrupted = (): void => candidateRecorded.resolve()
+      input.signal.addEventListener('abort', interrupted, { once: true })
+      try {
+        if (input.signal.aborted) interrupted()
+        await candidateRecorded.promise
+        input.requireCurrent()
+      } finally {
+        input.signal.removeEventListener('abort', interrupted)
+      }
+      vi.spyOn(Date, 'now').mockReturnValue(Date.parse(prepared.preparation.lease.expiresAt) + 1000)
+      vi.mocked(identity.readCredentialOperation).mockImplementation(async (intent) => {
+        const receipt = f.f.accepted(intent)
+        if (receipt.state === 'ACCEPTED') {
+          receipt.credential.state = 'REVOKED'
+          receipt.credential.cleanupState = 'PENDING'
+        }
+        return receipt
+      })
+      expect((await service.execute('credentialStatus', f.f.input)).ok).toBe(true)
+      invalidationsAtOldStatus = vi.mocked(f.f.recipient.invalidate).mock.calls.length
+      input.requireCurrent()
+      input.onTerminal()
+      return { id: 'automatic-rotation-turn', status: 'completed' }
+    })
+    const result = await service.startNativeTurn(f.input).then(
+      (turn) => ({ turn, error: null }),
+      (error: unknown) => ({ turn: null, error })
+    )
+    expect(invalidationsAtOldStatus).toBe(0)
+    if (result.error) throw result.error
+    expect(result.turn!.state).toBe('COMPLETED')
+    await service.execute('list', {})
+    const saved = (await store.read())[0]
+    expect(saved.nativeTurns![0].intent.operationId).toBe(f.input.requestId)
+    expect(saved.nativeTurns![0].confirmations).toHaveLength(2)
+    expect(saved.replacementKeyOperations!.at(-1)!.materialState).toBe('CLEANUP_REQUIRED')
+    expect(identity.claimReplacementKey).toHaveBeenCalledTimes(1)
+    expect(identity.cleanupCredential).toHaveBeenCalledWith(
+      expect.objectContaining({
+        credentialOperationId: saved.replacementKeyOperations![0].intent.operationId
+      }),
+      expect.any(Function)
+    )
+    expect(saved.credentialCleanups!.at(-1)!.observedCleanupState).toBe('PENDING')
+    expect(saved.generationOperations).toEqual(f.original.generationOperations)
+    expect(f.f.recipient.invalidate).toHaveBeenCalled()
+  })
   it('clears its independent deadline after authoritative native completion', async () => {
     const f = await ready(),
       id = randomUUID()
-    const readDeadline = vi.mocked(identity.readTaskExecutionDeadline).getMockImplementation()!
-    vi.mocked(identity.readTaskExecutionDeadline).mockImplementation(async (...args) => {
-      const result = await readDeadline(...args)
-      return {
-        ...result,
-        localExpiresAt: new Date(Date.now() + 250).toISOString()
-      }
-    })
-    let originalSignal: AbortSignal | undefined
-    vi.spyOn(native, 'turn').mockImplementation(async (_thread, _source, input) => {
-      originalSignal = input.signal
-      await input.onKnownTurn(id)
-      input.onTerminal()
-      return { id, status: 'completed' }
-    })
-    expect((await service.startNativeTurn(f.input)).state).toBe('COMPLETED')
-    await new Promise<void>((resolve) => setTimeout(resolve, 300))
-    expect(originalSignal!.aborted).toBe(false)
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'Date', 'performance'] })
+    try {
+      const readDeadline = vi.mocked(identity.readTaskExecutionDeadline).getMockImplementation()!
+      vi.mocked(identity.readTaskExecutionDeadline).mockImplementation(async (...args) => {
+        const result = await readDeadline(...args)
+        return {
+          ...result,
+          localExpiresAt: new Date(Date.now() + 250).toISOString()
+        }
+      })
+      let originalSignal: AbortSignal | undefined
+      vi.spyOn(native, 'turn').mockImplementation(async (_thread, _source, input) => {
+        originalSignal = input.signal
+        await input.onKnownTurn(id)
+        input.onTerminal()
+        // Terminal is authoritative before the final result/journal finishes, even beyond the deadline.
+        await vi.advanceTimersByTimeAsync(300)
+        return { id, status: 'completed' }
+      })
+      expect((await service.startNativeTurn(f.input)).state).toBe('COMPLETED')
+      await vi.advanceTimersByTimeAsync(300)
+      expect(originalSignal!.aborted).toBe(false)
+    } finally {
+      vi.useRealTimers()
+    }
   })
   it('delivers current original-turn UI chunks after durable identity without persisting message bodies', async () => {
     const f = await ready(),
@@ -2241,6 +2782,15 @@ describe('private Main actual turn and first request orchestration', () => {
       id = randomUUID(),
       confirmed: NativeRequestHold[] = []
     let pending: NativeRequestHold | undefined
+    const readDeadline = vi.mocked(identity.readTaskExecutionDeadline).getMockImplementation()!
+    vi.mocked(identity.readTaskExecutionDeadline).mockImplementation(async (...args) => {
+      const result = await readDeadline(...args)
+      const expires = Date.now() + 30_000
+      return {
+        original: { ...result.original, expiresAt: new Date(expires).toISOString() },
+        localExpiresAt: new Date(expires - 359).toISOString()
+      }
+    })
     vi.mocked(identity.findNativeRequestHold).mockImplementation(async () => {
       const value = pending
       pending = undefined
@@ -2279,6 +2829,9 @@ describe('private Main actual turn and first request orchestration', () => {
       expect(thread).toBe(f.original.nativeThreadId)
       expect(source).toEqual(f.original.bootstrap)
       expect(input.model).toBe('dw-model-1-r1-p1')
+      expect(
+        Date.parse(turn.intent.serverDeadline!.expiresAt) - Date.parse(turn.intent.expiresAt)
+      ).toBe(359)
       await input.onKnownTurn(id)
       const first = await makeHold(id)
       confirmed.push(first)
@@ -2636,6 +3189,253 @@ describe('private Main original employee chat workflow', () => {
   const input = (): { requestId: string; text: string } => ({
     requestId: randomUUID(),
     text: 'employee private text'
+  })
+  it('projects an unknown original after Main restart without a new turn, preparation, proof or credential', async () => {
+    await workflowFixture()
+    vi.mocked(native.turn).mockImplementation(async (_thread, _source, turn) => {
+      await turn.onKnownTurn(randomUUID())
+      throw new Error('Main lost the original native connection')
+    })
+    const request = input()
+    expect((await service.startNativeChat(request)).phase).toBe('UNKNOWN')
+    const saved = (await store.read())[0]
+    await service.shutdown()
+    store = new ThreadOwnerStore(root, secrets)
+    service = new TaskService(store, native, identity, verifySession, {
+      currentGenerationSelection
+    })
+    service.updateSession({ ...session, sessionRef: randomUUID() })
+    const recover = vi.spyOn(NativeExecution.prototype, 'recover')
+    const effects = [
+      native.start,
+      native.turn,
+      identity.prepareGeneration,
+      identity.issueCredential,
+      identity.claimCredential
+    ].map((call) => vi.mocked(call).mock.calls.length)
+    const status = await service.readWorkbenchExecution(saved.nativeThreadId!)
+    expect(status).toEqual({
+      phase: 'UNKNOWN',
+      observation: 'CURRENT',
+      closure: null,
+      credentialCleanup: null,
+      upstreamStopState: 'UNKNOWN',
+      costSettlementState: 'UNKNOWN'
+    })
+    expect(recover).toHaveBeenCalledWith(saved.operationId, saved.chatWorkflow!.turnOperationId)
+    expect(
+      [
+        native.start,
+        native.turn,
+        identity.prepareGeneration,
+        identity.issueCredential,
+        identity.claimCredential
+      ].map((call) => vi.mocked(call).mock.calls.length)
+    ).toEqual(effects)
+    expect(Object.keys(status!)).not.toContain('nativeTurnId')
+    expect(JSON.stringify(status)).not.toContain(request.text)
+    expect((await store.read())[0].nativeTurns![0].state).toBe('UNKNOWN')
+    service.updateSession({ ...session, user: { ...session.user, id: 'other' } })
+    await expect(service.readWorkbenchExecution(saved.nativeThreadId!)).rejects.toThrow('NOT_FOUND')
+    await expect(service.stopWorkbenchThread(saved.nativeThreadId!)).rejects.toThrow('NOT_FOUND')
+  })
+  it('keeps a failed original-status GET visible and rejects a session change during recovery', async () => {
+    await workflowFixture()
+    vi.mocked(native.turn).mockRejectedValue(new Error('Lost original reply'))
+    await service.startNativeChat(input())
+    const saved = (await store.read())[0]
+    vi.spyOn(NativeExecution.prototype, 'recover').mockRejectedValue(new Error('GET unavailable'))
+    expect(await service.readWorkbenchExecution(saved.nativeThreadId!)).toMatchObject({
+      phase: 'UNKNOWN',
+      observation: 'UNAVAILABLE'
+    })
+    const gate = deferred<boolean>()
+    verifySession.mockReturnValueOnce(gate.promise)
+    const reading = service.readWorkbenchExecution(saved.nativeThreadId!)
+    await vi.waitFor(() => expect(verifySession).toHaveBeenCalled())
+    service.updateSession(null)
+    gate.resolve(true)
+    await expect(reading).rejects.toThrow('AUTH_CHANGED')
+  })
+  it('allows concurrent cold conversation Stop once and keeps the original unknown result', async () => {
+    await workflowFixture()
+    await stopCleanupFixture()
+    vi.mocked(native.turn).mockRejectedValue(new Error('Lost original native reply'))
+    const request = input()
+    await service.startNativeChat(request)
+    const saved = (await store.read())[0]
+    await service.shutdown()
+    store = new ThreadOwnerStore(root, secrets)
+    service = new TaskService(store, native, identity, verifySession, {
+      currentGenerationSelection
+    })
+    service.updateSession(session)
+    await Promise.all([
+      service.stopWorkbenchThread(saved.nativeThreadId!),
+      service.stopWorkbenchThread(saved.nativeThreadId!)
+    ])
+    await waitForCleanup(request.requestId)
+    expect(identity.cleanupCredential).toHaveBeenCalledTimes(1)
+    const first = (await store.read())[0].chatStop
+    await service.stopWorkbenchThread(saved.nativeThreadId!)
+    expect((await store.read())[0].chatStop).toEqual(first)
+    expect((await store.read())[0].nativeTurns![0].state).toBe('UNKNOWN')
+    expect(native.turn).toHaveBeenCalledTimes(1)
+    expect(identity.cleanupCredential).toHaveBeenCalledTimes(1)
+  })
+  it('owns Git generation in the existing workflow and excludes it from chat history and continuation', async () => {
+    const f = await workflowFixture(),
+      request = input()
+    const binding = {
+      repositoryHash: 'b'.repeat(64),
+      selection: (await currentGenerationSelection())!
+    }
+    const reserved = vi.fn()
+    expect((await service.startGitCommitMessage(request, binding, f.chunks, reserved)).phase).toBe(
+      'COMPLETED'
+    )
+    expect(reserved.mock.calls[0][1]).toBe(true)
+    const saved = (await store.read())[0]
+    expect(saved.chatWorkflow?.gitCommitMessage).toEqual(binding)
+    expect(await service.listWorkbenchThreads()).toEqual([])
+    expect(await service.listNativeChats()).toEqual([])
+    await expect(service.withWorkbenchHistory(saved.nativeThreadId!, vi.fn())).rejects.toThrow(
+      'NOT_FOUND'
+    )
+    await expect(
+      service.continueNativeChat({ ...input(), workflowRequestId: request.requestId })
+    ).rejects.toThrow('NOT_FOUND')
+    await service.startGitCommitMessage(request, binding, vi.fn(), reserved)
+    expect(reserved.mock.calls[1][1]).toBe(false)
+    expect(native.turn).toHaveBeenCalledTimes(1)
+    await expect(
+      store.update({
+        ...saved,
+        chatWorkflow: {
+          ...saved.chatWorkflow!,
+          gitCommitMessage: { ...binding, repositoryHash: 'c'.repeat(64) }
+        }
+      })
+    ).rejects.toThrow('workflow')
+  })
+  it('converges concurrent Git cancellation and finalization on one original cleanup', async () => {
+    const f = await workflowFixture(),
+      request = input()
+    await stopCleanupFixture()
+    vi.spyOn(identity, 'readCredentialCleanup').mockImplementation(async () => {
+      const cleanup = (await store.read())[0].credentialCleanups![0]
+      return cleanup.receipt!
+    })
+    const archiveThread = vi.fn().mockResolvedValue(undefined)
+    vi.spyOn(native, 'withHistory').mockImplementation(async (_id, _source, operation) =>
+      operation({ archiveThread } as never)
+    )
+    const binding = {
+      repositoryHash: 'b'.repeat(64),
+      selection: (await currentGenerationSelection())!
+    }
+    await service.startGitCommitMessage(request, binding, f.chunks, vi.fn())
+    const stops = await Promise.all([
+      service.stopGitCommitMessage(request.requestId, binding.repositoryHash),
+      service.stopGitCommitMessage(request.requestId, binding.repositoryHash)
+    ])
+    expect(stops[0].stop?.requestId).toBe(stops[1].stop?.requestId)
+    await service.finishGitCommitMessage(request.requestId, binding.repositoryHash)
+    const saved = await waitForCleanup(request.requestId)
+    expect(saved.credentialCleanups).toHaveLength(1)
+    expect(saved.credentialCleanups![0].intent.operationId).toBe(saved.chatStop!.cleanupOperationId)
+    expect(identity.cleanupCredential).toHaveBeenCalledTimes(1)
+    expect(native.abortCreation).toHaveBeenCalled()
+    expect(archiveThread).toHaveBeenCalledWith(saved.nativeThreadId)
+  })
+  it('closes the local Git native process even when remote cleanup cannot be confirmed', async () => {
+    const f = await workflowFixture(),
+      request = input()
+    vi.spyOn(identity, 'cleanupCredential').mockRejectedValue(
+      new Error('Local fixture unavailable')
+    )
+    const binding = {
+      repositoryHash: 'b'.repeat(64),
+      selection: (await currentGenerationSelection())!
+    }
+    await service.startGitCommitMessage(request, binding, f.chunks, vi.fn())
+    await expect(
+      service.finishGitCommitMessage(request.requestId, binding.repositoryHash)
+    ).rejects.toThrow('NATIVE_UNAVAILABLE')
+    expect(native.abortCreation).toHaveBeenCalledWith((await store.read())[0].bootstrap)
+  })
+  it('refuses a changed Git model before native creation, preparation or credential effects', async () => {
+    await workflowFixture()
+    const selection = (await currentGenerationSelection())!
+    currentGenerationSelection.mockResolvedValue({ ...selection, policyEpoch: '2' })
+    const result = await service.startGitCommitMessage(
+      input(),
+      { repositoryHash: 'b'.repeat(64), selection },
+      vi.fn(),
+      vi.fn()
+    )
+    expect(result.phase).toBe('UNKNOWN')
+    expect(native.start).not.toHaveBeenCalled()
+    expect(identity.prepareGeneration).not.toHaveBeenCalled()
+    expect(identity.issueCredential).not.toHaveBeenCalled()
+    expect(native.turn).not.toHaveBeenCalled()
+  })
+  it('reads only the original Git history after restart without sending or resuming', async () => {
+    const f = await workflowFixture(),
+      request = input()
+    const binding = {
+      repositoryHash: 'b'.repeat(64),
+      selection: (await currentGenerationSelection())!
+    }
+    await service.startGitCommitMessage(request, binding, f.chunks, vi.fn())
+    const saved = (await store.read())[0]
+    const listThreads = vi
+      .fn()
+      .mockResolvedValue({ data: [{ id: saved.nativeThreadId }], nextCursor: null })
+    const listTurns = vi.fn().mockResolvedValue({
+      data: [
+        {
+          id: saved.nativeTurns![0].nativeTurnId,
+          status: 'completed',
+          itemsView: 'full',
+          items: [
+            { id: 'u', type: 'userMessage', content: [{ type: 'text', text: request.text }] },
+            { id: 'a', type: 'agentMessage', phase: 'final_answer', text: 'Update Git workflow' }
+          ]
+        }
+      ],
+      nextCursor: null
+    })
+    vi.spyOn(native, 'withHistory').mockImplementation(async (_id, _source, operation) =>
+      operation({ listThreads, listTurns } as never)
+    )
+    const restarted = new TaskService(store, native, identity, verifySession, {
+      currentGenerationSelection
+    })
+    restarted.updateSession(session)
+    const originalCalls = vi.mocked(native.turn).mock.calls.length
+    expect(
+      await restarted.readGitCommitMessage(request.requestId, binding.repositoryHash)
+    ).toMatchObject({
+      text: 'Update Git workflow',
+      archived: true,
+      snapshot: { phase: 'COMPLETED' }
+    })
+    expect(
+      await restarted.readGitCommitMessage(request.requestId, binding.repositoryHash)
+    ).toMatchObject({ text: 'Update Git workflow' })
+    expect(native.turn).toHaveBeenCalledTimes(originalCalls)
+    await expect(restarted.readGitCommitMessage(request.requestId, 'c'.repeat(64))).rejects.toThrow(
+      'NOT_FOUND'
+    )
+    listTurns.mockResolvedValueOnce({
+      data: [{ id: 'foreign-turn', status: 'completed', itemsView: 'full', items: [] }],
+      nextCursor: null
+    })
+    expect(
+      (await restarted.readGitCommitMessage(request.requestId, binding.repositoryHash)).text
+    ).toBeUndefined()
+    await restarted.shutdown()
   })
   it('reserves the complete original workflow before effects and runs each private step once', async () => {
     const f = await workflowFixture(),
@@ -3834,10 +4634,15 @@ describe('private Main original employee chat workflow', () => {
         return lifecycleReceipt(intent, sessionRef)
       }
     )
-    await service.startNativeChat(input())
-    await entered.promise
-    const stale = (await store.read())[0]
-    pending.resolve(undefined)
+    const running = service.startNativeChat(input())
+    let stale: LocalThreadOwner
+    try {
+      await entered.promise
+      stale = (await store.read())[0]
+    } finally {
+      pending.resolve(undefined)
+      await running
+    }
     const current = await waitForLifecycle('NATIVE_TERMINAL')
     await store.update(stale)
     expect((await store.read())[0].generationLifecycles).toEqual(current.generationLifecycles)
@@ -3918,6 +4723,54 @@ describe('private Main original employee chat workflow', () => {
     }
     throw new Error('Original closure not retained')
   }
+  it.each(['lifecycle', 'closure'] as const)(
+    'keeps a completed workflow pending until its original %s reporting settles',
+    async (checkpoint) => {
+      await textClosureFixture()
+      const entered = deferred<void>(),
+        release = deferred<void>()
+      if (checkpoint === 'lifecycle') {
+        const original = vi.mocked(identity.recordGenerationLifecycle).getMockImplementation()!
+        vi.mocked(identity.recordGenerationLifecycle).mockImplementation(async (...args) => {
+          const receipt = await original(...args)
+          entered.resolve(undefined)
+          await release.promise
+          return receipt
+        })
+      } else {
+        const original = vi.mocked(identity.recordGenerationClosure).getMockImplementation()!
+        vi.mocked(identity.recordGenerationClosure).mockImplementation(async (...args) => {
+          const receipt = await original(...args)
+          entered.resolve(undefined)
+          await release.promise
+          return receipt
+        })
+      }
+      let settled = false
+      const request = input(),
+        running = service.startNativeChat(request).then((result) => {
+          settled = true
+          return result
+        })
+      try {
+        await entered.promise
+        await new Promise<void>((resolve) => setImmediate(resolve))
+        expect(settled).toBe(false)
+        // The control queue remains available while original reporting is pending.
+        expect((await service.readNativeChat({ requestId: request.requestId })).phase).toBe(
+          'COMPLETED'
+        )
+        expect(identity.prepareGeneration).toHaveBeenCalledOnce()
+        expect(native.turn).toHaveBeenCalledOnce()
+      } finally {
+        release.resolve(undefined)
+        await running
+      }
+      expect((await service.readNativeChat({ requestId: request.requestId })).closure?.state).toBe(
+        'CLOSED'
+      )
+    }
+  )
   it.each(['completed', 'failed', 'interrupted'] as const)(
     'closes original text %s only after durable terminal, accepted lifecycle and durable closure intent',
     async (status) => {
@@ -4102,10 +4955,15 @@ describe('private Main original employee chat workflow', () => {
       }
     )
     const request = input()
-    await service.startNativeChat(request)
-    await entered.promise
-    const stale = (await store.read())[0]
-    release.resolve(undefined)
+    const running = service.startNativeChat(request)
+    let stale: LocalThreadOwner
+    try {
+      await entered.promise
+      stale = (await store.read())[0]
+    } finally {
+      release.resolve(undefined)
+      await running
+    }
     const saved = await waitForClosure(),
       closure = saved.generationClosures![0]
     await store.update(stale)
@@ -4276,11 +5134,11 @@ describe('private Main original employee chat workflow', () => {
     vi.spyOn(native, 'resume').mockImplementation(async (options) => {
       options.requireCurrent()
       expect(options.signal.aborted).toBe(false)
-      expect(options.prior).toEqual(
+      expect(options.closedPosition).toEqual(
         nativeChatContinuationSource(
           (await store.read())[0],
           options.bootstrap.intent.creationOperationId
-        ).prior
+        ).position
       )
       return options.nativeThreadId
     })
@@ -4381,7 +5239,9 @@ describe('private Main original employee chat workflow', () => {
     ])
       expect(fn).toHaveBeenCalledTimes(3)
     expect(native.resume).toHaveBeenCalledTimes(2)
-    expect(vi.mocked(native.resume).mock.calls.map(([entry]) => entry.prior.length)).toEqual([1, 2])
+    expect(
+      vi.mocked(native.resume).mock.calls.map(([entry]) => entry.closedPosition.nativeTurnId)
+    ).toEqual(saved.nativeTurns!.slice(0, -1).map((entry) => entry.nativeTurnId))
     expect(
       vi.mocked(native.turn).mock.calls.map(([, source]) => source.intent.creationOperationId)
     ).toEqual([first.requestId, second.requestId, third.requestId])
@@ -4513,10 +5373,15 @@ describe('private Main original employee chat workflow', () => {
     expect(native.resume).toHaveBeenCalledTimes(1)
     expect(native.turn).toHaveBeenCalledTimes(2)
   })
-  it('rejects legacy closure without its original durable snapshot before reserving a continuation or bootstrap', async () => {
+  it('selects an accepted legacy closure without requiring an old durable item snapshot', async () => {
     const saved = await closedOwnerForContinuation()
-    await expect(service.continueNativeChat(followup(saved.operationId))).rejects.toThrow()
-    expect((await store.read())[0].chatContinuations).toBeUndefined()
+    expect(saved.nativeTurns![0].activitySnapshot).toBeUndefined()
+    expect(nativeChatContinuationSource(saved).position).toEqual({
+      nativeThreadId: saved.nativeThreadId,
+      nativeTurnId: saved.nativeTurns![0].nativeTurnId,
+      nativeResult: saved.nativeTurns![0].state
+    })
+    expect((await store.read())[0]).toEqual(saved)
     expect(identity.prepareNativeThreadBootstrap).toHaveBeenCalledTimes(1)
   })
   it.each(['bootstrap', 'resume'] as const)(
@@ -4688,40 +5553,66 @@ describe('private Main original employee chat workflow', () => {
     ).toEqual(expect.arrayContaining([first.requestId, second.requestId]))
     expect(native.turn).toHaveBeenCalledTimes(2)
   })
-  it.each([
-    ['generationOperations', 128],
-    ['credentialOperations', 127],
-    ['credentialCleanups', 128],
-    ['nativeTurns', 128],
-    ['generationLifecycles', 255],
-    ['generationClosures', 128],
-    ['chatContinuations', 63]
-  ] as const)(
-    'preflights %s count capacity before admitting another pure-text workflow',
-    async (field, count) => {
-      const saved = await closedOwnerForContinuation()
-      const current = {
-        ...saved,
-        [field]: Array.from({ length: count }, () =>
-          field === 'chatContinuations' ? continuationFor(saved) : {}
-        )
-      } as LocalThreadOwner
-      expect(() => requireNativeChatContinuationCapacity(current)).toThrow('OWNER_UNAVAILABLE')
-      expect(() => requireNativeChatContinuationCapacity(saved)).not.toThrow()
+  it('keeps 140 generations across segmented pages and reload while old IDs remain observation-only', async () => {
+    // Storage stress uses a stationary unit clock; production authority deadlines are unchanged.
+    vi.useFakeTimers({ toFake: ['Date'] })
+    await multiWorkflowFixture()
+    const first = input()
+    let request = first
+    for (let generation = 1; generation <= 140; generation++) {
+      if (generation === 1) await service.startNativeChat(request)
+      else await service.continueNativeChat(request as ReturnType<typeof followup>)
+      await vi.waitFor(
+        async () => {
+          const saved = (await store.read())[0]
+          expect(saved.generationClosures?.at(-1)?.receipt?.state).toBe('ACCEPTED')
+          expect(saved.generationClosures?.at(-1)?.intent.generation).toBe(String(generation))
+        },
+        { timeout: 10_000 }
+      )
+      if (generation < 140) request = followup(request.requestId)
     }
-  )
-
-  it('counts every actual Goal turn before reserving another generation', async () => {
-    const saved = await closedOwnerForContinuation()
-    const current = structuredClone(saved)
-    current.nativeTurns![0].goalTurns = Array.from({ length: 64 }, (_, index) => ({
-      id: `goal-${index}`,
-      status: 'completed' as const
-    }))
-    expect(() => requireNativeChatContinuationCapacity(current)).toThrow('OWNER_UNAVAILABLE')
-    current.nativeTurns![0].goalTurns.pop()
-    expect(() => requireNativeChatContinuationCapacity(current)).not.toThrow()
-  })
+    const saved = (await store.read())[0]
+    expect(saved.journal?.firstGeneration).toBe('137')
+    expect(saved.generationOperations).toHaveLength(4)
+    expect(saved.credentialOperations).toHaveLength(8)
+    expect(saved.nativeTurns).toHaveLength(4)
+    expect(saved.generationLifecycles!.length).toBeLessThanOrEqual(8)
+    expect(saved.generationClosures).toHaveLength(4)
+    const lastVersion = saved.generationClosures!.at(-1)!.receipt!.version
+    const reloaded = new ThreadOwnerStore(root, secrets)
+    expect((await reloaded.read())[0]).toEqual(saved)
+    expect(
+      (await reloaded.readOriginal(first.requestId))!.generationOperations![0].receipt
+    ).toMatchObject({ state: 'PREPARED', preparation: { generation: '1' } })
+    let cursor: string | undefined
+    const generations: string[] = []
+    do {
+      const page = await reloaded.readHistoryPage(saved.operationId, cursor, 17)
+      expect(page.entries.length).toBeLessThanOrEqual(17)
+      for (const entry of page.entries) {
+        const workflow = nativeChatWorkflows(entry.owner).find(
+          (workflow) => workflow.requestId === entry.workflowRequestId
+        )!
+        const receipt = entry.owner.generationOperations!.find(
+          (value) => value.intent.operationId === workflow.preparationOperationId
+        )!.receipt!
+        if (receipt.state !== 'PREPARED') throw new Error('Original prepared receipt missing')
+        generations.push(receipt.preparation.generation)
+      }
+      cursor = page.nextBeforeGeneration ?? undefined
+    } while (cursor)
+    expect(generations).toEqual(Array.from({ length: 140 }, (_, index) => String(140 - index)))
+    await service.startNativeChat(first)
+    await service.readNativeChat({ requestId: first.requestId })
+    expect(native.turn).toHaveBeenCalledTimes(140)
+    expect(identity.prepareGeneration).toHaveBeenCalledTimes(140)
+    expect((await reloaded.read())[0].generationClosures!.at(-1)!.receipt!.version).toBe(
+      lastVersion
+    )
+    await expect(service.continueNativeChat(followup(first.requestId))).rejects.toThrow()
+    expect(native.turn).toHaveBeenCalledTimes(140)
+  }, 600_000)
 
   function continuationFor(saved: LocalThreadOwner): NativeChatContinuation {
     const closure = saved.generationClosures![0]
@@ -4758,6 +5649,8 @@ describe('private Main original employee chat workflow', () => {
   } {
     const intent = {
       ...saved.bootstrap!.intent,
+      schemaVersion: 1 as const,
+      profile: 'NATIVE_THREAD_BOOTSTRAP_INTENT_V1' as const,
       creationOperationId: next.workflow.requestId,
       sessionRef: next.workflow.sessionRef,
       executionInstanceId: randomUUID(),
@@ -5112,7 +6005,15 @@ describe('private Main original employee chat workflow', () => {
         claimOperationId: next.workflow.claimOperationId,
         sessionRef: next.workflow.sessionRef,
         executionInstanceId: intent.executionInstanceId,
-        authVersion: source.receipt.authVersion
+        authVersion: source.receipt.authVersion,
+        serverDeadline: {
+          ...priorTurn.intent.serverDeadline!,
+          taskVersion: receipt.version,
+          generation: receipt.preparation.generation,
+          preparationOperationId: intent.operationId,
+          sessionRef: next.workflow.sessionRef,
+          executionInstanceId: intent.executionInstanceId
+        }
       },
       nativeTurnId,
       activityEvidence: { ...priorTurn.activityEvidence!, nativeTurnId },
@@ -5300,5 +6201,1382 @@ describe('private Main original employee chat workflow', () => {
         chatStop: { ...stop, workflowRequestId: randomUUID() }
       }).success
     ).toBe(false)
+  })
+})
+
+describe('atomic Main credential rotation journal', () => {
+  type RotationFixture = {
+    owner: LocalThreadOwner
+    renewal: LocalCredentialReplacement
+    accepted: Extract<DesktopCredentialReplacementReceipt, { state: 'ACCEPTED' }>
+  }
+  async function rotationFixture(
+    withConfirmation = true,
+    renewable = false,
+    admissionV2 = false
+  ): Promise<RotationFixture> {
+    if (admissionV2) selectAtomicAdmission()
+    const f = await claimOwner({}, true)
+    expect((await service.claimCredential(f.input, f.recipient)).ok).toBe(true)
+    const owner = (await store.read())[0],
+      preparation = owner.generationOperations![0]
+    const prepared = preparation.receipt!
+    if (prepared.state !== 'PREPARED') throw new Error('Preparation required')
+    const claim = owner.credentialOperations!.find((entry) => entry.intent.action === 'CLAIM')!
+    let intent: NativeTurnIntent = {
+      schemaVersion: 1 as const,
+      profile: 'MAIN_NATIVE_TURN_V1' as const,
+      operationId: randomUUID(),
+      preparationOperationId: prepared.operationId,
+      claimOperationId: claim.intent.operationId,
+      taskId: owner.receipt!.taskId,
+      nativeThreadId: owner.nativeThreadId!,
+      sessionRef: prepared.sessionRef,
+      executionInstanceId: prepared.executionInstanceId,
+      authVersion: owner.bootstrap!.receipt!.authVersion,
+      selection: preparation.intent.selection!,
+      expiresAt: new Date(
+        Math.min(
+          Date.parse(prepared.preparation.lease.expiresAt),
+          Date.parse(claim.delivery!.expiresAt)
+        )
+      ).toISOString()
+    }
+    if (admissionV2) intent = { ...intent, schemaVersion: 2, profile: 'MAIN_NATIVE_TURN_V2' }
+    if (renewable) {
+      intent.authorityExpiresAt = new Date(Date.now() + 900_000).toISOString()
+      intent.serverDeadline = {
+        schemaVersion: 1,
+        profile: 'DESKTOP_TASK_EXECUTION_DEADLINE_V1',
+        taskId: intent.taskId,
+        taskVersion: prepared.version,
+        generation: prepared.preparation.generation,
+        preparationOperationId: prepared.operationId,
+        nativeThreadId: intent.nativeThreadId,
+        enterpriseId: owner.enterpriseId,
+        sessionRef: intent.sessionRef,
+        executionInstanceId: intent.executionInstanceId,
+        observedAt: new Date().toISOString(),
+        expiresAt: intent.authorityExpiresAt,
+        executionAuthorized: false,
+        runtimeQualified: false
+      }
+    }
+    await store.updateNativeTurn(owner.operationId, intent.operationId, () => ({
+      intent,
+      nativeTurnId: null,
+      state: 'STARTING',
+      confirmations: [],
+      ...(admissionV2 ? { registrations: [] } : {})
+    }))
+    await store.updateNativeTurn(owner.operationId, intent.operationId, (old) => ({
+      ...old!,
+      nativeTurnId: 'rotation-turn',
+      state: 'ACTIVE'
+    }))
+    const holdOwner = {
+      enterpriseId: owner.enterpriseId,
+      credentialId: prepared.preparation.credentialId,
+      logicalRequestId: randomUUID(),
+      taskId: intent.taskId,
+      generation: prepared.preparation.generation,
+      taskVersion: prepared.version,
+      authVersion: intent.authVersion,
+      policyEpoch: intent.selection.policyEpoch,
+      bindingId: prepared.preparation.bindingId,
+      leaseId: prepared.preparation.lease.id,
+      leaseSequence: prepared.preparation.lease.sequence,
+      sessionRef: intent.sessionRef,
+      executionInstanceId: intent.executionInstanceId,
+      processGeneration: null,
+      nativeThreadId: intent.nativeThreadId,
+      nativeKeyFingerprint: claim.delivery!.fingerprint,
+      proofKeyFingerprint: owner.bootstrap!.receipt!.proofKeyFingerprint,
+      publicKey: Buffer.alloc(44, 1).toString('base64'),
+      expiresAt: intent.expiresAt
+    }
+    const hold: NativeRequestHold = {
+      schemaVersion: 1,
+      profile: 'NATIVE_REQUEST_HOLD_STORE_V1',
+      id: randomUUID(),
+      serviceId: owner.bootstrap!.receipt!.serviceId,
+      gatewayId: owner.bootstrap!.receipt!.gatewayId,
+      owner: holdOwner,
+      ownerHash: nativeRequestHoldOwnerHash(holdOwner),
+      nativeTurnId: 'rotation-turn',
+      requestDigest: 'b'.repeat(64),
+      nonce: 'c'.repeat(64),
+      issuedAt: new Date().toISOString(),
+      expiresAt: new Date(Date.now() + 9000).toISOString(),
+      state: 'HELD',
+      version: '1',
+      confirmationHash: null,
+      sendClaimedAt: null
+    }
+    if (admissionV2) {
+      const original = registrationForHold(hold)
+      await store.updateNativeTurn(owner.operationId, intent.operationId, (old) => ({
+        ...old!,
+        registrations: [{ original, confirmationHash: null, outcome: null }]
+      }))
+      if (withConfirmation)
+        await store.updateNativeTurn(owner.operationId, intent.operationId, (old) => ({
+          ...old!,
+          registrations: [
+            {
+              original,
+              confirmationHash: 'd'.repeat(64),
+              outcome: admittedSnapshot(original, 'd'.repeat(64))
+            }
+          ]
+        }))
+    } else {
+      await store.updateNativeTurn(owner.operationId, intent.operationId, (old) => ({
+        ...old!,
+        confirmations: [{ original: hold, confirmationHash: null, outcome: null }]
+      }))
+      if (withConfirmation)
+        await store.updateNativeTurn(owner.operationId, intent.operationId, (old) => ({
+          ...old!,
+          confirmations: [
+            {
+              original: hold,
+              confirmationHash: 'd'.repeat(64),
+              outcome: {
+                ...hold,
+                state: 'CONFIRMED',
+                version: '2',
+                confirmationHash: 'd'.repeat(64)
+              }
+            }
+          ]
+        }))
+    }
+    const renewal: LocalCredentialReplacement = {
+      sessionRef: prepared.sessionRef,
+      receipt: null,
+      intent: {
+        schemaVersion: 1,
+        operationId: randomUUID(),
+        taskId: intent.taskId,
+        generation: prepared.preparation.generation,
+        preparationOperationId: prepared.operationId,
+        executionInstanceId: prepared.executionInstanceId,
+        expectedVersion: (BigInt(prepared.version) + 1n).toString(),
+        expectedLeaseSequence: prepared.preparation.lease.sequence
+      }
+    }
+    const accepted: RotationFixture['accepted'] = {
+      ...renewal.intent,
+      profile: 'DESKTOP_CREDENTIAL_REPLACEMENT_V1',
+      enterpriseId: owner.enterpriseId,
+      sessionRef: renewal.sessionRef,
+      bodyHash: desktopCredentialReplacementBodyHash(renewal.intent),
+      createdAt: new Date().toISOString(),
+      executionAuthorized: false,
+      adoptionState: 'UNCONFIRMED',
+      oldKeyRevocationState: 'NOT_REQUESTED',
+      state: 'ACCEPTED',
+      errorCode: null,
+      httpStatus: 200,
+      credential: {
+        id: randomUUID(),
+        deliveryId: randomUUID(),
+        replacesCredentialId: prepared.preparation.credentialId,
+        preparedState: 'ISSUING'
+      },
+      lease: {
+        id: prepared.preparation.lease.id,
+        sequenceBefore: '1',
+        sequenceAfter: '2',
+        expiresAt: new Date(Date.now() + 330_000).toISOString()
+      }
+    }
+    return { owner: (await store.read())[0], renewal, accepted }
+  }
+  function action(f: RotationFixture, kind: 'ISSUE' | 'CLAIM'): LocalReplacementKeyOperation {
+    return {
+      sessionRef: f.renewal.sessionRef,
+      receipt: null,
+      intent: {
+        schemaVersion: 1,
+        operationId: randomUUID(),
+        taskId: f.renewal.intent.taskId,
+        generation: f.renewal.intent.generation,
+        replacementOperationId: f.renewal.intent.operationId,
+        executionInstanceId: f.renewal.intent.executionInstanceId,
+        expectedVersion: f.renewal.intent.expectedVersion,
+        expectedLeaseSequence: f.accepted.lease.sequenceAfter,
+        action: kind
+      },
+      ...(kind === 'CLAIM' ? { materialState: 'UNCONFIRMED' as const } : {})
+    }
+  }
+  function actionReceipt(
+    f: RotationFixture,
+    entry: LocalReplacementKeyOperation
+  ): DesktopReplacementKeyReceipt {
+    return {
+      ...entry.intent,
+      profile:
+        entry.intent.action === 'ISSUE'
+          ? 'DESKTOP_REPLACEMENT_KEY_ISSUE_V1'
+          : 'DESKTOP_REPLACEMENT_KEY_CLAIM_V1',
+      enterpriseId: f.owner.enterpriseId,
+      sessionRef: entry.sessionRef,
+      bodyHash: desktopReplacementKeyBodyHash(entry.intent),
+      createdAt: new Date().toISOString(),
+      executionAuthorized: false,
+      adoptionState: 'UNCONFIRMED',
+      oldKeyRevocationState: 'NOT_REQUESTED',
+      state: 'ACCEPTED',
+      errorCode: null,
+      httpStatus: 200,
+      version: entry.intent.expectedVersion,
+      credential: {
+        id: f.accepted.credential.id,
+        deliveryId: f.accepted.credential.deliveryId,
+        state: 'ACTIVE',
+        version: '1',
+        cleanupState: 'NOT_REQUESTED'
+      }
+    }
+  }
+  async function acceptedRenewal(f: RotationFixture): Promise<void> {
+    await store.reserveCredentialReplacement(f.owner.operationId, f.renewal)
+    await store.recordCredentialReplacementReceipt(f.owner.operationId, f.accepted)
+  }
+  async function acceptedIssue(f: RotationFixture): Promise<LocalReplacementKeyOperation> {
+    await acceptedRenewal(f)
+    const issue = action(f, 'ISSUE')
+    await store.reserveReplacementKeyOperation(f.owner.operationId, issue)
+    await store.updateReplacementKeyOperation(
+      f.owner.operationId,
+      issue.intent.operationId,
+      (old) => ({ ...old, receipt: actionReceipt(f, issue) })
+    )
+    return issue
+  }
+  async function runnerFixture(
+    mode:
+      | 'normal'
+      | 'unknown-renewal'
+      | 'unknown-issue'
+      | 'lost-claim'
+      | 'failed-channel'
+      | 'wrong-scope' = 'normal',
+    admissionV2 = false
+  ): Promise<{
+    f: RotationFixture
+    turn: LocalNativeTurn
+    target: CredentialRotationTarget
+    run(): Promise<void>
+  }> {
+    const f = await rotationFixture(true, true, admissionV2)
+    const turn = f.owner.nativeTurns![0],
+      prepared = f.owner.generationOperations![0].receipt!,
+      original = f.owner.credentialOperations!.find((entry) => entry.intent.action === 'CLAIM')!
+    if (prepared.state !== 'PREPARED') throw new Error('Preparation required')
+    const scope = {
+      operationId: original.intent.operationId,
+      enterpriseId: f.owner.enterpriseId,
+      subjectId: f.owner.subjectId,
+      sessionRef: turn.intent.sessionRef,
+      executionInstanceId: turn.intent.executionInstanceId,
+      taskId: turn.intent.taskId,
+      nativeThreadId: turn.intent.nativeThreadId,
+      generation: prepared.preparation.generation,
+      bindingId: prepared.preparation.bindingId,
+      credentialId: prepared.preparation.credentialId,
+      deliveryId: prepared.preparation.credentialDeliveryId,
+      leaseId: prepared.preparation.lease.id,
+      expiresAt: original.delivery!.expiresAt
+    }
+    vi.spyOn(identity, 'prepareCredentialReplacement').mockImplementation(
+      async (input, persist) => {
+        f.renewal.intent = {
+          ...input,
+          schemaVersion: 1,
+          executionInstanceId: turn.intent.executionInstanceId
+        }
+        await persist(f.renewal.intent)
+        expect((await store.read())[0].credentialReplacements!.at(-1)!.receipt).toBeNull()
+        if (mode === 'unknown-renewal') throw new Error('Original POST and GET unavailable')
+        f.accepted = {
+          ...f.accepted,
+          ...f.renewal.intent,
+          bodyHash: desktopCredentialReplacementBodyHash(f.renewal.intent)
+        }
+        return f.accepted
+      }
+    )
+    vi.spyOn(identity, 'issueReplacementKey').mockImplementation(async (input, source, persist) => {
+      expect(source).toEqual(f.accepted)
+      const entry = action(f, 'ISSUE')
+      entry.intent = {
+        ...input,
+        schemaVersion: 1,
+        executionInstanceId: turn.intent.executionInstanceId
+      }
+      await persist(entry.intent)
+      const receipt = actionReceipt(f, entry)
+      if (mode === 'unknown-issue' && receipt.state === 'ACCEPTED')
+        receipt.credential.state = 'ISSUE_UNKNOWN'
+      return receipt
+    })
+    vi.spyOn(identity, 'claimReplacementKey').mockImplementation(
+      async (input, source, persist, consume, signal) => {
+        expect(source).toEqual(f.accepted)
+        const entry = action(f, 'CLAIM')
+        entry.intent = {
+          ...input,
+          schemaVersion: 1,
+          executionInstanceId: turn.intent.executionInstanceId
+        }
+        await persist(entry.intent)
+        const receipt = actionReceipt(f, entry)
+        if (mode === 'lost-claim') return { receipt, delivery: 'UNCONFIRMED' }
+        const bytes = Buffer.from('sk-candidate-component-only')
+        try {
+          try {
+            await consume(
+              {
+                schemaVersion: 1,
+                operationId: input.operationId,
+                fingerprint: createHash('sha256').update(bytes).digest('hex'),
+                expiresAt: f.accepted.lease.expiresAt,
+                executionAuthorized: false
+              },
+              bytes,
+              signal!,
+              receipt
+            )
+            return { receipt, delivery: 'CONSUMED' }
+          } catch {
+            return { receipt, delivery: 'UNCONFIRMED' }
+          }
+        } finally {
+          bytes.fill(0)
+        }
+      }
+    )
+    const recipient: CredentialRecipient = {
+      assertReady: vi.fn(),
+      consume: vi.fn(),
+      invalidate: vi.fn(),
+      replace: vi.fn(async (previous, evidence, bytes) => {
+        const saved = (await store.read())[0]
+        expect(saved.replacementKeyOperations!.at(-1)!.materialState).toBe('CONSUMING')
+        expect(nativeTurnCredentials(saved, saved.nativeTurns![0])).toHaveLength(2)
+        expect(bytes.some((value) => value !== 0)).toBe(true)
+        if (mode === 'failed-channel') throw new Error('Private channel unavailable')
+        const result = replacementCredentialDelivery(
+          previous,
+          evidence,
+          Date.parse(turn.intent.authorityExpiresAt!)
+        ).scope
+        return mode === 'wrong-scope' ? { ...result, nativeThreadId: 'foreign' } : result
+      })
+    }
+    const target: CredentialRotationTarget = {
+      scope,
+      recipient,
+      current: () => {
+        if (Date.now() >= Date.parse(turn.intent.expiresAt))
+          throw new Error('Original authority expired')
+      },
+      install: vi.fn(),
+      withdraw: vi.fn(async () => undefined)
+    }
+    vi.spyOn(Date, 'now').mockReturnValue(Date.parse(turn.intent.expiresAt) - 45_000)
+    const runner = new CredentialRotationRunner(store, identity)
+    return {
+      f,
+      turn,
+      target,
+      run: () => runner.run(f.owner.operationId, turn.intent, target, new AbortController().signal)
+    }
+  }
+  it('automatically journals renewal, separate ISSUE and CLAIM, and advances the timer only after durable consumption', async () => {
+    const r = await runnerFixture()
+    await r.run()
+    const saved = (await new ThreadOwnerStore(root, secrets).read())[0]
+    expect(saved.credentialReplacements).toHaveLength(1)
+    expect(
+      saved.replacementKeyOperations!.map((entry) => [entry.intent.action, entry.materialState])
+    ).toEqual([
+      ['ISSUE', undefined],
+      ['CLAIM', 'CONSUMED']
+    ])
+    expect(r.target.install).toHaveBeenCalledTimes(1)
+    expect(r.target.withdraw).not.toHaveBeenCalled()
+    expect(saved.generationOperations).toEqual(r.f.owner.generationOperations)
+    expect(saved.nativeTurns).toEqual(r.f.owner.nativeTurns)
+    expect(
+      nativeTurnCredentials(saved, saved.nativeTurns![0]).map((entry) => [
+        entry.credentialId,
+        entry.leaseSequence
+      ])
+    ).toEqual([
+      [r.target.scope.credentialId, '1'],
+      [r.target.scope.credentialId, '2'],
+      [r.f.accepted.credential.id, '2']
+    ])
+    const history = saved.nativeTurns![0].confirmations[0].original
+    const owner = {
+      ...history.owner,
+      taskVersion: r.f.renewal.intent.expectedVersion,
+      credentialId: r.f.accepted.credential.id,
+      leaseSequence: '2',
+      nativeKeyFingerprint: saved.replacementKeyOperations!.at(-1)!.delivery!.fingerprint,
+      expiresAt: r.f.accepted.lease.expiresAt
+    }
+    const candidateHold = {
+      ...history,
+      id: randomUUID(),
+      owner,
+      ownerHash: nativeRequestHoldOwnerHash(owner)
+    }
+    expect(() =>
+      requireNativeTurnOwner(saved, {
+        ...saved.nativeTurns![0],
+        confirmations: [
+          ...saved.nativeTurns![0].confirmations,
+          { original: candidateHold, confirmationHash: null, outcome: null }
+        ]
+      })
+    ).not.toThrow()
+    expect(await readFile(join(root, 'enterprise', 'thread-owners.json'), 'utf8')).not.toContain(
+      'sk-candidate-component-only'
+    )
+    await r.run()
+    expect(identity.prepareCredentialReplacement).toHaveBeenCalledTimes(1)
+    expect(identity.claimReplacementKey).toHaveBeenCalledTimes(1)
+  })
+  it.each(['unknown-renewal', 'unknown-issue', 'lost-claim'] as const)(
+    'retains %s without a second operation or material delivery',
+    async (mode) => {
+      const r = await runnerFixture(mode)
+      await r.run()
+      await r.run()
+      const saved = (await store.read())[0]
+      expect(identity.prepareCredentialReplacement).toHaveBeenCalledTimes(1)
+      expect(r.target.recipient.replace).not.toHaveBeenCalled()
+      expect(r.target.install).not.toHaveBeenCalled()
+      expect(r.target.withdraw).not.toHaveBeenCalled()
+      if (mode === 'unknown-renewal') {
+        expect(saved.credentialReplacements![0].receipt).toBeNull()
+        expect(identity.issueReplacementKey).not.toHaveBeenCalled()
+      } else if (mode === 'unknown-issue')
+        expect(identity.claimReplacementKey).not.toHaveBeenCalled()
+      else expect(saved.replacementKeyOperations!.at(-1)!.materialState).toBe('CLEANUP_REQUIRED')
+    }
+  )
+  it.each(['failed-channel', 'wrong-scope'] as const)(
+    'withdraws touched material after %s and never extends or repeats CLAIM',
+    async (mode) => {
+      const r = await runnerFixture(mode)
+      await r.run()
+      expect((await store.read())[0].replacementKeyOperations!.at(-1)!.materialState).toBe(
+        'CLEANUP_REQUIRED'
+      )
+      expect(r.target.withdraw).toHaveBeenCalledTimes(1)
+      expect(r.target.install).not.toHaveBeenCalled()
+      await r.run()
+      expect(identity.claimReplacementKey).toHaveBeenCalledTimes(1)
+    }
+  )
+  it('only retries an explicit pending-request refusal with a distinct retained renewal operation', async () => {
+    const r = await runnerFixture()
+    const normal = vi.mocked(identity.prepareCredentialReplacement).getMockImplementation()!
+    vi.mocked(identity.prepareCredentialReplacement)
+      .mockImplementationOnce(async (input, persist) => {
+        const intent = {
+          ...input,
+          schemaVersion: 1 as const,
+          executionInstanceId: r.turn.intent.executionInstanceId
+        }
+        await persist(intent)
+        return {
+          ...intent,
+          profile: 'DESKTOP_CREDENTIAL_REPLACEMENT_V1',
+          enterpriseId: r.f.owner.enterpriseId,
+          sessionRef: r.turn.intent.sessionRef,
+          bodyHash: desktopCredentialReplacementBodyHash(intent),
+          createdAt: new Date().toISOString(),
+          executionAuthorized: false,
+          adoptionState: 'UNCONFIRMED',
+          oldKeyRevocationState: 'NOT_REQUESTED',
+          state: 'REJECTED',
+          errorCode: 'BINDING_LEASE_REQUEST_PENDING',
+          httpStatus: 409
+        }
+      })
+      .mockImplementation(normal)
+    await r.run()
+    const entries = (await store.read())[0].credentialReplacements!
+    expect(entries.map((entry) => entry.receipt!.state)).toEqual(['REJECTED', 'ACCEPTED'])
+    expect(new Set(entries.map((entry) => entry.intent.operationId)).size).toBe(2)
+    expect(identity.claimReplacementKey).toHaveBeenCalledTimes(1)
+  })
+  it('retains legacy original expiry and does not rotate an unsupported recipient', async () => {
+    const r = await runnerFixture()
+    await new CredentialRotationRunner(store, identity).run(
+      r.f.owner.operationId,
+      { ...r.turn.intent, authorityExpiresAt: undefined },
+      r.target,
+      new AbortController().signal
+    )
+    r.target.recipient.replace = undefined
+    await r.run()
+    expect(identity.prepareCredentialReplacement).not.toHaveBeenCalled()
+  })
+  async function retainCandidateAdoption(f: RotationFixture): Promise<void> {
+    const saved = (await store.read())[0]
+    const turn = saved.nativeTurns![0]
+    const claim = saved.replacementKeyOperations!.findLast(
+      (entry) => entry.intent.action === 'CLAIM' && entry.materialState === 'CONSUMED'
+    )!
+    const original =
+      turn.intent.schemaVersion === 2
+        ? turn.registrations![0].original
+        : turn.confirmations[0].original
+    const owner = {
+      ...original.owner,
+      taskVersion: f.accepted.expectedVersion,
+      credentialId: f.accepted.credential.id,
+      leaseSequence: f.accepted.lease.sequenceAfter,
+      nativeKeyFingerprint: claim.delivery!.fingerprint,
+      expiresAt: f.accepted.lease.expiresAt
+    }
+    const hold: NativeRequestHold = {
+      ...original,
+      schemaVersion: 1,
+      profile: 'NATIVE_REQUEST_HOLD_STORE_V1',
+      state: 'HELD',
+      sendClaimedAt: null,
+      id: randomUUID(),
+      owner,
+      ownerHash: nativeRequestHoldOwnerHash(owner),
+      issuedAt: new Date(Date.now() - 1000).toISOString(),
+      expiresAt: new Date(Date.now() + 9000).toISOString()
+    }
+    if (turn.intent.schemaVersion === 2) {
+      const original = registrationForHold(hold)
+      await store.updateNativeTurn(saved.operationId, turn.intent.operationId, (old) => ({
+        ...old!,
+        registrations: [...old!.registrations!, { original, confirmationHash: null, outcome: null }]
+      }))
+      await store.updateNativeTurn(saved.operationId, turn.intent.operationId, (old) => ({
+        ...old!,
+        registrations: old!.registrations!.map((entry) =>
+          entry.original.id === original.id
+            ? {
+                ...entry,
+                confirmationHash: 'f'.repeat(64),
+                outcome: admittedSnapshot(original, 'f'.repeat(64))
+              }
+            : entry
+        )
+      }))
+      return
+    }
+    await store.updateNativeTurn(saved.operationId, turn.intent.operationId, (old) => ({
+      ...old!,
+      confirmations: [
+        ...old!.confirmations,
+        { original: hold, confirmationHash: null, outcome: null }
+      ]
+    }))
+    await store.updateNativeTurn(saved.operationId, turn.intent.operationId, (old) => ({
+      ...old!,
+      confirmations: old!.confirmations.map((entry) =>
+        entry.original.id === hold.id
+          ? {
+              ...entry,
+              confirmationHash: 'f'.repeat(64),
+              outcome: {
+                ...hold,
+                state: 'CONFIRMED',
+                version: '2',
+                confirmationHash: 'f'.repeat(64)
+              }
+            }
+          : entry
+      )
+    }))
+  }
+  it.each([false, true])(
+    'retires predecessor discovery only after a durable exact adoption and keeps original recovery scopes (V2=%s)',
+    async (admissionV2) => {
+      const r = await runnerFixture('normal', admissionV2)
+      const prep = r.turn.intent.preparationOperationId
+      const parent = r.target.scope.credentialId
+      await r.run()
+      const installed = (await new ThreadOwnerStore(root, secrets).read())[0]
+      expect(adoptedCredentialPredecessors(installed, prep).size).toBe(0)
+      const historicalScopes = nativeTurnCredentials(installed, installed.nativeTurns![0])
+      expect(historicalScopes.map((entry) => entry.credentialId)).toContain(parent)
+      await retainCandidateAdoption(r.f)
+      const adopted = (await new ThreadOwnerStore(root, secrets).read())[0]
+      expect([...adoptedCredentialPredecessors(adopted, prep)]).toEqual([parent])
+      expect(adoptedCredentialPredecessors(adopted, randomUUID()).size).toBe(0)
+      expect(nativeTurnCredentials(adopted, adopted.nativeTurns![0])).toEqual(historicalScopes)
+      const withoutExecution = structuredClone(adopted)
+      if (admissionV2) {
+        withoutExecution.nativeTurns![0].registrations!.at(-1)!.outcome!.execution = null
+      } else {
+        withoutExecution.nativeTurns![0].confirmations.at(-1)!.outcome = null
+      }
+      expect(adoptedCredentialPredecessors(withoutExecution, prep).size).toBe(0)
+      const unknown = structuredClone(adopted)
+      if (admissionV2)
+        unknown.nativeTurns![0].registrations!.at(-1)!.outcome!.execution!.state = 'UNKNOWN'
+      else unknown.nativeTurns![0].confirmations.at(-1)!.outcome!.state = 'UNKNOWN'
+      expect([...adoptedCredentialPredecessors(unknown, prep)]).toEqual([parent])
+      expect(nativeTurnCredentials(unknown, unknown.nativeTurns![0])).toEqual(historicalScopes)
+    }
+  )
+  it.each([false, true])(
+    'rotates adopted candidates after the original deadline and preserves earlier scopes (V2=%s)',
+    async (admissionV2) => {
+      const r = await runnerFixture('normal', admissionV2)
+      const rootScope = r.target.scope
+      const installed: CredentialClaimScope[] = []
+      vi.mocked(r.target.install).mockImplementation((scope) => {
+        r.target.scope = scope
+        installed.push(scope)
+      })
+      r.target.current = () => {
+        if (Date.now() >= Date.parse(r.target.scope.expiresAt))
+          throw new Error('Current Key expired')
+      }
+      vi.mocked(r.target.recipient.replace!).mockImplementation(
+        async (previous, evidence) =>
+          replacementCredentialDelivery(
+            previous,
+            evidence,
+            Date.parse(r.turn.intent.authorityExpiresAt!)
+          ).scope
+      )
+      await r.run()
+      const firstRenewal = structuredClone(r.f.accepted)
+      const firstScope = r.target.scope
+      await retainCandidateAdoption(r.f)
+      vi.spyOn(Date, 'now').mockReturnValue(Date.parse(firstScope.expiresAt) - 30_000)
+      expect(Date.now()).toBeGreaterThan(Date.parse(r.turn.intent.expiresAt))
+      r.f.accepted = {
+        ...r.f.accepted,
+        credential: {
+          ...r.f.accepted.credential,
+          id: randomUUID(),
+          deliveryId: randomUUID(),
+          replacesCredentialId: firstScope.credentialId
+        },
+        lease: {
+          ...r.f.accepted.lease,
+          sequenceBefore: '2',
+          sequenceAfter: '3',
+          expiresAt: new Date(Date.now() + 300_000).toISOString()
+        }
+      }
+      await r.run()
+      expect(installed).toHaveLength(2)
+      const saved = (await new ThreadOwnerStore(root, secrets).read())[0]
+      expect(
+        saved.credentialReplacements!.map((entry) => entry.intent.expectedLeaseSequence)
+      ).toEqual(['1', '2'])
+      expect(saved.credentialReplacements![0].receipt).toEqual(firstRenewal)
+      expect(saved.replacementKeyOperations!.map((entry) => entry.intent.action)).toEqual([
+        'ISSUE',
+        'CLAIM',
+        'ISSUE',
+        'CLAIM'
+      ])
+      expect(
+        nativeTurnCredentials(saved, saved.nativeTurns![0]).map((entry) => [
+          entry.credentialId,
+          entry.leaseSequence
+        ])
+      ).toEqual([
+        [rootScope.credentialId, '1'],
+        [rootScope.credentialId, '2'],
+        [firstScope.credentialId, '2'],
+        [firstScope.credentialId, '3'],
+        [r.target.scope.credentialId, '3']
+      ])
+      expect(saved.nativeTurns![0].intent).toEqual(r.turn.intent)
+      expect(saved.generationOperations).toEqual(r.f.owner.generationOperations)
+      expect([
+        ...adoptedCredentialPredecessors(saved, r.turn.intent.preparationOperationId)
+      ]).toEqual([rootScope.credentialId])
+      await retainCandidateAdoption(r.f)
+      const confirmed = (await store.read())[0]
+      expect([
+        ...adoptedCredentialPredecessors(confirmed, r.turn.intent.preparationOperationId)
+      ]).toEqual([rootScope.credentialId, firstScope.credentialId])
+      await store.updateReplacementKeyOperation(
+        saved.operationId,
+        confirmed.replacementKeyOperations![1].intent.operationId,
+        (old) => ({ ...old, materialState: 'CLEANUP_REQUIRED' })
+      )
+      expect(
+        (await new ThreadOwnerStore(root, secrets).read())[0].credentialReplacements
+      ).toHaveLength(2)
+    }
+  )
+  it.each(
+    [false, true].flatMap((admissionV2) =>
+      (['installed-only', 'wrong-key', 'wrong-fingerprint', 'no-confirmed-receipt'] as const).map(
+        (evidence) => ({ admissionV2, evidence })
+      )
+    )
+  )(
+    'does not derive a second candidate from $evidence (V2=$admissionV2)',
+    async ({ admissionV2, evidence }) => {
+      const r = await runnerFixture('normal', admissionV2)
+      await r.run()
+      const saved = (await store.read())[0]
+      if (evidence !== 'installed-only') {
+        await retainCandidateAdoption(r.f)
+        const changed = (await store.read())[0]
+        const confirmation = admissionV2
+          ? changed.nativeTurns![0].registrations!.at(-1)!
+          : changed.nativeTurns![0].confirmations.at(-1)!
+        if (evidence === 'wrong-key') confirmation.original.owner.credentialId = randomUUID()
+        else if (evidence === 'wrong-fingerprint')
+          confirmation.original.owner.nativeKeyFingerprint = '0'.repeat(64)
+        else confirmation.outcome = null
+        const second = {
+          ...r.f.renewal,
+          intent: { ...r.f.renewal.intent, operationId: randomUUID(), expectedLeaseSequence: '2' }
+        }
+        changed.credentialReplacements = [...changed.credentialReplacements!, second]
+        expect(() => requireCredentialRotationOwner(changed)).toThrow()
+      } else {
+        await expect(
+          store.reserveCredentialReplacement(saved.operationId, {
+            ...r.f.renewal,
+            intent: { ...r.f.renewal.intent, operationId: randomUUID(), expectedLeaseSequence: '2' }
+          })
+        ).rejects.toThrow()
+      }
+      expect((await store.read())[0].credentialReplacements).toHaveLength(1)
+      expect(identity.prepareCredentialReplacement).toHaveBeenCalledTimes(1)
+    }
+  )
+  it.each(['proof-only', 'unknown'] as const)(
+    'does not start V2 rotation from %s execution evidence',
+    async (mode) => {
+      const f = await rotationFixture(false, true, true)
+      const turn = f.owner.nativeTurns![0]
+      const original = turn.registrations![0].original
+      const outcome = admittedSnapshot(original, 'd'.repeat(64))
+      if (mode === 'proof-only') outcome.execution = null
+      else outcome.execution!.state = 'UNKNOWN'
+      await store.updateNativeTurn(f.owner.operationId, turn.intent.operationId, (old) => ({
+        ...old!,
+        registrations: [{ original, confirmationHash: 'd'.repeat(64), outcome }]
+      }))
+      const reopened = (await new ThreadOwnerStore(root, secrets).read())[0]
+      expect(() =>
+        requireNewCredentialRotation(reopened, turn.intent.preparationOperationId)
+      ).toThrow()
+      expect(reopened.credentialReplacements ?? []).toEqual([])
+    }
+  )
+  it('keeps following one execution until cancellation without replaying an unadopted candidate', async () => {
+    const r = await runnerFixture()
+    const stop = new AbortController()
+    const installed = vi.mocked(r.target.install)
+    installed.mockImplementation(() => setTimeout(() => stop.abort(), 250))
+    await new CredentialRotationRunner(store, identity).follow(
+      r.f.owner.operationId,
+      r.turn.intent,
+      r.target,
+      stop.signal
+    )
+    expect(installed).toHaveBeenCalledTimes(1)
+    expect(identity.prepareCredentialReplacement).toHaveBeenCalledTimes(1)
+    expect(identity.claimReplacementKey).toHaveBeenCalledTimes(1)
+  })
+  it.each(['replacement', 'ceiling', 'clock-rollback'] as const)(
+    'enforces the dynamic native deadline for %s without resetting the monotonic origin',
+    async (mode) => {
+      const r = await runnerFixture()
+      await r.run()
+      const saved = (await store.read())[0]
+      const initialNow = Date.now()
+      vi.spyOn(identity, 'findNativeRequestHold').mockResolvedValue(undefined)
+      vi.spyOn(native, 'abortCreation').mockResolvedValue(undefined)
+      let deadline = Date.parse(r.turn.intent.expiresAt)
+      let aborted = false
+      vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'Date', 'performance'] })
+      vi.setSystemTime(initialNow)
+      try {
+        vi.spyOn(native, 'turn').mockImplementation(async (_id, _source, input) => {
+          input.signal.addEventListener(
+            'abort',
+            () => {
+              aborted = true
+            },
+            { once: true }
+          )
+          await input.onKnownTurn(r.turn.nativeTurnId!)
+          deadline =
+            mode === 'ceiling'
+              ? Date.parse(r.turn.intent.authorityExpiresAt!) + 100_000
+              : Date.parse(r.f.accepted.lease.expiresAt)
+          await vi.advanceTimersByTimeAsync(Date.parse(r.turn.intent.expiresAt) - initialNow + 1)
+          expect(aborted).toBe(false)
+          input.requireCurrent()
+          if (mode === 'replacement') {
+            input.onTerminal()
+            return { id: r.turn.nativeTurnId!, status: 'completed' }
+          }
+          if (mode === 'clock-rollback') vi.setSystemTime(initialNow - 300_000)
+          await vi.advanceTimersByTimeAsync(
+            (mode === 'ceiling' ? Date.parse(r.turn.intent.authorityExpiresAt!) : deadline) -
+              initialNow +
+              1
+          )
+          expect(aborted).toBe(true)
+          expect(() => input.requireCurrent()).toThrow()
+          throw new Error('Deadline withdrew transport; no authoritative terminal')
+        })
+        const operation = new NativeExecution(store, native, identity).run(
+          saved,
+          r.turn.intent,
+          'component text',
+          new AbortController().signal,
+          () => undefined,
+          undefined,
+          () => deadline
+        )
+        if (mode === 'replacement') expect((await operation).state).toBe('COMPLETED')
+        else {
+          await expect(operation).rejects.toThrow('Enterprise native turn unavailable')
+          expect((await store.read())[0].nativeTurns![0].state).toBe('UNKNOWN')
+        }
+      } finally {
+        vi.useRealTimers()
+      }
+    }
+  )
+  it('does not sign a new rotation after the original authority expires', async () => {
+    const r = await runnerFixture()
+    vi.spyOn(Date, 'now').mockReturnValue(Date.parse(r.turn.intent.expiresAt) + 1)
+    await r.run()
+    expect(identity.prepareCredentialReplacement).not.toHaveBeenCalled()
+  })
+  it('persists the original renewal before receipt, survives reopening and reserves concurrent originals only once', async () => {
+    const f = await rotationFixture()
+    const control = vi.spyOn(identity, 'prepareCredentialReplacement')
+    const results = await Promise.all([
+      store.reserveCredentialReplacement(f.owner.operationId, f.renewal),
+      store.reserveCredentialReplacement(f.owner.operationId, f.renewal)
+    ])
+    expect(results.map((entry) => entry.fresh)).toEqual([true, false])
+    expect((await new ThreadOwnerStore(root, secrets).read())[0].credentialReplacements).toEqual([
+      f.renewal
+    ])
+    await store.recordCredentialReplacementReceipt(f.owner.operationId, f.accepted)
+    await store.recordCredentialReplacementReceipt(f.owner.operationId, f.accepted)
+    expect((await store.read())[0].credentialReplacements![0].receipt).toEqual(f.accepted)
+    expect(control).not.toHaveBeenCalled()
+  })
+  it('blocks a different renewal while the original result is unknown or accepted', async () => {
+    const f = await rotationFixture()
+    await store.reserveCredentialReplacement(f.owner.operationId, f.renewal)
+    const another = { ...f.renewal, intent: { ...f.renewal.intent, operationId: randomUUID() } }
+    await expect(store.reserveCredentialReplacement(f.owner.operationId, another)).rejects.toThrow()
+    await store.recordCredentialReplacementReceipt(f.owner.operationId, f.accepted)
+    await expect(store.reserveCredentialReplacement(f.owner.operationId, another)).rejects.toThrow()
+    expect((await store.read())[0].credentialReplacements).toHaveLength(1)
+  })
+  it.each([
+    'taskId',
+    'generation',
+    'preparationOperationId',
+    'executionInstanceId',
+    'expectedVersion',
+    'expectedLeaseSequence'
+  ] as const)('rejects renewal source mismatch %s before saving', async (field) => {
+    const f = await rotationFixture()
+    const changed = {
+      ...f.renewal,
+      intent: { ...f.renewal.intent, [field]: field.endsWith('Id') ? randomUUID() : '9' }
+    }
+    await expect(store.reserveCredentialReplacement(f.owner.operationId, changed)).rejects.toThrow()
+    expect((await store.read())[0].credentialReplacements).toBeUndefined()
+  })
+  it.each(['UNKNOWN', 'COMPLETED', 'expired', 'unconfirmed'] as const)(
+    'blocks a new renewal when the native execution is %s',
+    async (state) => {
+      const f = await rotationFixture(state !== 'unconfirmed'),
+        turn = f.owner.nativeTurns![0]
+      if (state === 'expired')
+        vi.spyOn(Date, 'now').mockReturnValue(Date.parse(turn.intent.expiresAt) + 1)
+      else if (state !== 'unconfirmed')
+        await store.updateNativeTurn(f.owner.operationId, turn.intent.operationId, (old) => ({
+          ...old!,
+          state
+        }))
+      await expect(
+        store.reserveCredentialReplacement(f.owner.operationId, f.renewal)
+      ).rejects.toThrow()
+    }
+  )
+  it('accepts an original refusal and a later distinct attempt without rewriting the refusal', async () => {
+    const f = await rotationFixture()
+    await store.reserveCredentialReplacement(f.owner.operationId, f.renewal)
+    const refusal: DesktopCredentialReplacementReceipt = {
+      ...f.renewal.intent,
+      profile: 'DESKTOP_CREDENTIAL_REPLACEMENT_V1',
+      enterpriseId: f.owner.enterpriseId,
+      sessionRef: f.renewal.sessionRef,
+      bodyHash: desktopCredentialReplacementBodyHash(f.renewal.intent),
+      createdAt: new Date().toISOString(),
+      executionAuthorized: false,
+      adoptionState: 'UNCONFIRMED',
+      oldKeyRevocationState: 'NOT_REQUESTED',
+      state: 'REJECTED',
+      errorCode: 'TASK_VERSION_CONFLICT',
+      httpStatus: 409
+    }
+    await store.recordCredentialReplacementReceipt(f.owner.operationId, refusal)
+    await expect(
+      store.recordCredentialReplacementReceipt(f.owner.operationId, f.accepted)
+    ).rejects.toThrow()
+    await store.reserveCredentialReplacement(f.owner.operationId, {
+      ...f.renewal,
+      intent: { ...f.renewal.intent, operationId: randomUUID() }
+    })
+    expect((await store.read())[0].credentialReplacements).toHaveLength(2)
+  })
+  it('requires separate accepted renewal and ISSUE before reserving CLAIM', async () => {
+    const f = await rotationFixture()
+    await expect(
+      store.reserveReplacementKeyOperation(f.owner.operationId, action(f, 'ISSUE'))
+    ).rejects.toThrow()
+    await acceptedRenewal(f)
+    await expect(
+      store.reserveReplacementKeyOperation(f.owner.operationId, action(f, 'CLAIM'))
+    ).rejects.toThrow()
+    const issue = action(f, 'ISSUE')
+    await store.reserveReplacementKeyOperation(f.owner.operationId, issue)
+    await expect(
+      store.reserveReplacementKeyOperation(f.owner.operationId, action(f, 'CLAIM'))
+    ).rejects.toThrow()
+    await store.updateReplacementKeyOperation(
+      f.owner.operationId,
+      issue.intent.operationId,
+      (old) => ({ ...old, receipt: actionReceipt(f, issue) })
+    )
+    expect(
+      (await store.reserveReplacementKeyOperation(f.owner.operationId, action(f, 'CLAIM'))).fresh
+    ).toBe(true)
+  })
+  it('keeps receipt and delivery with CONSUMING before CONSUMED, without changing preparation or original turn', async () => {
+    const f = await rotationFixture()
+    await acceptedIssue(f)
+    const claim = action(f, 'CLAIM'),
+      receipt = actionReceipt(f, claim)
+    const delivery = {
+      schemaVersion: 1 as const,
+      operationId: claim.intent.operationId,
+      fingerprint: 'e'.repeat(64),
+      expiresAt: f.accepted.lease.expiresAt,
+      executionAuthorized: false as const
+    }
+    await store.reserveReplacementKeyOperation(f.owner.operationId, claim)
+    const pendingSnapshot = (await store.read())[0]
+    await expect(
+      store.updateReplacementKeyOperation(f.owner.operationId, claim.intent.operationId, (old) => ({
+        ...old,
+        receipt,
+        delivery,
+        materialState: 'CONSUMED'
+      }))
+    ).rejects.toThrow()
+    await store.updateReplacementKeyOperation(
+      f.owner.operationId,
+      claim.intent.operationId,
+      (old) => ({ ...old, receipt, delivery, materialState: 'CONSUMING' })
+    )
+    const consumingSnapshot = (await store.read())[0]
+    await store.updateReplacementKeyOperation(
+      f.owner.operationId,
+      claim.intent.operationId,
+      (old) => ({ ...old, materialState: 'CONSUMED' })
+    )
+    await store.update(pendingSnapshot)
+    await store.update(consumingSnapshot)
+    const saved = (await new ThreadOwnerStore(root, secrets).read())[0]
+    expect(saved.generationOperations).toEqual(f.owner.generationOperations)
+    expect(saved.nativeTurns).toEqual(f.owner.nativeTurns)
+    expect(saved.replacementKeyOperations!.at(-1)).toMatchObject({
+      receipt,
+      delivery,
+      materialState: 'CONSUMED'
+    })
+    expect(saved.replacementKeyOperations!.at(-1)!.receipt!.adoptionState).toBe('UNCONFIRMED')
+    for (const changed of [
+      { receipt: null },
+      { delivery: undefined },
+      { delivery: { ...delivery, fingerprint: 'f'.repeat(64) } },
+      { intent: { ...claim.intent, expectedLeaseSequence: '3' } }
+    ])
+      await expect(
+        store.updateReplacementKeyOperation(
+          f.owner.operationId,
+          claim.intent.operationId,
+          (old) => ({
+            ...old,
+            ...changed
+          })
+        )
+      ).rejects.toThrow()
+    await expect(
+      store.updateReplacementKeyOperation(f.owner.operationId, claim.intent.operationId, (old) => ({
+        ...old,
+        materialState: 'CONSUMING'
+      }))
+    ).rejects.toThrow()
+    await expect(
+      store.reserveReplacementKeyOperation(f.owner.operationId, action(f, 'CLAIM'))
+    ).rejects.toThrow()
+  })
+  it('retains failure cleanup state and never revives or redelivers a lost CLAIM', async () => {
+    const f = await rotationFixture()
+    await acceptedIssue(f)
+    const claim = action(f, 'CLAIM')
+    await store.reserveReplacementKeyOperation(f.owner.operationId, claim)
+    await store.updateReplacementKeyOperation(
+      f.owner.operationId,
+      claim.intent.operationId,
+      (old) => ({ ...old, receipt: actionReceipt(f, claim), materialState: 'CLEANUP_REQUIRED' })
+    )
+    expect((await store.reserveReplacementKeyOperation(f.owner.operationId, claim)).fresh).toBe(
+      false
+    )
+    await expect(
+      store.updateReplacementKeyOperation(f.owner.operationId, claim.intent.operationId, (old) => ({
+        ...old,
+        materialState: 'UNCONFIRMED'
+      }))
+    ).rejects.toThrow()
+    await expect(
+      store.reserveReplacementKeyOperation(f.owner.operationId, action(f, 'CLAIM'))
+    ).rejects.toThrow()
+  })
+  it.each(['id', 'deliveryId'] as const)(
+    'refuses a candidate %s changed in the accepted action receipt',
+    async (field) => {
+      const f = await rotationFixture()
+      await acceptedRenewal(f)
+      const issue = action(f, 'ISSUE'),
+        receipt = actionReceipt(f, issue)
+      if (receipt.state !== 'ACCEPTED') throw new Error('Accepted fixture required')
+      receipt.credential[field] = randomUUID()
+      await store.reserveReplacementKeyOperation(f.owner.operationId, issue)
+      await expect(
+        store.updateReplacementKeyOperation(
+          f.owner.operationId,
+          issue.intent.operationId,
+          (old) => ({ ...old, receipt })
+        )
+      ).rejects.toThrow()
+      expect((await store.read())[0].replacementKeyOperations![0].receipt).toBeNull()
+    }
+  )
+  it('preserves concurrent rotation journals across ordinary stale control saves and rejects injected journals', async () => {
+    const f = await rotationFixture(),
+      before = structuredClone(f.owner)
+    await store.reserveCredentialReplacement(f.owner.operationId, f.renewal)
+    const pending = (await store.read())[0]
+    await store.recordCredentialReplacementReceipt(f.owner.operationId, f.accepted)
+    const issue = action(f, 'ISSUE')
+    await store.reserveReplacementKeyOperation(f.owner.operationId, issue)
+    await store.update(before)
+    await store.update(pending)
+    const latest = (await store.read())[0]
+    expect(latest.credentialReplacements![0].receipt).toEqual(f.accepted)
+    expect(latest.replacementKeyOperations).toEqual([issue])
+    await expect(
+      store.update({
+        ...latest,
+        replacementKeyOperations: [...latest.replacementKeyOperations!, action(f, 'CLAIM')]
+      })
+    ).rejects.toThrow()
+  })
+  it('enforces the global operation namespace and cannot attach rotation effects through add', async () => {
+    const f = await rotationFixture()
+    await expect(
+      store.reserveCredentialReplacement(f.owner.operationId, {
+        ...f.renewal,
+        intent: { ...f.renewal.intent, operationId: f.owner.nativeTurns![0].intent.operationId }
+      })
+    ).rejects.toThrow()
+    await expect(store.add({ ...owner(), credentialReplacements: [f.renewal] })).rejects.toThrow()
+    const foreign = owner()
+    await store.add(foreign)
+    await expect(
+      store.reserveCredentialReplacement(f.owner.operationId, {
+        ...f.renewal,
+        intent: { ...f.renewal.intent, operationId: foreign.operationId }
+      })
+    ).rejects.toThrow()
+  })
+  it.each(['predecessor', 'delivery', 'lease'] as const)(
+    'rejects a renewal receipt with a changed original %s',
+    async (field) => {
+      const f = await rotationFixture(),
+        prepared = f.owner.generationOperations![0].receipt!
+      if (prepared.state !== 'PREPARED') throw new Error('Preparation required')
+      await store.reserveCredentialReplacement(f.owner.operationId, f.renewal)
+      const changed = structuredClone(f.accepted)
+      if (field === 'predecessor') changed.credential.replacesCredentialId = randomUUID()
+      else if (field === 'delivery')
+        changed.credential.deliveryId = prepared.preparation.credentialDeliveryId
+      else changed.lease.id = randomUUID()
+      await expect(
+        store.recordCredentialReplacementReceipt(f.owner.operationId, changed)
+      ).rejects.toThrow()
+      expect((await store.read())[0].credentialReplacements![0].receipt).toBeNull()
+    }
+  )
+  it('retains late original receipts after terminal without authorizing a new action', async () => {
+    const f = await rotationFixture()
+    await acceptedRenewal(f)
+    const issue = action(f, 'ISSUE')
+    await store.reserveReplacementKeyOperation(f.owner.operationId, issue)
+    await store.updateNativeTurn(
+      f.owner.operationId,
+      f.owner.nativeTurns![0].intent.operationId,
+      (old) => ({ ...old!, state: 'COMPLETED' })
+    )
+    await store.updateReplacementKeyOperation(
+      f.owner.operationId,
+      issue.intent.operationId,
+      (old) => ({
+        ...old,
+        receipt: actionReceipt(f, issue)
+      })
+    )
+    expect((await store.reserveCredentialReplacement(f.owner.operationId, f.renewal)).fresh).toBe(
+      false
+    )
+    expect((await store.reserveReplacementKeyOperation(f.owner.operationId, issue)).fresh).toBe(
+      false
+    )
+    await expect(
+      store.reserveReplacementKeyOperation(f.owner.operationId, action(f, 'CLAIM'))
+    ).rejects.toThrow()
+    expect((await store.read())[0].nativeTurns![0].state).toBe('COMPLETED')
+  })
+  it.each(['renewal', 'action', 'stop'] as const)(
+    'reserves unused workflow and stop IDs against a later %s collision',
+    async (kind) => {
+      const f = await rotationFixture()
+      await acceptedIssue(f)
+      const current = (await store.read())[0],
+        collision =
+          kind === 'action'
+            ? current.replacementKeyOperations![0].intent.operationId
+            : f.renewal.intent.operationId
+      const workflow = {
+        schemaVersion: 1 as const,
+        profile: 'MAIN_NATIVE_CHAT_WORKFLOW_V1' as const,
+        requestId: current.operationId,
+        sessionRef: f.renewal.sessionRef,
+        textHash: 'f'.repeat(64),
+        preparationOperationId: randomUUID(),
+        issueOperationId: randomUUID(),
+        claimOperationId: randomUUID(),
+        turnOperationId: collision
+      }
+      if (kind === 'stop') {
+        current.chatStop = {
+          schemaVersion: 1,
+          profile: 'MAIN_NATIVE_CHAT_STOP_V1',
+          requestId: randomUUID(),
+          workflowRequestId: current.operationId,
+          sessionRef: f.renewal.sessionRef,
+          requestedAt: new Date().toISOString(),
+          cleanupOperationId: collision
+        }
+        expect(() =>
+          requireNewCredentialRotation(current, f.renewal.intent.preparationOperationId)
+        ).toThrow()
+      } else current.chatWorkflow = workflow
+      expect(() => requireCredentialRotationOwner(current)).toThrow('reserved')
+    }
+  )
+  it.each(['ISSUE', 'CLAIM', 'RECOVER', 'STATUS'] as const)(
+    'recovers lost candidate %s metadata before recording exact cleanup without replaying material',
+    async (mode) => {
+      const f = await rotationFixture()
+      if (mode === 'CLAIM') await acceptedIssue(f)
+      else await acceptedRenewal(f)
+      const source = action(f, mode === 'CLAIM' ? 'CLAIM' : 'ISSUE')
+      await store.reserveReplacementKeyOperation(f.owner.operationId, source)
+      const observed = actionReceipt(f, source)
+      vi.spyOn(identity, 'readReplacementKeyOperation').mockResolvedValue(observed)
+      const intent: DesktopCredentialCleanupIntent = {
+        schemaVersion: 1,
+        operationId: randomUUID(),
+        taskId: f.owner.receipt!.taskId,
+        executionInstanceId: f.renewal.intent.executionInstanceId,
+        credentialOperationId: source.intent.operationId
+      }
+      const cleanup: DesktopCredentialCleanupReceipt = {
+        ...intent,
+        profile: 'DESKTOP_CREDENTIAL_CLEANUP_V1',
+        enterpriseId: f.owner.enterpriseId,
+        sessionRef: session.sessionRef,
+        bodyHash: desktopCredentialCleanupBodyHash(intent),
+        createdAt: new Date().toISOString(),
+        executionAuthorized: false,
+        state: 'ACCEPTED',
+        errorCode: null,
+        httpStatus: 200,
+        credential: {
+          id: f.accepted.credential.id,
+          deliveryId: f.accepted.credential.deliveryId,
+          state: 'REVOKED',
+          version: '2',
+          cleanupState: 'PENDING'
+        }
+      }
+      const recovering = mode === 'RECOVER' || mode === 'STATUS'
+      if (recovering) {
+        const owner = (await store.read())[0]
+        owner.credentialCleanups = [{ intent, sessionRef: session.sessionRef, receipt: null }]
+        await store.update(owner)
+      }
+      vi.spyOn(identity, 'readCredentialCleanup').mockResolvedValue(cleanup)
+      vi.spyOn(identity, 'cleanupCredential').mockImplementation(async (_input, persist) => {
+        expect((await store.read())[0].replacementKeyOperations!.at(-1)!.receipt).toEqual(observed)
+        await persist(intent)
+        return cleanup
+      })
+      const result = await service.execute(
+        mode === 'STATUS' ? 'credentialCleanupStatus' : 'cleanupCredential',
+        {
+          requestId: intent.operationId,
+          clientTaskId: f.owner.clientTaskId,
+          ...(mode === 'STATUS' ? {} : { credentialRequestId: source.intent.operationId })
+        }
+      )
+      expect(result).toMatchObject({
+        ok: true,
+        credentialCleanupControl: { state: 'ACCEPTED', gatewayCleanupState: 'PENDING' }
+      })
+      expect(identity.readReplacementKeyOperation).toHaveBeenCalledTimes(1)
+      expect(identity.readReplacementKeyOperation).toHaveBeenCalledWith(
+        source.intent,
+        expect.any(AbortSignal)
+      )
+      expect(identity.cleanupCredential).toHaveBeenCalledTimes(recovering ? 0 : 1)
+      expect(identity.readCredentialCleanup).toHaveBeenCalledTimes(recovering ? 1 : 0)
+      const owner = (await store.read())[0]
+      expect(owner.replacementKeyOperations!.at(-1)).toMatchObject({
+        receipt: observed,
+        ...(mode === 'CLAIM' ? { materialState: 'CLEANUP_REQUIRED' } : {})
+      })
+      expect(owner.replacementKeyOperations!.at(-1)!.delivery).toBeUndefined()
+      expect(owner.credentialCleanups![0]).toMatchObject({
+        receipt: cleanup,
+        observedCleanupState: 'PENDING'
+      })
+    }
+  )
+  it('does not sign candidate cleanup while the original candidate receipt is still unknown', async () => {
+    const f = await rotationFixture()
+    await acceptedRenewal(f)
+    const source = action(f, 'ISSUE')
+    await store.reserveReplacementKeyOperation(f.owner.operationId, source)
+    vi.spyOn(identity, 'readReplacementKeyOperation').mockRejectedValue(new Error('Unavailable'))
+    const cleanup = vi.spyOn(identity, 'cleanupCredential')
+    expect(
+      await service.execute('cleanupCredential', {
+        requestId: randomUUID(),
+        clientTaskId: f.owner.clientTaskId,
+        credentialRequestId: source.intent.operationId
+      })
+    ).toMatchObject({ ok: false, code: 'CREDENTIAL_UNCONFIRMED' })
+    expect(cleanup).not.toHaveBeenCalled()
+    expect((await store.read())[0].credentialCleanups).toBeUndefined()
+  })
+  it('retains a rejected original candidate CLAIM without signing cleanup or restoring material', async () => {
+    const f = await rotationFixture()
+    await acceptedIssue(f)
+    const source = action(f, 'CLAIM')
+    await store.reserveReplacementKeyOperation(f.owner.operationId, source)
+    const observed = actionReceipt(f, source)
+    if (observed.state !== 'ACCEPTED') throw new Error('Accepted fixture required')
+    const { credential, ...fields } = observed
+    expect(credential.id).toBe(f.accepted.credential.id)
+    const rejected: DesktopReplacementKeyReceipt = {
+      ...fields,
+      state: 'REJECTED',
+      errorCode: 'CREDENTIAL_SOURCE_UNAVAILABLE',
+      httpStatus: 410
+    }
+    vi.spyOn(identity, 'readReplacementKeyOperation').mockResolvedValue(rejected)
+    const cleanup = vi.spyOn(identity, 'cleanupCredential')
+    expect(
+      await service.execute('cleanupCredential', {
+        requestId: randomUUID(),
+        clientTaskId: f.owner.clientTaskId,
+        credentialRequestId: source.intent.operationId
+      })
+    ).toEqual({ ok: false, code: 'NOT_FOUND' })
+    expect(cleanup).not.toHaveBeenCalled()
+    expect((await store.read())[0].replacementKeyOperations!.at(-1)).toMatchObject({
+      receipt: rejected,
+      materialState: 'NOT_RECEIVED'
+    })
+  })
+  it('allows a candidate cleanup journal only for the exact accepted ISSUE/CLAIM target', async () => {
+    const f = await rotationFixture(),
+      issue = await acceptedIssue(f)
+    const current = (await store.read())[0]
+    const intent: DesktopCredentialCleanupIntent = {
+      schemaVersion: 1,
+      operationId: randomUUID(),
+      taskId: current.receipt!.taskId,
+      executionInstanceId: f.renewal.intent.executionInstanceId,
+      credentialOperationId: issue.intent.operationId
+    }
+    current.credentialCleanups = [{ intent, sessionRef: session.sessionRef, receipt: null }]
+    await store.update(current)
+    const cleanup = current.credentialCleanups[0]
+    cleanup.receipt = {
+      ...intent,
+      profile: 'DESKTOP_CREDENTIAL_CLEANUP_V1',
+      enterpriseId: current.enterpriseId,
+      sessionRef: session.sessionRef,
+      bodyHash: desktopCredentialCleanupBodyHash(intent),
+      createdAt: new Date().toISOString(),
+      executionAuthorized: false,
+      state: 'ACCEPTED',
+      errorCode: null,
+      httpStatus: 200,
+      credential: {
+        id: f.accepted.credential.id,
+        deliveryId: f.accepted.credential.deliveryId,
+        state: 'REVOKED',
+        version: '2',
+        cleanupState: 'PENDING'
+      }
+    }
+    cleanup.observedCleanupState = 'PENDING'
+    await store.update(current)
+    const changed = structuredClone(current)
+    if (changed.credentialCleanups![0].receipt?.state === 'ACCEPTED')
+      changed.credentialCleanups![0].receipt.credential.id = randomUUID()
+    expect(localThreadOwnerSchema.safeParse(changed).success).toBe(false)
   })
 })

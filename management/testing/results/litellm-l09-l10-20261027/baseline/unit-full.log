@@ -1,0 +1,126 @@
+
+> daswork@1.0.0 pretest
+> npm run build:codex-app-server-client
+
+
+> daswork@1.0.0 build:codex-app-server-client
+> npm --prefix vendors/codex-app-server-client run build
+
+
+> @daswork/codex-app-server-client@0.1.0 build
+> node scripts/build.mjs && tsc -p tsconfig.build.json
+
+
+> daswork@1.0.0 test
+> vitest run && npm run test:release-contract && npm run test:reference-analysis && npm run test:codex-verifiers
+
+
+ RUN  v4.1.8 /Users/nallylin/Documents/code/dasCowork/desktop-app
+
+Switched to a new branch 'feature/preview'
+Switched to branch 'master'
+Switched to branch 'feature/preview'
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+ ❯ |unit| tests/e2e/support/r07RenderMetrics.test.ts (4 tests | 1 failed) 8588ms
+     × accepts a real chart preview with labels at native and 2x DPI sizes 7567ms
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+hint: Using 'master' as the name for the initial branch. This default branch name
+hint: is subject to change. To configure the initial branch name to use in all
+hint: of your new repositories, which will suppress this warning, call:
+hint: 
+hint: 	git config --global init.defaultBranch <name>
+hint: 
+hint: Names commonly chosen instead of 'master' are 'main', 'trunk' and
+hint: 'development'. The just-created branch can be renamed via this command:
+hint: 
+hint: 	git branch -m <name>
+Switched to a new branch 'feature/review'
+hint: Using 'master' as the name for the initial branch. This default branch name
+hint: is subject to change. To configure the initial branch name to use in all
+hint: of your new repositories, which will suppress this warning, call:
+hint: 
+hint: 	git config --global init.defaultBranch <name>
+hint: 
+hint: Names commonly chosen instead of 'master' are 'main', 'trunk' and
+hint: 'development'. The just-created branch can be renamed via this command:
+hint: 
+hint: 	git branch -m <name>
+Switched to a new branch 'feature/snapshot'
+Switched to a new branch 'other'
+Switched to branch 'master'
+To /var/folders/wd/cvfh5tnd4ds4027l2dhdhzbr0000gn/T/daswork-local-git-remote-jbsVto/remote.git
+ * [new branch]      HEAD -> review/base
+To /var/folders/wd/cvfh5tnd4ds4027l2dhdhzbr0000gn/T/daswork-local-git-remote-lPqBvS/remote.git
+ * [new branch]      HEAD -> master
+Cloning into '/var/folders/wd/cvfh5tnd4ds4027l2dhdhzbr0000gn/T/daswork-local-git-other-1Ln1DS/repo'...
+done.
+To /var/folders/wd/cvfh5tnd4ds4027l2dhdhzbr0000gn/T/daswork-local-git-remote-lPqBvS/remote.git
+   a8915d8..558a331  HEAD -> master
+To /var/folders/wd/cvfh5tnd4ds4027l2dhdhzbr0000gn/T/daswork-local-git-remote-mxGkRB/remote.git
+ * [new branch]      HEAD -> master
+HEAD is now at a8915d8 initial
+hint: Using 'master' as the name for the initial branch. This default branch name
+hint: is subject to change. To configure the initial branch name to use in all
+hint: of your new repositories, which will suppress this warning, call:
+hint: 
+hint: 	git config --global init.defaultBranch <name>
+hint: 
+hint: Names commonly chosen instead of 'master' are 'main', 'trunk' and
+hint: 'development'. The just-created branch can be renamed via this command:
+hint: 
+hint: 	git branch -m <name>
+hint: Using 'master' as the name for the initial branch. This default branch name
+hint: is subject to change. To configure the initial branch name to use in all
+hint: of your new repositories, which will suppress this warning, call:
+hint: 
+hint: 	git config --global init.defaultBranch <name>
+hint: 
+hint: Names commonly chosen instead of 'master' are 'main', 'trunk' and
+hint: 'development'. The just-created branch can be renamed via this command:
+hint: 
+hint: 	git branch -m <name>
+hint: Using 'master' as the name for the initial branch. This default branch name
+hint: is subject to change. To configure the initial branch name to use in all
+hint: of your new repositories, which will suppress this warning, call:
+hint: 
+hint: 	git config --global init.defaultBranch <name>
+hint: 
+hint: Names commonly chosen instead of 'master' are 'main', 'trunk' and
+hint: 'development'. The just-created branch can be renamed via this command:
+hint: 
+hint: 	git branch -m <name>
+Switched to a new branch 'other'
+Switched to branch 'master'
+Switched to a new branch 'other'
+Switched to branch 'master'
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |unit| tests/e2e/support/r07RenderMetrics.test.ts > R07 render metrics > accepts a real chart preview with labels at native and 2x DPI sizes
+Error: Test timed out in 5000ms.
+If this is a long-running test, pass a timeout value as the last argument or configure it globally with "testTimeout".
+ ❯ tests/e2e/support/r07RenderMetrics.test.ts:56:3
+     54|   })
+     55|
+     56|   it('accepts a real chart preview with labels at native and 2x DPI si…
+       |   ^
+     57|     const nativeMetrics = await measureR07RenderedSlide(chartLabelsCom…
+     58|       includeChartLabelRatios: true
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed | 319 passed | 3 skipped (323)
+      Tests  1 failed | 3891 passed | 3 skipped (3895)
+   Start at  15:34:54
+   Duration  565.17s (transform 34.55s, setup 0ms, import 203.72s, tests 925.47s, environment 222.08s)
+

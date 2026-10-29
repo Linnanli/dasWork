@@ -1,0 +1,226 @@
+{
+  "schemaVersion": 1,
+  "recordedAt": "2026-10-21T22:07:40.637200+00:00",
+  "status": "SCOPED_NATIVE_PRICE_RETENTION_PREFLIGHT_AND_COMMIT_VERIFIED",
+  "overallPlanComplete": false,
+  "scope": "L03/L04/L14 price-retention capability from actual installed native modules through declared-worker observations and original diagnostic command commit; COST/fleet production qualification remains unconnected",
+  "implementation": {
+    "profile": "ROUTER_DEPLOYMENT_PRICING_V1",
+    "installedModuleSha256": {
+      "routerSha256": "0f3cf60866f68b908e6e2a6b21f1e57101f4212af4af7fa1d5981a009f6bf817",
+      "loggingSha256": "8dd16caae95fbefdc9b2481c60ac3b7145605d14b8ab5c6faf85525a55038fdb",
+      "calculatorSha256": "4541eb4b336338b0bf33dafefe5a02a1898e52b00274377b6704d528b005e8e1"
+    },
+    "actualImportedPathsMustBeUnder": "/app/.venv",
+    "missingCapability": "Price remains readable; NATIVE_EFFECTIVE_COST_FREEZE_UNVERIFIED retained",
+    "malformedCapability": "Process contract and Java reject; no caller-supplied expected hashes accepted",
+    "allDeclaredWorkersMustMatchFullPriceAndCapability": true,
+    "commitChecks": [
+      "observation no more than 10 seconds old and not in future",
+      "same deployment/route and complete cost digest",
+      "same model/mapping/price version",
+      "independent CNY review still current and covers full diagnostic key lifetime"
+    ],
+    "historicalSnapshotsModified": false,
+    "resolvedHistoricalGapsProjectedFromCurrentSources": true,
+    "nativePricingFormulaChanged": false,
+    "newNativePatch": false,
+    "javaAmountCalculationAdded": false,
+    "currencyConversionAdded": false,
+    "nativeLicenseChecksModified": false,
+    "newMigrations": []
+  },
+  "image": {
+    "tag": "daswork/litellm-native-policy:246c0e12-price-retention-v1",
+    "id": "sha256:47ce987724f200fb30fb7f34c9ee70708ac21b9bfd2f586bd05d40b90fa33781",
+    "base": "daswork/litellm-native-runtime:246c0e12-off-peak-dates-v1",
+    "core": "1.106.0",
+    "enterprise": "0.1.76",
+    "fixedCommit": "246c0e126b6ef09654af058a9f0cb966ad78c18d"
+  },
+  "verification": {
+    "uniqueJavaUnitTests": 51,
+    "javaClasses": {
+      "NativeModelDiagnosticPreflightServiceTest": 21,
+      "NativeModelCheckCommandServiceTest": 8,
+      "NativeProcessApiAdapterTest": 15,
+      "NativeWorkerChannelServiceTest": 7
+    },
+    "builtPolicyPythonTests": 32,
+    "realNativePrismaPostgresIntegrationTests": 1,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "repeatedUnitRunsNotAddedToUniqueCount": true,
+    "integrationScope": [
+      "actual image ID, native manifest and packaged policy source identities",
+      "two synthetic immutable prices and original named credential HMAC",
+      "native cost-map reload",
+      "same-address process restart and old process refusal",
+      "exact price retention capability for both versions in both phases",
+      "unlisted model update route refused",
+      "late cost callbacks and date/weekday probes",
+      "deleting one version preserves the other",
+      "native Organization license refusal unchanged",
+      "SpendLogs row count remains zero"
+    ],
+    "syntheticInputs": [
+      "prices",
+      "credential and verification keys",
+      "business deployment metadata",
+      "fee response objects and callbacks"
+    ],
+    "failedAttemptsThisScope": [],
+    "diffWhitespaceCheck": "PASS"
+  },
+  "commands": {
+    "javaUnits": "PATH=/usr/local/bin:$PATH ./mvnw -B -ntp -Pdev,gen -pl ruoyi-admin -am -Dtest=NativeProcessApiAdapterTest,NativeWorkerChannelServiceTest,NativeModelDiagnosticPreflightServiceTest,NativeModelCheckCommandServiceTest -Dsurefire.failIfNoSpecifiedTests=false test",
+    "deadlineUnits": "PATH=/usr/local/bin:$PATH ./mvnw -B -ntp -Pdev,gen -pl ruoyi-admin -am -Dtest=NativeModelCheckCommandServiceTest -Dsurefire.failIfNoSpecifiedTests=false test",
+    "build": "docker build --pull=false --network=none --build-arg NATIVE_RUNTIME=daswork/litellm-native-runtime:246c0e12-off-peak-dates-v1 -t daswork/litellm-native-policy:246c0e12-price-retention-v1 management/litellm-runtime/native-policy-v1",
+    "python": "docker run --rm --network=none --read-only --tmpfs /tmp:rw --env PYTHONDONTWRITEBYTECODE=1 --env PYTHONPATH=/opt/daswork-policy:/fixture/tests --mount type=bind,source=/Users/nallylin/Documents/code/dasCowork/management/litellm-runtime/native-policy-v1/tests,target=/fixture/tests,readonly --workdir /fixture/tests --entrypoint /app/.venv/bin/python sha256:47ce987724f200fb30fb7f34c9ee70708ac21b9bfd2f586bd05d40b90fa33781 -m unittest test_cost_adoption test_process test_startup",
+    "integration": "PATH=/usr/local/bin:$PATH ./mvnw -B -ntp -Pdev,gen,integration-tests -pl ruoyi-admin -am -Dtest=NativeProcessApiAdapterTest -Dsurefire.failIfNoSpecifiedTests=false -Dit.test=NativeProcessConfigurationIT -Dfailsafe.failIfNoSpecifiedTests=false -Ddaswork.native.configuration=true -Ddaswork.native.off-peak-dates=true -Ddaswork.native.configuration-image=daswork/litellm-native-policy:246c0e12-price-retention-v1 -Ddaswork.native.configuration-image-id=sha256:47ce987724f200fb30fb7f34c9ee70708ac21b9bfd2f586bd05d40b90fa33781 verify",
+    "mavenWorkingDirectory": "management/backend"
+  },
+  "qualification": {
+    "conditionalPreflightRetentionSourceConnected": true,
+    "productionCostAuthorityConnected": false,
+    "completeServingFleetAuthorityConnected": false,
+    "realSupplierReviewConfigured": false,
+    "realSupplierBillingVerified": false,
+    "realLateFeesPersisted": false,
+    "productionQualified": false,
+    "remainingPreflightBlockers": [
+      "NATIVE_FLEET_COMPLETENESS_UNVERIFIED",
+      "NATIVE_MODEL_DEPLOYMENT_ADOPTION_UNVERIFIED"
+    ],
+    "missingCnyOrRetentionSourceStillBlocks": true,
+    "qualificationStoredPriceGapProjectionStillPending": true,
+    "completeDiagnosticActivationEmployeeChainVerified": false
+  },
+  "cleanup": {
+    "scope": "Only four known Testcontainers IDs created by this native integration",
+    "containers": [
+      {
+        "containerId": "63d7e754116b9b43f19084d8533d081670b3d53175d871eaeeb4b39d36d2d574",
+        "removed": true
+      },
+      {
+        "containerId": "be74f91139088da929c16fc63b18300d6196bb0afc78670695ae4c7358a37de8",
+        "removed": true
+      },
+      {
+        "containerId": "156b029dd6f5211d2d636ca65b601aea1cc247aef83b2bcb22e4a60d5e6b8a99",
+        "removed": true
+      },
+      {
+        "containerId": "8a311de6cda7a058a1d4c839f65bf2ef8ad945e8e41885532e9d55a712c01712",
+        "removed": true
+      }
+    ],
+    "imageId": "sha256:47ce987724f200fb30fb7f34c9ee70708ac21b9bfd2f586bd05d40b90fa33781"
+  },
+  "paidInferenceCallsAdded": 0,
+  "paidCostCnyAdded": "0.00",
+  "historicalCumulativeCapCny": "1.00",
+  "historicalCapReset": false,
+  "frozenMigrationSha256": {
+    "management/database/enterprise/migrations/V001__upstream_schema.sql": "270c2c74d0d4baee2907a7a0c58a07fba1f49bc39f6be69b7819d188b8d83459",
+    "management/database/enterprise/migrations/V002__enterprise_contract.sql": "b9bfafb56f7785b2161a16ed630a465d5a1218ba6423f51580ca35fecb318396",
+    "management/database/enterprise/migrations/V003__recovery_credentials.sql": "c1d3ca70168d9ae9c9ac8626d27e775fd9c25801fa6901317e8713a9c69f822e",
+    "management/database/enterprise/migrations/V004__restore_template_menus.sql": "acff505ff0de824ad69e3aa7e10625c5e291e15b8d1edd9792225eb248ab4f51",
+    "management/database/enterprise/migrations/V005__template_parity_and_row_import.sql": "a2a69951bb52abc5b3f68cb2faf7d22ba01b4dc2647a846cd67ede142ce5c8ae",
+    "management/database/enterprise/migrations/V006__row_import_command_claim.sql": "3ae0adceef11eeb2001561fdb2be16d3729d70e2e422b0da11cab2c7e2334559",
+    "management/database/enterprise/migrations/V007__enterprise_root_department.sql": "2f152036b58a3aa06c10dfcb13ec65723d6f0efa8f60ea9ea5efdfb55f2d78ba",
+    "management/database/enterprise/migrations/V008__command_digest_metadata.sql": "5f049fcb61fcd92b366a1d9aff8a76365f1a269966fb8d23661984eb87cc6437",
+    "management/database/enterprise/migrations/V009__litellm_native_baseline.sql": "795d2c11b604c8944b7c5a47b1a6536f44848a1dddb97267b5c362e680dbeea1",
+    "management/database/enterprise/migrations/V010__native_diagnostic_worker_cleanup.sql": "f1b0a0ac816c57f60e04de784cbccaf1e05098c149d36bccff772a2891208ab6",
+    "management/database/enterprise/migrations/V011__native_diagnostic_results.sql": "5c175b86811dcb26a5c1a9a395f1e41fae3abc80b31e21e1d071797a8994d3be",
+    "management/database/enterprise/migrations/V012__native_model_activation.sql": "29c9777acb64ca083c644b77d96035bc8320f46817e7c28a4b69e80d965d53ae",
+    "management/database/enterprise/migrations/V013__native_check_business_binding.sql": "d94551c9de2b0b0ad0bd8c4f05805ae848026fde177150d631e147e503a670ce",
+    "management/database/enterprise/migrations/V014__native_diagnostic_readiness.sql": "90ae0ae85afa3117cd350a68cc1da1676b8deb27a3f202e6cc6d9b56dbaad269",
+    "management/database/enterprise/migrations/V015__native_diagnostic_fee_observations.sql": "6ee4f841e9328ef343cff0f44f32efe138248f1ff078154f92071daf1e04496e"
+  },
+  "appServerUnmodified": true,
+  "sourceSha256": {
+    "management/litellm-runtime/native-policy-v1/daswork_native_policy/process.py": "1f604cccc55d3e4ada513df03641881b93a858e5232811dbf99fb5989219409e",
+    "management/litellm-runtime/native-policy-v1/daswork_native_policy/app.py": "fb13e551328cf667d7e6718b421f77e40f434d8f62e2c0343b3b3e9aa972b144",
+    "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/gateway/NativeProcessApiAdapter.java": "880ca6f1f18fa27fd8e67dee916fb9142a46efd64c149505c32534baded01aa0",
+    "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/gateway/NativeWorkerChannelService.java": "7343afce23c811ff16f6a640f68b2795032179fabbcd58e018abab5c4ea7732c",
+    "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/model/NativeModelDiagnosticPreflightService.java": "3b421ab6c3ef27861505fd252c5f086bd2ce9b0309c58691c06d82d62c58aa4c",
+    "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/model/NativeModelCheckCommandService.java": "82c42985fcd2e6aef96134a6b027112adb212847f2689d38ddd4653c5e866c07",
+    "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/gateway/NativeProcessApiAdapterTest.java": "d82fd89643c00d9e3952dda283afa79314b69c0dfa40b63fae5056feab650cfa",
+    "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/gateway/NativeWorkerChannelServiceTest.java": "9dcc7e15599cac864da65421ff0e6be0a4bd2962121617ee82cc313b37e4dfea",
+    "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/gateway/NativeProcessConfigurationIT.java": "02330cef051e29daf462e137938404e33411c36715c2b1abd77ac6095be36265",
+    "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/model/NativeModelDiagnosticPreflightServiceTest.java": "e516428a7ce9553726806fad1a52227a248949938c75d7a246acb610e49c217b",
+    "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/model/NativeModelCheckCommandServiceTest.java": "edecd7412936f3063bde8ebbf6f1bd90f0e9dae8a373871848440c5486b6dcfa",
+    "management/litellm-runtime/native-policy-v1/tests/test_cost_adoption.py": "d878bafe0b43beaaede5d77e7bfb3518165854ef9e45ae31e5edca21ee6fafca",
+    "management/litellm-runtime/native-policy-v1/tests/test_process.py": "964be764aa7354472a3ddcc0407d7693ed36da8680e1414f11dfe01964ebb13b",
+    "management/litellm-runtime/native-policy-v1/README.md": "1f1eb420bd981bd587ff1ecc441048dfbacdbc05934d64bfe6792543c8a9dfb3",
+    "management/testing/native-source-contract/native-cny-price-source.md": "d5559bd1a261f937b9190ce80b9740435003e44508a6ddb8bc635774b1194335",
+    "docs/specs/litellm-a04-implementation-plan.md": "8fa3ccd846e93586b1a90abaada81e6b67d3860c88124e15de54777e0185642f",
+    "docs/specs/litellm-a04-development-20261022.md": "69865095860c724a209451226c3ae7649ae0f4921d55b6755e19fcebcd275fc3",
+    "management/testing/README.md": "a3a98f0032f1bbc0c8203633e44e4c8a206d3099f2fcea51dcff6abffca08a0b"
+  },
+  "rawEvidence": [
+    {
+      "path": "/tmp/litellm-a04-price-retention-java.log",
+      "sha256": "0ffcd3efdca48c98db1151abf670e82029b117b7b9b3e0b60874b38cffe95eec"
+    },
+    {
+      "path": "/tmp/litellm-a04-price-retention-deadline-java.log",
+      "sha256": "4546fac4374f058247e11ea858e81c3ba74182d225e161da63c42bd568fe7822"
+    },
+    {
+      "path": "/tmp/litellm-a04-price-retention-image.log",
+      "sha256": "986c42adfc12b0ed34525fd2ea5da9ffa14cf2caad11166a46a33c6cf699713c"
+    },
+    {
+      "path": "/tmp/litellm-a04-price-retention-policy-tests.log",
+      "sha256": "cae16fc9608714d467c932c6aa61e7fd68cadb3d3942eec5637a0dfa999b4526"
+    },
+    {
+      "path": "/tmp/litellm-a04-price-retention-native-integration.log",
+      "sha256": "4c30fa1ef6423a51e87876dc38df5704f86823bea3f07354322e048b0faa2fce"
+    },
+    {
+      "path": "/tmp/litellm-a04-price-retention-cleanup.json",
+      "sha256": "6ead9e286d144206ddc2d55a545fe8b690e56bd7d8c8f489f519927eafd0b948"
+    },
+    {
+      "path": "/tmp/litellm-a04-price-retention-native/late-cost-0.log",
+      "sha256": "1a8d2b3e523edd75ccc7667cf4ca094fcf0d5ea1e4581151c9f395ee7a12d45f"
+    },
+    {
+      "path": "/tmp/litellm-a04-price-retention-native/late-cost-1.log",
+      "sha256": "622d1c2e844cbe6aa6d26f67420c168f604e43f618894d73e9821fca0ba90b17"
+    },
+    {
+      "path": "/tmp/litellm-a04-price-retention-native/native-0.log",
+      "sha256": "48ec6cda0767620e7a8721c8cdfa0719cd970d446b27ed1832cd5144b11d25a0"
+    },
+    {
+      "path": "/tmp/litellm-a04-price-retention-native/native-1.log",
+      "sha256": "69897574b9efb3dfaa45d50f8cf9e140d96bf317c5efb9cbf1e2d18fae6d24a3"
+    },
+    {
+      "path": "/tmp/litellm-a04-price-retention-native/off-peak-dates-0.log",
+      "sha256": "08e937e922e413bfa3841c8fb6b390080cf741a139cb73cfab3e1d73c8a3c60d"
+    },
+    {
+      "path": "/tmp/litellm-a04-price-retention-native/off-peak-dates-1.log",
+      "sha256": "08e937e922e413bfa3841c8fb6b390080cf741a139cb73cfab3e1d73c8a3c60d"
+    }
+  ],
+  "nativeLogRetention": "Current integration reused the existing target/native-process-configuration/off-peak-dates output directory; current raw logs were copied into a distinct /tmp directory. Historical report contents were not rewritten.",
+  "notRepeated": [
+    "complete backend suite",
+    "Desktop and AI-free client tests",
+    "frontend/browser tests",
+    "supplier billing"
+  ],
+  "notPerformed": [
+    "production deployment",
+    "database migration application",
+    "Git staging or commit"
+  ]
+}

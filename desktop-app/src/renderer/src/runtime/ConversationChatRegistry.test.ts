@@ -31,6 +31,45 @@ const uiAssertionIds = [
 ]
 const { planAssert } = createVitestPlanAssertionRecorder(expect)
 
+it('refreshes a loaded original business state without attaching or sending an unknown execution', async () => {
+  const { registry, bridge } = registryFixture()
+  const executionRecovery: NonNullable<SidebarConversationOpenResult['executionRecovery']> = {
+    phase: 'UNKNOWN',
+    observation: 'CURRENT',
+    closure: null,
+    credentialCleanup: null,
+    upstreamStopState: 'UNKNOWN',
+    costSettlementState: 'UNKNOWN'
+  }
+  const load = vi.fn().mockResolvedValue({
+    conversationId: 'cold-thread',
+    threadId: 'cold-thread',
+    title: 'Original',
+    messages: [],
+    executionRecovery
+  })
+  const entry = await registry.openConversation('cold-thread', load)
+  expect(entry.executionRecovery).toEqual(executionRecovery)
+  await registry.openConversation('cold-thread', load)
+  expect(load).toHaveBeenCalledTimes(1)
+  load.mockResolvedValueOnce({
+    conversationId: 'cold-thread',
+    threadId: 'cold-thread',
+    title: 'Original',
+    messages: [],
+    executionRecovery: {
+      ...executionRecovery,
+      phase: 'STOP_REQUESTED',
+      credentialCleanup: 'PENDING'
+    }
+  })
+  expect(await registry.openConversation('cold-thread', load, true)).toBe(entry)
+  expect(entry.executionRecovery?.credentialCleanup).toBe('PENDING')
+  expect(bridge.startChatStream).not.toHaveBeenCalled()
+  expect(bridge.abortChatStream).not.toHaveBeenCalled()
+  registry.destroy()
+})
+
 async function assertPlanEvidence(
   scenarioIds: readonly string[],
   assertionIds: readonly string[],
@@ -636,9 +675,7 @@ describe('ConversationChatRegistry', () => {
 
     entry.controller.replaceMessages([failedMessage, recoveredMessage])
 
-    expect(recoveryStorage.getItem('daswork.transcript-recovery.v1')).toContain(
-      '"recoveries":{}'
-    )
+    expect(recoveryStorage.getItem('daswork.transcript-recovery.v1')).toContain('"recoveries":{}')
   })
 
   it('clears a failed fallback only after a later turn settles successfully', async () => {
@@ -698,9 +735,7 @@ describe('ConversationChatRegistry', () => {
     await recoveredSend
 
     expect(entry.status).toBe('ready')
-    expect(recoveryStorage.getItem('daswork.transcript-recovery.v1')).toContain(
-      '"recoveries":{}'
-    )
+    expect(recoveryStorage.getItem('daswork.transcript-recovery.v1')).toContain('"recoveries":{}')
     expect(recoveryStorage.getItem('daswork.transcript-recovery.v1')).not.toContain(
       'Visible before failure.'
     )

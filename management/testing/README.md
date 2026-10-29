@@ -1,12 +1,69 @@
 # 管理端自动化测试
 
+2026-10-23 的 [Main 自动候选交接报告](results/litellm-native-main-auto-renewal-20261023.json)：Main 已接同一执行内的首次自动续租、独立 ISSUE/CLAIM 和私有通道候选交接；先持久 CONSUMING、交付成功后持久 CONSUMED，再更新有效凭据计时。原准备、代次、任务版本和累计限额不重建，原任务/会话/证明的业务期限不可延长。hold 监听保留旧请求归属并接纳精确新候选；旧 CLAIM 的 REVOKED/到期观察不误停已安装的新候选。结束时撤回本机候选并发起精确 ISSUE 清理，丢回执只查原操作，PENDING 不作已删除。 本轮生产 Main/store 的自动交接使用明确 Java/原生回调夹具；固定真实 Codex 二进制另有本机合成模型/命令认证探测，不能拼作同次整链。Electron/Main→Java/PG/Redis→LiteLLM 的自动轮换、实际采用与撤旧竞态、多次候选链、重启/注销后的自动清理重试及通用清理 worker 仍未完成，L09/G01/G02/L23 保持开放。供应商调用与费用增量为零，原累计 CNY1.00 上限不重置。 历史报告中的“尚未自动接线”保留其当时范围；当前回归数量与初次失败原因以新报告为准。
+
+2026-10-23 的 [L09 续租事务报告](results/litellm-native-renewal-pending-hold-20261023.json)：V026 在原企业/AI 控制锁内拒绝推进仍有未过期 HELD/CONFIRMED 请求的租约序列，Java 签名入口将 BINDING_LEASE_REQUEST_PENDING 固定为原 REJECTED 回执，直接 SQL 续租也受守卫约束。原请求、Key、任务版本和累计用量不改写；请求取得一次发送权后，可用新的独立意图续租，原拒绝号仅查询且签名不可重放。已发送请求可继续收尾，过期/取消请求不阻塞，撤销不等待。该保护只约束续租，已接受续租下的候选 ISSUE/CLAIM 不被旧待发送请求阻塞。 最终按不同用例去重为 8 项单元与 86 项集成通过，含 21 项完整迁移、9 项租约及签名续租/候选采用回归；并非一次整套通过。第二轮 86 项集成中 84 项通过，2 项新增夹具错误地要求串行签发/领取后的旧 10 秒请求仍可发送；第三轮仅修测试，分别在原新窗口内核对每种动作不被待发请求阻塞，两项复测通过，697 份生产 class 哈希完全相同。首轮另保留 1 项过期确认错误预期抛异常，最终按原 EXPIRED/禁止发送合同核对，生产期限不变。 本轮只有隔离 PostgreSQL/Redis、真实 Java/Ed25519 与明确原生 API/登录夹具，未升级共享 Compose、未调用供应商。V001–V025 字节不变，供应商调用与费用增量为零，原累计 CNY1.00 上限不重置。TaskService 自动轮换、运行中有效 Key 期限与 hold 归属、原生缓存实际采用、多次链及自动结束清理仍未完成，L09/G01/G02 保持开放。
+
+2026-10-23 的 [Main 候选私有通道报告](results/litellm-native-main-candidate-channel-20261023.json)：已补精确续租/CLAIM/CONSUMING 关联的 RAM 替换、旧副本清零、通道期限更新及原执行者终止能力；新增 29 项、四文件 374 项定向回归通过。TaskService 自动调度和原生缓存实际采用未连接，桌面仍按原期限停止，L09/G01/G02 开放。诊断夹具修复见[回归报告](results/litellm-native-diagnostic-confirmation-wait-20261023.json)，原失败留存，生产期限不变。完整基线及边界以新报告为准。 最终完整 Desktop 基线通过：3786 项通过、3 项跳过，316 份测试文件通过、3 份跳过；后续 44/10/35 项 Node 合约全部通过。最终类型检查、完整 lint（0 错误/582 警告）及原生运行时/协议检查通过。完整 Goal、L09/G01/G02 和整链 L23 仍开放。
+
+
+2026-10-23 的 [L09 Main 轮换持久日志报告](results/litellm-native-main-rotation-journal-20261023.json)：续租和候选 ISSUE/CLAIM 已接原子持久记录、原始来源校验及领取状态单向推进，陈旧任务保存保留并发进展，重开原号不恢复领取权。尚未接自动调度、通道/缓存和真实采用，L09/G01/G02 开放；供应商增量 CNY0.00。 新增 28 项日志用例通过；完整 Desktop 为 3753 通过、3 失败、3 跳过，未记整套通过。三份未改动失败文件原样串行复测为 135 通过、1 失败：图表/历史回放两文件 128 项通过，诊断文件 7 通过/1 失败，原 no-stream-deltas 通过，但正向套件返回 UNKNOWN，根因未确定。最终类型检查、完整 lint（0 错误/582 警告）、44/10/35 项 Node 合约和运行时/协议检查通过。
+
+2026-10-23 的 [L09 Main 轮换签名客户端报告](results/litellm-native-main-replacement-client-20261023.json)：补独立续租/候选 ISSUE/CLAIM 与原操作 GET，持久化冻结意图先于签名，失去回执仅查询原号，材料通过原受限字节消费者并清零。新增 60 项、最终定向 191 项通过；完整 Vitest 保留 3726 通过/2 失败/3 跳过，两份未修改失败文件原样串行复测通过；最终类型/lint/协议边界及 44/10/35 项脚本通过。未接 TaskService 自动调用、持久日志和私有通道/缓存，不是桌面轮换整链，L09/G01/G02 开放。供应商增量 CNY0.00。
+
+
+2026-10-23 的 [L09 轮换 Key 清理报告](results/litellm-native-key-cleanup-20261023.json)：Java 与 PG 从本人已接受的原凭据动作或候选 ISSUE/CLAIM 回执确定精确清理目标，复用原独立签名、原子撤权/审计与事务外原生删除；无确认保持 PENDING，GET 不重试。12 单元、55 项不同集成最终通过，含 20 项基线及候选/原 Key 清理、采用和原 HTTP/mTLS。首轮保留 1 项测试夹具重设桩导致的空指针错误；只修测试后，原失败项定向复测通过，697 份生产 class 的 SHA-256 两轮一致。上述通过数按不同用例汇总，不表示一次整套通过。 V001–V024 不变，隔离容器已核对回收，供应商调用/费用增量为零。未完成 Main 自动轮换/结束时调用、通道/缓存、多次链或自动清理 worker，L09/G01/G02 开放。
+
+2026-10-23 的 [L09 签名采用报告](results/litellm-native-key-adoption-20261023.json)：Java 复用原实际候选 hold 的 Main 签名，将不可变首次采用与旧 Key 业务撤权原子提交；采用后新请求不依赖旧 Key 存活，旧已发送请求仍可收尾。10 单元、65 集成通过，含 19 项基线/升级和 46 项采用/来源/原 mTLS 回归。V001–V023 不变，隔离容器已核对回收，供应商调用/费用增量为零。原生删除仅验证既有显式核对与 API 夹具；Main 自动轮换、通道/缓存切换、多次链及自动/结束时原生清理未完成，L09/G01/G02 开放。
+
+2026-10-23 的 [L09 原生认证来源报告](results/litellm-native-key-authentication-observation-20261023.json)：保存可信 post-auth 与原 hold 的不可变关联，已独立签发/领取的首次候选可受限暂扣并由本人精确发现；确认/发送和撤旧继续关闭。10 项单元、51 项集成通过，含 18 项基线/升级、候选认证/并发/撤权/回滚及原发现/mTLS 一次发送回归。原 V001–V022 不变，隔离容器已核对回收，无真实 LiteLLM/供应商调用。Main 自动调用、通道/缓存切换、签名采用、撤旧及多次链未完成，L09/G01/G02 保持开放。
+
+2026-10-23 的 [L09 候选签发/领取报告](results/litellm-native-key-replacement-delivery-20261023.json)：Java 已接独立 ISSUE/CLAIM 签名及原回执，复用一次原生创建、加密 Redis 交付和一次领取；V022 仅开放已签名的候选分支，原 V001–V021 不变。最终 10 单元、101 项不同集成通过，保留首轮陈旧版本夹具的 2 失败/7 错误；第二轮只改测试后 14 项新范围全部通过。696 份生产 class 相同，15 个精确容器已回收，没有真实 LiteLLM/供应商调用。Main 自动调用、缓存/通道切换、实际请求采用和撤旧仍待开发，G01/G02 继续开放。
+
+2026-10-23 的 [L09 签名续租控制报告](results/litellm-native-key-replacement-control-20261023.json)：Java 已接 Main 独立签名挑战、一次租约 CAS 续期/首次候选准备及原回执 GET；续租、消费、候选、回执与审计同事务提交，重放和查询不重做。V021 保留前 20 份迁移及候选发送屏障。最终 10 项单元、67 项不同集成通过，保留沙箱 bind、审计投影及旧迁移夹具失败。正向为实际 PG 业务组件，HTTP 为拒绝/归属/回滚验证；没有原生候选签发、Main 自动调用/采用或撤旧，G01/G02 仍开放。14 个精确容器已确认回收，新增供应商调用及费用为零。
+
+
 当前开发范围以[第二版范围](../../docs/specs/litellm-native-current-scope.md)为准。本页下方注明日期的实验记录保留当时边界，不将旧独立准入、旧 SQL 迁移或 AGT 规划当作当前执行入口。
 
 测试由 JUnit 5、Maven Surefire/Failsafe、Testcontainers 和 Playwright Test 管理。`verification/` 保存验收说明及 PRD I02 取证兼容入口；`scripts/` 继续负责部署、迁移、导出和管理员恢复操作。
 
+2026-10-22 的 [L09 同代次换 Key 准备报告](results/litellm-native-key-replacement-intent-20261022.json)：增加内部候选意图与 V020 不可变关联，当前业务授权及租约序列重核、并发唯一候选、同号原意图和晚期撤权回滚，不修改原 Key 到期/租约/任务/请求。没有公开轮换接口或原生签发；候选被明确禁止发送，Main 采用及撤旧仍待接通。5 项单元、73 项不同 PG/Redis 检查最终通过；保留首轮 SQL 别名失败及第二轮旧迁移数量断言失败，后者修正为完整历史不变后仅定向复测该项，不能说一次整套通过。三轮共 14 个精确容器已确认不存在，没有新增供应商调用或费用，G01/G02 继续开放。
+
+2026-10-22 的[企业默认模型界面报告](results/litellm-native-default-model-ui-20261022.json)：A04 原先只能清除默认值，现可搜索/分页选择活动模型，经预览设置或清除。最终 4 项 Chromium 通过：真实 Java/PG 验证无资格拒绝与清除，另 3 项响应夹具验证修改后重做预览、回执丢失查原命令、冲突/失权及预览受阻/过期；不作为真实资格模型设默认或员工调用通过。已有 79 项前端单元、应用/测试类型、lint 与生产构建通过。保留前两轮测试夹具失败，最终整组重跑通过；三轮测试标签下容器/网络/卷为空，20 个已记录容器已确认不存在。无供应商调用或新增费用，完整计划未完成。
+
+2026-10-22 最新的[真实主体与预算解析 Compose 报告](results/litellm-native-diagnostic-subjects-20261022.json)：生产主体服务真实建立企业和三级部门映射，实际原生月预算、专用诊断 User 的组织成员关系/Team 以及四份预算控制由生产解析器核对，再完成一次 Key 领取、七次原生调用、八项桌面诊断、自动清理和七份费用读回。修正 Java 错把可空旧 User 字段当作组织成员关系的校验；30 项相关单元与 1 项整链通过。首轮第 5 项原生 400 根因未确认，补观测后的第二轮通过不代表修复。两轮 8 个 Compose 容器、3 个源码探针及项目网络/卷均已独立确认清理。检查受理、模型响应/费率仍为夹具，完整成本/入口来源、正式许可和员工正向仍开放，新增供应商费用为零。
+
+2026-10-22 后续的[本机 Compose 诊断整链报告](results/litellm-native-diagnostic-compose-20261022.json)：业务 PG、Redis、原生 PG 和 LiteLLM 已在同一隔离 Compose 项目中运行，宿主 Java/真实 Electron 完成八项诊断、自动 Key 清理和七份原生费用核对。1 项整链与 4 项相关单元检查通过；三轮 12 个容器及各项目网络/卷已独立确认清理，旧环境 PG/Redis 保留运行。修正测试会话过早创建和在 Main bootstrap 内等待工作者的夹具时序，没有修改生产期限或重复签发。模拟许可、业务受理/预算解析、本地模型及费率边界保留，完整服务来源、资格激活和员工正向仍未验收，新增供应商费用为零。
+
+2026-10-22 后续的[诊断工作者、自动清理和原生费用同次报告](results/litellm-native-diagnostic-worker-fees-20261022.json)：实际 Spring 工作队列驱动生产检查 handler，真实 Electron/网关八项诊断及原报告后，由清理 worker 自动撤销原 Key 并收敛 `SUCCEEDED / CLEANUP CONFIRMED`。七份原生费用日志通过原报告与调用身份核对，生产 FEES 来源通过；业务受理/预算路径、认证上下文、模型及费率仍是明确夹具，许可只在隔离测试入口模拟，不代表真实 CNY/供应商结算、完整资格或员工正向执行。1 项同次联调与 4 项原报告单元检查通过，重复运行不累加；两轮所属 12 个容器和最终 9 个原生进程已核对退出，新增供应商费用为零。
+
+2026-10-22 后续的[同次桌面与真实 LiteLLM 开发联调报告](results/litellm-native-diagnostic-litellm-workbench-20261022.json)：实际原生受限 Key 签发、认证、物理 mTLS 策略、七次 Responses、八项桌面诊断及原签名报告通过，原 Key 已经真实适配器删除并查回缺失。业务受理/预检、登录及模型响应仍是明确夹具，企业许可按授权仅在隔离测试入口模拟，未验证完整检查调度、清理 worker、费用、资格或员工正向执行。另修复原生忽略非 YAML 后缀配置的问题，2 项实际启动检查与 1 项不模拟许可的员工原生拒绝回归通过。六轮所属 35 个容器已独立核对回收，新增供应商费用为零；下文早期报告保留当时范围。
+
+2026-10-22 的[真实桌面诊断到 Java 联调报告](results/litellm-native-diagnostic-workbench-20261022.json)：实际 Electron 工作台经真实 app-server 完成八项检查，生产 Java/PG/Redis 核对一次 Key 领取、七次 Main 签名确认/发送占用和一次原报告入库，查询不新增调用。检查前置、原生 Key/readback、登录及模型响应是明确夹具；实际 LiteLLM 签发、预算、策略通道、费用和激活仍未验收。4 项原报告单元检查、1 项完整桌面联调、Desktop 构建/类型及新脚本 lint 通过；未重复全套 Desktop/Java 测试。四轮共 12 个所属容器与最终 9 个观察到的原生子进程已核对退出，没有新增付费调用。
+
+2026-10-22 的[直连入口与原报告服务范围接线报告](results/litellm-native-direct-ingress-20261022.json)：新增显式 Docker 单 worker 直连拓扑，核对实际发布端口、入口进程、当前签名 PID 链及原模型观察，V017 随原检查保存来源，SERVING_FLEET 按原报告和当前来源判定。46 项采集器、40 项 Java 单元、70 项不同 PostgreSQL 集成、1 项实际 native Docker 检查及数据库校验脚本通过；重复运行不累加。实际 Docker 检查与 Java 来源夹具独立记录，没有组成同次完整链。配置、采集/签名/上传与复现步骤见[入口说明](native-source-contract/native-direct-ingress.md)。其他拓扑、实际供应商审核和完整诊断→激活→员工链仍未验收。
+
+2026-10-22 后续的[原检查成本资格接线报告](results/litellm-native-cost-qualification-20261022.json)：V016 在原检查事务中保存成本、独立人民币审核和声明进程的价格保持来源，生产 COST 判定据此核对原报告及当前绑定。资格、激活和员工模型列表一致处理已解决的历史占位缺口，其他缺口仍阻断；历史快照不改写。15 项不同 Java 单元和 42 项 PostgreSQL 集成检查通过，14 个测试容器已回收。完整服务范围、实际供应商审核与完整诊断→激活→员工链仍待完成，未取得生产资格。
+
+2026-10-22 的[价格版本保持判定报告](results/litellm-native-price-retention-20261022.json)：实际导入模块身份和全部声明进程价格匹配已接诊断前置及原检查提交，另要求人民币审核覆盖诊断完整期限。51 项不同 Java 单元、32 项成品策略检查和 1 项真实 LiteLLM/Prisma/PostgreSQL 联验通过；重复运行不重复计数。COST/完整服务范围的生产资格及完整诊断→激活→员工链仍未接通，不将本次局部通过记为计划完成。
+
 当前 LiteLLM 接入目标采用企业版原生模型/凭据、费用与预算，固定参考 core 1.106.0 + enterprise 0.1.76，以[管理项目边界](../AGENTS.md)、[接入架构](../../docs/specs/litellm-integration-architecture.md)和[实施计划](../../docs/specs/litellm-a04-implementation-plan.md)为准。[2026-10-14 OSS ADR](../../docs/adr/2026-10-14-litellm-oss-native-capabilities.md)及下方旧批次结果保留历史含义；旧 Java 账本/秘密卷/配置包通过不能代替当前原生方案验收。正式验收仍需对应企业版环境、真实 DB/Redis/API、预算/费用故障与当前 Electron/app-server 证据，不把本地夹具作为生产能力。不调用 Provider，不重置累计 CNY 1.00 上限。
 
 当前 `codex/litellm-native-integration` 分支已删除旧账本、凭据卷、部署包和延期正文的专属实现及测试；下方对应批次是历史记录。当前框架不创建 Provider 凭据卷，不再运行 `credential-rotation.spec.ts`、`secret-maintenance.spec.ts` 或旧部署执行器测试。原生页签为唯一凭据、映射和价格入口；旧凭据删除预览、旧退役入口与 `LEGACY_PACKAGE_V1` Key 运行分支均已删除。保留新基线安装/拒绝旧库、共享业务元数据与原生操作隔离测试；具体变更和本轮验证见[分支拆分记录](../../docs/specs/litellm-native-branch-extraction.md)。
+
+声明进程实际加载价格的本轮验证见[成本来源报告](results/litellm-native-process-cost-source-20261022.json)。Python 使用固定镜像、当前策略只读挂载及断网环境；Java 使用真实本机证书通道与明确 HTTP 夹具、隔离 PostgreSQL。它们分别验证实际原生读取和 Java 比较/业务来源，尚未组成 Java 到真实网关的同次完整联验，不代表 CNY 结算、价格冻结、完整服务范围或生产资格通过。
+
+后续[真实配置通道联验](results/litellm-native-process-configuration-20261022.json)已将 Java 薄适配器连到实际 LiteLLM/Prisma/PostgreSQL：两个虚构价格版本和原命名凭据 HMAC 在重载及同地址进程重启后保持一致，旧进程身份拒绝，删除一版不影响另一版。105 项策略、15 项 Java 单元和 1 项真实联验通过；不调用模型，不代表实际人民币费率、完整服务范围或检查/激活/员工整链。复现命令和镜像摘要见[当日记录](../../docs/specs/litellm-a04-development-20261022.md#java与真实原生进程的配置联验)，默认测试不隐式启动该 opt-in 联验。
+
+所选检查报告、生产资格判定、原激活回执及员工模型策略的接线验证见[资格接线报告](results/litellm-native-qualification-wiring-20261022.json)。8 项单元、34 项 PostgreSQL 集成和 2 项 Chromium 响应夹具通过；独立成本、完整实例范围和费用的通过结果仍是显式测试夹具，生产来源未齐时保持受阻，未完成真实检查/激活/员工调用整链。
+
+原检查费用观察与真实 FEES 判定见[费用来源报告](results/litellm-native-diagnostic-fee-source-20261022.json)。保留原生逐调用费用，独立验证原报告、调用和清理后的来源；该结果不确认 CNY 或供应商最终结算，完整成本与全部服务实例来源仍缺。具体测试数量、初次失败及未验证范围以报告为准。
+
+分时星期时区和原价格迟到回调见[成本身份报告](results/litellm-native-cost-identity-20261022.json)。`NativeProcessConfigurationIT` 使用当前 Java 适配器核对真实重载/重启的 `weekday_timezone`，`native-source-contract/check-late-cost.py` 核对原生日志计价及费用 payload 的原请求身份。它们没有写入真实迟到费用或核验供应商账单，不能替代 CNY/全服务范围的生产资格来源。
+
+显式全天日期另用 [off-peak-dates-v1](../litellm-runtime/off-peak-dates-v1/README.md) profile，包含日期输入、版本保存和实际计价代码采用证明。测试命令见[日期探针说明](native-source-contract/README.md#显式全天日期)，当次结果见[日期规则报告](results/litellm-native-off-peak-dates-20261022.json)。日期为显式配置，不自动推断节假日；旧 cost-replay 镜像仍作为忽略该字段的基线对照。
+
+独立人民币依据的部署格式、审核责任与重启要求见[来源说明](native-source-contract/native-cny-price-source.md)，定向验证见[来源报告](results/litellm-native-cny-source-20261022.json)。只有实际加载价格与独立部署审核完全一致才移除人民币来源阻断，提交时重核；合成测试不确认实际供应商费率，也不授予价格保持、完整服务范围或 COST 资格。
 
 ## 当前统一工作台验收入口（2026-10-20 清理后）
 
@@ -15,12 +72,20 @@
 ```sh
 npm --prefix desktop-app run build
 node desktop-app/scripts/verify-workbench-native-chat.mjs
+node desktop-app/scripts/verify-workbench-native-chat.mjs --queued-follow-up
 node desktop-app/scripts/verify-workbench-native-chat.mjs --steer
 node desktop-app/scripts/verify-workbench-native-chat.mjs --tools
+node desktop-app/scripts/verify-workbench-native-chat.mjs --auto-compact
 node desktop-app/scripts/verify-workbench-native-chat.mjs --skills
 node desktop-app/scripts/verify-workbench-native-chat.mjs --plugins
 node desktop-app/scripts/verify-workbench-native-chat.mjs --goal
 node desktop-app/scripts/verify-workbench-native-chat.mjs --goal-existing
+node desktop-app/scripts/verify-workbench-native-chat.mjs --cold-restart
+node desktop-app/scripts/verify-workbench-native-chat.mjs --git-commit
+node desktop-app/scripts/verify-workbench-native-chat.mjs --git-commit --scenario git-model-unavailable
+node desktop-app/scripts/verify-workbench-native-chat.mjs --git-commit --scenario git-cancel-before-send
+node desktop-app/scripts/verify-workbench-native-chat.mjs --git-commit --scenario git-cancel-stream
+node desktop-app/scripts/verify-workbench-native-chat.mjs --git-commit --scenario lost-confirm-ack
 node desktop-app/scripts/verify-workbench-native-chat.mjs --scenario lost-confirm-ack
 node desktop-app/scripts/verify-workbench-native-chat.mjs --scenario wrong-turn
 node desktop-app/scripts/verify-workbench-native-chat.mjs --scenario authentication-failure
@@ -28,7 +93,49 @@ node desktop-app/scripts/verify-workbench-native-chat.mjs --scenario authenticat
 
 默认场景验证同任务/thread 三轮、不同短期 Key、原终态签名、丢生命周期/闭合回执后只 GET，以及刷新零新增调用。`--scenario` 验证单轮拒绝或不确定结果；本地登录、业务权威和 Provider 响应都是明确夹具，不计真实 Java、企业授权或 CNY 验收。旧公开 `enterpriseChat`、`enterpriseCatalog`、`enterpriseTasks` 不再存在，旧独立员工聊天、followup、continuation 和 Java 包装脚本已由此入口替代；原 IPC 回包故障用例不再针对已删除入口运行，丢网络回执的恢复场景改由实际工作台验证。以上说明当前入口和断言范围；本轮结果及分轮复测事实记入分支拆分记录。
 
+2026-10-27 的[受管入口逐项验收](../../docs/specs/litellm-managed-entry-acceptance-20261027.md)另保留逐轮失败、修复及复验。`--queued-follow-up` 核对自动发送而不再次点击，`--auto-compact` 用合成 usage 触发原生自动压缩，`--cold-restart` 只核对完成后的历史恢复及零新增调用。当前本地夹具按 V2 bootstrap 身份显式选择保留的 V1 hold，不能当作 V2 最终原子准入整链。长工具自然到期、同连接凭据隔离和原生进程重启的独立探针使用 `node desktop-app/scripts/verify-native-provider-key-refresh.mjs /tmp/native-key-refresh.json --long`；它不包含 Main、Java 或 LiteLLM，不与工作台夹具拼接为整链证据。
+
+`--git-commit` 通过原提交弹窗生成并提交，在同一临时仓库核对原结果查询、刷新、完整 Main 重启、线程归档/聊天列表隔离及凭据清理。取消场景核对零暂存/提交，流式场景向原生连接实际转发部分 SSE，UNKNOWN 保留原记录；模型不可用场景核对零执行。Java/LiteLLM 联验在现有完整 employee + atomic-admission 模式上追加 `-Ddaswork.native.desktop-diagnostic-git-commit=true`，复用同一个 `NativeDiagnosticWorkbenchIT` 和生产员工入口，具体命令与各轮状态见 [L11 报告](results/litellm-git-commit-message-20261027.json)。本地网络场景与真实 V2 联验分别记录，不相互替代。
+
+2026-10-27 当前结论：L11 本机实现、四项网络场景、完整 Desktop 基线及真实 Java/LiteLLM V2 员工 Git 正向验收通过。正式企业许可、真实供应商 CNY/收费、完整预算边界及其他部署拓扑仍未验收，不因本次通过关闭 L23。
+
 实际 Java/PG 联验继续由 `NativeTurnActivationIT` 的 `daswork.native.desktop-java=true` 和 `daswork.native.desktop-java-terminal=true` 显式门禁启动。Java 自动以临时 0600 配置调用统一脚本的 `--java-refusal` 或 `--scenario`，核验原签名任务/准备、真实 Key 拒绝、可见停止按钮、生命周期原 GET 恢复，以及缺少实际发送来源时闭合明确拒绝；deadline 场景使用原 Java/PG 时钟。不得把手写本地配置或夹具权威当作该联验通过。
+
+实际桌面诊断到 Java 的联调由 `NativeDiagnosticWorkbenchIT` 单独持有隔离 PostgreSQL/Redis、TLS CA 和随机端口。先构建 Desktop，再在 `management/backend` 执行：
+
+```sh
+PATH="/usr/local/bin:$PATH" ./mvnw -o -B -ntp -Pdev,gen,integration-tests -pl ruoyi-admin -am verify \
+  -Dtest=NativeDiagnosticSuiteOutcomeTest -Dsurefire.failIfNoSpecifiedTests=false \
+  -Dit.test=NativeDiagnosticWorkbenchIT -Dfailsafe.failIfNoSpecifiedTests=false \
+  -Ddaswork.native.desktop-diagnostic=true
+```
+
+该用例自动向 `verify-workbench-native-diagnostic.mjs` 交付临时 0600 配置并清理；不依赖共享数据库、已有登录文件或 `.env.local`。实际 Main 通过 preload 白名单操作，固定 app-server 来自项目依赖；Java 的会话登录上下文、已受理检查、原生 Key/readback 及 HTTPS 模型响应仍是夹具。`target/native-diagnostic-workbench.json` 保留脱敏 HTTP 计数、七次原生 thread/turn/调用身份与功能视图，JUnit 同时核对正常数据库约束和一次交付。它不会发放生产资格，也不覆盖打包系统链接或真实 LiteLLM 预算。
+
+在上述命令追加 `-Ddaswork.native.desktop-diagnostic-litellm=true` 可运行[真实 LiteLLM 开发运行时增量](results/litellm-native-diagnostic-litellm-workbench-20261022.json)。它另持有原生 PostgreSQL、固定 `daswork/litellm-native-policy:246c0e12-yaml-config-v1` 镜像及真实 mTLS 控制接口，核对镜像 ID 和全部策略模块摘要；通过原签发服务/操作租约生成一次受限 Key，再由实际 Main 私有领取，七次 Responses 和八项功能结果、原报告入库及原 Key 删除读回通过。结果保存在 `target/native-diagnostic-workbench-litellm{,-node}.json`。模拟许可启动器只允许 `DASWORK_NATIVE_CONTRACT_TEST=1`、显式模拟开关及 `key-postgres/native_keys` 隔离数据库；生产模块不导入它。
+
+该模式的已受理检查、候选创建确认、Java 业务预算路径解析和登录上下文仍是前置夹具，完整 handler 调度/清理 worker、原生预算边界、真实供应商费用、资格激活均未验收。本地 Provider 仅返回合成 Responses，不读取 `.env.local`、不产生供应商费用。联调发现原生只加载 `.yaml/.yml`，旧 `.json` 夹具使用户预算按 UTC 重置；已修正夹具，并在生产 ASGI 工厂提前拒绝不支持的扩展名。有效 YAML 启动及三类不支持扩展名的两项定向原生测试通过。
+
+同时追加 `-Ddaswork.native.desktop-diagnostic-worker=true` 可覆盖上述模式未包含的生产检查调度、自动 Key 清理和实际原生费用读回。当前测试驱动在 Main 登录后，通过仅存在于隔离夹具的本机随机路径启动 Spring 工作者并只读等待 `CHECKING`，随后启动 Main 原检查；不在生产 bootstrap 请求内等待工作者，不推进业务阶段。诊断及清理后由管理员 Web 身份调用生产费用读取服务。结果另存 `target/native-diagnostic-workbench-worker{,-node}.json`；旧轮最终 JUnit XML 归档为 `target/native-diagnostic-workbench-worker-junit.xml`。该模式仍不替代真实业务受理/预算路径预检、供应商费用与资格激活，旧轮边界见[报告](results/litellm-native-diagnostic-worker-fees-20261022.json)。
+
+用户指定的本机 Docker Compose 开发测试使用以上三个开关，再追加 `-Ddaswork.native.desktop-diagnostic-compose=true`。当前测试创建两个独立项目：[基础设施清单](compose.native-workbench.yml) 持有业务 PostgreSQL、Redis、原生 PostgreSQL 和一次性 schema 初始化容器，[网关清单](compose.native-workbench-gateway.yml) 只持有一个 LiteLLM；两者共享本次专用网络。Java 控制器/工作者及 Electron 仍在宿主进程运行。镜像必须已安装，核对固定原生镜像 ID 和策略模块摘要，不自动拉取。所有发布端口只绑定回环，数据库使用临时存储；随机凭据和 TLS 文件位于权限受限的临时目录，结束后分别清理两个项目并复查容器、网络和卷为空。该模式结果仍存 `target/native-diagnostic-workbench-compose{,-node,-cleanup}.json`；拆分前的单项目历史结果见[旧轮报告](results/litellm-native-diagnostic-compose-20261022.json)，不能用当前清单摘要替代其历史摘要。
+
+该模式不读取旧 `deployments/ai-gateway-validation/.env.local`，也不连接或修改现有 Compose 项目、共享数据库或持久卷。网关现以精确 CLI 工厂、显式单 worker 和 TLS 4000 启动；隔离测试的 `sitecustomize` 仅在明确 uvicorn 模块启动且两个模拟开关及数据库范围全部满足时安装许可夹具，不修改成品生产模块。入口观察还不等于完整签名 PID 来源或业务资格。基础设施就绪后才创建原测试会话和检查意图，不延长已受理检查或生产租约。业务受理前检、人民币供应商依据、激活及员工正向仍单独接通和验收。
+
+在上述四个开关基础上追加 `-Ddaswork.native.desktop-diagnostic-subjects=true`，可去掉主体/预算解析替身。生产 `NativeSubjectService.plan/provision` 经原生 API 建立企业与根/父/叶部门，读取月周期并按正常数据库约束完成四份映射及 11 步发送记录；独立诊断 User/Team 经原生接口预置，生产解析器加载 SHA 固定来源，读回真实成员关系与四层预算，生产 Key 发送者再次核对。结果和清理另存 `target/native-diagnostic-workbench-subjects{,-node,-cleanup}.json`，XML 归档为 `target/native-diagnostic-workbench-subjects-{adapter-,outcome-}junit.xml` 及 `target/native-diagnostic-workbench-subjects-junit.xml`，完整命令见[报告](results/litellm-native-diagnostic-subjects-20261022.json)。原检查受理仍直接预置，供应商人民币审核/价格、生产入口/PID 来源尚未加入同次前检；错误观测仅保留固定类别、耗时和有界响应摘要，失败后仍等待原 worker 清理。首轮 400 根因保持未解决，不放宽生产期限或反复重试未知签发。
+
+再追加 `-Ddaswork.native.desktop-diagnostic-ingress=true`，在同一次主体/桌面整链前后运行生产 Docker host/direct-ingress 采集器，并沿真实 TLS 适配器核对 namespace PID 1。结果改存 `target/native-diagnostic-workbench-ingress{,-node,-cleanup}.json`；脱敏采集快照及固定错误日志按项目和 UUID 保留在 `target/daswork-native-workbench-*-direct-ingress-*`，失败清理后也可定位。最终八项诊断、七份费用、自动 Key 清理及入口观察通过；41 项相关单元另记于首轮，未在后两轮重复。三轮 15 个容器和四个项目均独立核对清理，完整命令/失败原因/摘要见[入口整链报告](results/litellm-native-diagnostic-ingress-compose-20261022.json)。尚无真实 Linux host PID map、采集签名上传和 Java 原检查 V017 绑定，不能将该模式视为 SERVING_FLEET 或真实受理通过。
+
+再追加 `-Ddaswork.native.desktop-diagnostic-pid=true` 和显式的 `-Ddaswork.native.desktop-diagnostic-linux-cli-path=/absolute/path/to/docker`、`-Ddaswork.native.desktop-diagnostic-linux-cli-sha256=<64位摘要>`，可在真实 Linux Engine PID namespace 运行临时采集器。CLI 必须是与 Engine 架构匹配、已独立核对来源与 SHA-256 的 Linux ELF；测试不会下载、安装或替换宿主 Docker，也不导入用户 Docker 配置。采集器无网络、根目录只读，移除全部 capabilities 后仅增加 `SYS_PTRACE` 读取真实 `/proc`；Docker socket 和输入只读挂载，仅输出目录可写。网关就绪改由宿主经测试 CA 核对 HTTPS，避免周期性容器内探针参与进程盘点；进程变化仍由生产采集器拒绝。
+
+结果改存 `target/native-diagnostic-workbench-pid{,-node,-cleanup}.json`。原始四类来源、独立签名、测试公钥及 Java 接纳回执位于 `target/daswork-native-workbench-*-engine-pid-*/`，临时私钥不归档并随夹具删除。最终 1 项整链通过，包含三次真实采集、八项桌面诊断、七份原生费用及自动 Key 清理；该轮未重复单元测试。三轮 22 个已记录自建容器和六个项目已独立确认清理，失败与工具准备记录见[PID 报告](results/litellm-native-diagnostic-engine-pid-20261022.json)。该轮验证生产 Java service 接纳，没有验证 HTTP 上传或原检查 V017 绑定。当时 Python 加 Prisma 两进程受单进程规则阻断；独立留存的执行文件诊断不是受信角色来源。
+
+在上述全部开关上再追加 `-Ddaswork.native.desktop-diagnostic-process-profile=true`，启用带执行文件身份的 PID V2 及部署固定的 `UVICORN_ONE_WORKER_PRISMA_V1` 规则。测试预先固定本地镜像的 Python、Prisma ELF 摘要，不从本次观察自动学习；采集器对全部进程签署 V2 独立签名，Java 原字节接纳后通过实际 TLS 通道挑战入口。必须完整保留两个系统进程，且 Prisma 是同 namespace 的直接子进程；未知/缺失进程、摘要或父子关系变化均拒绝。配置及历史入口重核细节见[来源合约](../../docs/specs/litellm-compose-fleet-inventory-contract.md#2026-10-22带执行文件身份的-pid-v2-与-prisma-进程配置)。
+
+该模式另存 `target/native-diagnostic-workbench-profile{,-node,-cleanup}.json`，每次采集还保存 `java-worker-topology.json`；旧 V1 产物不覆盖。50 项 Python、29 项不同 Java 单元、26 项数据库/HTTP 集成及 1 项同次 Compose 整链通过；三次真实采集均保留两个系统进程并实际观察一个模型 worker，八项桌面诊断、七份 FEES 和 Key 自动清理通过。10 个已记录所属容器（包含数据库集成及 Testcontainers 回收器）与两个项目的容器/网络/卷已独立确认清理，测试私钥随临时目录删除。失败、命令、源码及产物摘要见[进程配置报告](results/litellm-native-worker-process-profile-20261022.json)。本轮仍使用开发公钥和直接 Java service 接纳；原检查受理、V017 来源绑定和部分业务前检仍为夹具，真实 CNY、正式许可、资格激活与员工正向仍开放。
+
+在上述模式上追加 `-Ddaswork.native.desktop-diagnostic-configuration=true`，让实际 LiteLLM 写入命名凭据和带完整元数据的本地测试模型，再通过生产 worker 通道验证原内容 HMAC、部署/版本、完整费率及三处价格保留，并由生产入口服务关联同一 worker。临时内容证明密钥仅存在私有夹具目录，随测试删除，不归档。另存 `target/native-diagnostic-workbench-configuration{,-node,-cleanup}.json`。本轮 1 项 Compose 整链通过，三次观察、八项诊断、七份 FEES 和自动清理通过；8 个已记录容器及两项目容器/网络/卷已独立确认清理，见[配置观察报告](results/litellm-native-diagnostic-configuration-20261022.json)。原检查受理、目录和 V017 来源绑定仍有夹具，本地 HTTP 模型创建不证明生产创建或 HTTPS 端点准入；独立 CNY 仍未验证。
+
 
 `desktop-app/tests/e2e/enterprise-workbench-authority.e2e.ts` 使用实际隔离 Java/PG/Redis 验证无资格草稿不可选、生产模型选择拒绝、延迟目录回包和换号隔离。显式设置 `DASWORK_WORKBENCH_AUTHORITY_REAL_E2E=1` 后单 worker 运行；旧 catalog/native-task 页面用例已退出。`enterprise-task.e2e.ts` 仍是 Main 身份/签名对真实 Java 的合同测试，原生 thread ID 属于夹具观察，不声明桌面 UI 或模型推理通过。
 
@@ -49,7 +156,7 @@ docker image inspect daswork/litellm-native-cleanup-20261020-policy:workbench-ja
 # 本轮结果 ID：sha256:e3ec3418583fd42490acfca96887cb598a41efdac76712de303817919898995f
 ```
 
-基础镜像必须已在本机，构建不拉取依赖或覆盖旧 tag。运行前须确认实际 ID 与本轮冻结值一致；Java 夹具还会核对 runtime 安装清单、全部七个策略模块及三个许可门禁源码摘要，不符时直接拒绝。镜像构建成功不代表企业授权或模型资格通过。
+基础镜像必须已在本机，构建不拉取依赖或覆盖旧 tag。运行前须确认实际 ID 与本轮冻结值一致；Java 夹具还会核对 runtime 安装清单、全部策略模块（当前含 credential.py 共八个）及三个许可门禁源码摘要，不符时直接拒绝。旧镜像需以新 tag 重建后才能跑当前源码联验。镜像构建成功不代表企业授权或模型资格通过。
 
 在 `management/backend` 执行两个实际桌面方法。`/usr/local/bin` 中必须是支持夹具 `x509 -days 0` 的 OpenSSL 3；两个 image 参数分别固定 tag 与容器启动后的实际 ID：
 
@@ -98,6 +205,8 @@ cp test-results/playwright.xml test-results/native-subject-positive.xml
 ```
 
 镜像先按本地 image ID 固定，再由夹具检查容器实际身份和安装清单。两项用例不调用 Provider；凭据采用、CNY 费用来源和 Organization 企业授权继续保留各自的未核验或拒绝状态。默认回归与两项原生用例分别记录结果；历史报告仍保留原日期和范围。
+
+人员有效模型与当前预算的只读接线见[人员查询报告](results/litellm-native-person-ai-read-20261022.json)。定向 Chromium 入口为 `tests/e2e/person-ai-read.spec.ts`，共用预算展示和人员详情回归分别为 `ai-native-budget-read.spec.ts`、`user-management.spec.ts`。真实 Java/PG/Redis 验证当前范围与未知来源；正向模型显示使用明确响应夹具，不能计为真实模型资格或企业预算验收。
 
 ## 运行
 
@@ -1047,3 +1156,850 @@ node scripts/verify-workbench-native-chat.mjs --goal
 ```
 
 以上是生产 Electron/Main/preload/原 App、固定原生进程与明确本机业务／Provider 夹具的开发验证，未部署，付费请求及费用均为零；相关进程均已回收。本项只验证已安装本地包和 stdio MCP，远程插件安装服务、MCP OAuth 凭据存储及 Windows/Linux 的目录链接未验收。Goal 的透明续期／换 Key、实际 Java/LiteLLM 同次正向全链和正式授权／CNY 预算边界继续按前一节跟踪，不借本次工作台验证宣称完成。
+
+### 本机 Compose 原检查准入（2026-10-22）
+
+在配置观察模式上追加 `-Ddaswork.native.desktop-diagnostic-admission=true`。该模式只预置登录、创建/目录及明确的合成人民币审核输入，不预置检查/检查意图/检查来源/报告。实际 Main 登记签名就绪后，重新采集完整签名 Linux PID/模型配置，再由生产检查服务运行真实前检、事务内来源重核、生成操作/检查 UUID，并保存原业务绑定、V016/V017 和 outbox；精确命令重放不增加检查。测试驱动领取实际生成的操作编号后，再从生产界面启动原检查。
+
+产物另存 `target/native-diagnostic-workbench-admission{,-node,-cleanup}.json`，来源及原回归源码归档见[原检查准入报告](results/litellm-native-diagnostic-original-admission-20261022.json)。定向 ESLint、Node 语法及 1 项 Compose 整链通过；四次真实签名采集、八项桌面诊断、七份原生费用、自动 Key 清理，以及原报告 COST/SERVING_FLEET/FEES 核对通过。首次创建夹具因发送人字段/时间顺序不完整被现有数据库约束拒绝，修正夹具后通过；未放宽约束。两轮 15 个容器、四个项目及私有临时目录已独立确认清理。
+
+CNY 审核仍是显式合成文件，模型响应及创建/目录/登录为本地输入夹具；不代表供应商计费、生产 HTTPS 创建准入、正式信任/许可、完整资格/激活/员工调用或安全退役已验收。
+
+### 本机 Compose 资格、激活及默认模型（2026-10-22）
+
+在原检查准入模式上追加 `-Ddaswork.native.desktop-diagnostic-activation=true`。生产资格服务连接原报告及 COST/SERVING_FLEET/FEES，生产激活预览和命令通过实际定时 worker 生成唯一原子回执；未预置活动指针、未注入资格权威。Java 默认服务验证激活前拒绝、激活后设置、清除以及旧命令重放不覆盖当前清除结果。
+
+产物另存 `target/native-diagnostic-workbench-activation{,-node,-cleanup}.json`。1 项 Compose 整链通过，原检查八项诊断、七份费用及自动清理保持通过；9 个容器、两个项目及私有临时目录独立确认清理。57 份源码、131 份产物摘要见[激活与默认报告](results/litellm-native-diagnostic-activation-default-20261022.json)。本轮只新增测试接线；CNY 审核、创建/目录/登录和模型响应仍为显式合成输入。此结果不代表正式资格、浏览器真实默认写入、员工正向推理、并发切换或安全退役通过；供应商调用及费用增量均为零。
+
+### 本机 Compose 普通员工实际受限调用（2026-10-22）
+
+在上一节全部原检查/配置/入口模式及激活模式上追加 `-Ddaswork.native.desktop-diagnostic-employee=true`。先运行 `npm --prefix desktop-app run build`，驱动启动的是构建产物。测试只用临时员工登录会话；实际生产服务建立员工 User、直属 Team 和三级祖先 Tag 绑定并授予已激活模型。真实员工界面/Main/app-server 经 Java 任务/代次/凭据及物理 mTLS 控制完成一轮 SSE，断言一次领取、一次签名确认、一次上游发送、原生完成上报和 Java 代次闭合；最后用原协调器撤销并查回 Key 清理确认。不会注入资格权威或活动指针。
+
+产物为 `target/native-diagnostic-workbench-employee{,-node,-cleanup,-chat-node}.json`。第六轮整链通过，管理员八项检查和七份费用也通过；前五轮失败保留。修复 Main 将服务端归属期限误与提前收紧的本机计时期限比较的问题，分别保存原服务端上限和本地中止上限，继续校验任务/准备/代次/租约/凭据绑定。测试代理另补齐原凭据响应的安全头。
+
+六轮 56 个容器、12 个项目和私有目录确认清理，97 份源码与 643 份产物摘要见[员工整链报告](results/litellm-native-diagnostic-employee-20261022.json)。Desktop 类型/构建/lint 及三组 Node 合约通过；全量单元首次 3,666 通过、2 失败、3 跳过，失败名称单 worker 复测 3 项通过，仍保留首次失败。第五轮流式请求的暂扣权威不可用 400 尚未定位。登录、创建/目录、CNY 审核及模型响应仍是明确本地夹具；非流式 JSON、员工原生费用、正式预算/许可、长任务及安全退役未验收。供应商调用与费用增量为零，累计 CNY 1.00 上限不重置。
+
+#### 原员工费用读回增量
+
+同一 employee 模式现还会使用原 Key 快照和独立发送占用，从 `/spend/logs/v2` 查询原员工请求，核对指纹、部署、路径、原生时间窗及唯一记录。金额原样读取，币种证据保持 `UNVERIFIED`；没有 Java 计价账本或新的员工查询接口。相关单元命令如下：
+
+```sh
+cd management/backend
+./mvnw -B -ntp -Pdev,gen -pl ruoyi-admin -am -Dtest=NativeV1AdminAdapterTest,NativeModelCheckSpendLogReadServiceTest -Dsurefire.failIfNoSpecifiedTests=false test
+```
+
+35 项单元及第八轮 1 项 Compose 整链通过：管理员七次调用/费用、普通员工一次 SSE/原费用、完成闭合及 Key 清理均同轮完成。费用原始值 `0.00003` 为本地合成输入结果，不是供应商 CNY 结算证明。第七轮领取失败的 HTTP 原因未留存且本次未复现，仍未关闭；代理现在只追加脱敏状态/固定错误码。八轮累计 76 个容器、16 个项目及私有目录确认清理；101 份源码、242 份产物摘要见[原员工费用报告](results/litellm-native-employee-spend-20261022.json)。脚本语法/lint/格式通过，本轮未改 Desktop 生产代码或重跑其全量测试。
+
+传输验收范围为网关独立验证非流式 JSON 与 SSE，桌面经原 app-server 验证 SSE 整链。已有正常 SSE 员工结果及 ASGI 错误/中断单元仅覆盖各自范围，网关独立集成边界、正式 CNY/企业许可/预算、长任务和退役仍待验。无新增供应商调用或费用，原累计上限保持不变。
+
+
+#### 网关独立 JSON/SSE 开发验证
+
+`NativeGatewayTransportIT` 直接验证实际 LiteLLM 网关两种传输；业务确认和本地供应商是显式夹具，不包含 Desktop 员工证明。先按策略目录 Dockerfile 离线构建独立新镜像，并核对下列 ID；旧 tag 保持原值：
+
+```sh
+docker build --pull=false --network=none \
+  --build-arg NATIVE_RUNTIME=daswork/litellm-native-policy:246c0e12-yaml-config-v1 \
+  -t daswork/litellm-native-policy:246c0e12-budget-patch-v1 \
+  management/litellm-runtime/native-policy-v1
+# 本轮实际 ID：sha256:8d5d95ef09a7eb0f8fa51dbdb6f3f4a075c2c7a7858ef050d2b87cb80ecb311c
+cd management/backend
+PATH="/usr/local/bin:$PATH" ./mvnw -B -ntp -Pdev,gen,integration-tests -pl ruoyi-admin -am \
+  -Dtest=NoSelectedUnitTests -Dsurefire.failIfNoSpecifiedTests=false \
+  -Dit.test=NativeGatewayTransportIT -Dfailsafe.failIfNoSpecifiedTests=false \
+  -Ddaswork.native.gateway-transport=true verify
+```
+
+代码固定镜像 ID，并核对实际原生运行清单及八模块摘要；产物单列 `target/native-gateway-transport.json`、`target/native-diagnostic-workbench-gateway-transport-cleanup.json`。11 场景通过，覆盖 JSON/SSE 正常、权威不可用、供应商 401、正数额度低于已用后的原生预算拒绝、SSE 失败/截断/期限。SSE 首段用屏障验证，异常场景各自持有部署，不禁用原生冷却；每个受限 Key 均实际删除并核对缺失。自有入口现正确允许 PATCH `/organization/update`，不会开放错误 POST 或跳过原生鉴权。
+
+26 项入口单元通过；41 项 Python 组合中 1 项原有短期限测试失败且单独复现，根因未定，不能称全组通过。四轮 20 个 Compose 容器、8 个项目资源独立确认清理；原失败、冻结来源及边界见[报告](results/litellm-native-gateway-transport-20261022.json)。正式许可/CNY、各预算层并发/缓存/Redis 和员工完整门禁继续开放。没有新增供应商调用或费用。
+
+工作台默认镜像随后也固定为上述 `budget-patch-v1` 和精确 ID，第九轮完整员工链另行通过，见[复验报告](results/litellm-native-budget-patch-employee-20261022.json)。该轮源码在以下回退开发前已冻结，不能替代后续改动验证。
+
+## 显式原生版本回退（2026-10-22）
+
+V018 新增历史回退身份约束，不修改 V001–V017。回退使用独立预览和 `AI_NATIVE_MODEL_ROLLBACK` 命令，复用原激活 worker、原子回执及结果恢复；当前资格和历史来源都必须通过。
+
+```sh
+cd management/backend
+PATH="/usr/local/bin:$PATH" ./mvnw -B -ntp -Pdev,gen,integration-tests -pl ruoyi-admin -am \
+  -Dtest=NativeModelActivationControllerTest -Dsurefire.failIfNoSpecifiedTests=false \
+  -Dit.test=NativeModelActivationIT,NativeBaselineIT -Dfailsafe.failIfNoSpecifiedTests=false verify
+```
+
+实际分轮结果为 42 项激活/回退、13 项迁移基线和 1 项入口单元通过。浏览器运行 `MANAGEMENT_NATIVE_BROWSER=true pnpm exec playwright test tests/e2e/ai-native-activation.spec.ts --project=chromium --workers=1`，最终两项通过；受理和未知状态为明确响应夹具，不向真实数据库写激活或回退。后端的后续活动版本、新检查及资格也为隔离夹具，不能据此宣称原生回退整链通过。扩大合约首轮 73 项中 1 项旧预期失败，修正后该项定向通过；原失败与归档保留。见[回退报告](results/litellm-native-model-rollback-20261022.json)。未进行供应商付费调用。
+
+
+### 原生 Router 短租约回归（2026-10-22）
+
+[测试准备报告](results/litellm-native-deadline-test-preparation-20261022.json)记录固定 `budget-patch-v1` 镜像下的 `test_process test_app test_startup` 41 项组合通过。测试先等待独立本地预热及真实原生日志完成，受管请求仍按原 1.2 秒期限验证一次发送、取消和连接断开；生产策略与期限未变。旧失败和预热尝试保留，不视为正式供应商或企业预算验收。
+
+
+### A04 原检查凭据只读诊断（2026-10-22）
+
+[检查凭据报告](results/litellm-native-check-key-diagnostic-20261022.json)记录 9 项 Java 单元、1 项 PostgreSQL 原日志集成和 1 项 Chromium 响应夹具通过。接口只投影所选原检查，未知、错绑、失败与失权隐藏旧数据，不返回 Key/指纹/完整 metadata。当前主体和执行授权未核验，员工任务/A09/CSV 仍待接通。首轮旧夹具及错误测试标签的失败保留，最终两轮标签资源为空；无真实供应商调用。
+
+
+任务凭据只读增量见[2026-10-22 报告](results/litellm-native-task-key-diagnostic-20261022.json)：1 项入口单元、2 项真实 PG/Redis 集成及 2 项 Chromium 通过。原生适配器和页面非空数据为明确夹具；另有实际 Java HTTP 空任务只读路由验证。不返回 Key/hash/完整 metadata，不写凭据或调用模型。两轮失败及来源边界已归档；A09、CSV、当前主体/授权和正式原生验收仍开放。
+
+A09 已有任务/代次/准入只读增量见[追踪报告](results/litellm-native-task-trace-20261022.json)：1 项入口单元、2 项真实 PG 集成及 3 项 Chromium 通过，类型、lint 和生产构建通过。原准入 ID 为请求身份，不按逻辑参考合并；原生日志仍 UNLINKED，业务结果及采集水位未接入。实际 HTTP 验证空数据路由，非空页面为明确响应夹具。首轮测试根部门约束失败已保留并修正夹具；无原生/供应商调用或费用。四个明确后端容器不存在，a04e2201 浏览器标签资源为空，不作全环境盘点声明。
+
+
+原请求日志查回增量见[2026-10-22 报告](results/litellm-native-task-request-log-20261022.json)：30 项单元、2 项 PG/Redis 集成及 3 项 Chromium 通过，前端类型/lint/构建通过。实际原准入 SQL 与 HTTP 白名单已验，原生适配器/非空页面为明确夹具；本轮无实际 LiteLLM 或供应商调用。缺失/未知清除金额，原始费用保持 UNVERIFIED，不产生持久关联或新推理。首轮限额夹具失败与资源审计文案错误均保留；六个精确后端容器不存在，a04f2201 标签资源为空。
+
+员工凭据当前状态增量见[2026-10-22 报告](results/litellm-native-task-key-current-state-20261022.json)：4 项单元、4 项真实 PG/Redis 集成和 3 项 Chromium 通过，Oxlint/类型/构建通过。当前受信路径、D01 模型授权与活动版本分别显示，版本字符串不丢精度；实际执行授权仍 NOT_CHECKED。生产资格缺真实激活回执的拒绝已验，正向资格与原生 API/页面非空数据为明确夹具。首轮误用 lint 命令和诊断嵌套事务回滚失败保留，修复后原执行绑定拒绝回归通过；八个精确后端容器不存在，a0402201 标签资源为空，无供应商调用或费用。
+
+### 企业概览与原生日记录参考（2026-10-22）
+
+新增企业管理员首页及 `/enterprise/ai/overview`、`/enterprise/ai/usage/summary` 的日期白名单只读查询。固定来源与断言入口见[原生日统计核验](native-source-contract/native-usage-source.md)，两组后端入口如下；本次分三轮运行，原失败与各轮来源分别归档，不代表全量后端通过：
+
+```sh
+cd management/backend
+PATH="/usr/local/bin:$PATH" ./mvnw -B -ntp -Pdev,gen,integration-tests -pl ruoyi-admin -am \
+  -Dtest=NativeUsageApiAdapterTest,NativeUsageReadControllerTest -Dsurefire.failIfNoSpecifiedTests=false \
+  -Dit.test=NativeUsageReadIT -Dfailsafe.failIfNoSpecifiedTests=false verify
+PATH="/usr/local/bin:$PATH" ./mvnw -B -ntp -Pdev,gen,integration-tests -pl ruoyi-admin -am \
+  -Dtest=NoUsageUnitRerun -Dsurefire.failIfNoSpecifiedTests=false \
+  '-Dit.test=NativeV1EnterpriseDevelopmentIT#organizationUsageAggregateUsesActualNativeApiAndEveryKeyWithoutQualifyingCurrencyOrShanghaiDays' \
+  -Dfailsafe.failIfNoSpecifiedTests=false -Ddaswork.native.mock-license=true verify
+```
+
+最终 5 项单元、8 项真实 PG、1 项实际 LiteLLM API、2 项 Chromium 和 6 项离线来源断言通过，前端 Oxlint、源码/测试类型、生产构建通过。浏览器入口为 `tests/e2e/ai-usage-overview.spec.ts`，使用已有 MANAGEMENT_NATIVE_BROWSER 隔离环境。实际 API 仅使用测试专用模拟许可和合成日记录，验证全 Key 总计、诊断/其他企业隔离及预算计数重置不抹历史；浏览器非空记录为响应夹具。首轮 Mockito varargs 夹具错误及表格定位器失败保留，未放宽生产规则。首份前端来源清单包含 .umi 生成文件的验证问题也单独保留，真实来源一致。
+
+日界/token presence/币种均 UNVERIFIED，业务指标/CNY/上海趋势及历史部门范围保留缺口。原生日期标签不是上海日趋势，默认零与空结果不证明真实零使用；不向部门管理员开放企业聚合。七个精确后端容器及三个专属标签的资源清理已确认，详见[机器报告](results/litellm-native-usage-overview-20261022.json)。本轮没有供应商调用、费用、Desktop 或迁移改动，不关闭 L21 或整体计划。
+
+## 企业概览原查询 CSV（2026-10-22）
+
+当前后端：
+
+```sh
+cd management/backend
+./mvnw -B -ntp -Pdev,gen,integration-tests -pl ruoyi-admin -am verify \
+  -Dtest=NativeUsageApiAdapterTest,NativeUsageReadControllerTest,NativeUsageCsvTest,NativeUsageExportControllerTest \
+  -Dsurefire.failIfNoSpecifiedTests=false -Dit.test=NativeUsageReadIT \
+  -Dfailsafe.failIfNoSpecifiedTests=false
+```
+
+8 项单元、14 项真实 PostgreSQL 集成通过；本轮首轮另运行 NativeBaselineIT，14 项通过，包含 V018→V019、故障回滚/重放及旧历史保持。V019 和该迁移测试在后续修复中未变。原生 API、正向会话边缘及应用到期时钟为明确夹具，不声称运行了真实 24 小时到期或原生费用。
+
+```sh
+cd management/frontend
+MANAGEMENT_NATIVE_BROWSER=true ./node_modules/.bin/playwright test tests/e2e/ai-usage-overview.spec.ts --project=chromium --workers=1
+```
+
+3 项 Chromium 通过，使用真实生产 UI/JAR 和独立 Java/PG/Redis。实际 POST 已提交后注入 503，只 GET 原导出；重建 JVM 后沿原页面会话下载同文件，其他 origin 404、篡改签名响应 409。非空原生统计页面仍为响应夹具。Oxlint、应用/测试类型和生产构建通过；末轮仅浏览器测试增加重启断言，生产来源和复用构建逐份一致。
+
+统计 GET 不持久写快照，明确生成才保存有界文件；签名/原会话/范围/期限和 SHA 每次核对。未知数字留空，原生金额保持 UNVERIFIED；10000 行/4 MiB 拒绝截断，最长原 asOf 后 24 小时且受更早应用统计窗口限制。数据库禁止改写及未到期删除，过期批量清理。四轮后端、两轮浏览器和源码分别归档，十个精确测试容器不存在，两个专属浏览器标签的容器/网络/卷为空，详见[CSV 报告](results/litellm-native-usage-csv-20261022.json)。本轮无实际 LiteLLM/供应商调用，无 Desktop 修改；L22 完整统计范围、实际执行准入和全链门禁继续开放。
+
+## 原生耗时来源探针（2026-10-22）
+
+在仓库根目录运行，不启动网关：
+
+```sh
+docker run --rm --network none \
+  --mount type=bind,src="$PWD/management/testing/native-source-contract/check-usage-timing.py",dst=/tmp/probe.py,readonly \
+  --entrypoint python daswork/litellm-native-policy:246c0e12-budget-patch-v1 /tmp/probe.py
+```
+
+固定文件 SHA、原纯 helper 9 项用例及 5 组来源检查通过。采样仅成功/非内部/有效整数毫秒，合法 0 毫秒保留；平均值分母为已计时样本，不能用总请求数。默认 0 无样本时不能显示平均 0，日汇总也不支持 TTFT/P95。探针从固定源文件 AST 提取原函数体，仅延迟类型注解，不复制采样公式；不执行完整写入或实际 API，不证明真实耗时或全部调用覆盖。该来源阶段尚未接应用字段；后续 DTO/页面/CSV 接入见下节。来源探针详见[来源说明](native-source-contract/native-usage-timing-source.md)和[报告](results/litellm-native-usage-timing-source-20261022.json)。镜像身份核对通过，专属 a0442201 标签资源为空，无模型/供应商调用。
+
+## 原生成功调用耗时参考接入（2026-10-22）
+
+沿前述 CSV 后端命令验证 11 项单元、14 项真实 PG；本轮未修改迁移，不重复计算此前迁移基线结果。实际 LiteLLM API 的计时聚合单独执行：
+
+```sh
+cd management/backend
+./mvnw -B -ntp -Pdev,gen,integration-tests -pl ruoyi-admin -am verify \
+  -Dtest=__NoSelectedUnitTest__ -Dsurefire.failIfNoSpecifiedTests=false \
+  '-Dit.test=NativeV1EnterpriseDevelopmentIT#organizationUsageAggregateUsesActualNativeApiAndEveryKeyWithoutQualifyingCurrencyOrShanghaiDays' \
+  -Dfailsafe.failIfNoSpecifiedTests=false -Ddaswork.native.mock-license=true
+```
+
+1 项实际固定 LiteLLM HTTPS/Prisma/PG 用例通过，只使用隔离模拟许可与合成日记录，无供应商模型调用。覆盖全 Key、诊断/其他企业排除、跨日加权、合法 0 毫秒、无样本及预算计数重置不抹历史。它不执行完整耗时写入 worker，也不证明真实模型延迟或全部成功调用覆盖。
+
+原概览 Chromium 入口 3 项通过，额外覆盖无样本/计时异常的局部清值、大数精确平均值、错误平均拒绝及旧 CSV 回执丢失/重启查回下载回归；非空统计为明确响应夹具。生产构建、Oxlint、源码与测试类型通过。真实 API 与浏览器使用同一 JAR，677 份生产 class 未变，全部 19 份迁移未变。五个精确容器不存在，实际 Compose 专属标签 a0452201 的容器/网络/卷为空，审计前两次配置错误记录均保留。详情见[耗时接入报告](results/litellm-native-usage-timing-20261022.json)与 [T01 2.11](../../docs/specs/litellm-a04-t01-contract-checklist.md#211-企业概览原生成功调用耗时参考)。仅成功/非内部有效样本的平均值接入，不关闭 TTFT/P95、正式 CNY、上海日趋势、L21 或整体计划。
+
+
+## 2026-10-22 原请求日志耗时
+
+原请求 `native-log` 白名单 DTO/页面增加单次耗时及未知的首 token 时间。固定版本来源和边界见[来源说明](native-source-contract/native-request-timing-source.md)，合同见 [T01 2.12](../../docs/specs/litellm-a04-t01-contract-checklist.md#212-原请求原生日志耗时参考)。后端定向命令：
+
+```sh
+cd management/backend
+./mvnw -B -ntp -Pdev,gen,integration-tests -pl ruoyi-admin -am verify \
+  -Dtest=NativeV1AdminAdapterTest,NativeModelCheckSpendLogReadServiceTest \
+  -Dsurefire.failIfNoSpecifiedTests=false \
+  '-Dit.test=NativeExecutionCredentialIT#webOriginalRequestLogUsesCommittedOwnerOutsidePgAndNeverInfersZeroOrBusinessSuccess,NativeV1EnterpriseDevelopmentIT#originalSpendLogTimingUsesActualNativeIntegerAndTimestampFallbackWithoutModelCalls' \
+  -Dfailsafe.failIfNoSpecifiedTests=false -Ddaswork.native.mock-license=true
+```
+
+36 项单元、1 项真实 PG/Redis 原权限回归及 1 项实际 LiteLLM API 通过。实际 API 用隔离模拟许可与合成 SpendLogs，记录 1234 毫秒原样保留、合法零保留、空字段原生回退 2000、负字段只隐藏耗时。该用例不执行模型或完整日志 writer，不证明真实 Provider 延迟、正式授权或人民币。
+
+浏览器入口是 `tests/e2e/ai-task-trace.spec.ts` 和 `tests/e2e/ai-task-key-diagnostic.spec.ts`，同前述 `MANAGEMENT_NATIVE_BROWSER=true` 隔离运行，共 3 项通过；非空日志为明确响应夹具，实际 Java HTTP/PG/Redis 验登录与只读边界。前端 Oxlint、源码/测试 TypeScript、生产构建通过；pnpm 启动器因 fetch 失败未进入检查，后续直接运行已有 node_modules 中的对应工具，不修改依赖。源码在各次检查前冻结，最终 JAR/678 class/61 构建文件一致，19 份迁移未改。首轮断言范围导致的测试编译失败和首轮审计容器数量预期错误保留；第二次审计确认六个精确容器及本轮两个专属标签均已清理。完整命令、归档和未验证范围见[机器报告](results/litellm-native-request-timing-20261022.json)。
+
+## 同代次首次换 Key 内部准备（2026-10-22）
+
+在 `management/backend` 使用 Java 21 和本机 Docker，可复现本轮选定范围：
+
+```sh
+./mvnw -o -B -ntp -Pdev,gen,integration-tests -pl ruoyi-admin -am verify \
+  -Dtest=NativeCredentialApiAdapterTest -Dsurefire.failIfNoSpecifiedTests=false \
+  '-Dit.test=NativeTurnActivationIT#businessReplacement*+businessAuthority*,NativeBaselineIT,NativeExecutionCredentialIT' \
+  -Dfailsafe.failIfNoSpecifiedTests=false
+```
+
+本轮第二次运行上述范围有 72 项集成通过和 1 项旧迁移数量断言失败；第三次只复测修正后的 `NativeExecutionCredentialIT#nativeBaselineRepeatPreservesUnsentOwnerWithoutInventingReadiness`，通过后合计 73 项不同集成检查。生产 class 保持相同，没有重复计数或完整后端/Desktop 通过声明。原生 API、价格和登录传输为显式夹具；没有 LiteLLM 或供应商模型调用。完整原始记录及每轮源码冻结见[报告](results/litellm-native-key-replacement-intent-20261022.json)。此内部准备没有真实 Key/采用/撤旧，不能计作 G01/G02 验收。
+
+## 同代次签名续租与候选控制回归
+
+本轮分开运行以下范围；先冻结源码，使用当前 JDK21 与 Node/Docker PATH，并为回环 HTTP/HTTPS 和隔离 Testcontainers 使用已授权的本地测试执行：
+
+```bash
+./mvnw -o -B -ntp -Pdev,gen,integration-tests -pl ruoyi-admin -am verify \
+  -Dtest=DesktopCredentialReplacementProofTest,NativeCredentialApiAdapterTest \
+  -Dsurefire.failIfNoSpecifiedTests=false \
+  '-Dit.test=NativeTurnActivationIT#businessSignedReplacement*+businessReplacement*+businessAuthority*,NativeBaselineIT,EnterpriseContractIT#replacement*' \
+  -Dfailsafe.failIfNoSpecifiedTests=false
+```
+
+第二轮 8 项单元通过，16 项基线/27 项原业务全部通过；新范围的审计投影错误和 HTTP 旧迁移夹具错误保留于报告。修复后第三轮定向复测：
+
+```bash
+./mvnw -o -B -ntp -Pdev,gen,integration-tests -pl ruoyi-admin -am verify \
+  -Dtest=DesktopCredentialReplacementProofTest,DesktopCredentialAuditMetadataTest,NativeCredentialApiAdapterTest \
+  -Dsurefire.failIfNoSpecifiedTests=false \
+  '-Dit.test=NativeTurnActivationIT#businessSignedReplacement*,EnterpriseContractIT#replacement*+credentialQuotasCrossOperationNamespacesAndDatabaseConsumptionRemainClosed+signedCredentialIssueAndClaimRefusalsAreDurableOwnerScopedAndNeverContainMaterial' \
+  -Dfailsafe.failIfNoSpecifiedTests=false
+```
+
+第三轮 10 项单元和 24 项集成通过，包括新增陈旧版本/序列、旧未发送签名归属和已过期挑战。合计 10 项单元、67 项不同集成最终通过，不合并为一次完整后端/Desktop 套件通过。全部 14 个精确 Testcontainers 已确认不存在；无 LiteLLM/供应商调用或共享环境迁移。源码、失败、原日志/JUnit、二进制/资源摘要见[报告](results/litellm-native-key-replacement-control-20261023.json)。
+
+## 候选 Key 独立签发与一次领取回归
+
+在 `management/backend` 使用前述 JDK21、Node/Docker PATH 和获准的本地 HTTP/HTTPS/Testcontainers 执行。每轮先冻结来源，第一轮运行：
+
+```bash
+./mvnw -o -B -ntp -Pdev,gen,integration-tests -pl ruoyi-admin -am verify \
+  -Dtest=DesktopReplacementKeyProofTest,DesktopCredentialAuditMetadataTest,NativeCredentialApiAdapterTest \
+  -Dsurefire.failIfNoSpecifiedTests=false \
+  '-Dit.test=NativeTurnActivationIT#businessReplacementKey*+businessSignedReplacement*+businessReplacement*,NativeExecutionCredentialIT,NativeBaselineIT,EnterpriseContractIT#replacementKeyHttp*+credentialQuotasCrossOperationNamespacesAndDatabaseConsumptionRemainClosed+signedCredentialIssueAndClaimRefusalsAreDurableOwnerScopedAndNeverContainMaterial' \
+  -Dfailsafe.failIfNoSpecifiedTests=false
+```
+
+第一轮 10 单元通过，99 集成中 90 通过、2 失败/7 错误。新夹具的版本 2 与真实激活后的任务版本 3 不匹配，导致正向及撤权检查提前拒绝。只修测试为读取实际当前版本，增加陈旧版本/序列拒绝和模拟异常清零，生产规则不变；第二轮仅复测新范围：
+
+```bash
+./mvnw -o -B -ntp -Pdev,gen,integration-tests -pl ruoyi-admin -am verify \
+  -Dtest=DesktopReplacementKeyProofTest,DesktopCredentialAuditMetadataTest,NativeCredentialApiAdapterTest \
+  -Dsurefire.failIfNoSpecifiedTests=false \
+  '-Dit.test=NativeTurnActivationIT#businessReplacementKey*' \
+  -Dfailsafe.failIfNoSpecifiedTests=false
+```
+
+第二轮 10 单元和 14 集成全部通过，全部 696 份生产 class 与第一轮一致；合计 10 单元、101 项不同集成最终通过，不是完整后端或 Desktop 套件。正向业务测试使用实际 PG/加密 Redis 和显式原生 API/登录模拟，HTTP 验证签名拒绝、归属、限流、路由及回滚；不证明 Main 已接线或真实 LiteLLM 已采用。两轮原源码、失败、日志/JUnit、15 个精确容器回收和零供应商增量见[报告](results/litellm-native-key-replacement-delivery-20261023.json)。
+
+## 原生认证来源与候选受限暂扣回归
+
+在 `management/backend` 使用前述 JDK21、Node/Docker PATH 和获准的本机隔离 Testcontainers 执行；先冻结来源：
+
+```bash
+./mvnw -o -B -ntp -Pdev,gen,integration-tests -pl ruoyi-admin -am verify \
+  -Dtest=DesktopReplacementKeyProofTest,DesktopCredentialAuditMetadataTest,NativeCredentialApiAdapterTest \
+  -Dsurefire.failIfNoSpecifiedTests=false \
+  '-Dit.test=NativeBaselineIT,NativeTurnActivationIT#businessCandidateObservation*+businessAuthority*+businessDiscoveryFindsOnlyThePendingExactTurnAndCannotGrantSend+businessDiscoveryRejectsRetargetedBusinessScopeAndDoesNotChooseAnotherTurn+businessDiscoveryNeverLeaksAnotherActorEnterpriseSessionOrAuthVersion+authenticated*+actualMtlsHttpHoldsForMainAndConcurrentClaimsCannotRecoverLostPermission' \
+  -Dfailsafe.failIfNoSpecifiedTests=false
+```
+
+10 项单元及 51 项不同集成通过。V023 新表与候选守卫的升级/重复执行/故障回滚、实际 PG/Redis 候选认证、并发与晚期撤权回滚、原业务发现隔离及实际 mTLS 原发送链均包含在此范围。原生 API 和登录仍为显式夹具，不是 Electron/Main 换 Key 或实际 LiteLLM 采用；未运行完整后端/Desktop 套件。原始来源、JUnit、二进制、精确容器回收及零供应商增量见[报告](results/litellm-native-key-authentication-observation-20261023.json)。
+
+## 首次候选签名采用与原子撤旧回归
+
+在 `management/backend` 使用前述 JDK21、Node/Docker PATH 和获准本机隔离 Testcontainers，先冻结来源：
+
+```bash
+./mvnw -o -B -ntp -Pdev,gen,integration-tests -pl ruoyi-admin -am verify \
+  -Dtest=DesktopReplacementKeyProofTest,DesktopCredentialAuditMetadataTest,NativeCredentialApiAdapterTest \
+  -Dsurefire.failIfNoSpecifiedTests=false \
+  '-Dit.test=NativeBaselineIT,NativeTurnActivationIT#businessCandidateAdoption*+businessGoalCandidateAdoption*+businessCandidateObservation*+businessAuthority*+businessDiscoveryFindsOnlyThePendingExactTurnAndCannotGrantSend+businessDiscoveryRejectsRetargetedBusinessScopeAndDoesNotChooseAnotherTurn+businessDiscoveryNeverLeaksAnotherActorEnterpriseSessionOrAuthVersion+authenticated*+actualMtlsHttpHoldsForMainAndConcurrentClaimsCannotRecoverLostPermission' \
+  -Dfailsafe.failIfNoSpecifiedTests=false
+```
+
+10 单元、65 集成通过。覆盖 V024 安装/升级/故障回滚、签名采用与旧业务撤权原子提交、来源撤回/审计失败整体回滚、并发采用一次、原结果查询、旧已发送收尾、新 Key 在旧原生清理确认后继续请求及后续 GOAL turn，并保留当前业务源/发现/原 mTLS 一次发送回归。原生 API/登录为明确夹具，未运行 Electron 自动轮换、真实 LiteLLM/供应商或全套后端/Desktop 检查。原始来源、JUnit、二进制、精确容器回收和零供应商增量见[报告](results/litellm-native-key-adoption-20261023.json)。
+
+## 轮换 Key 的签名清理回归
+
+在 `management/backend` 使用前述 JDK21、Node/Docker PATH 和获准本机隔离 Testcontainers，逐轮先冻结来源；原完整命令和每轮失败/修复范围保留在[报告](results/litellm-native-key-cleanup-20261023.json)。首轮范围：
+
+```bash
+./mvnw -o -B -ntp -Pdev,gen,integration-tests -pl ruoyi-admin -am verify \
+  -Dtest=DesktopReplacementKeyProofTest,DesktopCredentialCleanupProofTest,DesktopCredentialAuditMetadataTest,NativeCredentialApiAdapterTest \
+  -Dsurefire.failIfNoSpecifiedTests=false \
+  '-Dit.test=NativeBaselineIT,NativeTurnActivationIT#businessReplacementCleanup*+businessSignedCredentialCleanup*+businessCandidateAdoption*+businessGoalCandidateAdoption*+actualMtlsHttpHoldsForMainAndConcurrentClaimsCannotRecoverLostPermission,EnterpriseContractIT#signedCleanupUnknownSourceCommitsOnlyOriginalRefusalAndSupportsFreshOwnerRead+cleanupRejectsRetargetingForgeryAndInjectedMaterialBeforeConsumption+cleanupAuditFailureCannotLeaveAConsumedSignatureOrReceipt' \
+  -Dfailsafe.failIfNoSpecifiedTests=false
+```
+
+12 单元、55 项不同集成最终通过。首轮保留 1 项测试夹具重设桩导致的空指针错误；只修测试后，原失败项定向复测通过，697 份生产 class 的 SHA-256 两轮一致。上述通过数按不同用例汇总，不表示一次整套通过。 覆盖 V025 安装/升级/回滚、原签发动作兼容、候选清理、业务失权/新会话、PENDING/原查询、并发、目标不可替换和审计/晚期会话回滚，同时回归实际采用及原 HTTP/mTLS。原生 API/登录为明确夹具，未运行 Electron 自动清理、真实 LiteLLM/供应商或完整后端/Desktop 套件。
+
+修复后仅定向复测下列原范围，单元参数同上，未把首轮失败改写为一次整套通过：
+
+```text
+-Dit.test=NativeTurnActivationIT#businessReplacementCleanupDeleteWithoutAcknowledgmentStaysPendingAndGetDoesNotRetry
+```
+
+## L09 Main 轮换签名客户端（2026-10-23）
+
+Main 已补独立签名续租、候选 ISSUE/CLAIM 和原操作只读恢复。先保存冻结意图，再取挑战签名；候选动作绑定原接受续租、任务版本/租约序列、当前会话/实例及精确候选/交付。丢响应或领取回调失败只查原号，不重发或重领；受限字节消费者校验无缓存合同并清零材料，Renderer 无新增入口。
+
+新增 16 项 proof 与 44 项客户端测试，另回归原身份 115 项；修正新测试的 null 参数、未用变量和返回类型后，包含两份未修改图像测试的最终定向 191 项通过。首轮完整 npm test 的 Vitest 为 3726 通过、2 失败、3 跳过；两份失败文件不在本次改动内，原文件串行复测全通过，未改变超时或断言，完整套件仍记失败，不推断根因。后续未被 npm test 执行的发布/参考分析/Codex 脚本已单独运行，44/10/35 项通过。最终类型检查通过，完整 lint 0 错误/582 警告，本次四份代码文件 0 错误/0 警告；运行时边界和协议合同校验通过。
+
+两轮各冻结 1829 份来源；轮次间只改两份新测试，Main 生产代码 SHA-256 相同，原始命令/失败/日志/JSON 与 Node 身份均保留。没有运行实际 Java/PG/Redis、Electron 换 Key、LiteLLM 或供应商链路，未修改 app-server 或共享 Compose。供应商新增调用 0、费用 CNY0.00，累计 CNY1.00 上限不重置。TaskService 自动调用、持久轮换日志、私有通道/原生缓存、多次采用链及自动/结束清理仍待开发，到期停止和 L09/G01/G02 门禁保留。
+
+来源与原始结果：
+
+- 改动前：`/tmp/litellm-a04-main-rotation-before-20261023`（1826 文件）和 `-before-documents-20261023`（六份文档）。
+- 第一轮：`/tmp/litellm-a04-main-rotation-attempt-01-20261023`。初次命令路径重复导致 exit 127，修正调用后 175 项通过；完整套件、类型和 lint 原失败保留。
+- 第二轮：`/tmp/litellm-a04-main-rotation-attempt-02-20261023`。只修两份新测试，191 项与静态/脚本检查通过；未重新宣称完整 npm test 成功。
+- 各轮 `sources.json`、`commands.json`、`.log` 和 Vitest JSON 均保存；Java 固定向量来源与先前 Java 冻结内容相同。最终文件清单见 `...-final-documents-20261023/manifest.json`。
+
+复现命令使用 Node 22.23.2，在仓库根目录运行；测试所需本机临时进程/回环端口按当前环境授权执行：
+
+```sh
+npm --prefix desktop-app run test:unit -- src/main/taskExecution/DesktopCredentialReplacementProof.test.ts src/main/taskExecution/ExecutionIdentityReplacement.test.ts src/main/taskExecution/ExecutionIdentity.test.ts tests/e2e/support/r07RenderMetrics.test.ts src/renderer/src/components/images/ImagePreviewDialog.test.tsx --maxWorkers=1
+npm --prefix desktop-app run typecheck
+npm --prefix desktop-app run lint
+npm --prefix desktop-app test
+npm --prefix desktop-app run test:release-contract
+npm --prefix desktop-app run test:reference-analysis
+npm --prefix desktop-app run test:codex-verifiers
+npm --prefix desktop-app run verify:codex-native-runtime-boundaries
+npm --prefix desktop-app run verify:codex-app-server-protocol-contract
+```
+
+完整测试原失败不能用后续定向通过覆盖。详细数字、边界与生产摘要见[报告](results/litellm-native-main-replacement-client-20261023.json)。
+
+## L09 Main 轮换持久日志（2026-10-23）
+
+独立续租/候选 ISSUE/CLAIM 的意图、回执及交付状态已接 ThreadOwnerStore 原子持久入口，普通任务保存不会覆盖并发进展；同号重开只返回元数据。ACTIVE/已确认/原期限检查只约束新意图，迟到原回执可保留；这不连接自动轮换或证明原生采用。新旧 Key、原准备/turn、任务限额和到期停止语义不改。
+
+新增 28 项日志用例通过；完整 Desktop 为 3753 通过、3 失败、3 跳过，未记整套通过。三份未改动失败文件原样串行复测为 135 通过、1 失败：图表/历史回放两文件 128 项通过，诊断文件 7 通过/1 失败，原 no-stream-deltas 通过，但正向套件返回 UNKNOWN，根因未确定。最终类型检查、完整 lint（0 错误/582 警告）、44/10/35 项 Node 合约和运行时/协议检查通过。
+
+首轮 290 项通过后补预留编号校验；第二轮 28 项通过，保留一项新测试夹具多带字段的类型失败，删除该字段后最终静态检查通过，生产代码相同。完整及串行原始失败均保留，不修改生产期限、测试超时或断言。诊断根因未定，完整 Goal/L09/G01/G02/L23 继续开放。
+
+来源与结果：
+
+- 改动前：`/tmp/litellm-a04-main-rotation-journal-before-20261023`（1829 份范围内来源）与 `-before-documents-20261023`（六份文档）。
+- 三轮：`/tmp/litellm-a04-main-rotation-journal-attempt-01-20261023`、`-attempt-02-20261023`、`-attempt-03-20261023`，每轮 1830 份范围内来源；`sources.json`、`commands.json`、日志/逐例 JSON 及 evidence manifest 保留。范围不包含所有依赖/外部测试资产，详见报告；图表支持文件在运行后留档并核对与 HEAD 字节一致，不宣称它已在启动前冻结。
+- 最终文档/报告清单：`/tmp/litellm-a04-main-rotation-journal-final-documents-20261023/manifest.json`。供应商新增调用 0、费用 CNY0.00，累计 CNY1.00 上限不重置。
+
+复现命令使用 Node 22.23.2，在仓库根目录运行：
+
+```sh
+npm --prefix desktop-app run test:unit -- src/main/taskExecution/TaskService.test.ts -t 'atomic Main credential rotation journal' --maxWorkers=1
+npm --prefix desktop-app run typecheck
+npm --prefix desktop-app run lint
+npm --prefix desktop-app test
+npm --prefix desktop-app run test:unit -- src/renderer/src/App.test.tsx src/main/taskExecution/NativeDiagnosticSuiteRunner.test.ts tests/e2e/support/r07RenderMetrics.test.ts --maxWorkers=1
+npm --prefix desktop-app run test:release-contract
+npm --prefix desktop-app run test:reference-analysis
+npm --prefix desktop-app run test:codex-verifiers
+npm --prefix desktop-app run verify:codex-native-runtime-boundaries
+npm --prefix desktop-app run verify:codex-app-server-protocol-contract
+```
+
+本轮没有运行 Java/PG/Redis、真实 Electron 换 Key、LiteLLM 或供应商；登录/原生 turn/hold/回执/材料接收者均为明确单元夹具，SecretStorage 为测试 codec，不是 OS 安全存储验收。详见[报告](results/litellm-native-main-rotation-journal-20261023.json)。
+
+## L09 候选通道与诊断回归（2026-10-23）
+
+实际固定 helper/本机 socket 验证下一次 GET 返回候选，覆盖旧 RAM 清零、交付取消不误撤缓存、原创建授权上限、原执行者退出/撤权、错归属和重复消费。回执、业务来源及材料为明确夹具，不称已有 app-server 缓存或真实网关采用。TaskService 自动调用及运行中期限/hold 接线待完成；原 turn/任务不续长。见[通道报告](results/litellm-native-main-candidate-channel-20261023.json)与 [T01 2.21](../../docs/specs/litellm-a04-t01-contract-checklist.md#221-main-候选私有通道交付)。
+
+新增 29 项包含在四文件 374 项定向通过中。首轮保留测试辅助函数缺少显式返回类型的 lint 错误，补测试类型后另行冻结，生产 SHA 不变。两轮命令、输出及来源分别在 `/tmp/litellm-a04-main-candidate-channel-attempt-01-20261023` 与 `-attempt-02-20261023`，每轮 1831 份范围内来源；不包含全部依赖及范围外测试资产。
+
+诊断回归冻结于 `/tmp/litellm-a04-diagnostic-wait-{red,green,trace,trace-02,final}-20261023`；green 命名轮仍有 2 项失败，不能读作通过。保留受控慢提交 RED、确认监控异常、双取时错误及全部重复失败。最终 19 项及三轮各 9 项、类型检查和改动文件 lint 通过，见[诊断报告](results/litellm-native-diagnostic-confirmation-wait-20261023.json)。
+
+第一轮完整 3785 通过、1 失败、3 跳过：实际终态后独立期限计时器在结果/日志收尾时仍触发。原 250/300 毫秒的可控回归在旧生产代码上稳定失败，`/tmp/litellm-a04-main-candidate-channel-deadline-red-20261023` 保留 RED；随后修复 NativeExecution 的即时终态清理并冻结第三轮 `-attempt-03-20261023`，7 项期限检查通过。运行中双时钟期限、断言和超时不放宽，最终完整结果见通道报告。
+
+未运行 Java/PG/Redis、真实 Electron/app-server 换 Key 或 LiteLLM/供应商。新增调用 0、费用 CNY0.00，累计 CNY1.00 上限不重置。最终文档/报告清单为 `/tmp/litellm-a04-main-candidate-channel-final-documents-20261023/manifest.json`。
+
+最终完整 Desktop 基线通过：3786 项通过、3 项跳过，316 份测试文件通过、3 份跳过；后续 44/10/35 项 Node 合约全部通过。最终类型检查、完整 lint（0 错误/582 警告）及原生运行时/协议检查通过。完整 Goal、L09/G01/G02 和整链 L23 仍开放。
+
+## 在途期限与候选自然到期回归（2026-10-23）
+
+原 Java 进程实际结束后，4 项单元、50 项 `NativeTurnActivationIT` 通过；2314 份冻结源文件未变。固定 core 1.106.0 / enterprise 0.1.76 的独立策略补丁 118 项通过，已安装精确字节并固定新镜像，8 个生产模块一致；脚本 ESLint 通过。两次失败的原档保留，不能以最终通过覆盖历史失败。
+
+```sh
+cd management/backend
+./mvnw -o -B -ntp -Pdev,gen,integration-tests -pl ruoyi-admin -am verify -Dtest=NativeDiagnosticSuiteOutcomeTest -Dsurefire.failIfNoSpecifiedTests=false '-Dit.test=NativeTurnActivationIT#businessSentExecution*+businessAuthority*+businessCandidate*' -Dfailsafe.failIfNoSpecifiedTests=false
+```
+
+桌面联验沿用上文实际 Java 桌面前提和原有诊断/员工/轮换开关；合并网关回归时选择 `-Dit.test=NativeDiagnosticWorkbenchIT,NativeGatewayTransportIT` 并显式开启 `-Ddaswork.native.gateway-transport=true`，以免网关项被跳过。使用开发测试许可和本机合成响应，不请求真实供应商。当前自动采用尚未通过，详见[轮换报告](results/litellm-native-automatic-rotation-workbench-20261023.json)与[开发记录](../../docs/specs/litellm-a04-development-20261023.md)。
+
+## 管理员只读权限同步状态（2026-10-25）
+
+新增只读 API 和 A04 授权页状态组件，严格区分计算、写入回执、读回及完整网关生效，保留历史旧 Key 清理。86 项 Java 检查一次通过，5 个不同 Chromium 用例跨三轮通过，前端静态检查及生产构建通过。浏览器两轮失败及仅修测试的复测均保留，不能描述为一次完整浏览器套件通过。见[状态组件报告](results/litellm-native-permission-status-20261025.json)与[开发记录](../../docs/specs/litellm-a04-development-20261025.md#第五轮管理员只读权限同步状态)。
+
+后端复现（从 `management/backend` 执行）：
+
+```sh
+PATH="/usr/local/bin:$PATH" ./mvnw -o -B -ntp -Pdev,gen,integration-tests -pl ruoyi-admin -am verify \
+  -Dtest=NativeModelPermissionReadControllerTest,NativeModelPermissionProjectionTest,ModelGrantEvaluatorTest \
+  -Dsurefire.failIfNoSpecifiedTests=false \
+  '-Dit.test=ModelGrantIT,NativeBaselineIT,NativeExecutionCredentialIT#permission*' \
+  -Dfailsafe.failIfNoSpecifiedTests=false
+```
+
+浏览器需先具备本轮后端 JAR 和前端生产构建，从 `management/frontend` 执行；省略 `MANAGEMENT_TEST_RUN_ID` 时配置自动生成新的八位小写十六进制标识，测试自动创建及清理独立 Compose 项目：
+
+```sh
+PATH="/usr/local/bin:$PATH" MANAGEMENT_NATIVE_BROWSER=true \
+  node node_modules/@playwright/test/cli.js test \
+  tests/e2e/ai-native-permission-sync.spec.ts --project=chromium
+```
+
+本机 pnpm 入口在下载项目指定版本前失败，未安装依赖或改锁文件；报告记录使用已安装本地 oxlint、Umi、TypeScript 执行的等效静态与构建检查。后端原生接口/资格及三项浏览器响应为明确夹具，本轮不调用 LiteLLM 或供应商，不修改 Desktop 或共享部署，不关闭完整生效、签发/采用门禁、PF01–PF08 或 L23。
+
+## 原进程 Team 成功回执恢复（2026-10-25）
+
+组件验证从 `management/backend` 执行：
+
+```sh
+PATH="/usr/local/bin:$PATH" ./mvnw -o -B -ntp -Pdev,gen,integration-tests -pl ruoyi-admin -am verify \
+  -Dtest=NativeV1AdminAdapterTest,NativeModelAccessContractTest,NativeV1ContractsTest,NativeModelPermissionProjectionTest,ModelGrantEvaluatorTest,NativeModelPermissionReadControllerTest \
+  -Dsurefire.failIfNoSpecifiedTests=false \
+  '-Dit.test=ModelGrantIT,NativeBaselineIT,NativeExecutionCredentialIT#permission*' \
+  -Dfailsafe.failIfNoSpecifiedTests=false
+```
+
+实际固定原生入口验证需先从仓库根目录构建本轮策略镜像，保留实际镜像 ID；只使用已有原生基座，不更新共享 Compose：
+
+```sh
+docker build --network none --pull=false \
+  --file management/litellm-runtime/native-policy-v1/Dockerfile \
+  --tag daswork/litellm-native-policy:246c0e12-permission-recovery-20261025 \
+  --iidfile /tmp/daswork-team-recovery-image-id \
+  management/litellm-runtime/native-policy-v1
+NATIVE_TEAM_RECOVERY_IMAGE_ID="$(cat /tmp/daswork-team-recovery-image-id)"
+cd management/backend
+PATH="/usr/local/bin:$PATH" ./mvnw -o -B -ntp -Pdev,gen,integration-tests -pl ruoyi-admin -am verify \
+  -Dtest=NativeTeamPermissionRecoveryIT -Dsurefire.failIfNoSpecifiedTests=false \
+  -Dit.test=NativeTeamPermissionRecoveryIT -Dfailsafe.failIfNoSpecifiedTests=false \
+  -Ddaswork.native.team-recovery=true \
+  -Ddaswork.native.team-recovery-image=daswork/litellm-native-policy:246c0e12-permission-recovery-20261025 \
+  -Ddaswork.native.team-recovery-image-id="$NATIVE_TEAM_RECOVERY_IMAGE_ID"
+```
+
+该用例使用独立原生 PostgreSQL、真实 HTTPS/pin 和固定 ASGI 工厂，主体为明确 SQL 夹具；计数表位于独立 fixture schema。TLS 请求先通过另一条只读查询确认原进程已受理，再关闭连接且不读取响应；后续只查询原结果，不重发。核对重复写入、空权限及同地址原生重启，九个实际策略模块和原生清单必须匹配当前源码。没有许可覆盖或供应商推理，不证明企业预算或完整服务/缓存生效。
+
+当前 140 项 Java 组件、135 项 Python 全量策略回归在第一轮通过；实际入口新增一项在第四轮通过。第二、三轮分别保留未确认收件的连接夹具错误和 public 计数表触发 Prisma 重启保护的失败，四轮 721 份企业生产 class 相同。18 个 Testcontainers 及 Python 测试容器已清理，未升级共享 Compose。逐轮原始结果和全部命令见[回执恢复报告](results/litellm-native-permission-original-response-20261025.json)及[当日开发记录](../../docs/specs/litellm-a04-development-20261025.md#第六轮原进程成功回执查回)。该组件不关闭 PF02、原进程不可用的恢复、签发/采用门禁或完整执行计划。
+
+## 后台资格变化重算（2026-10-25）
+
+从 `management/backend` 执行：
+
+```sh
+PATH="/usr/local/bin:$PATH" ./mvnw -o -B -ntp -Pdev,gen,integration-tests -pl ruoyi-admin -am verify \
+  -Dtest=ModelGrantEvaluatorTest,NativeModelPermissionProjectionTest,NativeModelPermissionReadControllerTest,NativeModelActivationControllerTest \
+  -Dsurefire.failIfNoSpecifiedTests=false \
+  '-Dit.test=ModelGrantIT,NativeBaselineIT,NativeExecutionCredentialIT#permission*,NativeModelActivationIT,NativeTurnActivationIT' \
+  -Dfailsafe.failIfNoSpecifiedTests=false
+```
+
+用例验证没有业务事件时的资格到期、故障、恢复、稳定轮跳过组织读取、并发消费者和原 Key 撤权/清理；迁移验证包含 V034→V035 末尾故障回滚、重试/重复安装、旧历史及函数保持和历史 NULL 不补造。使用真实 PostgreSQL/加密 Redis；资格来源、原生 Team/Key API 包含明确夹具，生产资格服务的到期项使用显式 SERVING_FLEET 权威夹具，不证明实际全部原生进程/认证缓存已撤权。未修改 Desktop、前端或 Python 策略，未调用供应商或更新共享 Compose。
+
+该轮一次构建成功：442 项通过（12 单元、430 集成）、9 项显式开关跳过，零失败/错误；完整 Turn 类 300 项通过已含在其中。457 份受测输入稳定、722 份企业 class 与 Boot JAR 一致，12 个原容器 ID 均不存在。逐用例、跳过原因及命令见[后台资格报告](results/litellm-native-permission-eligibility-20261025.json)。这不关闭实际原生缓存/全范围、等待 Main 中撤权、签发采用或 PF01–PF08。
+
+## 等待 Main 期间的业务撤权（2026-10-25）
+
+从 `management/backend` 执行：
+
+```sh
+PATH="/usr/local/bin:$PATH" ./mvnw -o -B -ntp -Pdev,gen,integration-tests -pl ruoyi-admin -am verify \
+  -Dtest=NativeModelPermissionProjectionTest -Dsurefire.failIfNoSpecifiedTests=false \
+  '-Dit.test=NativeTurnActivationIT#businessPermissionRecalculation*+businessAuthorityRejectsGrantWithdrawalBeforeObservation+businessAuthorityRejectsGrantWithdrawalAfterConfirmation+businessAuthorityRejectsNativeKeyWithdrawalBeforeClaim+businessAuthorityRejectsChangedDepartmentBinding+businessCandidateAdoptionKeepsOldInFlightRequestAndOriginalLostReplyFacts' \
+  -Dfailsafe.failIfNoSpecifiedTests=false
+```
+
+四项新用例组合 HELD/CONFIRMED 与授权撤销/资格失效，通过生产预览/保存及后台计算撤销原 Key；恢复允许集合后原确认、发送及新请求仍被拒绝，原 hold 没有 SEND_CLAIMED 或额外激活。来源拒绝没有 Java 目录调用，不推断 SQL helper 扫描；既有候选采用后旧在途 UNKNOWN/收尾保持可用。
+
+本轮 7 单元、9 集成共 16 项一次全部通过，零跳过/失败；只有测试源码变化，722 份企业生产 class 与上一轮一致，3 个原容器均不存在。最初取证 helper 的相对路径断言已在编译阶段修正，同一 Maven 进程继续。原 XML、摘要及边界见[报告](results/litellm-native-permission-pending-hold-20261025.json)。原生 Key/正向运行时/资格含明确夹具，未运行实际原生 HTTP/Main、供应商或共享 Compose，不关闭真实等待中撤权、缓存/全范围或新 PF03/PF04。
+
+## 原生认证后等待请求撤权（2026-10-25）
+
+复用已按当前源码构建并核对实际 ID 的策略镜像，从 `management/backend` 执行：
+
+```sh
+PATH="/usr/local/bin:$PATH" ./mvnw -o -B -ntp -Pdev,gen,integration-tests -pl ruoyi-admin -am verify \
+  -Dtest=NativeModelPermissionProjectionTest -Dsurefire.failIfNoSpecifiedTests=false \
+  '-Dit.test=NativeTurnActivationIT#businessActualNativeWaitingPermissionRecalculationRefusesRevokedKeyOverMtls+businessActualNativeHoldConfirmAndSendOverMtls+businessPermissionRecalculationRevokesWaitingRequestAndRestoreCannotReviveItsKey' \
+  -Dfailsafe.failIfNoSpecifiedTests=false \
+  -Ddaswork.native.permission-wait=true -Ddaswork.native.normal-calls=true \
+  -Ddaswork.native.normal-image=daswork/litellm-native-policy:246c0e12-permission-recovery-20261025 \
+  -Ddaswork.native.normal-image-id=sha256:8ddb622049bb651c866e1ddb1ef4ba85ea10f44e84dae40201e42d242d981b03
+```
+
+四项新用例在实际原生认证和 ASGI/策略等待后连接生产权限保存、计算与原 Key 撤权，覆盖 HELD/CONFIRMED 和授权/资格变化；恢复允许集合后释放原请求，再以同 Key 发起新请求，两者均被拒绝，上游发送数为零。测试 barrier 只延迟真实回执交付，不替换响应或放宽原 hold/控制期限。新场景的实际原生 Key 限定所选单模型，原删除保持 PENDING，不能将此拒绝记成完整原生缓存失效。
+
+该轮 7 单元、14 集成共 **21 项一次全部通过**，包含原 JSON/SSE、丢回执、撤权、Provider 401 及原 120 秒任务到期取消六场景和四项 Java 组件回归。468 份输入稳定、722 份生产 class/JAR 匹配且与上一轮一致，20 份探针结果/诊断及 XML 已保存，14 个原容器均不存在。全部四次 Provider 发送到本地夹具，供应商调用和新增费用为零；未重建镜像或改共享 Compose。详见[报告](results/litellm-native-permission-authenticated-wait-20261025.json)。
+
+原生入站使用实际 ASGI transport，Java 控制端与 Provider 使用实际网络；外部原生 TCP/TLS、真实 Main/Codex、当前业务 Key 签发/交付、完整服务实例及缓存生效均未因此验收。正向业务/价格/运行时、资格来源含明确夹具。旧 D01 和独立领取仍保留，PF03/PF04 新事务及正式企业预算仍待完成。
+
+## 生产权限同步与原生认证缓存（2026-10-25）
+
+`ModelGrantIT.productionPermissionSyncUpdatesNativeWarmKeyRestrictionsWithoutWaitingForTtl` 连接真实授权预览/保存、D01 变化计算、生产持久 Team 同步消费者、固定 LiteLLM HTTPS/原生认证及已预热缓存。三个单路由 Key 覆盖父级收窄传至子部门、未受影响部门及空集 blocked；12 次请求中 3 次原生拒绝、9 次认证后由明确夹具中止，实际更新 3 次 Team，不等待 TTL。
+
+从 `management/backend` 运行最后定向复测的实际命令：
+
+```bash
+PATH="/usr/local/bin:$PATH" ./mvnw -o -B -ntp -Pdev,gen,integration-tests -pl ruoyi-admin -am verify \
+  -Dtest=NativeModelPermissionProjectionTest -Dsurefire.failIfNoSpecifiedTests=false \
+  '-Dit.test=ModelGrantIT#productionPermissionSyncUpdatesNativeWarmKeyRestrictionsWithoutWaitingForTtl' \
+  -Dfailsafe.failIfNoSpecifiedTests=false -Ddaswork.native.permission-sync-cache=true \
+  -Ddaswork.native.permission-sync-image=daswork/litellm-native-policy:246c0e12-permission-recovery-20261025 \
+  -Ddaswork.native.permission-sync-image-id=sha256:8ddb622049bb651c866e1ddb1ef4ba85ea10f44e84dae40201e42d242d981b03
+```
+
+首轮以 `-Dit.test=ModelGrantIT,NativeExecutionCredentialIT#permissionSync*+permissionStatus*` 运行同一组其余参数，54 项中 53 项通过，新增夹具被原步骤完成守卫拒绝。第二轮原生签发因无许可 Tags 拒绝；隔离夹具按用户授权模拟许可后，第三轮权限结果符合预期，但错误要求 SpendLogs 无记录。仅修测试，第四轮 8 项全部通过，按不同用例去重为 7 单元及 47 集成共 54 项最终通过，不是一次整套通过。12 条实际日志均为 failure，金额/token/成功记录及模型发送为零，不删除失败日志来满足断言。原始 XML、四轮日志、三次失败及命令见[报告](results/litellm-native-permission-sync-cache-20261025.json)。
+
+四轮分别冻结 470 份输入，722 份生产 class 及 Boot JAR 对应字节未变；实际镜像和九个策略模块核对通过，17 个原测试容器全部清理、原有 28 个容器没有缺失，未更新共享 Compose。该测试只在专用数据库与显式测试开关同时匹配时模拟 `LicenseCheck.is_premium`；原生认证/Team 权限检查未替换，业务准入在认证后被明确中止。模型资格、价格/Provider 引用、Java/原生主体准备为正向夹具，三个实际生成 Key 不代表业务签发/清理/候选采用；真实 Main、正式许可、重启、多 worker/副本、额外授权和完整服务范围仍开放。PF01–PF08 与 L01–L23 不因此关闭。
+
+## 进程绑定 Team 读回与同地址重启（2026-10-25）
+
+上一节命令属于旧镜像/源码的历史证据。当前生产同步要求 `:read`；旧镜像不支持时拒绝，不回退无进程身份的 GET。V036 保存本次 reader，与永久 sender 分列；管理读回只证明该进程的 `/team/info`，不证明认证缓存或完整服务范围。
+
+从 `management/backend` 运行最后实际复测命令：
+
+```bash
+PATH="/usr/local/bin:$PATH" ./mvnw -o -B -ntp -Pdev,gen,integration-tests -pl ruoyi-admin -am verify \
+  -Dtest=NativeModelPermissionProjectionTest -Dsurefire.failIfNoSpecifiedTests=false \
+  '-Dit.test=ModelGrantIT#productionPermissionSyncUpdatesNativeWarmKeyRestrictionsWithoutWaitingForTtl' \
+  -Dfailsafe.failIfNoSpecifiedTests=false -Ddaswork.native.permission-sync-cache=true \
+  -Ddaswork.native.permission-sync-image=daswork/litellm-native-policy:246c0e12-permission-process-read-20261025 \
+  -Ddaswork.native.permission-sync-image-id=sha256:12aff0092410d0c9954022e50f75ebb0bd20f4485fd0f38ea92c4357ded2a2fe
+```
+
+镜像由已核对 ID 的本地 `daswork/litellm-native-policy:246c0e12-permission-recovery-20261025` 父镜像，以 `--network=none --pull=false` 和 `NATIVE_RUNTIME` 参数构建当前 `management/litellm-runtime/native-policy-v1`。139 项 Python 策略回归在同镜像的 `/app/.venv/bin/python` 中禁网运行；完整命令、源码/产物/镜像摘要和原日志见[报告](results/litellm-native-permission-process-read-20261025.json)。
+
+Java 首轮适配器正向夹具误返回空路由；第二轮追加 `-Dit.test=ModelGrantIT,NativeExecutionCredentialIT#permissionSync*+permissionStatus*`，仅重启因 Docker HostPort=0 改址失败。独立探针复现后固定测试端口，第三轮 `-Dit.test=NativeBaselineIT,ModelGrantIT#productionPermissionSyncUpdatesNativeWarmKeyRestrictionsWithoutWaitingForTtl` 的 31 项迁移全部通过，实际用例却将后台 Team UPDATE 误计为权限写入。第四轮仅修测试采集，独立记录原 `/team/update`（包括可能的无变化重试）和数据库变化字段，8 项通过。生产超时/规则未改，三次原失败保留；四轮去重为 **132 项 Java 最终通过**，不是一次整套通过。
+
+实际重启保持同容器、PG、证书及 HTTPS 地址，进程 UUID 改变；旧进程查询拒绝，新 reader 与旧 sender/ACK 分离。17 次请求包含 7 次原生拒绝、10 次认证后明确中止；4 次原处理器调用/权限变化，另有 6 次仅 updated_at 变化；保留 17 条真实 failure 日志，模型发送、金额及 token 均为零。每轮 481 份输入冻结、723 份生产 class 在四轮及 Boot JAR 中相同，V001–V035 不变。18 个原容器及命名 Python/端口探针无残留，原有 28 个容器没有缺失，未更新共享 Compose。
+
+许可仅隔离模拟，主体和资格/价格/Provider 为明确夹具，生成 Key 不代表业务签发/清理/采用。当前受信服务范围、全部缓存、额外授权、Main/Codex、PF03/PF04 新事务及正式企业能力继续开放，UNVERIFIED 不变。
+
+## 原生认证 Team 对象与进程/入口关联（2026-10-25）
+
+当前 `:auth-object` 与管理 `:read` 分开，调用实际认证的原生缓存优先 getter，不强制刷新旧缓存、不重跑完整认证/预算。逐声明通道核对期望限制及读取后的同一进程，已有直连单 worker 入口可关联此观察；未发布当前批次生效回执或签发/采用资格。
+
+从 `management/backend` 运行本轮实际命令：
+
+```bash
+PATH="/usr/local/bin:$PATH" ./mvnw -o -B -ntp -Pdev,gen,integration-tests -pl ruoyi-admin -am verify \
+  -Dtest=NativeV1AdminAdapterTest,NativeWorkerChannelServiceTest,NativeWorkerChannelConfigurationTest,NativeWorkerChannelTlsTest,NativeModelPermissionProjectionTest,NativeModelDiagnosticPreflightServiceTest \
+  -Dsurefire.failIfNoSpecifiedTests=false \
+  '-Dit.test=NativeFleetObservationIT,ModelGrantIT,NativeExecutionCredentialIT#permissionSync*+permissionStatus*' \
+  -Dfailsafe.failIfNoSpecifiedTests=false -Ddaswork.native.permission-sync-cache=true \
+  -Ddaswork.native.permission-sync-image=daswork/litellm-native-policy:246c0e12-permission-auth-object-20261025 \
+  -Ddaswork.native.permission-sync-image-id=sha256:5161c05bbe7d179ddf56dc523e0e7b255293361919523640e62466ef1e88b334
+```
+
+镜像从已核对 ID 的本地前轮 `permission-process-read-20261025` 标签，使用 `--network=none --pull=false`、`NATIVE_RUNTIME` 和当前 native-policy-v1 Dockerfile 构建。策略回归使用同镜像 `/app/.venv/bin/python`，测试目录只读挂载、`--network none` 运行 `-m unittest discover -s /tests -v`。完整命令、镜像、481 份输入及产物身份见[报告](results/litellm-native-permission-auth-object-20261025.json)。
+
+180 项 Java 和 144 项 Python 检查各一次全部通过，无失败或跳过。实际原生 HTTPS 用例核对五次认证对象观察：显式只改数据库时返回旧缓存，生产同步后收窄/blocked，原地址重启拒绝旧 UUID。17 次请求、四次原处理器调用没有上游发送；另两次数据库模型修改为故意制造并恢复旧缓存的测试准备，数据库审计不能混作原 API 调用计数。保留 17 条零金额/零 token 的 failure 日志。726 份生产 class 与 Boot JAR 匹配，V001–V036 未改，九个原容器和命名 Python 容器已清理，原有 28 个容器未缺失。
+
+逐通道/入口关联使用分开的 TLS/PG 与签名来源夹具；真实原生用例仍为单 worker、隔离模拟许可及认证后拒绝准入夹具。没有真实 Main/Codex、业务签发/采用/原 Key 清理或当前部署全范围确认，UNVERIFIED 和旧准入保护继续保留。PF01/PF02 及 PF03–PF08 未关闭。
+
+## 所选 DeepSeek Flash 官方费率候选
+
+从仓库根目录执行；镜像应先按[日期 profile](../litellm-runtime/off-peak-dates-v1/README.md)构建，探针会核对实际安装模块摘要：
+
+```sh
+docker run --rm --network none --label daswork.validation=supplier-price-review-20261025 \
+  --entrypoint python \
+  -v "$PWD/management/testing/native-source-contract/check-supplier-price-review.py:/probe.py:ro" \
+  -v "$PWD/management/testing/native-source-contract/fixtures/deepseek-flash-cny-20261025.json:/review.json:ro" \
+  -v "$PWD/management/litellm-runtime/off-peak-dates-v1/manifest.json:/manifest.json:ro" \
+  daswork/litellm-native-runtime:246c0e12-off-peak-dates-v1 \
+  /probe.py --review /review.json --manifest /manifest.json
+```
+
+2026-10-25 第二轮通过：6 项单位转换、97,920 个分钟点及 39 个原生计价用例；首轮误用回执恢复镜像，因日期模块摘要不符而拒绝，原始失败保留。没有调整探针断言或生产模块来绕过来源核对。两轮标签下均无遗留容器，未创建网络/卷、调用模型或部署共享 Compose；运行中的 Java 回归 457 份源码字节不变。
+
+详见[官方来源与边界](../../docs/specs/litellm-deepseek-cny-evidence-20261025.md)及[两轮报告](results/litellm-deepseek-price-review-20261025.json)。日历资料只覆盖 2026-10-25 至年底；探针的日期范围断言不是原生到期保护。这不是实际业务价格采用、完整费项审核、真实收费、正式许可或 L02/L03 验收。
+
+### 当前批次认证观察与 Key 签发/采用门禁（2026-10-25）
+
+V037 保存原 Team 写入对应的有期限认证观察尝试；后台在 PG 事务外读取原生缓存并关联实际入口，普通执行 Key 意图、ISSUE/CLAIM 和候选首次采用在提交前读取并重验当前证据。最新 PENDING/UNKNOWN、过期、批次或入口变化、相关旧权限 Key 清理未确认时均不允许新用途；映射诊断及原清理继续使用原来源。合同见 [T01 4.5.7](../../docs/specs/litellm-a04-t01-contract-checklist.md#457-当前批次认证观察与普通-key-签发采用门禁)。
+
+本轮选择运行：
+
+```bash
+./mvnw -o -B -ntp -Pdev,gen,integration-tests -pl ruoyi-admin -am verify \
+  -Dtest=NativeV1AdminAdapterTest,NativeWorkerChannelServiceTest,NativeWorkerChannelConfigurationTest,NativeWorkerChannelTlsTest,NativeModelPermissionProjectionTest \
+  -Dsurefire.failIfNoSpecifiedTests=false \
+  '-Dit.test=NativeExecutionCredentialIT,NativeTurnActivationIT#businessCandidateAdoption*+businessSuccessorChain*,NativeFleetObservationIT,NativeBaselineIT' \
+  -Dfailsafe.failIfNoSpecifiedTests=false
+```
+
+`NativePermissionIngressFixture` 使用真实 PG、Ed25519 签名和生产入口/PID 服务，但容器采集元数据和原生认证探测是明确夹具。新门禁用例连接生产生效服务；既有 Key 生命周期、桌面准备及候选采用夹具显式注入正向生效 double，采用拒绝用例注入失败以核对原子回滚。这些结果不能拼为真实原生、实际全部接流量范围、正式企业许可或 CNY 联验。完整刷新容量、额外授权、实际部署来源和新 PF03/PF04 请求链仍待完成；管理员 V1 保持 UNVERIFIED。逐轮结果及产物身份见[开发记录](../../docs/specs/litellm-a04-development-20261025.md)。
+
+初次定向 72 项通过；上方扩大回归 R2 为 241 项通过、1 项旧诊断夹具失败、1 项显式 opt-in planner 跳过。既有策略把空资格来源明确记为 QUALIFICATION_UNAVAILABLE 并拒绝，测试误期望 UNKNOWN；只修测试，另加整个策略快照不可读时的 UNKNOWN 核对。R3 从 `management/backend` 定向复测：
+
+```bash
+./mvnw -o -B -ntp -Pdev,gen,integration-tests -pl ruoyi-admin -am verify \
+  -Dtest=NativeModelPermissionProjectionTest -Dsurefire.failIfNoSpecifiedTests=false \
+  '-Dit.test=NativeExecutionCredentialIT#webTaskKeyCurrentMappingAndD01RemainSeparateFromHistoricalNativeKeyAndExecutionAuthority' \
+  -Dfailsafe.failIfNoSpecifiedTests=false
+```
+
+R3 的 8 项全部通过，最终按不同用例计 **242 项通过、1 项显式 opt-in 跳过**，不能记作一次整套通过。三轮生产 class 字节一致、18 个原容器清理完毕、原有 28 个容器保留，未调用模型。命令、原失败、485 份输入及 729 份生产 class/Boot JAR 身份见[报告](results/litellm-native-permission-effectiveness-20261025.json)。数据库 README 在验证后单独补记当前序列，不改变受测迁移。
+
+### 实际 Compose 权限观察与员工 SSE（2026-10-25）
+
+Workbench 普通员工路径连接真实生产权限计算/同步/认证观察门禁，不再注入正向生效 double。固定镜像为 `daswork/litellm-native-policy:246c0e12-permission-auth-object-20261025`，实际 ID 为 `sha256:5161c05bbe7d179ddf56dc523e0e7b255293361919523640e62466ef1e88b334`。先运行 `npm --prefix desktop-app run build`，在 `management/backend` 使用已有摘要固定 Linux CLI 执行：
+
+```bash
+./mvnw -o -B -ntp -Pdev,gen,integration-tests -pl ruoyi-admin -am verify \
+  -Dtest=NativeModelPermissionProjectionTest -Dsurefire.failIfNoSpecifiedTests=false \
+  -Dit.test=NativeDiagnosticWorkbenchIT -Dfailsafe.failIfNoSpecifiedTests=false \
+  -Ddaswork.native.desktop-diagnostic=true \
+  -Ddaswork.native.desktop-diagnostic-litellm=true \
+  -Ddaswork.native.desktop-diagnostic-worker=true \
+  -Ddaswork.native.desktop-diagnostic-compose=true \
+  -Ddaswork.native.desktop-diagnostic-subjects=true \
+  -Ddaswork.native.desktop-diagnostic-ingress=true \
+  -Ddaswork.native.desktop-diagnostic-pid=true \
+  -Ddaswork.native.desktop-diagnostic-process-profile=true \
+  -Ddaswork.native.desktop-diagnostic-configuration=true \
+  -Ddaswork.native.desktop-diagnostic-admission=true \
+  -Ddaswork.native.desktop-diagnostic-activation=true \
+  -Ddaswork.native.desktop-diagnostic-employee=true \
+  -Ddaswork.native.desktop-diagnostic-linux-cli-path="$LITELLM_COLLECTOR_DOCKER_CLI" \
+  -Ddaswork.native.desktop-diagnostic-linux-cli-sha256=6c066cf4c3fe6d7475fef6d708d5daa83bfa16eeed77c901ef6de1046684f741 \
+  -Ddaswork.native.desktop-java.node="$LITELLM_NODE"
+```
+
+`LITELLM_COLLECTOR_DOCKER_CLI` 指向按既有流程提取并核对摘要的 Linux CLI，`LITELLM_NODE` 指向本机受支持 Node。该命令不能替代正式企业许可/CNY 或全部 PF 验收。
+
+第三轮 7 项单元和 1 项联验全部通过：同步前门禁拒绝，三个部门原 ACK/读回与 15 次认证观察匹配，员工实际 Main/app-server SSE 完成一轮且上游只发送一次，代次 CLOSED、原 Key 删除确认。七次诊断加一次员工调用均为本地 Provider；员工原生金额 0.00003 保持 UNVERIFIED。来源刷新成功一次耗时 21,219 毫秒，停止时取消另一次采集，取消记录单独保存。
+
+三轮不同用例最终 72 项通过，非一次整套通过。R1 在编译进行中改测试导致实际 class 未含最终 worker 接线，R2 重编后发现测试 Runtime 仍使用不能读取认证对象的旧探针构造；生产配置本已注入三参数。只修测试接线后通过，原两次失败和编译字节证据保留。每轮 2,318 份输入在验证期间稳定，729 份生产 class 与前轮/Boot JAR 一致；Desktop 构建含类型检查通过。所有所属 Compose 资源均回收，原有 28 个容器完整，没有供应商调用。
+
+实际目标为单 uvicorn worker 与 Prisma；采集使用临时开发信任和直接 Java 接纳，登录、模型创建/CNY 审核、许可及 Provider 是明确夹具。员工额外限制、撤权/候选/重启整链和刷新容量仍开放，PF03/PF04 及旧 D01/发送领取未切换。逐轮 XML、源码/产物、原失败和资源审计见[报告](results/litellm-native-permission-compose-20261025.json)及[第十四轮开发记录](../../docs/specs/litellm-a04-development-20261025.md#第十四轮实际-compose-权限生效与员工-keysse)。
+
+### 员工单独撤权与原生 Key 清理（2026-10-25）
+
+新增场景使用 `-Ddaswork.native.permission-employee-cleanup=true`，方法为 `NativeExecutionCredentialIT#employeeDenyRevokesWarmClaimedAndPendingNativeKeysWithoutBlockingTheSharedTeam`。固定本机开发镜像及 image ID，与上一节实际 Compose 相同；企业许可仍为隔离模拟许可，不发供应商请求。实际 HTTPS/原生认证与创建/删除 Key，生产授权保存/计算、门禁和清理 worker 均参与；签名部署元数据、主体初始化及资格/模型来源为明确夹具，清理由显式 tick 驱动。
+
+两组选择分别 8、97 项通过，共 105 个不同用例；完整命令、原始 XML、冻结输入、产物与容器清理见[报告](results/litellm-native-permission-employee-cleanup-20261025.json)。该结果不替代候选采用、实际 Main/部署撤权整链、自动调度、容量或 PF03/PF04 验收。
+
+### 后台权限认证观察的有界刷新（2026-10-25）
+
+管理写入保留原两秒调度；观察独立调度，`enterprise.ai.native-management.permission-observation-concurrency` 默认 4、允许 1–16，超界拒绝启动。固定数量的观察任务在完成后间隔 250 毫秒；无待办或选择失败时共用两秒数据库退避，不建立按部门增长的任务队列。跨 worker 的当前 PENDING 排他继续由 PG 负责，原 8 秒读取界限、15 秒尝试租约和 10 秒证据期限不变。
+
+从 `management/backend` 执行最终选择（容量用例须显式启用）：
+
+```sh
+PATH="/usr/local/bin:$PATH" ./mvnw -o -B -ntp -Pdev,gen,integration-tests -pl ruoyi-admin -am verify \
+  -Dtest=NativeModelPermissionSyncWorkerTest,NativeModelPermissionProjectionTest,NativeModelPermissionFailureReadControllerTest \
+  -Dsurefire.failIfNoSpecifiedTests=false \
+  '-Dit.test=NativeExecutionCredentialIT#permissionRefresh*+permissionEffectiveness*+permissionSyncUnknownOriginalResultNeverChangesItsPersistedProcessOrAcknowledgesReadback+permissionSyncConcurrentWorkersShareOnePostAndSchedulerFailureDoesNotLoseIntent+permissionSyncLostWriteReplySurvivesServiceReconstructionWithoutAnotherPost' \
+  -Dfailsafe.failIfNoSpecifiedTests=false \
+  -Ddaswork.native.permission-refresh-capacity=true
+```
+
+最终一次 31 项全部通过，含 6 项 worker 调度/退避单元、7 项投影单元、1 项失败读取单元及 17 项 PG/Redis 集成。首轮测试编译错误未执行测试，第二轮因测试 Spring 上下文未启用 worker 有三项失败；第三轮启用并断言实际 worker，同时补生产空闲退避后完整重跑，不拼接前轮通过数。
+
+30 部门使用真实 PG、无池 JDBC、签名入口服务及明确元数据/原生 API 夹具，额外模拟每次 200 毫秒读取延迟：串行直接调用 15,338 毫秒，四并发含两秒启动等待 9,906 毫秒，约缩短 35.4%，峰值 4。原始 `latestStatesAfterStop` 实际汇总所有保留尝试，60 条 MATCHED 是两轮历史，另有两条 PENDING，不能解释为当前全部部门可签发。实际部署持续刷新、模型请求时延及 PF03/PF04 未验收。
+
+每轮 2,737 份输入运行内不变，733 份企业 class 与 Boot JAR 匹配，38 份迁移未改；两轮六个所属容器清理完毕，原有 28 个完整。没有修改前端/Desktop/Python或重跑其检查，没有共享 Compose 升级、镜像重建或供应商调用。原失败、逐项结果、命令及产物见[刷新报告](results/litellm-native-permission-refresh-20261025.json)和[ADR](../../docs/adr/2026-10-25-litellm-permission-refresh-concurrency.md)。
+
+### 认证观察失败的管理员只读历史（2026-10-25）
+
+V038、生产认证观察服务及新分页接口/页面保留每次失败的固定阶段和原时间，不保存异常正文或凭据；接口只读且要求当前管理员。四种故障场景使用 PG、签名入口及原生接口夹具，验证恢复不删除历史、不能篡改、分页及失权拒绝。完整选择命令从 `management/backend` 执行：
+
+```sh
+PATH="/usr/local/bin:$PATH" ./mvnw -o -B -ntp -Pdev,gen,integration-tests -pl ruoyi-admin -am verify \
+  -Dtest=NativeModelPermissionProjectionTest,NativeModelPermissionReadControllerTest,NativeModelPermissionFailureReadControllerTest \
+  -Dsurefire.failIfNoSpecifiedTests=false \
+  -Dit.test=NativeExecutionCredentialIT,NativeBaselineIT \
+  -Dfailsafe.failIfNoSpecifiedTests=false
+```
+
+报告中的完整选择另启用了上一节员工原生清理 opt-in 及固定 image/image ID；重现该实际 HTTPS 场景须使用上一节已核对镜像参数。初次编译因 matcher 歧义失败；修正后完整选择 120 项中 119 项通过，原 UNKNOWN 回执用例错误调度另外两个部门。只修该测试后，用 `-Dtest=NativeModelPermissionFailureReadControllerTest` 和 `'-Dit.test=NativeExecutionCredentialIT#permissionSyncUnknownOriginalResultNeverChangesItsPersistedProcessOrAcknowledgesReadback'` 定向重跑，两项通过；最终 120 个不同用例通过，非一次全套构建通过。
+
+前端静态/类型/构建及 79 单元通过；浏览器运行本节上方不指定 run ID 的命令，最终 5 项及清理通过。首轮描述性 ID 导致清理 hook 拒绝的失败单独保留。两轮 Java 的 10 个所属容器和两轮浏览器所属资源均清理，28 个原容器完整；733 份生产 class/JAR 和前端产物在测试修正前后相同。原日志、逐项结果及边界见[报告](results/litellm-native-permission-authentication-failures-20261025.json)和[第十六轮记录](../../docs/specs/litellm-a04-development-20261025.md#第十六轮认证观察失败阶段与管理员只读历史)。本轮没有供应商调用，不关闭完整原生生效、Team 写入/原 ACK 失败来源或 PF03/PF04。
+
+## V2 最小请求登记与 Main 签名证明
+
+从 `management/backend` 执行最终定向选择：
+
+```sh
+./mvnw -o -B -ntp -Pdev,gen,integration-tests -pl ruoyi-admin -am verify \
+  -Dtest=GatewayRequestHoldControllerTest,DesktopRequestHoldControllerTest,DesktopRequestHoldDiscoveryControllerTest,TaskExecutionLimitServiceTest \
+  -Dsurefire.failIfNoSpecifiedTests=false \
+  '-Dit.test=NativeTurnActivationIT#businessRegistration*,NativeBaselineIT' \
+  -Dfailsafe.failIfNoSpecifiedTests=false
+```
+
+实际 PG/Redis、Ed25519、当前 Desktop 会话及执行实例证明参与；原生 Key API、资格及登录传输为明确夹具。八项新场景核对零计次/激活/采用、并发/原结果、V1 签名隔离、逐字段篡改、到期、租约屏障和 SQL 历史保护。完整 34 项迁移基线包含 V039 原子回滚及实际 CHECK 的路由字符/长度边界；最终连同 22 项单元共 64 项全部通过，零跳过。
+
+首轮扩大选择 139 项中 130 项通过、8 项因 PG 路由正则重复边界报错、1 项显式 opt-in 跳过；修正 V039 CHECK 并补测试后仅重跑上述选择，不能声明一次 139 项全部通过。两轮各 2,739 份输入运行内不变、735 份企业 class/JAR 匹配、原 38 份迁移不变；12 个所属容器均清理，原有 28 个完整，没有供应商调用或共享部署升级。原失败、逐项 XML、命令及受测身份见[报告](results/litellm-native-request-registration-20261025.json)。
+
+本组件尚无新 HTTP/Spring bean 或 Main/hook 切换；最终事务、真实候选链、UNKNOWN、新 JSON/SSE 和实际桌面链仍开放，没有逐请求 SQL 或时延改善结论。旧登记/确认/发送领取继续执行原合同，PF03/PF04 不因此关闭。
+
+## V2 最终原子业务准入
+
+从 `management/backend` 执行第三轮实际选择：
+
+```sh
+PATH="/usr/local/bin:$PATH" ./mvnw -o -B -ntp -Pdev,gen,integration-tests -pl ruoyi-admin -am verify -Dtest=GatewayRequestHoldControllerTest,DesktopRequestHoldControllerTest,DesktopRequestHoldDiscoveryControllerTest,TaskExecutionLimitServiceTest -Dsurefire.failIfNoSpecifiedTests=false '-Dit.test=NativeTurnActivationIT#businessAtomicAdmission*+businessRegistration*+businessCandidateAdoption*+businessGoalRechecks*+businessGoalSent*+businessGoalCandidate*+businessGoalDoesNot*+businessGoalShares*,GatewayRequestHoldIT,NativeBaselineIT' -Dfailsafe.failIfNoSpecifiedTests=false
+```
+
+最终一次 144 项全部通过，零失败、错误或跳过：22 单元、35 迁移基线、45 旧暂扣及 42 登记/原子准入/候选/Goal 集成。实际 PG/Redis、Ed25519、会话与实例证明参与；原生 API、模型资格及登录传输为明确夹具。覆盖并发原 ID、最后一次额度、当前来源/提交前资格失效回滚、候选采用/撤旧与失败保留旧 Key、Goal 多 turn、UNKNOWN/重建不重发退次、SQL 历史及 V040 原子升级。
+
+首轮测试包名错误导致编译失败，零测试；第二轮 144 项中 137 通过、6 项首次激活旧提交约束报错、1 项性能探针条件跳过。第三轮修 V040 受控分支，补 V1 无 V2 证明不能合并确认/发送的反向用例，并明确五项正常 Goal 场景；两次选择存在差别，原失败不覆盖。2,741 份输入各轮运行内不变，737 份企业 class/JAR 匹配，39 份旧迁移不变；两轮 14 个所属容器清理，原有 28 个完整。数据库说明在归档后另改。
+
+新 HTTP/Spring bean、Main/hook、轻量执行期限及实际 JSON/SSE/桌面新链尚未接通，没有逐请求 SQL/延迟改善结论；PF03/PF04 与完整计划保持开放。没有供应商调用、共享部署升级或前端/Desktop/Python 变更。原命令、逐项 XML、受测身份、两次失败及清理见[报告](results/litellm-native-request-admission-20261025.json)与[ADR](../../docs/adr/2026-10-25-litellm-request-atomic-admission-v2.md)。
+
+## V2 HTTP、原结果与取消
+
+从 `management/backend` 执行首轮完整相关选择：
+
+```sh
+PATH="/usr/local/bin:$PATH" ./mvnw -o -B -ntp -Pdev,gen,integration-tests -pl ruoyi-admin -am verify -Dtest=NativeRequestRegistrationControllerTest,GatewayRequestHoldControllerTest,DesktopRequestHoldControllerTest,DesktopRequestHoldDiscoveryControllerTest,TaskExecutionLimitServiceTest -Dsurefire.failIfNoSpecifiedTests=false '-Dit.test=NativeTurnActivationIT#businessAtomicAdmission*+businessRegistration*+businessDiscovery*+businessCandidateAdoption*+businessGoalRechecks*+businessGoalSent*+businessGoalCandidate*+businessGoalDoesNot*+businessGoalShares*+actualMtlsHttp*,GatewayRequestHoldIT' -Dfailsafe.failIfNoSpecifiedTests=false
+```
+
+首轮 133 项中 132 项通过；唯一失败为旧 `:claim` POST 的预期 404，Spring 实际返回 405。保存原日志/XML 后只修该断言，再执行：
+
+```sh
+PATH="/usr/local/bin:$PATH" ./mvnw -o -B -ntp -Pdev,gen,integration-tests -pl ruoyi-admin -am verify -Dtest=NativeRequestRegistrationControllerTest -Dsurefire.failIfNoSpecifiedTests=false '-Dit.test=NativeTurnActivationIT#businessRegistrationHttpFinalAdmissionAndOriginalRecoveryUseOnlyV2WireSemantics' -Dfailsafe.failIfNoSpecifiedTests=false
+```
+
+最终定向 8 单元及 1 实际 HTTP 集成全部通过，两轮去重 133 个不同用例最终通过，不声明一次完整构建通过。实际 gateway mTLS/HTTP 与 Main MockMvc 路由连接 PG/Redis、Ed25519、当前会话及实例证明；登录传输、原生 API 和资格为明确夹具。覆盖严格 V2 信封/方法白名单、发现歧义、证明零计次、原快照、待准入取消、取消/准入并发及 UNKNOWN；未提交证明期间的网关快照不等待登记/全局控制锁，Desktop 当前认证仍保留根/会话锁。
+
+两轮各 2,745 份输入运行内不变，轮间仅修测试；745 份企业生产 class 相同且与各自 Boot JAR 匹配，V001–V040 未改。8 个所属容器已清理，原有 28 个完整，无供应商调用、费用增量或共享部署升级。Main/Python hook、轻量执行期限、实际新 JSON/SSE/桌面与每阶段性能尚未接通，不关闭 PF03/PF04。原命令、逐项 XML、身份及原失败见[报告](results/litellm-native-request-http-20261025.json)与[HTTP ADR](../../docs/adr/2026-10-25-litellm-request-http-v2.md)。
+
+## V2 已准入请求轻量执行期限
+
+从 `management/backend` 执行第二轮相关回归：
+
+```sh
+PATH="/usr/local/bin:$PATH" ./mvnw -o -B -ntp -Pdev,gen,integration-tests -pl ruoyi-admin -am verify \
+  -Dtest=NativeRequestRegistrationControllerTest,GatewayRequestHoldControllerTest,DesktopRequestHoldControllerTest,DesktopRequestHoldDiscoveryControllerTest,TaskExecutionLimitServiceTest \
+  -Dsurefire.failIfNoSpecifiedTests=false \
+  '-Dit.test=NativeTurnActivationIT#businessV2Sent*+businessSentExecutionReads*+businessSentExecutionActivity*+businessSentExecutionLease*+businessSentExecutionRequires*+businessSentExecutionRejects*+businessSentExecutionDeadlineUses*+businessSentExecutionAfter*+businessAtomicAdmission*+businessRegistration*+businessAuthorityRejectsRevokedSessionAtConfirmation+businessBootstrapRejectsRevokedSession+businessBootstrapRejectsChangedAccountAuthenticationVersion+businessClosureLateAccountRevocationRollsBackAcceptedEffectsAtCommit' \
+  -Dfailsafe.failIfNoSpecifiedTests=false
+```
+
+首轮实际 HTTP 测试辅助函数参数顺序错误导致测试编译失败，零测试执行。保存后只修测试，第二轮 31 单元与 66 集成共 97 项全部通过。第三轮新增实际活动到期和跨代累计时长边界，再执行：
+
+```sh
+PATH="/usr/local/bin:$PATH" ./mvnw -o -B -ntp -Pdev,gen,integration-tests -pl ruoyi-admin -am verify \
+  -Dtest=TaskExecutionLimitServiceTest -Dsurefire.failIfNoSpecifiedTests=false \
+  '-Dit.test=NativeTurnActivationIT#businessV2SentDeadlineActiveTimeExpiryCannotExtendOrRefundOriginalRequest+businessV2SentDeadlineAfterClosedGenerationsSubtractsOriginalElapsedTime+businessV2SentDeadlineQueryObservation' \
+  -Dfailsafe.failIfNoSpecifiedTests=false
+```
+
+第三轮 4 单元与 3 集成共 7 项全部通过；两轮去重 99 个不同用例最终通过，不记为一次 99 项构建。覆盖严格 V2 mTLS/HTTP、未准入/UNKNOWN/完成、当前账号/会话/认证/Key/租约/策略失效、公共锁下已提交观察、签名续租、原 Key 到期、实际候选采用及 Goal。活动到期用例等待原冻结时钟，跨代用例使用真实闭合/续接，未改写生产时钟或上限。
+
+每轮同一原请求以真实 Hikari/PostgreSQL 做五组 V1/V2 配对读取，JDBC 执行数每次均为 40→8。第二轮事务耗时中位数 45→16 毫秒，第三轮 54→18 毫秒，原样本分开保存。只代表执行期限组件，不与旧 122 条 SQL 比较，不推导整个准入、模型请求、并发或 p95/p99 结果。PG/Redis、签名与 gateway mTLS/HTTP 真实；原生 API、模型资格和登录传输为明确夹具。
+
+两轮 746 份企业生产 class 和 Boot JAR 相同且匹配，各轮 2,745 份输入运行内不变，40 份迁移未改；6 个所属容器已清理，原有 28 个完整。无供应商调用、共享 Compose 迁移、镜像重建或 Main/Desktop/Python 生产变更。Main/hook、持久恢复、本地截止计时/通知/轮询及实际新 JSON/SSE/桌面仍待完成，不关闭 PF03/PF04/PF06/PF07。原失败、命令、XML、样本及身份见[期限报告](results/litellm-native-request-deadline-20261025.json)与[期限 ADR](../../docs/adr/2026-10-25-litellm-sent-request-deadline-v2.md)。
+
+## Main V2 请求证明、最终结果观察与轮换
+
+Java bootstrap 回归从 `management/backend` 执行（第二轮）：
+
+```sh
+PATH="/usr/local/bin:$PATH" ./mvnw -o -B -ntp -Pdev,gen,integration-tests -pl ruoyi-admin -am verify \
+  -Dtest=NativeThreadBootstrapControllerTest,NativeRequestRegistrationControllerTest \
+  -Dsurefire.failIfNoSpecifiedTests=false \
+  '-Dit.test=NativeTurnActivationIT#businessBootstrap*+businessRegistration*' \
+  -Dfailsafe.failIfNoSpecifiedTests=false
+```
+
+该轮 15 单元、26 集成共 41 项通过；第五轮核对后端输入未变，746 份企业生产 class/Boot JAR 与该轮相同，不重复计作新运行。
+
+从仓库根目录执行第五轮桌面基线，四个测试子命令覆盖 `npm test` 的完整脚本组成：
+
+```sh
+npm --prefix desktop-app run typecheck
+npm --prefix desktop-app run lint
+npm --prefix desktop-app run test:unit -- --maxWorkers=2
+npm --prefix desktop-app run test:release-contract
+npm --prefix desktop-app run test:reference-analysis
+npm --prefix desktop-app run test:codex-verifiers
+npm --prefix desktop-app run verify:codex-native-runtime-boundaries
+npm --prefix desktop-app run verify:codex-app-server-protocol-contract
+npm --prefix desktop-app run verify:real-codex-app-server-contract
+```
+
+完整单元及本地 Git 集成为 318 文件/3,859 项通过，3 项 Primary Runtime 压力/迁移/真实归档安装按原 opt-in 条件跳过；发布合同 44 项、参考分析 10 项、验证器 35 项及三项运行时/协议检查通过。类型检查通过，lint 零错误、582 个既有格式警告。未扩大超时或削弱断言，也未把三项跳过视为已验证。
+
+分轮保留：首轮 socket EPERM 后明确终止；前置新夹具缺少 allowLoopback 的编译失败；第二轮 518 项通过但 lint 四个错误；第三轮默认并发下观察到旧 Git 测试五秒超时，发现生产轮换仍仅读 V1 后明确终止，均无完整基线通过结论。第四轮补实际执行观察/轮换后 527 项通过，lint 缺返回类型；只修该标注并补四项关闭行为后，第五轮完整基线通过。定向四项选择的其他 248 项跳过仅属名称筛选，不与完整基线的三项 opt-in 跳过混淆。
+
+Main 覆盖真实 Ed25519、严格 V2 请求构造与夹具 fetch；真实 ThreadOwnerStore 重开采用单位测试 codec。NativeCreation/app-server 连接夹具与独立真实固定 app-server 本地协议合同分别记录，不能拼成同次 V2 网关整链。生产默认仍为 V1，Python hook 与 Compose 切换未完成；无供应商调用、镜像重建或共享部署迁移，不关闭 PF03/PF04 或 L23。原失败、源码/产物、资源及夹具边界见[Main 报告](results/litellm-native-main-request-registration-20261026.json)、[ADR](../../docs/adr/2026-10-25-litellm-main-request-registration-v2.md)和 [T01 4.5.14](../../docs/specs/litellm-a04-t01-contract-checklist.md#4514-main-v2-证明最终结果观察与轮换)。
+
+## 网关 V2 最终原子准入（2026-10-26）
+
+新增显式 `AtomicAdmission`，只从受控 `DASWORK_NATIVE_REQUEST_ADMISSION_PROFILE=NATIVE_REQUEST_ATOMIC_ADMISSION_V2` 启用；缺省保留完整 V1，未知/空值拒绝。最小登记及 Main 证明不计次/激活/采用，实际 Router 路由匹配后仅调用一次 `:admit`，无 V2 独立 `:claim`。原 ID 期限读取和收尾不能重新发送，诊断 V1 七次合同保留。共享 Compose 尚未切换，不能将本组件与前述 Main/Java 分轮结果拼成实际整链。
+
+从仓库根目录构建和验证，Docker 仅使用已有父镜像及禁网本地夹具：
+
+```sh
+docker build --network=none --pull=false \
+  --build-arg NATIVE_RUNTIME=daswork/litellm-native-policy:246c0e12-permission-auth-object-20261025 \
+  --file management/litellm-runtime/native-policy-v1/Dockerfile \
+  --tag daswork/litellm-native-policy:246c0e12-atomic-admission-r1-20261026 \
+  management/litellm-runtime/native-policy-v1
+docker run --rm --network none \
+  --mount type=bind,src="$(pwd)/management/litellm-runtime/native-policy-v1/tests",dst=/tests,readonly \
+  --workdir /tests --env PYTHONDONTWRITEBYTECODE=1 \
+  --entrypoint /app/.venv/bin/python \
+  daswork/litellm-native-policy:246c0e12-atomic-admission-r1-20261026 \
+  -m unittest discover -s /tests -v
+```
+
+最终一次完整 172 项全部通过、无跳过，其中 V2 新增 28 项。实际安装 Router JSON/SSE、物理 mTLS、路由变化零准入/发送、401 无重试、原 ASGI 截止及失去期限来源参与；Java/Main、原生认证主体和 Provider 响应为明确夹具。首轮 168 项中旧短期限夹具一项在发送前到期，原失败保留；仅修发送后取消的计时起点并补等待中原 owner 到期后通过，两轮十份生产模块完全相同，各轮 24 份输入在运行内未变。
+
+报告记录安装版本、Router/工具/入口源码及所有生产模块摘要、逐轮原日志和资源身份。原有 28 容器保留，新建的两个测试容器和一个身份读取容器均已清理。新增供应商调用及费用为零，不声明原生认证/预算同次 V2、配置切换、全入口或全请求性能已通过，PF03/PF04/PF06/PF07/L23 保持开放。详见[hook 报告](results/litellm-native-hook-request-admission-20261026.json)、[网关 ADR](../../docs/adr/2026-10-26-litellm-gateway-atomic-admission-v2.md)与 [T01 4.5.15](../../docs/specs/litellm-a04-t01-contract-checklist.md#4515-网关-v2-最终准入与原生命周期)。
+
+## V2 原生 HTTPS 与 Java mTLS/PG 的 JSON/SSE 故障联验
+
+使用上节当前固定镜像，显式运行十二个 V2 场景；默认跳过不能算通过。从仓库根目录执行：
+
+```sh
+cd management/backend
+PATH="/usr/local/bin:$PATH" ./mvnw -o -B -ntp -Pdev,gen,integration-tests -pl ruoyi-admin -am verify \
+  -Dtest=NativeRequestRegistrationControllerTest -Dsurefire.failIfNoSpecifiedTests=false \
+  '-Dit.test=NativeTurnActivationIT#businessActualAtomicNativeTransportUsesOneFinalAdmissionAndNeverRecoversSend' \
+  -Dfailsafe.failIfNoSpecifiedTests=false -Ddaswork.native.atomic-normal-calls=true
+```
+
+固定原生 Key 认证、实际 HTTPS/Router/本地 Provider HTTP、Java Jetty mTLS 和真实 PG 共同验证成功、已提交但丢回执、撤权后恢复仍拒绝原 Key、准入前取消、证明自然过期和 Provider 401，每项分别覆盖 JSON/SSE。PROVED 时不激活或计次；没有独立业务发送 `:claim`，查询/重复准入不能恢复发送，拒绝零上游、丢回执不退次，401 不重发。成功 SSE 须先收到 delta 才释放完成屏障。各场景即使失败也写 `target/native-atomic-call-{case}.json`，失败栈以当轮 XML 为准。
+
+首轮 9 控制器及 12 联验共 21 项，19 通过、2 失败、无跳过。两项成功场景均停在新增测试错误要求未决计数为零的断言：UPSTREAM_FINISHED 只证明传输完成，原业务未决调用仍应保留一。原失败与 31 份原件摘要见[首轮报告](results/litellm-native-atomic-transport-attempt1-20261026.json)。仅修测试预期并提前保存完整探针结果后，第二轮相同选择 **21 项全部通过、无跳过**：十二个 JSON/SSE 场景均通过。2,251 输入、50 配置及 746 份 class 同轮不变，class 与此前实际构建一致，原 28 容器精确保留；生产源码、原超时和限额未变。第二轮 34 份原件摘要及逐场景证据见[通过报告](results/litellm-native-atomic-transport-20261026.json)。
+
+Main/Codex 由测试进程签署原 V2 证明，主体/凭据准备、价格和供应商内容为明确夹具；不验证原生预算预占释放、正式企业许可、真实 Desktop 故障或 CNY 费用。原生完成响应不能清除业务未决计数，亦不表示费用结算。完整边界见 [T01 4.5.25](../../docs/specs/litellm-a04-t01-contract-checklist.md#4525-v2-原生-https-与-java-mtlspg-双传输故障合同)，PF03/PF04/PF06/L23 保持开放。
+
+## V2 当轮执行证明的会话来源复用
+
+基线 9 项控制器及 20 项实际 PG/Redis 集成共 29 项全部通过；优化后 9 项控制器及 63 项集成共 **72 项全部通过、无跳过**。精确选择与完整命令保存在[组件报告](results/litellm-native-proof-origin-reuse-20261026.json)的 `rounds.baseline.run.command` 和 `rounds.optimized.run.command`，应分别运行，不把分轮选择相加为单次检查数。
+
+相同测试代码的三个首次激活样本均为 82→78 次 JDBC，三个候选采用样本均为 106→102 次。入口与晚期账号禁用/撤权整体回滚、并发剩余一次、UNKNOWN、候选/Goal、bootstrap 和 V1 回归参与。仅两份生产源码及三份 class 变化，每轮 2,251 输入、50 配置稳定，原 28 容器精确保留；报告保存 54 份原件摘要。资格/原生生效为明确组件夹具、付费零，JDBC 执行数不包含 PG 函数内部逐条 SQL；组件归档时新构建实际 Main/app-server 双轮换尚待复验，后续结果见下，不构成完整性能验收。合同见 [T01 4.5.26](../../docs/specs/litellm-a04-t01-contract-checklist.md#4526-v2-当轮执行证明的会话来源复用)及[ADR](../../docs/adr/2026-10-26-litellm-proof-origin-reuse.md)。
+
+实际第七轮新构建随后 **10 项全部通过、无跳过**，完成三条 SSE/证明/最终准入/计次、两次自然到期后采用、CLOSED、三把 Key 自动清理先于兜底及全部原候选清理后的严格重载。最终事务 116/140/140 次 JDBC、1,515/1,274/1,640 毫秒，HTTP 1,586/1,282/1,646 毫秒；原五分钟 Key、两秒响应期限保留。2,251 输入、50 配置及 746 份 class 同轮未变，class 与 72 项组件完全一致，原 28 容器精确保留，所属 Compose 无残留。34 份原件摘要见[实际报告](results/litellm-native-proof-origin-actual-20261026.json)。这是独立实际运行，不是同负载百分位；许可/认证及供应商/CNY 仍有开发夹具、付费零，公共锁、原生预算和完整 PF/L23 继续开放。
+
+## 已采用前代 Key 的新请求发现优化
+
+原 Main 生产循环的六项检查中四通过、V1/V2 两项采用后仍多查旧 Key 而失败。优化后从 `desktop-app` 运行 `./node_modules/.bin/vitest run src/main/taskExecution/NativeExecutionDiscovery.test.ts src/main/taskExecution/NativeExecution.test.ts src/main/taskExecution/NativeTurn.test.ts src/main/taskExecution/TaskService.test.ts`，四文件 290 项全部通过、无跳过。受控采用集合验证真实监视循环的查询减少，实际加密 journal 重开独立核对 V1/V2 精确采用、仅证明、UNKNOWN 和连续轮换；不删除历史或原 ID 恢复，不修改退避、期限或发送权限。
+
+两轮选择/测试差异、命令和 27 份原件摘要见[组件报告](results/litellm-native-discovery-pruning-20261026.json)。每轮 2,251 输入、50 配置稳定；身份服务和原生传输为模拟，不以组件的每轮三把降一把代替实际 HTTP 性能。完整桌面基线曾失败，失败文件单独重跑通过；R8 新构建实际双轮换也已失败结束，不能记录为整体完成，PF08/L23 保持开放。合同见 [T01 4.5.27](../../docs/specs/litellm-a04-t01-contract-checklist.md#4527-已采用前代-key-退出新请求发现)及[ADR](../../docs/adr/2026-10-26-litellm-adopted-key-discovery.md)。
+
+桌面 QA 的精确命令、原日志、监听及电源事件见[分轮报告](results/litellm-native-discovery-pruning-qa-20261026.json)。lint、类型及三项原生/协议合同通过；第二轮完整测试 3,852 通过、12 失败、3 显式跳过，跨越多次休眠。失败三文件原样复测 289 项全部通过，三组 Node 合同另为 44/10/35 项通过。43 份原件/组件摘要已独立核对；不将复测替代完整失败，不声明一次全量通过。R8 实际新构建双轮换已失败结束：10 项中 9 通过、1 失败，普通 SSE 与最终准入均为零；7 次诊断 fixture 不计普通聊天。原失败见[报告](results/litellm-native-discovery-pruning-actual-attempt1-20261026.json)。
+
+## R8 登记超时定位与最小修复
+
+原 R8 最早失败为 REGISTER 等待响应头超过原两秒期限（客户端 2,005 毫秒，Java 2,360 毫秒后返回）；HISTORY_FAILED/STARTING_FAILED 均为之后的阶段记录，不能当作历史 SQL 根因。来源 SQL 的最小复现定位多表规划耗时，V042 只为原登记来源函数设置局部 `join_collapse_limit=1`，原 SQL 条件、锁、期限及 PF08 不变。当前桌面构建/类型及四文件 274 项检查、43 项登记/期限集成与 9 项控制器、额外作用域检查、21 项实际网关 JSON/SSE 检查通过；完整桌面测试未重跑。详见[根因与修复报告](results/litellm-native-registration-planning-fix-20261026.json)。
+
+R14 原 10 项真实桌面测试全部通过、无跳过：三次普通原生 SSE、三次证明/最终准入/计次、两次原五分钟 Key 自然到期后采用、三条请求收尾、CLOSED、自动清理先于兜底、严格重载无新增模型请求；7 次诊断 fixture 另计。2,254 输入、50 配置、746 份 class 与原 28 容器身份稳定，登记耗时 93/56/125 毫秒，准入 961/1,978/1,524 毫秒，见[当前构建实际报告](results/litellm-native-registration-planning-fix-actual-20261026.json)。
+
+附加归档检查 27/28：最后刷新在退出期间记录 ClosedByInterruptException，原分类器只识别 InterruptedException；原测试通过后出现的这条诊断仍保留，不宣称全部检查全绿。R9/R11/R12 的准入超时、R10 的首次读回缺失、独立 helper 诊断失败与 R13 的权限证据空档均独立保留，不用本次通过或组件检查覆盖原失败。第二次准入仍接近原两秒期限，未完成时延稳定性/完整桌面基线/正式许可预算或付费供应商验收；PF08/L23 与更大计划保持开放。

@@ -1,6 +1,16 @@
 import { createHash } from 'node:crypto'
 import { z } from 'zod'
 import { localNativeThreadBootstrapSchema } from './NativeThreadBootstrap'
+import { desktopGenerationSelectionSchema } from './DesktopGenerationProof'
+
+/** Main-only business binding. Reuses the original workflow journal; contains no repository contents. */
+export const gitCommitMessageBindingSchema = z
+  .object({
+    repositoryHash: z.string().regex(/^[a-f0-9]{64}$/),
+    selection: desktopGenerationSelectionSchema
+  })
+  .strict()
+export type GitCommitMessageBinding = z.infer<typeof gitCommitMessageBindingSchema>
 
 import {
   enterpriseChatStartSchema,
@@ -18,6 +28,7 @@ export const nativeChatWorkflowSchema = z
     sessionRef: z.string().uuid(),
     textHash: z.string().regex(/^[a-f0-9]{64}$/),
     executionMode: z.literal('GOAL').optional(),
+    gitCommitMessage: gitCommitMessageBindingSchema.optional(),
     preparationOperationId: z.string().uuid(),
     issueOperationId: z.string().uuid(),
     claimOperationId: z.string().uuid(),
@@ -26,7 +37,7 @@ export const nativeChatWorkflowSchema = z
   .strict()
   .superRefine((intent, context) => {
     const ids = [intent.requestId, ...nativeChatStepIds(intent)]
-    if (new Set(ids).size !== ids.length)
+    if (new Set(ids).size !== ids.length || (intent.gitCommitMessage && intent.executionMode))
       context.addIssue({
         code: 'custom',
         message: 'Workflow steps must have distinct original IDs'
@@ -73,10 +84,11 @@ type WorkflowOwner = {
   chatWorkflow?: NativeChatWorkflow
   chatContinuations?: NativeChatContinuation[]
   bootstrap?: z.infer<typeof localNativeThreadBootstrapSchema>
+  journal?: { firstGeneration: string }
 }
 export function nativeChatWorkflows(owner: WorkflowOwner): NativeChatWorkflow[] {
   return [
-    ...(owner.chatWorkflow ? [owner.chatWorkflow] : []),
+    ...(owner.chatWorkflow && !owner.journal ? [owner.chatWorkflow] : []),
     ...(owner.chatContinuations ?? []).map((entry) => entry.workflow)
   ]
 }

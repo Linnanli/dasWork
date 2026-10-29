@@ -1,0 +1,507 @@
+{
+  "schemaVersion": 1,
+  "date": "2026-10-22",
+  "stage": "LOCAL_COMPOSE_REAL_DIAGNOSTIC_SUBJECTS_AND_BUDGET_RESOLVER",
+  "status": "PARTIAL",
+  "overallPassed": false,
+  "scope": {
+    "localComposeNativeWorkerElectronAndFees": true,
+    "actualBusinessSubjectPlanAndProvision": true,
+    "actualNativeDiagnosticUserOrganizationMembershipAndTeam": true,
+    "actualProductionSubjectResolverAndPinnedSource": true,
+    "originalCheckAcceptanceStillFixture": true,
+    "providerResponsesAndTariffsStillLocalSynthetic": true,
+    "productionDirectIngressAndPidSource": false,
+    "realCnySourceAndSupplierBillingAcceptance": false,
+    "formalEnterpriseLicenseAcceptance": false,
+    "fullProductionQualification": false,
+    "activationAndEmployeePositiveCall": false
+  },
+  "implementation": [
+    "Diagnostic user verification reads pinned native /organization/info membership instead of requiring nullable legacy user.organization_id/team_id. Contradictory legacy fields, missing/duplicate/wrong-role organization membership, extra teams and a user-wide cap are rejected.",
+    "New explicit subject test mode uses production NativeSubjectService audited planning, durable send claims and real native readback for organization plus root/parent/leaf departments. No replica bypass creates or verifies those subject mappings.",
+    "Deployment-owned diagnostic principal uses real Team and /user/new organizations membership. The real SHA-pinned source and production resolver bind four verified budget mappings and current control rows into the original fixture check and are rechecked by the production Key sender.",
+    "Failed-run fixture observation retains fixed error categories, duration and bounded response digest only; failed runs wait for the original worker cleanup. No arbitrary error text or credentials are retained."
+  ],
+  "pinnedNativeProtocolEvidence": {
+    "coreVersion": "1.106.0",
+    "enterpriseVersion": "0.1.76",
+    "nativeImage": "daswork/litellm-native-policy:246c0e12-yaml-config-v1",
+    "nativeImageId": "sha256:4e6faaf6539c849b13cac750500c9bbb77fd821e8ed146d531f05406a8577cd5",
+    "installedImageSourceMatchesLocalPrimarySource": {
+      "types/proxy/management_endpoints/user_requests.py": "29e2335018bcba1f68a367f3c704a6eed641a68c60bed8f0ecfccd165def8298",
+      "proxy/management_endpoints/internal_user_endpoints.py": "802e702b6f7dc5ed51d066170c87e6ed90fe94075b9f113ebf89decc81d946f3",
+      "models/user.py": "44222e3e27d0c9b807057269a7a4c8ffbe459cac66671f48326037141e2caddc",
+      "proxy/management_endpoints/organization_endpoints.py": "d1daa743dae1f806a57f3e8282120dfd0b5db99521fe1128ff08b6708635bea2"
+    },
+    "mockEnterpriseLicenseOnlyInExplicitIsolatedLauncher": true
+  },
+  "environment": {
+    "composeFile": "/Users/nallylin/Documents/code/dasCowork/management/testing/compose.native-workbench.yml",
+    "project": "daswork-native-workbench-8e03e08f",
+    "javaAndElectronOnHost": true,
+    "mockLicense": true,
+    "directIngressProfileQualified": false,
+    "services": [
+      {
+        "service": "postgres",
+        "containerId": "b8c11f613a6daf5897e1823da543b5c09443b09b5c12e199006e076328221efc",
+        "imageId": "sha256:b0f9560a2de083e2cc7382e75f808c7381a32852a7ec49117deedb300e552b24",
+        "state": "running"
+      },
+      {
+        "service": "redis",
+        "containerId": "4fdb3b438257d7aba77aab4956aa215ba37cd9b6beedd2efd048895dc49f54f2",
+        "imageId": "sha256:858f009f9709ce576febc734aa78b8f6d624b82571f9ddb6bda4377c833b3499",
+        "state": "running"
+      },
+      {
+        "service": "native-postgres",
+        "containerId": "a14a27b5fadd222747fad629f9a891cfa65c318a8e1afdab5a27f3888e9890df",
+        "imageId": "sha256:b0f9560a2de083e2cc7382e75f808c7381a32852a7ec49117deedb300e552b24",
+        "state": "running"
+      },
+      {
+        "service": "native",
+        "containerId": "8f4cd024b120364e30c0a19b62d613f64d73abe8fef47aeb5fd1d84ca4227bbf",
+        "imageId": "sha256:4e6faaf6539c849b13cac750500c9bbb77fd821e8ed146d531f05406a8577cd5",
+        "state": "running"
+      }
+    ],
+    "composeSha256": "6610a94778e84eb474585d9a29cfec67241fdea69b543729ebb09f3377241eda"
+  },
+  "verification": {
+    "finalIntegration": {
+      "tests": "1",
+      "failures": "0",
+      "errors": "0",
+      "skipped": "0",
+      "time": "141.63"
+    },
+    "adapterUnit": {
+      "tests": "26",
+      "failures": "0",
+      "errors": "0",
+      "skipped": "0",
+      "time": "17.45"
+    },
+    "suiteOutcomeUnit": {
+      "tests": "4",
+      "failures": "0",
+      "errors": "0",
+      "skipped": "0",
+      "time": "0.987"
+    },
+    "uniqueUnitTests": 30,
+    "repeatedOutcomeUnitsCountedOnce": true,
+    "buildFinishedAt": "2026-10-22T10:17:42+08:00",
+    "mavenBuild": "SUCCESS",
+    "pythonFixtureSyntax": "PASS",
+    "operationId": "b7a6e6cf-00eb-49b9-9d2c-b5434ffa24a5",
+    "checkId": "4502624b-1067-4c95-9559-6331acb5bd31",
+    "startedAt": "2026-10-22T02:17:01.178Z",
+    "completedAt": "2026-10-22T02:17:14.670Z",
+    "cases": [
+      {
+        "caseId": "connection",
+        "state": "PASSED",
+        "reason": "EXACT_RESPONSE_MATCH"
+      },
+      {
+        "caseId": "chinese",
+        "state": "PASSED",
+        "reason": "EXACT_RESPONSE_MATCH"
+      },
+      {
+        "caseId": "tools_request",
+        "state": "PASSED",
+        "reason": "ACTUAL_TOOL_EXECUTED"
+      },
+      {
+        "caseId": "tools_result",
+        "state": "PASSED",
+        "reason": "TOOL_RESULT_MATCH"
+      },
+      {
+        "caseId": "multi_turn_first",
+        "state": "PASSED",
+        "reason": "EXACT_RESPONSE_MATCH"
+      },
+      {
+        "caseId": "multi_turn_second",
+        "state": "PASSED",
+        "reason": "CONTEXT_MATCH"
+      },
+      {
+        "caseId": "streaming",
+        "state": "PASSED",
+        "reason": "STREAM_DELTAS_OBSERVED"
+      },
+      {
+        "caseId": "input_limit",
+        "state": "PASSED",
+        "reason": "LOCAL_INPUT_REJECTED"
+      }
+    ],
+    "subjectCount": 4,
+    "budgetControlCount": 4,
+    "ancestorTagCount": 3,
+    "observedDurableSubjectWriteCount": 11,
+    "budgetPathVerifiedByProductionResolver": true,
+    "sourceSha256": "3db7f4eec1387580b3173ef8ff4afa1e77412bf1a96bb621fbcde86003ca715d",
+    "subjectResolution": {
+      "binding": {
+        "organizationId": "dw-organization-616f6230-839a-473c-a549-8fc0430b093e",
+        "userId": "dw-diagnostic-user-workbench",
+        "teamId": "dw-diagnostic-team-workbench",
+        "ancestorTags": [
+          "dw-department-da9101eb-fbd1-4f82-8ca6-e06a09f0c95d",
+          "dw-department-b03c842b-ab30-4185-8105-c6df6c0fbaa9",
+          "dw-department-065d8d0a-93d9-4f61-95f5-89659e63a644"
+        ],
+        "organizationVersion": 1,
+        "policyEpoch": 1
+      },
+      "maxCheckBudgetCny": 0.1,
+      "sourceSha256": "3db7f4eec1387580b3173ef8ff4afa1e77412bf1a96bb621fbcde86003ca715d",
+      "budgetSubjects": [
+        {
+          "contractVersion": "LITELLM_NATIVE_V1",
+          "id": "616f6230-839a-473c-a549-8fc0430b093e",
+          "subject": "ORGANIZATION",
+          "subjectId": "1",
+          "nativeId": "dw-organization-616f6230-839a-473c-a549-8fc0430b093e",
+          "organizationId": "dw-organization-616f6230-839a-473c-a549-8fc0430b093e",
+          "budgetId": "dw-budget-616f6230-839a-473c-a549-8fc0430b093e",
+          "teamId": null,
+          "initialLimit": 100.0,
+          "initialResetAt": "2026-10-31T16:00:00Z",
+          "createdAt": "2026-10-22T02:16:37.854194Z",
+          "state": "VERIFIED",
+          "version": "2"
+        },
+        {
+          "contractVersion": "LITELLM_NATIVE_V1",
+          "id": "da9101eb-fbd1-4f82-8ca6-e06a09f0c95d",
+          "subject": "DEPARTMENT",
+          "subjectId": "100",
+          "nativeId": "dw-department-da9101eb-fbd1-4f82-8ca6-e06a09f0c95d",
+          "organizationId": "dw-organization-616f6230-839a-473c-a549-8fc0430b093e",
+          "budgetId": "dw-budget-da9101eb-fbd1-4f82-8ca6-e06a09f0c95d",
+          "teamId": "dw-team-da9101eb-fbd1-4f82-8ca6-e06a09f0c95d",
+          "initialLimit": 100.0,
+          "initialResetAt": "2026-10-31T16:00:00Z",
+          "createdAt": "2026-10-22T02:16:38.791796Z",
+          "state": "VERIFIED",
+          "version": "2"
+        },
+        {
+          "contractVersion": "LITELLM_NATIVE_V1",
+          "id": "b03c842b-ab30-4185-8105-c6df6c0fbaa9",
+          "subject": "DEPARTMENT",
+          "subjectId": "101",
+          "nativeId": "dw-department-b03c842b-ab30-4185-8105-c6df6c0fbaa9",
+          "organizationId": "dw-organization-616f6230-839a-473c-a549-8fc0430b093e",
+          "budgetId": "dw-budget-b03c842b-ab30-4185-8105-c6df6c0fbaa9",
+          "teamId": "dw-team-b03c842b-ab30-4185-8105-c6df6c0fbaa9",
+          "initialLimit": 100.0,
+          "initialResetAt": "2026-10-31T16:00:00Z",
+          "createdAt": "2026-10-22T02:16:39.903781Z",
+          "state": "VERIFIED",
+          "version": "2"
+        },
+        {
+          "contractVersion": "LITELLM_NATIVE_V1",
+          "id": "065d8d0a-93d9-4f61-95f5-89659e63a644",
+          "subject": "DEPARTMENT",
+          "subjectId": "102",
+          "nativeId": "dw-department-065d8d0a-93d9-4f61-95f5-89659e63a644",
+          "organizationId": "dw-organization-616f6230-839a-473c-a549-8fc0430b093e",
+          "budgetId": "dw-budget-065d8d0a-93d9-4f61-95f5-89659e63a644",
+          "teamId": "dw-team-065d8d0a-93d9-4f61-95f5-89659e63a644",
+          "initialLimit": 100.0,
+          "initialResetAt": "2026-10-31T16:00:00Z",
+          "createdAt": "2026-10-22T02:16:40.820245Z",
+          "state": "VERIFIED",
+          "version": "2"
+        }
+      ],
+      "budgetControls": [
+        {
+          "subjectRef": "616f6230-839a-473c-a549-8fc0430b093e",
+          "version": "1",
+          "operationId": null
+        },
+        {
+          "subjectRef": "da9101eb-fbd1-4f82-8ca6-e06a09f0c95d",
+          "version": "1",
+          "operationId": null
+        },
+        {
+          "subjectRef": "b03c842b-ab30-4185-8105-c6df6c0fbaa9",
+          "version": "1",
+          "operationId": null
+        },
+        {
+          "subjectRef": "065d8d0a-93d9-4f61-95f5-89659e63a644",
+          "version": "1",
+          "operationId": null
+        }
+      ]
+    },
+    "workerReadiness": {
+      "state": "RUNNING",
+      "phase": "CHECKING",
+      "cleanup_state": "PENDING",
+      "error_code": null
+    },
+    "operationLifecycle": {
+      "state": "SUCCEEDED",
+      "phase": "CLEANUP",
+      "cleanup_state": "CONFIRMED",
+      "error_code": null
+    },
+    "nativeHttpStatusCounts": {
+      "GET /health/liveliness 200": 29,
+      "POST /model/new 200": 1,
+      "POST /budget/new 200": 4,
+      "POST /budget/info 200": 8,
+      "POST /organization/new 200": 1,
+      "GET /organization/info 200": 7,
+      "GET /model/info 200": 3,
+      "POST /tag/new 200": 3,
+      "POST /tag/info 200": 12,
+      "POST /team/new 200": 4,
+      "GET /team/info 200": 7,
+      "POST /user/new 200": 1,
+      "GET /user/info 200": 3,
+      "POST /key/generate 200": 1,
+      "GET /key/list 200": 10,
+      "GET /v1/models 404": 13,
+      "POST /v1/responses 200": 7,
+      "POST /key/delete 200": 1,
+      "GET /spend/logs/v2 200": 7
+    },
+    "keyGenerateHttpCount": 1,
+    "keyDeleteHttpCount": 1,
+    "responsesHttpCount": 7,
+    "nativeSpendLogReadHttpCount": 7,
+    "feeObservations": [
+      {
+        "operationId": "b7a6e6cf-00eb-49b9-9d2c-b5434ffa24a5",
+        "caseId": "connection",
+        "ordinal": 1,
+        "state": "PRESENT",
+        "nativeRequestId": "resp_bGl0ZWxsbTpjdXN0b21fbGxtX3Byb3ZpZGVyOm9wZW5haTttb2RlbF9pZDpjNzdkYTliMS0yOWMwLTQ2OTUtYWVlZS05NjU1MTY4NzI3MWQ7cmVzcG9uc2VfaWQ6cmVzcG9uc2UtZWU0MjQyNWQtNGYxMy00NGE0LThlYWItYjIwZmRlZWNjMDRl",
+        "rawAmount": "0.00003",
+        "currencyEvidence": "UNVERIFIED",
+        "nativeStatus": "success",
+        "startedAt": "2026-10-22T02:17:04.747Z",
+        "endedAt": "2026-10-22T02:17:06.072Z",
+        "observedAt": "2026-10-22T02:17:23.573635Z",
+        "source": "LITELLM_SPEND_LOGS_V2"
+      },
+      {
+        "operationId": "b7a6e6cf-00eb-49b9-9d2c-b5434ffa24a5",
+        "caseId": "chinese",
+        "ordinal": 2,
+        "state": "PRESENT",
+        "nativeRequestId": "resp_bGl0ZWxsbTpjdXN0b21fbGxtX3Byb3ZpZGVyOm9wZW5haTttb2RlbF9pZDpjNzdkYTliMS0yOWMwLTQ2OTUtYWVlZS05NjU1MTY4NzI3MWQ7cmVzcG9uc2VfaWQ6cmVzcG9uc2UtNWE2MDRhZWMtMGE1NS00MTY3LWE0OGItNWE1MGU1OTc0MzM1",
+        "rawAmount": "0.00003",
+        "currencyEvidence": "UNVERIFIED",
+        "nativeStatus": "success",
+        "startedAt": "2026-10-22T02:17:06.398Z",
+        "endedAt": "2026-10-22T02:17:07.507Z",
+        "observedAt": "2026-10-22T02:17:24.078718Z",
+        "source": "LITELLM_SPEND_LOGS_V2"
+      },
+      {
+        "operationId": "b7a6e6cf-00eb-49b9-9d2c-b5434ffa24a5",
+        "caseId": "tools_request",
+        "ordinal": 3,
+        "state": "PRESENT",
+        "nativeRequestId": "resp_bGl0ZWxsbTpjdXN0b21fbGxtX3Byb3ZpZGVyOm9wZW5haTttb2RlbF9pZDpjNzdkYTliMS0yOWMwLTQ2OTUtYWVlZS05NjU1MTY4NzI3MWQ7cmVzcG9uc2VfaWQ6cmVzcG9uc2UtN2EwMzM1MzItZjBmOS00ZDE2LWI5ZjgtMDQ4NDNlMTIzMzIy",
+        "rawAmount": "0.00003",
+        "currencyEvidence": "UNVERIFIED",
+        "nativeStatus": "success",
+        "startedAt": "2026-10-22T02:17:08.014Z",
+        "endedAt": "2026-10-22T02:17:08.952Z",
+        "observedAt": "2026-10-22T02:17:24.579198Z",
+        "source": "LITELLM_SPEND_LOGS_V2"
+      },
+      {
+        "operationId": "b7a6e6cf-00eb-49b9-9d2c-b5434ffa24a5",
+        "caseId": "tools_result",
+        "ordinal": 4,
+        "state": "PRESENT",
+        "nativeRequestId": "resp_bGl0ZWxsbTpjdXN0b21fbGxtX3Byb3ZpZGVyOm9wZW5haTttb2RlbF9pZDpjNzdkYTliMS0yOWMwLTQ2OTUtYWVlZS05NjU1MTY4NzI3MWQ7cmVzcG9uc2VfaWQ6cmVzcG9uc2UtYzI5MmMxNjEtMTE5ZS00NTc2LWJiNzUtYzMyN2E1NDc0Mzcy",
+        "rawAmount": "0.00003",
+        "currencyEvidence": "UNVERIFIED",
+        "nativeStatus": "success",
+        "startedAt": "2026-10-22T02:17:09.042Z",
+        "endedAt": "2026-10-22T02:17:10.451Z",
+        "observedAt": "2026-10-22T02:17:25.004750Z",
+        "source": "LITELLM_SPEND_LOGS_V2"
+      },
+      {
+        "operationId": "b7a6e6cf-00eb-49b9-9d2c-b5434ffa24a5",
+        "caseId": "multi_turn_first",
+        "ordinal": 5,
+        "state": "PRESENT",
+        "nativeRequestId": "resp_bGl0ZWxsbTpjdXN0b21fbGxtX3Byb3ZpZGVyOm9wZW5haTttb2RlbF9pZDpjNzdkYTliMS0yOWMwLTQ2OTUtYWVlZS05NjU1MTY4NzI3MWQ7cmVzcG9uc2VfaWQ6cmVzcG9uc2UtYWY0ZDYwYzItM2RkYi00OTY2LWE1MzQtNGFhN2ZlZWQ5MDE0",
+        "rawAmount": "0.00003",
+        "currencyEvidence": "UNVERIFIED",
+        "nativeStatus": "success",
+        "startedAt": "2026-10-22T02:17:10.927Z",
+        "endedAt": "2026-10-22T02:17:11.856Z",
+        "observedAt": "2026-10-22T02:17:25.567153Z",
+        "source": "LITELLM_SPEND_LOGS_V2"
+      },
+      {
+        "operationId": "b7a6e6cf-00eb-49b9-9d2c-b5434ffa24a5",
+        "caseId": "multi_turn_second",
+        "ordinal": 6,
+        "state": "PRESENT",
+        "nativeRequestId": "resp_bGl0ZWxsbTpjdXN0b21fbGxtX3Byb3ZpZGVyOm9wZW5haTttb2RlbF9pZDpjNzdkYTliMS0yOWMwLTQ2OTUtYWVlZS05NjU1MTY4NzI3MWQ7cmVzcG9uc2VfaWQ6cmVzcG9uc2UtMGNkMzhlNDctNWU3Ni00ZWQwLWFmM2YtOGE3ZGJhZmE3Yjhj",
+        "rawAmount": "0.00003",
+        "currencyEvidence": "UNVERIFIED",
+        "nativeStatus": "success",
+        "startedAt": "2026-10-22T02:17:12.173Z",
+        "endedAt": "2026-10-22T02:17:13.258Z",
+        "observedAt": "2026-10-22T02:17:26.102230Z",
+        "source": "LITELLM_SPEND_LOGS_V2"
+      },
+      {
+        "operationId": "b7a6e6cf-00eb-49b9-9d2c-b5434ffa24a5",
+        "caseId": "streaming",
+        "ordinal": 7,
+        "state": "PRESENT",
+        "nativeRequestId": "resp_bGl0ZWxsbTpjdXN0b21fbGxtX3Byb3ZpZGVyOm9wZW5haTttb2RlbF9pZDpjNzdkYTliMS0yOWMwLTQ2OTUtYWVlZS05NjU1MTY4NzI3MWQ7cmVzcG9uc2VfaWQ6cmVzcG9uc2UtYzgzMWVkMWUtYTc2Ny00NGM0LWFmNmYtMjRhMDc0NWI3ZWNk",
+        "rawAmount": "0.00003",
+        "currencyEvidence": "UNVERIFIED",
+        "nativeStatus": "success",
+        "startedAt": "2026-10-22T02:17:13.606Z",
+        "endedAt": "2026-10-22T02:17:14.480Z",
+        "observedAt": "2026-10-22T02:17:27.756703Z",
+        "source": "LITELLM_SPEND_LOGS_V2"
+      }
+    ],
+    "productionFeesAuthorityVerified": true,
+    "originalProviderStopped": "UNKNOWN",
+    "originalCostState": "NOT_EVALUATED",
+    "productionQualified": false,
+    "runtimeQualified": false,
+    "observedNativeProcessCount": 9,
+    "nativeProcessesClosed": true,
+    "fullDesktopOrJavaSuiteRerun": false
+  },
+  "priorAttempts": [
+    {
+      "attempt": 1,
+      "result": "FAILED",
+      "subjectsBudgetsAndKeyIssuancePassed": true,
+      "responses200": 4,
+      "responses400": 1,
+      "failedCase": "multi_turn_first",
+      "cause": "UNRESOLVED: original native error body was not retained. A clean second run with safe error categories passed; this is not a confirmed root-cause fix.",
+      "finalObservedLifecycle": {
+        "state": "RUNNING",
+        "phase": "CLEANUP",
+        "cleanup_state": "PENDING",
+        "error_code": "NATIVE_DIAGNOSTIC_SUITE_FAILED"
+      },
+      "originalKeyDeletedByWorkerVerified": false,
+      "ownedEnvironmentRemovedAndIndependentlyAudited": true
+    },
+    {
+      "attempt": "unit preflight in filesystem sandbox",
+      "result": "ENVIRONMENT_DENIED_LOOPBACK_BIND",
+      "adapterTestsErrors": 26,
+      "cause": "java.net.SocketException: Operation not permitted while binding test HTTPS server; rerun with local network permission passed all 26 adapter tests. No code guard or test timeout was weakened."
+    }
+  ],
+  "unresolved": [
+    "First subject run native 400 at multi_turn_first needs root-cause evidence if reproduced; clean rerun alone does not close L23.",
+    "Background native /v1/models discovery still returns 404 despite the eight-case diagnostic passing.",
+    "Real business check acceptance requires cost/CNY/credential/adoption, direct ingress/PID and Main readiness sources in the same original command.",
+    "Native budget concurrency/exhaustion/fault boundaries, formal license, real supplier charges, full qualification, activation and employee positive execution remain open."
+  ],
+  "cleanup": {
+    "finalProject": "daswork-native-workbench-8e03e08f",
+    "finalOwnedContainerIds": [
+      "b8c11f613a6daf5897e1823da543b5c09443b09b5c12e199006e076328221efc",
+      "4fdb3b438257d7aba77aab4956aa215ba37cd9b6beedd2efd048895dc49f54f2",
+      "a14a27b5fadd222747fad629f9a891cfa65c318a8e1afdab5a27f3888e9890df",
+      "8f4cd024b120364e30c0a19b62d613f64d73abe8fef47aeb5fd1d84ca4227bbf"
+    ],
+    "finalPending": {
+      "containers": "",
+      "networks": "",
+      "volumes": ""
+    },
+    "twoComposeRunsContainerCount": 8,
+    "sourceProbeContainerCount": 3,
+    "totalUniqueOwnedContainersAbsent": 11,
+    "independentAuditFiles": [
+      "/tmp/litellm-a04-subject-owned-resource-cleanup-20261022.json",
+      "/tmp/litellm-a04-subject-owned-resource-cleanup-20261022-01.json"
+    ],
+    "bothProjectsContainersNetworksAndVolumesEmpty": true,
+    "existingValidationPostgresAndRedisStillRunning": true
+  },
+  "paidCalls": {
+    "supplierCallsAdded": 0,
+    "costCnyAdded": "0.00",
+    "cumulativeCapCny": "1.00",
+    "capReset": false,
+    "envLocalReadOrModified": false
+  },
+  "command": "PATH=/usr/local/bin:$PATH JAVA_TOOL_OPTIONS=-javaagent:/Users/nallylin/.m2/repository/net/bytebuddy/byte-buddy-agent/1.18.10/byte-buddy-agent-1.18.10.jar ./mvnw -o -B -ntp -Pdev,gen,integration-tests -pl ruoyi-admin -am verify -Dtest=NativeDiagnosticSuiteOutcomeTest -Dsurefire.failIfNoSpecifiedTests=false -Dit.test=NativeDiagnosticWorkbenchIT -Dfailsafe.failIfNoSpecifiedTests=false -Ddaswork.native.desktop-diagnostic=true -Ddaswork.native.desktop-diagnostic-litellm=true -Ddaswork.native.desktop-diagnostic-worker=true -Ddaswork.native.desktop-diagnostic-compose=true -Ddaswork.native.desktop-diagnostic-subjects=true",
+  "sourceSha256": {
+    "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/gateway/NativeDiagnosticWorkbenchIT.java": "3484c71460c308491effd435a24386ae21b0b2abbf672d92b956ee37ea99cefb",
+    "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/gateway/NativeDiagnosticWorkbenchRuntime.java": "1bf304b8884e865c7ea328a85229830dc55c246ee2909f52e188a746d171a25f",
+    "management/backend/ruoyi-admin/src/test/resources/enterprise/litellm-native-workbench-server.py": "7d4a97e43bd8d74282245754efef67515139229b8663a76c51b26d31c5f14d9b",
+    "desktop-app/scripts/verify-workbench-native-diagnostic.mjs": "7882b6d6efc30b4e9457f0ac1f3d58ba1a56599df297e8e7f6736abead9950be",
+    "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/integration/AiOperationWorker.java": "1f0a0cd581f05489803d9553713152dc65a642a481168338bde7a19d4aaaa097",
+    "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/model/NativeModelCheckHandler.java": "e8d29fb2bfe1c1f77202f1fea77ad38decfb2dedae27580d8383791df0c3dd97",
+    "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/model/NativeModelCheckKeyCleanupWorker.java": "50eee8d3f4e875c8974d520431521ca4ed568a8f2b9c88dde1cdc92d674db93f",
+    "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/model/NativeModelCheckKeyCleanupJournal.java": "ca849a4f1ab59a776d581a1dd1ac10bedf1af589cf4f30f4bcb8245fa66db78f",
+    "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/model/NativeModelCheckSpendLogReadService.java": "5fb2640424cbb9298b89973013d2f2c93ffa70ab5baaa8bd2c666006a2c8009c",
+    "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/model/NativeModelCheckFeeJournal.java": "07c9e138ebbeada2ebe70a252fc2c3d858c5053994f68dc3bfcf71bd84ed0b16",
+    "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/model/NativeModelQualificationFeeSource.java": "197f4b2e5d0898cd57fa523c9ab0c967b29c88d17d829265d80e9b2481ff0d97",
+    "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/gateway/NativeV1AdminAdapter.java": "4bb0fce596678cc0a9f6fff2fc43f2815115c962364b86b7f8f7ba5274a562f0",
+    "management/testing/compose.native-workbench.yml": "6610a94778e84eb474585d9a29cfec67241fdea69b543729ebb09f3377241eda",
+    "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/gateway/NativeDiagnosticComposeEnvironment.java": "a1201a2540769adaf0db7ab87248581e4c0d6e1263303228535f412acc22e026",
+    "management/backend/ruoyi-admin/src/test/resources/enterprise/litellm-native-java-server.py": "4f1056817cb5ac908abf6b1e33a9102582a8bd135fd216746ccdf1a61f52ab1e",
+    "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/gateway/NativeDiagnosticSubjectResolver.java": "6114654ed4e0083fdc2093471d267fa0de10f2bc2697397b9a55e49015e346fa",
+    "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/gateway/NativeDiagnosticSubjectPin.java": "819fb4581594bbbece697fb55f303fa9e12298eb6c2800cc55c5f2b86b38cbe7",
+    "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/gateway/NativeSubjectService.java": "309fecd7bd300c1edfc63ec447b357c8a9b6bb79f9f82da8f803c50583893fbd",
+    "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/gateway/NativeV1AdminAdapterTest.java": "f4ee6198d45cb80e565720024335c8ce71212eb5af49aab30275c2d34eca62f9"
+  },
+  "artifactSha256": {
+    "management/backend/ruoyi-admin/target/native-diagnostic-workbench-subjects-adapter-junit.xml": "df39c23c6c8735cd68fe9bd9c2897ec16a47cb3dd98443d7c248d213d8ec4263",
+    "management/backend/ruoyi-admin/target/native-diagnostic-workbench-subjects-cleanup.json": "89b0b4f2695ca26fc47b24a51e26156af1a09f3ca6fe3ee3dd9bc02645190f13",
+    "management/backend/ruoyi-admin/target/native-diagnostic-workbench-subjects.json": "a5add28ff2548d6a48e4cc77e818459da536c791373f96e79d97b93ad59589c0",
+    "management/backend/ruoyi-admin/target/native-diagnostic-workbench-subjects-junit.xml": "2356f39b629049705d40bec8fdf5ee29f5c495490b5bd92943f787684ab6962c",
+    "management/backend/ruoyi-admin/target/native-diagnostic-workbench-subjects-node.json": "4f4f83380b8f12b87468de7c8ab311344f6e6ddc18e1f38a1b8a90ae4c42e00a",
+    "management/backend/ruoyi-admin/target/native-diagnostic-workbench-subjects-outcome-junit.xml": "0165ba9fdd07d0e727d9c4a93c6d8ecbab08e2c4ae1ac5f6f2b2a66d2f1a3d58",
+    "management/backend/ruoyi-admin/target/native-diagnostic-workbench-subjects-node.log": "266d4efcc4d83c3a07aa6ae468856e4a227dcc57daa6a1532da4c909ef706ccf",
+    "/tmp/litellm-a04-workbench-subjects-it-20261022-01.log": "1c5c4b8393ca49693a9bda7f455c086025003dbd7d9a3ab9d04ab006b7081b61",
+    "/tmp/litellm-a04-workbench-subjects-it-20261022-02.log": "9c1b92bc0beb167672e20365366743a8e076efbad3674d1c8722b8dd1d728034",
+    "/tmp/litellm-a04-workbench-subjects-it-20261022-01.xml": "ea6cf6e52b38227279df402a4ef0fbed17cd8af4379adc2557777711cb83ad66",
+    "/tmp/litellm-a04-diagnostic-membership-unit-20261022.log": "a5985299d395513b8de2d8e52d40dc7d6752d8a62247605cca23dac51b6d44d2",
+    "/tmp/litellm-a04-subject-owned-resource-cleanup-20261022.json": "c5673c99537e80ce0fe3e6d133d95a2aa8df7d3faf435634cfaf5c9935e9b062",
+    "/tmp/litellm-a04-subject-owned-resource-cleanup-20261022-01.json": "9b80da8bf0f5ba5848e048d8af5dcff70179f705d9208c4cb0502e6dd909588d",
+    "/tmp/litellm-subjects-01-native-diagnostic-workbench-subjects-node.log": "3734f1551a28e7586c2e8423e2756d85fbefd6e5851faae95fb86702bde88240",
+    "/tmp/litellm-subjects-01-native-diagnostic-workbench-subjects-node.json": "4718cf87384cac156503c6e7768fd0a3220f603e597d25c0d6de0b781f2eb02d",
+    "/tmp/litellm-subjects-01-native-diagnostic-workbench-subjects.json": "2cf1ff9f9a8caf888c8587ffce5520a392a64b099f3ad4bbab941816e0f350c6",
+    "/tmp/litellm-subjects-01-native-diagnostic-workbench-subjects-cleanup.json": "d65d441aa897f8a7ff44197451ec873240c0601f3ee1cd368dadfdc3f777477c"
+  },
+  "unchanged": [
+    "V001-V017 migrations",
+    "codex/codex-rs/app-server",
+    "production license checks",
+    "production Key/hold/session lifetime",
+    "supplier credentials and existing Compose services"
+  ]
+}

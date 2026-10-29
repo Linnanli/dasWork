@@ -5,36 +5,29 @@ import type { Turn } from '@daswork/codex-app-server-client/protocol/app-server-
 import type { SandboxPolicy } from '@daswork/codex-app-server-client/protocol/app-server-protocol/v2/SandboxPolicy'
 import type { NativeActivityReader } from './NativeActivity'
 import {
-  nativeActivityItemSchema,
-  nativeActivitySnapshotSchema,
-  nativeWorkbenchSnapshotSchema,
-  workbenchActivityDigest,
-  type NativeActivityItem,
-  type NativeActivitySnapshot,
-  type NativeWorkbenchSnapshot
+  nativeClosedPositionSchema,
+  nativeExecutionTerminalSchema,
+  type NativeClosedPosition,
+  type NativeExecutionTerminal
 } from './NativeActivityEvidence'
 
 const nativeId = z.string().regex(/^[A-Za-z0-9._:-]{1,128}$/)
-const historyItem = nativeActivityItemSchema
-  .passthrough()
-  .transform(({ id, type }) => ({ id, type }))
-const pageSchema = z.object({
+const latestPageSchema = z.object({
   data: z
     .array(
       z.object({
         id: nativeId,
         status: z.enum(['completed', 'failed', 'interrupted']),
-        itemsView: z.literal('full'),
-        items: z.array(historyItem).min(1).max(4096)
+        itemsView: z.literal('notLoaded')
       })
     )
-    .min(1)
-    .max(64),
-  nextCursor: z.null()
+    .length(1),
+  nextCursor: z.string().min(1).max(4096).nullable()
 })
 export type WorkbenchActivityScope = {
   cwd: string
   runtimeWorkspaceRoots: readonly string[]
+  requireLocalEnvironment?: true
 }
 export type WorkbenchActivitySettings = Pick<
   ThreadSettings,
@@ -61,36 +54,24 @@ export function matchesWorkbenchSandboxPolicy(
   return isDeepStrictEqual(normalize(actual), normalize(expected))
 }
 
-function snapshots(
-  threadId: string,
-  prior: readonly NativeActivitySnapshot[]
-): NativeActivitySnapshot[] {
-  const parsed = z.array(nativeActivitySnapshotSchema).max(63).parse(prior)
-  if (
-    parsed.some((entry) => entry.activity.nativeThreadId !== threadId) ||
-    new Set(parsed.map((entry) => entry.activity.nativeTurnId)).size !== parsed.length
-  )
-    throw new Error('Original history has a foreign or repeated turn')
-  return parsed
-}
-
-function goalSnapshotIds(prior: readonly NativeActivitySnapshot[]): Set<string> {
-  return new Set(
-    prior
-      .filter((snapshot) => snapshot.schemaVersion === 2 && snapshot.goalContinuation)
-      .map((snapshot) => snapshot.activity.nativeTurnId)
-  )
-}
-
-async function readHistory(
+/** Read only the native tail. Old pages/items and their availability cannot affect this check. */
+export async function verifyClosedWorkbenchPosition(
   read: NativeActivityReader,
   threadId: string,
-  count: number,
-  scope: WorkbenchActivityScope,
-  goalTurns: ReadonlySet<string> = new Set()
-): Promise<z.infer<typeof pageSchema>['data']> {
-  const requireMetadata = (raw: unknown): void => {
-    const response = z
+  raw: NativeClosedPosition,
+  requireCurrent: () => void,
+  scope: WorkbenchActivityScope
+): Promise<void> {
+  const expected = nativeClosedPositionSchema.parse(raw)
+  if (expected.nativeThreadId !== threadId) throw new Error('Closed position has a foreign thread')
+  const checkedRead: NativeActivityReader = async (method, params) => {
+    requireCurrent()
+    const value = await read(method, params)
+    requireCurrent()
+    return value
+  }
+  const requireMetadata = async (): Promise<void> => {
+    const value = z
       .object({
         thread: z.object({
           id: z.literal(threadId),
@@ -112,120 +93,52 @@ async function readHistory(
           status: z.object({ type: z.literal('idle') })
         })
       })
-      .parse(raw)
-    for (const environment of response.thread.environments)
-      if (
-        JSON.stringify(environment.runtimeWorkspaceRoots) !==
-        JSON.stringify(scope.runtimeWorkspaceRoots)
+      .parse(await checkedRead('thread/read', { threadId, includeTurns: false }))
+    if (scope.requireLocalEnvironment && value.thread.environments.length !== 1)
+      throw new Error('Original local environment is missing')
+    if (
+      value.thread.environments.some(
+        (environment) =>
+          !isDeepStrictEqual(environment.runtimeWorkspaceRoots, scope.runtimeWorkspaceRoots)
       )
-        throw new Error('Original workspace roots changed')
+    )
+      throw new Error('Original workspace roots changed')
   }
-  requireMetadata(await read('thread/read', { threadId, includeTurns: false }))
-  const page = pageSchema.parse(
-    await read('thread/turns/list', {
+  await requireMetadata()
+  const page = latestPageSchema.parse(
+    await checkedRead('thread/turns/list', {
       threadId,
       cursor: null,
-      limit: count + 1,
-      sortDirection: 'asc',
-      itemsView: 'full'
+      limit: 1,
+      sortDirection: 'desc',
+      itemsView: 'notLoaded'
     })
   )
-  if (page.data.length !== count || new Set(page.data.map((turn) => turn.id)).size !== count)
-    throw new Error('Original history is incomplete')
-  for (const turn of page.data) {
-    if (
-      new Set(turn.items.map((item) => item.id)).size !== turn.items.length ||
-      (!goalTurns.has(turn.id) && !turn.items.some((item) => item.type === 'userMessage'))
-    )
-      throw new Error('Original activity items are incomplete')
-  }
-  requireMetadata(await read('thread/read', { threadId, includeTurns: false }))
-  return page.data
+  const actual = page.data[0]
+  if (actual.id !== expected.nativeTurnId || actual.status.toUpperCase() !== expected.nativeResult)
+    throw new Error('Native tail differs from the accepted closed position')
+  await requireMetadata()
 }
 
-function requirePrior(
-  turns: z.infer<typeof pageSchema>['data'],
-  prior: readonly NativeActivitySnapshot[]
-): void {
-  for (const [index, snapshot] of prior.entries()) {
-    const turn = turns[index]
-    if (
-      !turn ||
-      turn.id !== snapshot.activity.nativeTurnId ||
-      turn.status.toUpperCase() !== snapshot.activity.nativeResult ||
-      JSON.stringify(turn.items) !== JSON.stringify(snapshot.items)
-    )
-      throw new Error('History differs from the accepted activity chain')
-  }
-}
-
-/** Verifies the original accepted chain before resuming, without creating a turn. */
-export async function verifyClosedWorkbenchHistory(
-  read: NativeActivityReader,
-  threadId: string,
-  prior: readonly NativeActivitySnapshot[],
-  requireCurrent: () => void,
-  scope: WorkbenchActivityScope
-): Promise<void> {
-  const expected = snapshots(threadId, prior)
-  if (!expected.length) throw new Error('Original closure chain is missing')
-  const turns = await readHistory(
-    async (method, params) => {
-      requireCurrent()
-      const response = await read(method, params)
-      requireCurrent()
-      return response
-    },
-    threadId,
-    expected.length,
-    scope,
-    goalSnapshotIds(expected)
-  )
-  requirePrior(turns, expected)
-}
-
-const deltaTypes: Record<string, NativeActivityItem['type']> = {
-  'item/agentMessage/delta': 'agentMessage',
-  'item/plan/delta': 'plan',
-  'item/reasoning/summaryTextDelta': 'reasoning',
-  'item/reasoning/summaryPartAdded': 'reasoning',
-  'item/reasoning/textDelta': 'reasoning',
-  'item/commandExecution/outputDelta': 'commandExecution',
-  'item/commandExecution/terminalInteraction': 'commandExecution',
-  'item/fileChange/outputDelta': 'fileChange',
-  'item/fileChange/patchUpdated': 'fileChange',
-  'item/mcpToolCall/progress': 'mcpToolCall'
-}
-const turnMetadata = new Set(['turn/plan/updated', 'turn/diff/updated', 'turn/moderationMetadata'])
-
-/** Main's terminal activity report. It does not claim tools/processes stopped or costs settled. */
+/** Current execution observation; no historical item list or whole-Goal snapshot is retained. */
 export class WorkbenchActivity {
   private blocked = false
   private revision = 0
-  private readonly turns = new Set<string>()
-  private readonly items = new Map<string, Map<string, NativeActivityItem['type']>>()
-  private readonly prior: NativeActivitySnapshot[]
-
+  private current?: { id: string; terminal: boolean }
   constructor(
     private readonly threadId: string,
     private readonly settings: WorkbenchActivitySettings,
     private readonly scope: WorkbenchActivityScope,
-    prior: readonly NativeActivitySnapshot[] = [],
     private readonly continuous = false
-  ) {
-    this.prior = snapshots(threadId, prior)
-  }
+  ) {}
 
   observe(method: string, raw: unknown): void {
     if (this.blocked) return
     const value = raw as {
       threadId?: unknown
       turnId?: unknown
-      turn?: { id?: unknown }
-      item?: unknown
-      itemId?: unknown
+      turn?: { id?: unknown; status?: unknown }
     }
-    // The same native process can publish child-thread activity. It is not parent-turn evidence.
     if (typeof value?.threadId === 'string' && value.threadId !== this.threadId) return
     if (method === 'thread/settings/updated') {
       this.revision++
@@ -269,147 +182,56 @@ export class WorkbenchActivity {
     this.revision++
     try {
       if (value?.threadId !== this.threadId) throw new Error('Foreign activity')
-      if (method === 'turn/started' || method === 'turn/completed') {
-        this.turns.add(nativeId.parse(value.turn?.id))
-      } else {
-        this.turns.add(nativeId.parse(value.turnId))
-        if (method === 'item/started' || method === 'item/completed') {
-          this.remember(historyItem.parse(value.item), nativeId.parse(value.turnId))
-        } else if (deltaTypes[method]) {
-          this.remember(
-            { id: nativeId.parse(value.itemId), type: deltaTypes[method] },
-            nativeId.parse(value.turnId)
-          )
-        } else if (
-          !turnMetadata.has(method) &&
-          !['item/autoApprovalReview/started', 'item/autoApprovalReview/completed'].includes(method)
-        ) {
-          throw new Error('Unknown activity')
-        }
-      }
-      if ((!this.continuous && this.turns.size > 1) || this.turns.size + this.prior.length > 64)
-        throw new Error('Unexpected additional turn')
+      const id = nativeId.parse(
+        method === 'turn/started' || method === 'turn/completed' ? value.turn?.id : value.turnId
+      )
+      if (this.current && this.current.id !== id && (!this.continuous || !this.current.terminal))
+        throw new Error('Concurrent or unauthorized turn')
+      if (!this.current || this.current.id !== id) this.current = { id, terminal: false }
+      if (method === 'turn/completed') this.current.terminal = true
     } catch {
       this.blocked = true
     }
   }
 
   requireQuiescent(): void {
-    if (this.blocked || this.turns.size || this.items.size)
-      throw new Error('Unexpected activity while resuming')
+    if (this.blocked || this.current) throw new Error('Unexpected activity while resuming')
   }
 
-  private remember(item: NativeActivityItem, turnId: string): void {
-    const items = this.items.get(turnId) ?? new Map<string, NativeActivityItem['type']>()
-    this.items.set(turnId, items)
-    const previous = items.get(item.id)
-    if ((previous && previous !== item.type) || (!previous && items.size >= 4096))
-      throw new Error('Activity identity changed or exceeded the bound')
-    items.set(item.id, item.type)
-  }
-
-  async collectSnapshot(
+  async collectTerminal(
     read: NativeActivityReader,
     terminal: Pick<Turn, 'id' | 'status'>,
     requireCurrent: () => void
-  ): Promise<NativeWorkbenchSnapshot | undefined> {
-    if (this.turns.size !== 1) return undefined
-    return (await this.collectSnapshots(read, terminal, requireCurrent))?.[0]
-  }
-
-  async collectSnapshots(
-    read: NativeActivityReader,
-    terminal: Pick<Turn, 'id' | 'status'>,
-    requireCurrent: () => void
-  ): Promise<NativeWorkbenchSnapshot[] | undefined> {
-    if (this.blocked || this.turns.size === 0 || !this.turns.has(terminal.id)) {
-      console.warn('[workbench-activity] OBSERVATION_FAILED')
-      return undefined
-    }
-    let stage = 'HISTORY'
+  ): Promise<NativeExecutionTerminal | undefined> {
+    if (this.blocked || !this.current?.terminal || this.current.id !== terminal.id) return undefined
     const revision = this.revision
-    const readCurrent: NativeActivityReader = async (method, params) => {
-      requireCurrent()
-      const result = await read(method, params)
+    const requireStable = (): void => {
       requireCurrent()
       if (this.blocked || revision !== this.revision)
         throw new Error('Activity changed during read')
-      return result
     }
     try {
-      const turns = await readHistory(
-        readCurrent,
-        this.threadId,
-        this.prior.length + this.turns.size,
-        this.scope,
-        new Set([...goalSnapshotIds(this.prior), ...(this.continuous ? this.turns : [])])
-      )
-      requirePrior(turns, this.prior)
-      stage = 'BACKGROUND'
-      const backgroundTerminals: NativeWorkbenchSnapshot['backgroundTerminals'] = []
-      let cursor: string | null = null
-      const cursors = new Set<string>()
-      let pages = 0
-      do {
-        if (++pages > 64) throw new Error('Background terminal pagination exceeds the bound')
-        const page = z
-          .object({
-            data: z.array(z.object({ itemId: nativeId, processId: nativeId })).max(100),
-            nextCursor: z.string().min(1).max(4096).nullable()
-          })
-          .parse(
-            await readCurrent('thread/backgroundTerminals/list', {
-              threadId: this.threadId,
-              cursor,
-              limit: 100
-            })
-          )
-        backgroundTerminals.push(...page.data)
-        if (backgroundTerminals.length > 4096 || (page.nextCursor && cursors.has(page.nextCursor)))
-          throw new Error('Background terminal metadata exceeds the complete bound')
-        cursor = page.nextCursor
-        if (cursor) cursors.add(cursor)
-      } while (cursor)
-      stage = 'SNAPSHOT'
-      const currentTurns = turns.slice(this.prior.length)
-      if (
-        currentTurns.at(-1)?.id !== terminal.id ||
-        currentTurns.at(-1)?.status !== terminal.status ||
-        currentTurns.some((turn) => !this.turns.has(turn.id))
-      )
-        return undefined
-      return currentTurns.map((turn) => {
-        const observed = this.items.get(turn.id) ?? new Map<string, NativeActivityItem['type']>()
-        const byId = new Map(turn.items.map((item) => [item.id, item.type]))
-        if ([...observed].some(([id, type]) => byId.get(id) !== type))
-          throw new Error('Original turn activity changed')
-        const snapshot: NativeWorkbenchSnapshot = {
-          schemaVersion: 2,
-          profile: 'MAIN_NATIVE_WORKBENCH_SNAPSHOT_V2',
-          ...(!turn.items.some((item) => item.type === 'userMessage')
-            ? { goalContinuation: true as const }
-            : {}),
-          activity: {
-            schemaVersion: 2,
-            profile: 'MAIN_NATIVE_WORKBENCH_ACTIVITY_V2',
-            nativeThreadId: this.threadId,
-            nativeTurnId: turn.id,
-            nativeResult: turn.status.toUpperCase() as 'COMPLETED' | 'FAILED' | 'INTERRUPTED',
-            itemCount: turn.items.length,
-            observedItemCount: observed.size,
-            digest: ''
-          },
-          items: turn.items,
-          observedItems: [...observed].sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)),
-          backgroundTerminals: backgroundTerminals.sort((a, b) =>
-            a.itemId < b.itemId ? -1 : a.itemId > b.itemId ? 1 : 0
-          )
-        }
-        snapshot.activity.digest = workbenchActivityDigest(snapshot)
-        return nativeWorkbenchSnapshotSchema.parse(snapshot)
+      const evidence = nativeExecutionTerminalSchema.parse({
+        schemaVersion: 3,
+        profile: 'MAIN_NATIVE_EXECUTION_TERMINAL_V3',
+        nativeThreadId: this.threadId,
+        nativeTurnId: terminal.id,
+        nativeResult: terminal.status.toUpperCase()
       })
+      await verifyClosedWorkbenchPosition(
+        read,
+        this.threadId,
+        {
+          nativeThreadId: evidence.nativeThreadId,
+          nativeTurnId: evidence.nativeTurnId,
+          nativeResult: evidence.nativeResult
+        },
+        requireStable,
+        this.scope
+      )
+      return evidence
     } catch {
-      console.warn(`[workbench-activity] ${stage}_FAILED`)
+      console.warn('[workbench-activity] TERMINAL_UNAVAILABLE')
       return undefined
     }
   }

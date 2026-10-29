@@ -1,0 +1,319 @@
+{
+  "schemaVersion": 1,
+  "updatedAt": "2026-10-27T09:14:02.121382+00:00",
+  "status": "BLOCKED_PENDING_EXPLICIT_APPROVAL",
+  "conclusion": "原活跃任务恢复查询/可见停止通过本机 V2；普通聊天、排队追问、steer 三代次通过。工具仅第一代通过，第二代资格失效；采集器生命周期修正未运行整链，后续运行被自动审批拒绝。其余入口和故障未验。",
+  "scope": "Local production Main/preload/Renderer, fixed app-server, real Java/Postgres/Redis/LiteLLM with explicit login/catalog/CNY/supplier fixtures",
+  "development": {
+    "originalExecutionReadAndStopAfterMainRestart": true,
+    "noNewPreloadMethodOrDatabaseTable": true,
+    "automaticReplayOfUnknownCall": false,
+    "queueBlockedForUnresolvedOriginal": true
+  },
+  "verifiedEntries": {
+    "chat": {
+      "report": "litellm-l09-l10-20261027/entry-chat-attempt4",
+      "exitCode": 0,
+      "changedInputs": [],
+      "completedTurns": 3,
+      "profile": "NATIVE_REQUEST_ATOMIC_ADMISSION_V2",
+      "consumedCalls": 3,
+      "unresolvedConsumedCalls": 3,
+      "generations": 3,
+      "originalGenerationStates": [
+        "CLOSED",
+        "CLOSED",
+        "CLOSED"
+      ],
+      "resourcesClosed": true
+    },
+    "queued-follow-up": {
+      "report": "litellm-l09-l10-20261027/entry-queued-follow-up-attempt3",
+      "exitCode": 0,
+      "changedInputs": [],
+      "completedTurns": 3,
+      "profile": "NATIVE_REQUEST_ATOMIC_ADMISSION_V2",
+      "consumedCalls": 3,
+      "unresolvedConsumedCalls": 3,
+      "generations": 3,
+      "originalGenerationStates": [
+        "CLOSED",
+        "CLOSED",
+        "CLOSED"
+      ],
+      "checks": [
+        {
+          "round": 2,
+          "actualMainV2RequestProofs": 2,
+          "providerCalls": 2,
+          "legacyHoldCalls": 0
+        },
+        {
+          "originalComposerQueuedFollowUpAutomaticallySent": true,
+          "acceptedGenerationsWithoutSecondSendClick": 2,
+          "independentlyPreparedAndConfirmed": true
+        },
+        {
+          "round": 2,
+          "sameTaskAndThread": true,
+          "originalAppStreamVisible": true,
+          "acceptedClosure": true
+        },
+        {
+          "round": 3,
+          "actualMainV2RequestProofs": 3,
+          "providerCalls": 3,
+          "legacyHoldCalls": 0
+        },
+        {
+          "round": 3,
+          "sameTaskAndThread": true,
+          "originalAppStreamVisible": true,
+          "acceptedClosure": true
+        },
+        {
+          "loginToOriginalWorkbench": true,
+          "backendModelSelectedInOriginalSelector": true,
+          "reloadCreatedNoModelEffects": true
+        }
+      ],
+      "resourcesClosed": true
+    },
+    "steer": {
+      "report": "litellm-l09-l10-20261027/entry-steer-attempt1",
+      "exitCode": 0,
+      "changedInputs": [],
+      "completedTurns": 3,
+      "profile": "NATIVE_REQUEST_ATOMIC_ADMISSION_V2",
+      "consumedCalls": 4,
+      "unresolvedConsumedCalls": 4,
+      "generations": 3,
+      "originalGenerationStates": [
+        "CLOSED",
+        "CLOSED",
+        "CLOSED"
+      ],
+      "checks": [
+        {
+          "originalComposerQueueSteeredThroughVisibleButton": true,
+          "rpcReplyObservedThroughOriginalLiveStatus": true,
+          "extraQueuedDraftDeletedWithoutSending": true
+        },
+        {
+          "round": 1,
+          "actualMainV2RequestProofs": 2,
+          "providerCalls": 2,
+          "legacyHoldCalls": 0
+        },
+        {
+          "round": 1,
+          "sameTaskAndThread": true,
+          "originalAppStreamVisible": true,
+          "acceptedClosure": true
+        },
+        {
+          "round": 2,
+          "actualMainV2RequestProofs": 3,
+          "providerCalls": 3,
+          "legacyHoldCalls": 0
+        },
+        {
+          "round": 2,
+          "sameTaskAndThread": true,
+          "originalAppStreamVisible": true,
+          "acceptedClosure": true
+        },
+        {
+          "round": 3,
+          "actualMainV2RequestProofs": 4,
+          "providerCalls": 4,
+          "legacyHoldCalls": 0
+        },
+        {
+          "round": 3,
+          "sameTaskAndThread": true,
+          "originalAppStreamVisible": true,
+          "acceptedClosure": true
+        },
+        {
+          "loginToOriginalWorkbench": true,
+          "backendModelSelectedInOriginalSelector": true,
+          "reloadCreatedNoModelEffects": true
+        }
+      ],
+      "resourcesClosed": true,
+      "sharedContainersPreserved": true
+    }
+  },
+  "pendingEntries": [
+    "tools",
+    "auto-compact",
+    "goal",
+    "goal-existing",
+    "skills",
+    "plugins"
+  ],
+  "pendingFaults": [
+    "long tool natural-expiry V2",
+    "same-chain concurrent task isolation",
+    "real server session invalidation/logout and remaining applicable L10 matrix"
+  ],
+  "baseline": {
+    "fullUnitAttempt": {
+      "passed": 3891,
+      "failed": 1,
+      "skipped": 3,
+      "failure": "existing R07 render metrics exceeded unchanged 5000ms deadline"
+    },
+    "isolatedR07": {
+      "passed": 4,
+      "failed": 0,
+      "durationSeconds": 4.08,
+      "testDurationSeconds": 1.83
+    },
+    "changedFilesLintErrors": 0,
+    "typecheck": "PASS",
+    "build": "PASS",
+    "postUnitContracts": {
+      "release": {
+        "passed": 44,
+        "failed": 0
+      },
+      "reference": {
+        "passed": 10,
+        "failed": 0
+      },
+      "codexVerifiers": {
+        "passed": 35,
+        "failed": 0
+      }
+    },
+    "newTaskServiceRecoveryTests": {
+      "passed": 3,
+      "failed": 0
+    },
+    "newRecoveryAndProjectionTestsTotal": 8,
+    "logs": "litellm-l09-l10-20261027/baseline/manifest.json"
+  },
+  "retainedFailedAttempts": [
+    {
+      "entry": "chat",
+      "attempt": 1,
+      "cause": "Original 2s admission HEADERS deadline exceeded, zero supplier calls"
+    },
+    {
+      "entry": "chat",
+      "attempt": 2,
+      "cause": "Original 2s admission HEADERS deadline exceeded, zero supplier calls"
+    },
+    {
+      "entry": "chat",
+      "attempt": 3,
+      "cause": "Two V2 generations passed; third rejected by test fixture maxConsecutiveFailures=2; fixed fixture capacity only"
+    },
+    {
+      "entry": "queued-follow-up",
+      "attempt": 1,
+      "cause": "Before task creation: permission observation SQLState P0001 and NATIVE_QUALIFICATION_FLEET_SOURCE_UNAVAILABLE; zero credentials, native turns and supplier calls",
+      "changedInputs": [],
+      "resourcesClosed": true
+    },
+    {
+      "entry": "active-restart",
+      "attempt": 1,
+      "cause": "V2 final admission returned after 3789ms beyond original 2s header deadline; original hold UNKNOWN, zero supplier calls, fault point not reached",
+      "report": "litellm-l09-l10-20261027/entry-active-restart-attempt1",
+      "changedInputs": [],
+      "resourcesClosed": true
+    },
+    {
+      "entry": "active-restart",
+      "attempt": 2,
+      "cause": "Supplier request reached and original Main killed; verifier incorrectly expected automatic session restoration after a crash. Production requires explicit login; test corrected to use original login UI. No production authentication change.",
+      "report": "litellm-l09-l10-20261027/entry-active-restart-attempt2",
+      "changedInputs": [],
+      "resourcesClosed": true
+    },
+    {
+      "entry": "queued-follow-up",
+      "attempt": 2,
+      "cause": "Verifier exhausted its 20s initial supplier wait during Java credential preparation; delivery TAKEN was observed, claim/proof/supplier remained zero at cutoff. No qualification denial or HTTP failure was recorded. This does not establish the root cause of earlier production 2s admission timeouts.",
+      "report": "litellm-l09-l10-20261027/entry-queued-follow-up-attempt2",
+      "changedInputs": [],
+      "resourcesClosed": true
+    },
+    {
+      "entry": "tools",
+      "attempt": 1,
+      "cause": "Verifier waited only 20s from Send for the first approval panel; at cutoff task/preparation/credential issue+claim were accepted, native thread/turn/proof/supplier remained zero, no HTTP or qualification error recorded. The 60s UI readiness wait includes Java setup; production deadlines remain unchanged.",
+      "report": "litellm-l09-l10-20261027/entry-tools-attempt1",
+      "changedInputs": [],
+      "resourcesClosed": true
+    },
+    {
+      "entry": "tools",
+      "attempt": 2,
+      "cause": "First generation command approval, patch review/undo/reapply and 3 V2 proofs/supplier requests passed and closed. Second ISSUE was accepted but native publication became ISSUE_UNKNOWN with NATIVE_PERMISSION_NOT_EFFECTIVE. Serving-source refresh took 56521ms; original source expiry 08:56:46.780286Z preceded publication check at 08:56:48.426335Z, and the newer authentication observation completed at 08:56:50.120029Z. No second-generation supplier send. No automatic replay; original failure retained.",
+      "report": "litellm-l09-l10-20261027/entry-tools-attempt2",
+      "changedInputs": [],
+      "resourcesClosed": true,
+      "partialPositiveRequests": 3
+    }
+  ],
+  "formalConditions": [
+    "enterprise license entitlement",
+    "actual supplier CNY source and complete budget acceptance",
+    "production trust and complete serving topology"
+  ],
+  "paidSupplierCalls": 0,
+  "verifiedFaults": {
+    "activeMainCrashOriginalReadAndVisibleStop": {
+      "report": "litellm-l09-l10-20261027/entry-active-restart-attempt3",
+      "exitCode": 0,
+      "changedInputs": [],
+      "checks": [
+        {
+          "actualMainKilledDuringV2SupplierRequest": true,
+          "crashRequiredExplicitFixtureLogin": true,
+          "originalExecutionProcessesExited": true,
+          "newMainRegistered": true,
+          "sameTaskThreadWorkflowAndTurnIntent": true,
+          "originalStatusUnknown": true,
+          "stopFromOriginalVisibleRecoveryNotice": true,
+          "originalCredentialCleanupConfirmed": true,
+          "upstreamStopAndFeesUnknown": true,
+          "noNewTaskTurnKeyProofOrSupplierRequest": true
+        },
+        {
+          "loginToOriginalWorkbench": true,
+          "backendModelSelectedInOriginalSelector": true,
+          "reloadCreatedNoModelEffects": true
+        }
+      ],
+      "resourcesClosed": true,
+      "consumedCalls": 1,
+      "unresolvedConsumedCalls": 1,
+      "authenticationBoundary": "Explicit login/transport fixture; server-side old-session revocation and fresh real-token issuance are not verified"
+    }
+  },
+  "currentBlocker": {
+    "kind": "AUTOMATIC_APPROVAL_REJECTION",
+    "action": "Run the updated owned Engine PID collector as part of the remaining local V2 managed-entry suite",
+    "processStarted": false,
+    "newAttemptReportCreated": false,
+    "reason": "该重跑会执行新改动的采集器容器，使用 host PID namespace、SYS_PTRACE 和 Docker socket 挂载，可能读取宿主进程信息并影响共享 Docker 资源；用户授权了验收目标，但未明确授权这种扩大本机安全边界的高风险实现。",
+    "requiredAuthorization": "Explicit authorization for these collector privileges during this isolated local acceptance run, with removal of owned resources afterwards",
+    "socketReadOnlyMountIsNotDockerApiReadOnly": true,
+    "bypassAttempted": false
+  },
+  "unexecutedTestHarnessChange": {
+    "collectorLifecycle": "Reuse one owned helper for the test lifetime; independently capture and sign current Engine/procfs facts for every observation; remove the exact owned helper during teardown",
+    "productionDeadlinesOrSourceExpiryChanged": false,
+    "actualIntegrationExecuted": false,
+    "sourceExpiryFailureResolved": false,
+    "javaTestCompile": "PASS, attempt8, 29.495s",
+    "pythonSyntax": "PASS",
+    "nodeSyntaxAndChangedHarnessLint": "PASS",
+    "logs": "litellm-l09-l10-20261027/baseline/manifest.json"
+  }
+}

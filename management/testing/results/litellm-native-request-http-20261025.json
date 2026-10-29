@@ -1,0 +1,195 @@
+{
+  "schemaVersion": 1,
+  "date": "2026-10-25",
+  "round": "r2",
+  "recordedAt": "2026-10-25T14:36:00.876862+00:00",
+  "status": "PASS",
+  "fullPlanCompleted": false,
+  "priorGoalTurnClassification": "progress",
+  "sourceManifest": "/tmp/litellm-request-http-r2-20261025/source-sha256.json",
+  "sourceArchive": "/tmp/litellm-request-http-r2-20261025/sources",
+  "frozenInputs": 2745,
+  "sourceChangesDuringRun": [],
+  "java": {
+    "buildSuccess": true,
+    "testCompilationFailed": false,
+    "totals": {
+      "tests": 9,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "suites": [
+      {
+        "name": "org.dromara.web.enterprise.gateway.NativeRequestRegistrationControllerTest",
+        "tests": 8,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "cases": [
+          {
+            "name": "finalControlRejectsV1MissingProfilesDuplicatesExtensionsTypesAndMalformedContent",
+            "status": "PASS"
+          },
+          {
+            "name": "absentPhysicalPrincipalCannotUseBearerOrForwardedCertificateHeaders",
+            "status": "PASS"
+          },
+          {
+            "name": "registrationAcceptsActualFingerprintAndRouteButNoCallerSelectedOwnerOrPermission",
+            "status": "PASS"
+          },
+          {
+            "name": "normalDesktopAudienceCanOnlyDiscoverReadAndProve",
+            "status": "PASS"
+          },
+          {
+            "name": "discoveryRequiresExactlyOneValueForEachScopeFieldAndRejectsCallerSelectedRequestIds",
+            "status": "PASS"
+          },
+          {
+            "name": "desktopProofRequiresExactV2ProfileSignatureAndNoGrantFields",
+            "status": "PASS"
+          },
+          {
+            "name": "completionNeedsExplicitTransportBooleanAndCannotAcceptCostOrResendFlags",
+            "status": "PASS"
+          },
+          {
+            "name": "onlyFreshFinalReplyMaySendAndSnapshotsHaveSeparateV2ExecutionSemantics",
+            "status": "PASS"
+          }
+        ]
+      },
+      {
+        "name": "org.dromara.web.enterprise.gateway.NativeTurnActivationIT",
+        "tests": 1,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "cases": [
+          {
+            "name": "businessRegistrationHttpFinalAdmissionAndOriginalRecoveryUseOnlyV2WireSemantics",
+            "status": "PASS"
+          }
+        ]
+      }
+    ]
+  },
+  "identity": {
+    "enterpriseClasses": 745,
+    "changedClassesFromAtomicAdmissionStage": [
+      "management/backend/ruoyi-admin/target/classes/org/dromara/web/enterprise/EnterpriseGateFilter.class",
+      "management/backend/ruoyi-admin/target/classes/org/dromara/web/enterprise/gateway/DesktopRequestRegistrationController$Proof.class",
+      "management/backend/ruoyi-admin/target/classes/org/dromara/web/enterprise/gateway/DesktopRequestRegistrationController.class",
+      "management/backend/ruoyi-admin/target/classes/org/dromara/web/enterprise/gateway/GatewayRequestHoldStore.class",
+      "management/backend/ruoyi-admin/target/classes/org/dromara/web/enterprise/gateway/GatewayRequestRegistrationController$Completion.class",
+      "management/backend/ruoyi-admin/target/classes/org/dromara/web/enterprise/gateway/GatewayRequestRegistrationController$Control.class",
+      "management/backend/ruoyi-admin/target/classes/org/dromara/web/enterprise/gateway/GatewayRequestRegistrationController$Registration.class",
+      "management/backend/ruoyi-admin/target/classes/org/dromara/web/enterprise/gateway/GatewayRequestRegistrationController.class",
+      "management/backend/ruoyi-admin/target/classes/org/dromara/web/enterprise/gateway/GatewayServiceConfiguration.class",
+      "management/backend/ruoyi-admin/target/classes/org/dromara/web/enterprise/gateway/NativeRequestAdmissionStore.class",
+      "management/backend/ruoyi-admin/target/classes/org/dromara/web/enterprise/gateway/NativeRequestProtocol.class",
+      "management/backend/ruoyi-admin/target/classes/org/dromara/web/enterprise/gateway/NativeRequestRegistrationStore$Snapshot.class",
+      "management/backend/ruoyi-admin/target/classes/org/dromara/web/enterprise/gateway/NativeRequestRegistrationStore.class"
+    ],
+    "jarClassMismatch": [],
+    "jarSha256": "29485d2e0f77de62fc7a5979e9811a73f4e331f662930297614bfdef868659ca",
+    "priorMigrations": 40,
+    "priorMigrationChanges": [],
+    "newMigration": null
+  },
+  "cleanup": {
+    "ownedContainerIds": [
+      "10784ad2010b55814879e51e90b148ada9c7eb6a305c36b3a468e112eaa3adeb",
+      "41c39f3710754ce0892ce9959185fc1a9ae38dfe17fe09a59e5acee0862762c6",
+      "58f0373679e55c054b992624ddec2daa96d55fc8891fd501d86983658e9f3912"
+    ],
+    "remainingOwnedContainers": [],
+    "preexistingContainerCount": 28,
+    "missingPreexistingContainers": []
+  },
+  "supplierCalls": 0,
+  "supplierCostIncrementCny": "0.00",
+  "scope": "Versioned V2 gateway mTLS/HTTP and Main MockMvc routes, actual PG/Redis, Ed25519, current session/instance proofs, race-safe cancellation and committed snapshot reads; native API/model qualification/login are explicit fixtures. No Electron or Python hook switch.",
+  "boundaries": [
+    "Registration/proof remains zero-count; final transaction commits the existing task counters, activation, candidate adoption/old revocation, audit and send occupancy together.",
+    "Only a fresh successful final call may send. Original-state query, duplicates, restart and UNKNOWN never recover that opportunity or refund consumed calls.",
+    "V2 endpoints are wired; lightweight execution deadline, Main/Python hook switch and actual JSON/SSE desktop/performance verification remain open.",
+    "V1 retains its original full catalog path. No shared Compose migration or image rebuild, supplier call or frontend/Desktop/Python changes."
+  ],
+  "priorRounds": [
+    "/tmp/litellm-request-http-r1-20261025/result.json"
+  ],
+  "artifacts": {
+    "/tmp/litellm-request-http-r2-20261025/before-container-ids.txt": "6604b616ad8706cfa70aef7d791efd74d06d111ced6596e9e8e6644d349ff22d",
+    "/tmp/litellm-request-http-r2-20261025/result.json": "7f9f030880df320b54c3922a6a60e34ef8fe54ccfe673dc4f62e13fcc4745627",
+    "/tmp/litellm-request-http-r2-20261025/TEST-org.dromara.web.enterprise.gateway.NativeRequestRegistrationControllerTest.xml": "1b4d6970fe774f4a726e966bca7bd670ef69bf27242c60307800e1128cc73012",
+    "/tmp/litellm-request-http-r2-20261025/source-sha256.json": "013af0bdfe66e7c35f8e6e6bd814f152af340a899e61cbb0a96ca1811790a846",
+    "/tmp/litellm-request-http-r2-20261025/commands.json": "87b55ba41768fe5548893dd565446a7d7c704f717f247960c7fb7bd662466ef6",
+    "/tmp/litellm-request-http-r2-20261025/cleanup.json": "d18c05bd6fb1636aa3cdb0007f5aa0ce00d763e26ee77d67c3adc4705d3fbcfd",
+    "/tmp/litellm-request-http-r2-20261025/java.log": "3d4ace02bde0ec5100f600ff7574b6fd17353105a0ef2557c15f9dcd61d409a6",
+    "/tmp/litellm-request-http-r2-20261025/changes-from-admission-r3.json": "187e5b8c03b6d1bf2305452393cb7dbe5e0bf6864655ba5a7f827e7b82fc8912",
+    "/tmp/litellm-request-http-r2-20261025/started-at.txt": "64ee8b2b1f22341a431ec46b8934335560e2e4a4f8ce9ff04fcd6bc4abc5533f",
+    "/tmp/litellm-request-http-r2-20261025/TEST-org.dromara.web.enterprise.gateway.NativeTurnActivationIT.xml": "8db5c8db547e4efe8c125d26d8573a82080e9c02e1ea273e25dd6c3249502b23",
+    "/tmp/litellm-request-http-r2-20261025/compiled-sha256.json": "fdb062750607529a69d8b58516ab9e616119a65e8ff799646f4721f1888a6c22"
+  },
+  "overallVerification": {
+    "status": "PASS",
+    "rounds": [
+      "/tmp/litellm-request-http-r1-20261025/result.json",
+      "/tmp/litellm-request-http-r2-20261025/result.json"
+    ],
+    "distinctTests": 133,
+    "passed": 133,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "singleFullBuildPass": false,
+    "initialRound": {
+      "tests": 133,
+      "passed": 132,
+      "failures": 1,
+      "errors": 0,
+      "skipped": 0
+    },
+    "finalTargetedRound": {
+      "tests": 9,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "initialFailure": "Legacy :claim POST rejection expected 404; Spring returns 405. Preserved original XML/log; only assertion corrected.",
+    "sourceDifferencesBetweenRounds": [
+      "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/gateway/NativeTurnActivationIT.java"
+    ],
+    "productionClassesIdenticalBetweenRounds": true,
+    "enterpriseClassCount": 745,
+    "migrationsUnchanged": 40,
+    "ownedContainersRemoved": 8,
+    "preexistingContainersPreserved": 28
+  },
+  "postVerificationDocumentation": {
+    "files": [
+      "docs/adr/2026-10-25-litellm-request-http-v2.md",
+      "docs/adr/2026-10-25-litellm-request-registration-v2.md",
+      "docs/adr/2026-10-25-litellm-request-atomic-admission-v2.md",
+      "docs/specs/litellm-a04-t01-contract-checklist.md",
+      "docs/specs/litellm-native-performance-design.md",
+      "docs/specs/litellm-a04-implementation-plan.md",
+      "docs/specs/litellm-a04-development-20261025.md",
+      "management/testing/README.md"
+    ],
+    "validation": {
+      "checkedAt": "2026-10-25T14:38:32.012291+00:00",
+      "documentCount": 8,
+      "localLinksChecked": 543,
+      "brokenLinks": [],
+      "frozenInputsRechecked": 2745,
+      "sourceChangesAfterVerification": [],
+      "artifactsRechecked": 11,
+      "artifactHashMismatches": [],
+      "scopedGitDiffCheck": "PASS"
+    }
+  }
+}

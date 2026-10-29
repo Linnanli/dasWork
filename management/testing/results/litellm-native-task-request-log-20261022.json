@@ -1,0 +1,111 @@
+{
+  "status": "PARTIAL",
+  "overallGoalComplete": false,
+  "incrementStatus": "PASS",
+  "task": "L22 A09 original admission native log readonly lookup",
+  "asOf": "2026-10-22T11:51:17.448992+00:00",
+  "scope": "Explicit Web-admin query for one original persisted request; exact private credential runtime and committed owner. No inference, fee writes or persisted association.",
+  "changedSourceSha256": {
+    "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/gateway/GatewayCredentialService.java": "d1c3a9f2b943fe8543ae53be59dbe6e63590b566abdd47a37a27370effd092f5",
+    "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/gateway/NativeTaskRequestLogReadService.java": "d65380c7652b158622291d537cfa8108f5b3a3996f401da3d7c01f5eeeb4489c",
+    "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/gateway/NativeTaskRequestLogReadController.java": "eb3283995cd40231c71c6cf6ef7a4880a6b2f4cf7456d3ca83bdee44d8f4b864",
+    "management/frontend/src/api/enterprise/taskTraceTypes.ts": "7491224c082082e674b4aa4a4e411385f58347b2a86a9c5ae067a8f08c9bd89f",
+    "management/frontend/src/api/enterprise/taskTraces.ts": "7121185e786ed166ae53c995d084982150faa9df6f8d2440bbb9edd91fc6f1c9",
+    "management/frontend/src/pages/admin/task-keys/TaskBusinessFacts.tsx": "836f2ecab8fb985289413f47f2f546d688dfded952e3cba05f29bd99da551eed",
+    "management/frontend/src/pages/admin/task-keys/TaskRequestNativeLog.tsx": "4cea34472ef8c9a514056b9a8bba508959b4c36778ab3709f098f91528f5ad88",
+    "management/frontend/src/pages/admin/task-keys/index.tsx": "a6c8fa0e4380e92e7fd24a01f535997e303daf0851629b77104ef06e16f0e132"
+  },
+  "results": {
+    "javaUnit": {
+      "tests": 30,
+      "failures": 0,
+      "errors": 0,
+      "attempt": 2,
+      "scope": "New controller 1 + existing native adapter 29"
+    },
+    "postgresRedis": {
+      "tests": 2,
+      "failures": 0,
+      "errors": 0,
+      "attempt": 2,
+      "scope": "Actual original hold/claim SQL and readonly key regression. Native API, current Web session and runtime admission authority are explicit test fixtures."
+    },
+    "chromium": {
+      "tests": 3,
+      "failures": 0,
+      "errors": 0,
+      "attempt": 1,
+      "scope": "Actual Java HTTP empty/unknown/allowlist checks; nonempty native/key/task UI responses are explicit fixtures. Isolated actual PG/Redis/login shell."
+    },
+    "frontend": [
+      "source/test lint",
+      "source types",
+      "test types",
+      "production build"
+    ]
+  },
+  "covered": [
+    "No native query before committed send claim; no network I/O inside PG",
+    "Exact original service/gateway/admin origin/certificate ownership, immutable request owner and credential filters",
+    "Raw decimal precision retained; currency UNVERIFIED, no CNY conversion or relabeling",
+    "PRESENT/MISSING/NOT_QUERIED/UNKNOWN separate; absence is not zero cost or nonexecution proof",
+    "Session/origin/current actor plus original hold and credential versions rechecked after native query",
+    "Wrong binding/owner/native log/status and source failure disclose no stale amount or raw exception",
+    "Native success never becomes business completion; no secret/hash/body/owner disclosure",
+    "UI lookup only after explicit selection; errors/access loss/wrong parent clear native values; reads never issue inference or create hold"
+  ],
+  "failuresRetained": [
+    "Backend attempt01 new test reused a metadata-only task and was rejected TASK_LIMITS_NOT_CONFIGURED. New independent test task now freezes its limits before generation; production constraints unchanged.",
+    "Resource audit01 treated Docker No such container as an error because it only recognized no such object. Original result retained; corrected readonly audit02 supports both and confirms all six exact backend IDs absent."
+  ],
+  "boundaries": [
+    "No actual LiteLLM/supplier request in this increment; adapter behavior exercised with explicit fixtures. Earlier actual original spend evidence is separate.",
+    "PG lists remain UNLINKED; live lookup is not a persisted cross-system association or complete retry coverage.",
+    "Business result, complete event collection/watermark and tool timeline remain unintegrated.",
+    "Only two selected NativeExecutionCredentialIT methods ran, not the full class or backend suite.",
+    "Current subject/authorization diagnosis, CSV, formal CNY/enterprise budget acceptance and remaining plan tasks are open.",
+    "No Desktop/app-server or migrations changed."
+  ],
+  "binary": {
+    "path": "/Users/nallylin/Documents/code/dasCowork/management/backend/ruoyi-admin/target/ruoyi-admin.jar",
+    "size": 144193502,
+    "sha256": "d0f409ea4d47e7ae70f60914b14b5659a0254f0463ed3a6f7f800850699c912d",
+    "asOf": "2026-10-22T11:45:02.764451+00:00"
+  },
+  "resourceAudit": "Six exact backend container IDs absent; browser label a04f2201 empty across containers/networks/volumes. Scope is these tests, not complete fleet/history.",
+  "cost": {
+    "supplierCalls": 0,
+    "addedCny": "0.00",
+    "cumulativeCapCny": "1.00",
+    "capReset": false
+  },
+  "evidence": [
+    {
+      "path": "/tmp/litellm-a04-task-native-log-backend-attempt-01-20261022/manifest.json",
+      "sha256": "269d9964771cf0e63087c6af3753558d218c24c640c0e53615c0aff194486d03",
+      "entries": 380
+    },
+    {
+      "path": "/tmp/litellm-a04-task-native-log-backend-attempt-02-20261022/manifest.json",
+      "sha256": "389ec44041cbdb3b12cc43bb9e8eea7d4dda538858e226000c69745c7918198c",
+      "entries": 380
+    },
+    {
+      "path": "/tmp/litellm-a04-task-native-log-ui-attempt-01-20261022/manifest.json",
+      "sha256": "2a9b467e9ce00589e2364e0fac51958dd5f77bec1bb8957be49d32a4e1b2c403",
+      "entries": 524
+    },
+    {
+      "path": "/tmp/litellm-a04-task-native-log-resource-audit-20261022-01.json",
+      "sha256": "f5f177883e87694dbacc1dab3dc3a1ed2742ea8675748efde0ec5c56996af5b8"
+    },
+    {
+      "path": "/tmp/litellm-a04-task-native-log-resource-audit-20261022-02.json",
+      "sha256": "a30a29c706033a285c033406046d5e4b1cbcc428997ff36b1bcebde54727785a"
+    },
+    {
+      "path": "/tmp/litellm-a04-task-native-log-resource-audit-20261022-03.json",
+      "sha256": "0515176083eebdeb55dddcfb830b30b16535c30e70ba5692567ef77c01778565"
+    }
+  ]
+}

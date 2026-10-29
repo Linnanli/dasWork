@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { AccountSessionContext } from './AccountSessionContext'
+import { NativeDiagnosticPanel } from './NativeDiagnosticPanel'
 import {
   enterpriseMessages,
   type EnterpriseRequestOptions,
@@ -169,6 +170,11 @@ export function LoginGate({ children }: { children: ReactNode }): React.JSX.Elem
           <div key={state?.user?.id} className="min-h-0 flex-1">
             <AccountSessionContext.Provider value={{ busy, invalidateSession }}>
               {children}
+              {state?.user?.role === 'ENTERPRISE_ADMIN' && state.user.state === 'ACTIVE' && (
+                <NativeDiagnosticPanel
+                  key={`${state.user.id}:${state.user.version}:${state.expiresAt}`}
+                />
+              )}
             </AccountSessionContext.Provider>
           </div>
           <button

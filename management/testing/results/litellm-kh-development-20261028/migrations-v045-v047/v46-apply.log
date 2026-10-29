@@ -1,0 +1,23 @@
+ pg_advisory_lock 
+------------------
+ 
+(1 row)
+
+DO
+BEGIN
+CREATE TABLE
+COMMIT
+BEGIN
+ALTER TABLE
+ALTER TABLE
+ALTER TABLE
+CREATE FUNCTION
+CREATE FUNCTION
+INSERT 0 1
+COMMIT
+ pg_advisory_unlock 
+--------------------
+ t
+(1 row)
+
+psql:/tmp/tmp.PMglCc/run.sql:50: NOTICE:  relation "enterprise_schema_history" already exists, skipping

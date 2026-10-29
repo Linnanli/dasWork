@@ -73,7 +73,7 @@ final class NativeFleetCodec {
         for(var c:h.containers()) {
             var service=e.services().stream().filter(s->s.serviceName().equals(c.service())).findFirst().orElseThrow(AiJson::invalid);
             require(e.composeProject().equals(c.project()) && manifest.enterpriseId().equals(c.enterpriseId()) && manifest.environment().equals(c.environment())
-                && service.releaseId().equals(c.releaseId()) && c.repoDigests().contains(service.imageDigest()) && "False".equals(c.oneoff())
+                && service.releaseId().equals(c.releaseId()) && (service.imageDigest().equals(c.imageId()) || c.repoDigests().contains(service.imageDigest())) && "False".equals(c.oneoff())
                 && "running".equals(c.state()) && (c.health()==null || "healthy".equals(c.health())));
             match(c.replica(),"[1-9][0-9]{0,2}");require(Integer.parseInt(c.replica())<=service.expectedReplicas() && slots.add(c.service()+":"+c.replica()));
         }

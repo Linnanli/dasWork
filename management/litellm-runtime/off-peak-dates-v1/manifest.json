@@ -1,0 +1,32 @@
+{
+  "schemaVersion": 1,
+  "patchId": "daswork-router-cost-replay-off-peak-dates-v1",
+  "sourceCommit": "246c0e126b6ef09654af058a9f0cb966ad78c18d",
+  "baseVersions": {
+    "core": "1.106.0",
+    "enterprise": "0.1.76"
+  },
+  "purpose": "Keep deployment pricing and add explicit full-day off-peak dates; no price formula or license changes.",
+  "patchFile": "0001-retain-deployment-prices-and-explicit-off-peak-dates.patch",
+  "patchSha256": "4a1b80d7e7be30dd873b86d560b7a05688f4af396f3d611ab2a9d7a3b3c8b49b",
+  "files": [
+    {
+      "path": "litellm/router.py",
+      "sourceSha256": "db3178d6bdef180346c87c3762191d94abb22527a42d9ac8f89504cbbddec461",
+      "patchedSha256": "0f3cf60866f68b908e6e2a6b21f1e57101f4212af4af7fa1d5981a009f6bf817"
+    },
+    {
+      "path": "litellm/litellm_core_utils/llm_cost_calc/utils.py",
+      "sourceSha256": "59e3c3e0416c62a7f6efb0b2a1c45719c6af0281dbbdf7b0ba147cf37b5a89ee",
+      "patchedSha256": "1025e2f61d0642db210e030e4a3b456929ce8e5b17f175100ecfdad96a7f5798"
+    },
+    {
+      "path": "litellm/types/utils.py",
+      "sourceSha256": "124883cd7db4fbeaf454ebf5fa597bb5570b746a6464959419a829c2344b6079",
+      "patchedSha256": "457fb48a523e978cba5cdf75621514b8a757c4c9b2e167bc03952279a81f6ee2"
+    }
+  ],
+  "pricingExtension": "OFF_PEAK_DATES_V1",
+  "licenseChecksModified": false,
+  "targetRuntimeQualified": false
+}

@@ -1,58 +1,35 @@
 import { describe, expect, it, vi } from 'vitest'
 import {
   WorkbenchActivity,
-  verifyClosedWorkbenchHistory,
+  verifyClosedWorkbenchPosition,
   matchesWorkbenchSandboxPolicy
 } from './WorkbenchActivity'
-import { nativeActivitySnapshotSchema } from './NativeActivityEvidence'
+import { nativeExecutionTerminalSchema } from './NativeActivityEvidence'
 import type { NativeActivityReader } from './NativeActivity'
 
-function fixture(continuous = false): {
-  activity: WorkbenchActivity
-  terminal: { id: string; status: 'completed' }
-  history: {
-    data: Array<{
-      id: string
-      status: string
-      itemsView: string
-      items: Array<{ id: string; type: string; content?: unknown }>
-    }>
-    nextCursor: null
+const scope = { cwd: '/work', runtimeWorkspaceRoots: ['/work', '/shared'] }
+const settings = {
+  model: 'dw-model-1-r1-p1',
+  modelProvider: 'daswork',
+  cwd: '/work',
+  approvalPolicy: 'on-request' as const,
+  sandboxPolicy: {
+    type: 'workspaceWrite' as const,
+    writableRoots: ['/work', '/shared'],
+    networkAccess: false,
+    excludeTmpdirEnvVar: false,
+    excludeSlashTmp: false
   }
-  metadata: {
-    thread: {
-      id: string
-      historyMode: string
-      ephemeral: boolean
-      parentThreadId: null
-      forkedFromId: null
-      environments: Array<{ environmentId: string; cwd: string; runtimeWorkspaceRoots: string[] }>
-      status: { type: string }
-    }
-  }
-  read: ReturnType<typeof vi.fn<NativeActivityReader>>
-} {
-  const scope = { cwd: '/work', runtimeWorkspaceRoots: ['/work', '/shared'] }
-  const activity = new WorkbenchActivity(
-    'thread',
-    {
-      model: 'dw-model-1-r1-p1',
-      modelProvider: 'daswork',
-      cwd: '/work',
-      approvalPolicy: 'on-request',
-      sandboxPolicy: {
-        type: 'workspaceWrite',
-        writableRoots: ['/work', '/shared'],
-        networkAccess: false,
-        excludeTmpdirEnvVar: false,
-        excludeSlashTmp: false
-      }
-    },
-    scope,
-    [],
-    continuous
-  )
+}
+// eslint-disable-next-line @typescript-eslint/explicit-function-return-type -- Infer mutable native-response fixtures for rejection cases.
+function fixture(continuous = false) {
+  const activity = new WorkbenchActivity('thread', settings, scope, continuous)
   const terminal = { id: 'turn', status: 'completed' as const }
+  const position = {
+    nativeThreadId: 'thread',
+    nativeTurnId: 'turn',
+    nativeResult: 'COMPLETED' as const
+  }
   const metadata = {
     thread: {
       id: 'thread',
@@ -65,77 +42,67 @@ function fixture(continuous = false): {
     }
   }
   const history = {
-    data: [
-      {
-        ...terminal,
-        itemsView: 'full',
-        items: [
-          {
-            id: 'input',
-            type: 'userMessage',
-            content: [{ type: 'localImage', path: '/private/image.png' }]
-          },
-          { id: 'command', type: 'commandExecution' },
-          { id: 'patch', type: 'fileChange' },
-          { id: 'tool', type: 'dynamicToolCall' },
-          { id: 'mcp', type: 'mcpToolCall' },
-          { id: 'answer', type: 'agentMessage' }
-        ]
-      }
-    ],
-    nextCursor: null
+    data: [{ ...terminal, itemsView: 'notLoaded' }],
+    nextCursor: 'older-pages' as string | null
   }
   const read = vi.fn<NativeActivityReader>(async (method) =>
-    structuredClone(
-      method === 'thread/read'
-        ? metadata
-        : method === 'thread/turns/list'
-          ? history
-          : {
-              data: [
-                {
-                  itemId: 'command',
-                  processId: 'process-1',
-                  command: 'private command',
-                  cwd: '/work'
-                }
-              ],
-              nextCursor: null
-            }
-    )
+    structuredClone(method === 'thread/read' ? metadata : history)
   )
-  activity.observe('turn/started', { threadId: 'thread', turn: { id: 'turn' } })
-  for (const item of history.data[0].items)
-    activity.observe('item/completed', { threadId: 'thread', turnId: 'turn', item })
-  activity.observe('turn/diff/updated', {
+  activity.observe('turn/started', {
+    threadId: 'thread',
+    turn: { id: 'turn', status: 'inProgress' }
+  })
+  activity.observe('item/completed', {
     threadId: 'thread',
     turnId: 'turn',
-    diff: 'private diff'
+    item: { id: 'tool', type: 'dynamicToolCall' }
   })
   activity.observe('turn/completed', { threadId: 'thread', turn: terminal })
-  return { activity, terminal, history, metadata, read }
+  return { activity, terminal, position, metadata, history, read }
 }
 
-describe('single workbench original native activity', () => {
-  it('retains all native turns of one Goal and rejects changed intermediate history', async () => {
-    const f = fixture(true)
-    const terminal = { id: 'goal-next', status: 'completed' as const }
-    const items = [{ id: 'final', type: 'agentMessage' }]
-    f.history.data.push({ ...terminal, itemsView: 'full', items })
-    f.activity.observe('turn/started', { threadId: 'thread', turn: terminal })
-    for (const item of items)
-      f.activity.observe('item/completed', { threadId: 'thread', turnId: terminal.id, item })
-    f.activity.observe('turn/completed', { threadId: 'thread', turn: terminal })
-    const snapshots = await f.activity.collectSnapshots(f.read, terminal, () => undefined)
-    expect(snapshots?.map((value) => value.activity.nativeTurnId)).toEqual(['turn', 'goal-next'])
-    expect(snapshots?.map((value) => value.activity.observedItemCount)).toEqual([6, 1])
-    expect(snapshots?.[1]).toMatchObject({ goalContinuation: true })
-    await verifyClosedWorkbenchHistory(f.read, 'thread', snapshots!, () => undefined, {
-      cwd: '/work',
-      runtimeWorkspaceRoots: ['/work', '/shared']
+describe('current execution terminal and accepted native position', () => {
+  it('reads only the tail metadata and accepts older pages without item snapshots', async () => {
+    const f = fixture()
+    const terminal = await f.activity.collectTerminal(f.read, f.terminal, () => undefined)
+    expect(terminal).toEqual({
+      schemaVersion: 3,
+      profile: 'MAIN_NATIVE_EXECUTION_TERMINAL_V3',
+      ...f.position
     })
-    f.history.data[0].items.pop()
-    expect(await f.activity.collectSnapshots(f.read, terminal, () => undefined)).toBeUndefined()
+    expect(nativeExecutionTerminalSchema.parse(terminal)).toEqual(terminal)
+    expect(f.read.mock.calls).toEqual([
+      ['thread/read', { threadId: 'thread', includeTurns: false }],
+      [
+        'thread/turns/list',
+        {
+          threadId: 'thread',
+          cursor: null,
+          limit: 1,
+          sortDirection: 'desc',
+          itemsView: 'notLoaded'
+        }
+      ],
+      ['thread/read', { threadId: 'thread', includeTurns: false }]
+    ])
+    expect(JSON.stringify(terminal)).not.toMatch(/items|digest|costSettlement|upstreamStop/)
+  })
+  it('observes more than 64 automatic Goal turns and closes on the last actual turn', async () => {
+    const f = fixture(true)
+    for (let i = 1; i <= 300; i++) {
+      const turn = { id: `goal-${i}`, status: 'completed' as const }
+      f.activity.observe('turn/started', {
+        threadId: 'thread',
+        turn: { ...turn, status: 'inProgress' }
+      })
+      f.activity.observe('turn/completed', { threadId: 'thread', turn })
+    }
+    const terminal = { id: 'goal-300', status: 'completed' as const }
+    f.history.data = [{ ...terminal, itemsView: 'notLoaded' }]
+    expect(await f.activity.collectTerminal(f.read, terminal, () => undefined)).toMatchObject({
+      nativeTurnId: 'goal-300'
+    })
+    expect(f.read).toHaveBeenCalledTimes(3)
   })
   it('matches the implicit cwd root but rejects extra writable roots and network access', () => {
     const expected = {
@@ -162,91 +129,69 @@ describe('single workbench original native activity', () => {
       false
     )
   })
-  it('retains attachment/tool identities and background metadata without claiming process stop', async () => {
-    const f = fixture()
-    const snapshot = await f.activity.collectSnapshot(f.read, f.terminal, () => undefined)
-    expect(snapshot?.activity).toMatchObject({
-      schemaVersion: 2,
-      profile: 'MAIN_NATIVE_WORKBENCH_ACTIVITY_V2',
-      itemCount: 6,
-      observedItemCount: 6
-    })
-    expect(snapshot?.backgroundTerminals).toEqual([{ itemId: 'command', processId: 'process-1' }])
-    expect(snapshot?.items.map((item) => item.type)).toContain('fileChange')
-    expect(JSON.stringify(snapshot)).not.toMatch(
-      /private|content|costSettlement|upstreamStop|executionAuthorized/
-    )
-    expect(nativeActivitySnapshotSchema.parse(snapshot)).toEqual(snapshot)
-    await expect(
-      verifyClosedWorkbenchHistory(f.read, 'thread', [snapshot!], () => undefined, {
-        cwd: '/work',
-        runtimeWorkspaceRoots: ['/work', '/shared']
-      })
-    ).resolves.toBeUndefined()
-    f.history.data[0].items.splice(1, 1)
-    await expect(
-      verifyClosedWorkbenchHistory(f.read, 'thread', [snapshot!], () => undefined, {
-        cwd: '/work',
-        runtimeWorkspaceRoots: ['/work', '/shared']
-      })
-    ).rejects.toThrow('accepted activity chain')
-  })
 
   it.each([
-    'future-tool',
+    'appended',
+    'reverted',
+    'missing',
+    'active',
+    'foreign-thread',
     'foreign-workspace',
-    'missing-observed-item',
-    'active-thread',
-    'next-page'
-  ])('keeps incomplete or mismatched %s evidence unresolved', async (change) => {
+    'wrong-result'
+  ])('rejects a changed %s tail without replacing the accepted position', async (change) => {
     const f = fixture()
-    if (change === 'future-tool')
-      f.history.data[0].items.push({ id: 'future', type: 'unknownFutureTool' })
+    if (change === 'appended') f.history.data[0].id = 'unexpected-new'
+    if (change === 'reverted') f.history.data[0].id = 'earlier'
+    if (change === 'missing') f.history.data = []
+    if (change === 'active') f.metadata.thread.status.type = 'active'
+    if (change === 'foreign-thread') f.metadata.thread.id = 'other'
     if (change === 'foreign-workspace')
-      f.metadata.thread.environments[0].runtimeWorkspaceRoots = ['/elsewhere']
-    if (change === 'missing-observed-item') f.history.data[0].items.pop()
-    if (change === 'active-thread') f.metadata.thread.status.type = 'active'
-    if (change === 'next-page')
-      f.read.mockImplementation(async (method) =>
-        method === 'thread/turns/list' ? { ...f.history, nextCursor: 'more' } : f.metadata
-      )
-    expect(await f.activity.collectSnapshot(f.read, f.terminal, () => undefined)).toBeUndefined()
+      f.metadata.thread.environments[0].runtimeWorkspaceRoots = ['/other']
+    if (change === 'wrong-result') Object.assign(f.history.data[0], { status: 'failed' })
+    await expect(
+      verifyClosedWorkbenchPosition(f.read, 'thread', f.position, () => undefined, scope)
+    ).rejects.toThrow()
+    expect(f.position.nativeTurnId).toBe('turn')
   })
-
-  it('withdraws collection on account changes and rejects altered retained digests', async () => {
-    const f = fixture()
-    expect(
-      await f.activity.collectSnapshot(f.read, f.terminal, () => {
-        throw new Error('signed out')
+  it.each(['account', 'concurrent-turn', 'settings', 'auth', 'read-failure'])(
+    'keeps closure unavailable after %s changes',
+    async (change) => {
+      const f = fixture()
+      const current = (): void => {
+        if (change === 'account') throw new Error('signed out')
+      }
+      f.read.mockImplementation(async (method) => {
+        if (change === 'read-failure') throw new Error('unavailable')
+        if (change === 'concurrent-turn')
+          f.activity.observe('turn/started', { threadId: 'thread', turn: { id: 'another' } })
+        if (change === 'settings')
+          f.activity.observe('thread/settings/updated', {
+            threadId: 'thread',
+            threadSettings: { ...settings, cwd: '/other' }
+          })
+        if (change === 'auth')
+          f.activity.observe('modelProvider/authRecoveryStarted', { threadId: 'thread' })
+        return structuredClone(method === 'thread/read' ? f.metadata : f.history)
       })
-    ).toBeUndefined()
-    const snapshot = await f.activity.collectSnapshot(f.read, f.terminal, () => undefined)
-    snapshot!.items[1].type = 'agentMessage'
-    expect(nativeActivitySnapshotSchema.safeParse(snapshot).success).toBe(false)
-  })
-
-  it('keeps child notifications separate from the original parent activity', async () => {
+      expect(await f.activity.collectTerminal(f.read, f.terminal, current)).toBeUndefined()
+    }
+  )
+  it('ignores child notifications and old compaction metadata', async () => {
     const f = fixture()
-    f.activity.observe('item/completed', {
-      threadId: 'child',
-      turnId: 'child-turn',
-      item: { id: 'child-item', type: 'commandExecution' }
-    })
+    f.activity.observe('turn/started', { threadId: 'child', turn: { id: 'child-turn' } })
     f.activity.observe('thread/closed', { threadId: 'child' })
-    const snapshot = await f.activity.collectSnapshot(f.read, f.terminal, () => undefined)
-    expect(snapshot?.activity.itemCount).toBe(6)
-    expect(snapshot?.items.some((item) => item.id === 'child-item')).toBe(false)
+    f.activity.observe('thread/compacted', { threadId: 'thread' })
+    expect(await f.activity.collectTerminal(f.read, f.terminal, () => undefined)).toBeDefined()
   })
-
-  it('bounds empty background-terminal pages without accepting an incomplete snapshot', async () => {
+  it('requires the resumed local environment while fresh executions may be unassigned', async () => {
     const f = fixture()
-    let pages = 0
-    f.read.mockImplementation(async (method) =>
-      method === 'thread/backgroundTerminals/list'
-        ? { data: [], nextCursor: `page-${++pages}` }
-        : structuredClone(method === 'thread/read' ? f.metadata : f.history)
-    )
-    expect(await f.activity.collectSnapshot(f.read, f.terminal, () => undefined)).toBeUndefined()
-    expect(pages).toBe(64)
+    f.metadata.thread.environments = []
+    await expect(
+      verifyClosedWorkbenchPosition(f.read, 'thread', f.position, () => undefined, {
+        ...scope,
+        requireLocalEnvironment: true
+      })
+    ).rejects.toThrow('environment')
+    expect(await f.activity.collectTerminal(f.read, f.terminal, () => undefined)).toBeDefined()
   })
 })

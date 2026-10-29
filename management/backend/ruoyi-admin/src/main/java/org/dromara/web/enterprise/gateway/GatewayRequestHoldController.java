@@ -34,6 +34,9 @@ public final class GatewayRequestHoldController {
     @GetMapping("/{id}") public R<Map<String,Object>> get(@PathVariable String id,HttpServletRequest request){
         AiJson.query(Set.of());return R.ok(DesktopRequestHoldService.view(holds.get(GatewayServiceIdentity.principal(request),AiJson.uuid(id).toString())));
     }
+    @GetMapping("/{id}/execution-deadline") public R<GatewayRequestHoldStore.ExecutionDeadline> executionDeadline(@PathVariable String id,HttpServletRequest request){
+        AiJson.query(Set.of());return R.ok(holds.executionDeadline(GatewayServiceIdentity.principal(request),AiJson.uuid(id).toString()));
+    }
     @PostMapping(value="/{id}:claim",consumes="application/json") public R<Map<String,Object>> claim(@PathVariable String id,HttpServletRequest request) throws IOException {
         AiJson.query(Set.of());var principal=GatewayServiceIdentity.principal(request);control(request);id=AiJson.uuid(id).toString();
         var claimed=holds.claim(principal,id);var response=new LinkedHashMap<String,Object>();

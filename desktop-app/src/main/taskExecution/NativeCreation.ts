@@ -1,13 +1,14 @@
 import type { ThreadSettingsUpdateParams } from '@daswork/codex-app-server-client/protocol/app-server-protocol/v2/ThreadSettingsUpdateParams'
 import type { ThreadSettingsUpdateResponse } from '@daswork/codex-app-server-client/protocol/app-server-protocol/v2/ThreadSettingsUpdateResponse'
 import {
-  nativeActivitySnapshotSchema,
+  nativeClosedPositionSchema,
+  type NativeClosedPosition,
   type NativeActivityEvidence,
   type NativeActivitySnapshot
 } from './NativeActivityEvidence'
 import {
   WorkbenchActivity,
-  verifyClosedWorkbenchHistory,
+  verifyClosedWorkbenchPosition,
   matchesWorkbenchSandboxPolicy
 } from './WorkbenchActivity'
 import type { CodexRunDriverInput } from '../codexRun/CodexRunDriver'
@@ -18,11 +19,6 @@ import {
   routeNativeServerRequest
 } from '../codexRun/NativeServerRequestRouter'
 import { codexTurnActivityFromNotification } from '../codexRun/CodexTurnActivity'
-import {
-  NativeActivity,
-  verifyClosedNativeTextHistory,
-  nativeTextActivitySnapshotSchema
-} from './NativeActivity'
 import { execFile } from 'node:child_process'
 import { constants } from 'node:fs'
 import { lstat, mkdir, open, realpath } from 'node:fs/promises'
@@ -120,8 +116,8 @@ export type NativeCreationResume = NativeCreationStart & {
   /** Original immutable directory/configuration source; never current authorization. */
   layout: NativeCreationSource
   nativeThreadId: string
-  /** Exact durable snapshots selected by Main from its accepted business closure chain. */
-  prior: readonly NativeActivitySnapshot[]
+  /** Last accepted closure position, selected by Main from its original receipt. */
+  closedPosition: NativeClosedPosition
 }
 
 /** Validate/copy all input before retiring any existing native process. No effects. */
@@ -131,7 +127,7 @@ export function nativeCreationResumeInput(input: NativeCreationResume): NativeCr
   const receipt = configuration(bootstrap),
     original = configuration(layout)
   const id = threadId.parse(input.nativeThreadId)
-  const prior = z.array(nativeActivitySnapshotSchema).min(1).max(63).parse(input.prior)
+  const closedPosition = nativeClosedPositionSchema.parse(input.closedPosition)
   if (
     bootstrap.intent.creationOperationId === layout.intent.creationOperationId ||
     ['clientTaskId', 'enterpriseId', 'subjectId'].some(
@@ -142,8 +138,7 @@ export function nativeCreationResumeInput(input: NativeCreationResume): NativeCr
     ['serviceId', 'gatewayId', 'inferenceBaseUrl', 'providerId', 'wireApi'].some(
       (key) => receipt[key as keyof typeof receipt] !== original[key as keyof typeof original]
     ) ||
-    prior.some((entry) => entry.activity.nativeThreadId !== id) ||
-    new Set(prior.map((entry) => entry.activity.nativeTurnId)).size !== prior.length ||
+    closedPosition.nativeThreadId !== id ||
     input.signal.aborted ||
     !Number.isFinite(Date.parse(input.authorityExpiresAt)) ||
     Date.parse(input.authorityExpiresAt) <= Date.now() ||
@@ -158,7 +153,7 @@ export function nativeCreationResumeInput(input: NativeCreationResume): NativeCr
     bootstrap,
     layout,
     nativeThreadId: id,
-    prior,
+    closedPosition,
     requireCurrent: () => input.requireCurrent()
   }
 }
@@ -226,7 +221,13 @@ export function nativeCreationConfig(
   source: NativeCreationSource,
   paths: NativeCreationPaths
 ): string {
-  const receipt = configuration(source)
+  return nativeEnterpriseProviderConfig(configuration(source), paths)
+}
+/** Non-secret provider settings shared by ordinary tasks and the distinct diagnostic runtime. */
+export function nativeEnterpriseProviderConfig(
+  receipt: Pick<NativeThreadBootstrapConfig, 'providerId' | 'inferenceBaseUrl' | 'wireApi'>,
+  paths: NativeCreationPaths
+): string {
   if (!isAbsolute(paths.helperPath) || !isAbsolute(paths.nodeExecutable ?? process.execPath))
     throw unavailable()
   return stringify({
@@ -246,7 +247,7 @@ export function nativeCreationConfig(
           args: [paths.helperPath, '--get'],
           cwd: dirname(paths.helperPath),
           timeout_ms: 3000,
-          refresh_interval_ms: 0
+          refresh_interval_ms: 1000
         }
       }
     },
@@ -366,8 +367,9 @@ export class NativeCreation {
   private workspace?: string
   private turning = false
   private turnAttempted = false
-  private terminalSnapshot?: NativeActivitySnapshot
-  private goalSnapshots?: NativeActivitySnapshot[]
+  private terminalPosition?: NativeClosedPosition
+  private resumeGuard?: () => void
+  private removeResumeGuard?: () => void
   private goalReady = false
   private activeTurnControl?: { id: string; requireCurrent(): void; attempts: Set<string> }
   private stopped = false
@@ -376,7 +378,6 @@ export class NativeCreation {
   private readonly layout: NativeCreationSource
   private constructor(
     private readonly input: NativeCreationStart,
-    private readonly prior: readonly NativeActivitySnapshot[] = [],
     layout: NativeCreationSource = input.bootstrap
   ) {
     this.source = localNativeThreadBootstrapSchema.parse(input.bootstrap)
@@ -387,13 +388,13 @@ export class NativeCreation {
       JSON.stringify(this.layout) === JSON.stringify(localNativeThreadBootstrapSchema.parse(layout))
     )
   }
-  async retireForResume(expected: string, prior: readonly NativeActivitySnapshot[]): Promise<void> {
+  async retireForResume(expected: string, position: NativeClosedPosition): Promise<void> {
     if (
       this.turning ||
       expected !== this.id ||
-      !this.terminalSnapshot ||
-      JSON.stringify([...this.prior, ...(this.goalSnapshots ?? [this.terminalSnapshot])]) !==
-        JSON.stringify(prior)
+      !this.terminalPosition ||
+      JSON.stringify(this.terminalPosition) !==
+        JSON.stringify(nativeClosedPositionSchema.parse(position))
     ) {
       console.warn('[workbench-native] RETIRE_VALIDATION_FAILED')
       throw unavailable()
@@ -433,7 +434,7 @@ export class NativeCreation {
     input: NativeCreationStart,
     resume?: NativeCreationResume
   ): Promise<NativeCreation> {
-    const creation = new NativeCreation(input, resume?.prior, resume?.layout)
+    const creation = new NativeCreation(input, resume?.layout)
     let stage = 'SOURCE_VALIDATION'
     const receipt = configuration(input.bootstrap),
       current = (): void => {
@@ -529,17 +530,15 @@ export class NativeCreation {
           modelProvider: receipt.providerId,
           cwd: creation.workspace!
         }
-        const fence = input.workbench
-          ? new WorkbenchActivity(
-              resume.nativeThreadId,
-              {
-                ...settings,
-                approvalPolicy: policy.approvalPolicy,
-                sandboxPolicy: policy.sandboxPolicy
-              },
-              { cwd: creation.workspace!, runtimeWorkspaceRoots }
-            )
-          : new NativeActivity(resume.nativeThreadId, settings)
+        const fence = new WorkbenchActivity(
+          resume.nativeThreadId,
+          {
+            ...settings,
+            approvalPolicy: policy.approvalPolicy,
+            sandboxPolicy: policy.sandboxPolicy
+          },
+          { cwd: creation.workspace!, runtimeWorkspaceRoots, requireLocalEnvironment: true }
+        )
         const remove = creation.lease.client.onAnyNotification((method, params) =>
           fence.observe(method, params)
         )
@@ -583,27 +582,22 @@ export class NativeCreation {
           }).parse(response)
           const read = (method: string, parameters: Record<string, unknown>): Promise<unknown> =>
             creation.lease!.client.request(method, parameters, 5_000)
-          stage = 'CLOSED_HISTORY'
-          if (input.workbench)
-            await verifyClosedWorkbenchHistory(
-              read,
-              resume.nativeThreadId,
-              resume.prior,
-              requireIdle,
-              { cwd: creation.workspace!, runtimeWorkspaceRoots }
-            )
-          else
-            await verifyClosedNativeTextHistory(
-              read,
-              resume.nativeThreadId,
-              z.array(nativeTextActivitySnapshotSchema).parse(resume.prior),
-              requireIdle,
-              creation.workspace!
-            )
+          stage = 'CLOSED_POSITION'
+          await verifyClosedWorkbenchPosition(
+            read,
+            resume.nativeThreadId,
+            resume.closedPosition,
+            requireIdle,
+            { cwd: creation.workspace!, runtimeWorkspaceRoots, requireLocalEnvironment: true }
+          )
           requireIdle()
           creation.nativeThreadId = resume.nativeThreadId
-        } finally {
+          // Keep the original observation fence through the handoff to the next execution.
+          creation.resumeGuard = requireIdle
+          creation.removeResumeGuard = remove
+        } catch (error) {
           remove()
+          throw error
         }
       } else {
         const params = {
@@ -751,6 +745,7 @@ export class NativeCreation {
       input.requireCurrent()
     }
     current()
+    this.resumeGuard?.()
     this.turning = true
     this.turnAttempted = true
     let known: string | undefined
@@ -758,29 +753,18 @@ export class NativeCreation {
     const policy = workbenchSettings(workbench)
     const runtimeWorkspaceRoots = workbench?.runtimeWorkspaceRoots ?? [this.workspace!]
     const activity = input.requireActivityCurrent
-      ? workbench
-        ? new WorkbenchActivity(
-            expected,
-            {
-              model,
-              modelProvider: configuration(this.source).providerId,
-              cwd: this.workspace!,
-              approvalPolicy: policy.approvalPolicy,
-              sandboxPolicy: policy.sandboxPolicy
-            },
-            { cwd: this.workspace!, runtimeWorkspaceRoots },
-            this.prior,
-            Boolean(workbench.goalContinuous)
-          )
-        : new NativeActivity(
-            expected,
-            {
-              model,
-              modelProvider: configuration(this.source).providerId,
-              cwd: this.workspace!
-            },
-            z.array(nativeTextActivitySnapshotSchema).parse(this.prior)
-          )
+      ? new WorkbenchActivity(
+          expected,
+          {
+            model,
+            modelProvider: configuration(this.source).providerId,
+            cwd: this.workspace!,
+            approvalPolicy: policy.approvalPolicy,
+            sandboxPolicy: policy.sandboxPolicy
+          },
+          { cwd: this.workspace!, runtimeWorkspaceRoots },
+          Boolean(workbench?.goalContinuous)
+        )
       : undefined
     const normalizer = input.onEvent ? new CodexRunEventNormalizer() : undefined
     const lifecycleNormalizer = new TurnLifecycleNormalizer()
@@ -813,7 +797,7 @@ export class NativeCreation {
     let goalEnded = false
     let latestGoalEnded = false
     let lastTerminal: Pick<Turn, 'id' | 'status'> | undefined
-    const terminalTurns = new Set<string>()
+    let firstNativeTurn: string | undefined
     const finishGoal = (): void => {
       if (goalEnded && lastTerminal && terminalObserved) {
         input.onTerminal()
@@ -825,26 +809,35 @@ export class NativeCreation {
       failed(unavailable())
       void this.close().catch(() => undefined)
     }
-    const observe = (turn: Turn): Promise<void> => {
+    const observe = (turn: Turn, startResponse = false): Promise<void> => {
       observations = observations.then(async () => {
         const id = threadId.parse(turn.id)
         // The start RPC reply can arrive after its terminal notification and even a later Goal turn.
-        if (terminalTurns.has(id)) return
+        if (
+          (known === id && terminalObserved) ||
+          (startResponse && firstNativeTurn === id && known !== id)
+        )
+          return
         if (known && known !== id) {
-          if (!workbench?.goalContinuous || !terminalObserved || terminalTurns.has(id))
-            throw unavailable()
+          if (!workbench?.goalContinuous || !terminalObserved) throw unavailable()
           known = undefined
           terminalObserved = false
           lastTerminal = undefined
         }
         if (!['inProgress', 'completed', 'failed', 'interrupted'].includes(turn.status))
           throw unavailable()
+        // A terminal start response is also an original native observation; a separate notification is optional.
+        activity?.observe(turn.status === 'inProgress' ? 'turn/started' : 'turn/completed', {
+          threadId: expected,
+          turn
+        })
         if (turn.status !== 'inProgress') {
           terminalObserved = true
           this.activeTurnControl = undefined
         }
         if (!known) {
           known = id
+          firstNativeTurn ??= id
           // Known actual IDs remain durable even when a concurrent logout has already withdrawn authority.
           await input.onKnownTurn(id)
           normalizer?.setTurnId(id)
@@ -853,11 +846,10 @@ export class NativeCreation {
           await workbench?.onTurnStarted?.(id)
         }
         if (!this.stopped && !input.signal.aborted) {
-          if (!terminalTurns.has(id)) emit('turn/started', { threadId: expected, turn })
+          emit('turn/started', { threadId: expected, turn })
           if (turn.status !== 'inProgress') emit('turn/completed', { threadId: expected, turn })
         }
-        if (turn.status !== 'inProgress' && !terminalTurns.has(id)) {
-          terminalTurns.add(id)
+        if (turn.status !== 'inProgress') {
           lastTerminal = { id, status: turn.status }
           await input.onTurnTerminal?.(lastTerminal)
           if (!workbench?.goalContinuous || turn.status !== 'completed') {
@@ -958,55 +950,67 @@ export class NativeCreation {
         fail()
       }
     })
+    // Server requests may outlive a turn/completed notification. They cannot be omitted from closure.
+    let pendingRequests = 0
     const removeRequests = workbench
       ? registerNativeServerRequestHandlers(this.lease.client, async (request, batches) => {
-          current()
-          await observations
-          const requestScope = request.params as { threadId?: unknown; turnId?: unknown }
-          if (
-            !known ||
-            requestScope.threadId !== expected ||
-            (requestScope.turnId !== known &&
-              !(request.method === 'mcpServer/elicitation/request' && requestScope.turnId === null))
-          )
-            throw unavailable()
-          const result = await routeNativeServerRequest(
-            request,
-            {
-              onTurnActivity: workbench.onTurnActivity,
-              onDynamicToolCall: workbench.onDynamicToolCall
-                ? (params) => workbench.onDynamicToolCall!(params, input.signal)
-                : undefined,
-              onApprovalRequest: (kind, params) => {
-                switch (kind) {
-                  case 'command':
-                    return workbench.approvals?.command?.(params) ?? Promise.resolve('cancel')
-                  case 'file-change':
-                    return workbench.approvals?.fileChange?.(params) ?? Promise.resolve('cancel')
-                  case 'tool-user-input':
-                    return (
-                      workbench.approvals?.toolUserInput?.(params) ??
-                      Promise.resolve({ answers: {} })
-                    )
-                  case 'mcp-elicitation':
-                    return (
-                      workbench.approvals?.elicitation?.(params) ??
-                      Promise.resolve({ action: 'decline' })
-                    )
-                  case 'permission-request':
-                    return (
-                      workbench.approvals?.permissions?.(params) ??
-                      Promise.resolve({ permissions: {}, scope: 'turn' })
-                    )
+          pendingRequests++
+          try {
+            current()
+            await observations
+            const requestScope = request.params as { threadId?: unknown; turnId?: unknown }
+            if (
+              !known ||
+              requestScope.threadId !== expected ||
+              (requestScope.turnId !== known &&
+                !(
+                  request.method === 'mcpServer/elicitation/request' && requestScope.turnId === null
+                ))
+            )
+              throw unavailable()
+            const result = await routeNativeServerRequest(
+              request,
+              {
+                onTurnActivity: workbench.onTurnActivity,
+                onDynamicToolCall: workbench.onDynamicToolCall
+                  ? (params) => workbench.onDynamicToolCall!(params, input.signal)
+                  : undefined,
+                onApprovalRequest: (kind, params) => {
+                  switch (kind) {
+                    case 'command':
+                      return workbench.approvals?.command?.(params) ?? Promise.resolve('cancel')
+                    case 'file-change':
+                      return workbench.approvals?.fileChange?.(params) ?? Promise.resolve('cancel')
+                    case 'tool-user-input':
+                      return (
+                        workbench.approvals?.toolUserInput?.(params) ??
+                        Promise.resolve({ answers: {} })
+                      )
+                    case 'mcp-elicitation':
+                      return (
+                        workbench.approvals?.elicitation?.(params) ??
+                        Promise.resolve({ action: 'decline' })
+                      )
+                    case 'permission-request':
+                      return (
+                        workbench.approvals?.permissions?.(params) ??
+                        Promise.resolve({ permissions: {}, scope: 'turn' })
+                      )
+                  }
                 }
-              }
-            },
-            batches
-          )
-          current()
-          return result
+              },
+              batches
+            )
+            current()
+            return result
+          } finally {
+            pendingRequests--
+          }
         })
       : undefined
+    this.removeResumeGuard?.()
+    this.resumeGuard = undefined
+    this.removeResumeGuard = undefined
     const removeTermination = this.lease.client.onTransportTermination(fail)
     input.signal.addEventListener('abort', fail, { once: true })
     // Start once; an ambiguous start cannot create a replacement turn or connection.
@@ -1062,7 +1066,7 @@ export class NativeCreation {
         : this.lease.client
             .request<TurnStartResponse>('turn/start', params)
             .then(async (response) => {
-              await observe(response.turn)
+              await observe(response.turn, true)
             })
             .catch(() => {
               fail()
@@ -1075,35 +1079,32 @@ export class NativeCreation {
         parameters: Record<string, unknown>
       ): Promise<unknown> => this.lease!.client.request(method, parameters, 5_000)
       const activityCurrent = (): void => {
-        if (this.stopped || input.signal.aborted) throw unavailable()
+        if (
+          this.stopped ||
+          input.signal.aborted ||
+          pendingRequests !== 0 ||
+          (workbench?.goalContinuous && !goalEnded)
+        )
+          throw unavailable()
         this.input.requireCurrent()
         input.requireActivityCurrent!()
       }
-      const goalSnapshots =
-        workbench?.goalContinuous && activity instanceof WorkbenchActivity
-          ? await activity.collectSnapshots(readActivity, result, activityCurrent)
-          : undefined
-      const activitySnapshot = workbench?.goalContinuous
-        ? goalSnapshots?.at(-1)
-        : await activity?.collectSnapshot(
-            (method, parameters) => this.lease!.client.request(method, parameters, 5_000),
-            result,
-            () => {
-              if (this.stopped || input.signal.aborted) throw unavailable()
-              this.input.requireCurrent()
-              input.requireActivityCurrent!()
-            }
-          )
-      if (activitySnapshot)
-        this.terminalSnapshot = nativeActivitySnapshotSchema.parse(activitySnapshot)
-      this.goalSnapshots = goalSnapshots
+      const activityEvidence = await activity?.collectTerminal(
+        readActivity,
+        result,
+        activityCurrent
+      )
+      if (activityEvidence)
+        this.terminalPosition = nativeClosedPositionSchema.parse({
+          nativeThreadId: activityEvidence.nativeThreadId,
+          nativeTurnId: activityEvidence.nativeTurnId,
+          nativeResult: activityEvidence.nativeResult
+        })
       if (workbench?.goalContinuous && finalEvent) input.onEvent?.(finalEvent)
-      return activitySnapshot
+      return activityEvidence
         ? {
             ...result,
-            activityEvidence: activitySnapshot.activity,
-            activitySnapshot,
-            ...(goalSnapshots ? { goalSnapshots } : {})
+            activityEvidence
           }
         : result
     } catch {
@@ -1163,6 +1164,9 @@ export class NativeCreation {
   private stopNative(): Promise<void> {
     if (this.stopping) return this.stopping
     this.stopped = true
+    this.removeResumeGuard?.()
+    this.removeResumeGuard = undefined
+    this.resumeGuard = undefined
     this.removeTermination?.()
     this.removeTermination = undefined
     this.stopping = (async () => {

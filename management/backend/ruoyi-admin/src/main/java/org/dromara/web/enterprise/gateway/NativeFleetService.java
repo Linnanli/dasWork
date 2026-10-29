@@ -20,32 +20,41 @@ public final class NativeFleetService {
     public NativeFleetService(EnterpriseStore store,NativeFleetTrust trust){this.store=store;this.trust=trust;}
     /** Authenticated Web AI admin transports an operator signature; administrator authority alone cannot manufacture a source. */
     public Receipt ingest(EnterpriseActor actor,String collector,String signature,byte[] raw) {
+        actor.requireAiAdmin();
+        if(org.springframework.transaction.support.TransactionSynchronizationManager.isActualTransactionActive())
+            throw new IllegalStateException("Fleet import requires its own commit boundary");
+        var verified=prepare(actor,collector,signature,raw);
+        return store.tx(()->commit(actor,verified));
+    }
+    NativeFleetTrust.Verified prepare(EnterpriseActor actor,String collector,String signature,byte[] raw) {
         actor.requireAiAdmin();require(raw!=null && raw.length<=MAX_SNAPSHOT);
-        if(org.springframework.transaction.support.TransactionSynchronizationManager.isActualTransactionActive())throw new IllegalStateException("Fleet import requires its own commit boundary");
-        // Signature and large JSON decoding occur outside the short database lock.
-        var verified=trust.verify(enterprise(),collector,signature,raw,now());var s=verified.snapshot();
-        return store.tx(()->{store.lockInstance();store.requireCurrentActor(actor);actor.requireAiAdmin();
-            Instant now=now();if(!"AVAILABLE".equals(trust.state(enterprise(),now)))throw NativeFleetTrust.unavailable();
-            var existing=store.jdbc().queryForList("select "+METADATA+" from enterprise_ai_native_fleet_observation where capture_id=?::uuid",s.captureId());
-            if(!existing.isEmpty()) {
-                var row=existing.getFirst();
-                if(!collector.equals(row.get("collector_id")) || !verified.digest().equals(row.get("snapshot_sha256")) || !trust.manifestHash().equals(row.get("manifest_sha256"))
-                    || !trust.trustHash().equals(row.get("trust_sha256")) || !Arrays.equals(verified.signature(),(byte[])row.get("signature")))throw conflict();
-                return receipt(row);
-            }
-            if(!now.isBefore(trust.usableUntil(time(s.finishedAt()))))throw new EnterpriseException("NATIVE_FLEET_OBSERVATION_STALE",409,"实例观察已过期，请采集新的原始快照");
-            var latest=store.jdbc().queryForList("select finished_at from enterprise_ai_native_fleet_observation where collector_id=? and manifest_sha256=? order by finished_at desc limit 1",collector,trust.manifestHash());
-            if(!latest.isEmpty() && !time(s.startedAt()).isAfter(((Timestamp)latest.getFirst().get("finished_at")).toInstant()))throw conflict();
-            store.jdbc().update("""
-                insert into enterprise_ai_native_fleet_observation(capture_id,enterprise_id,environment,manifest_revision,manifest_sha256,trust_sha256,
-                    collector_id,public_key_sha256,snapshot_sha256,signature,snapshot_bytes,scope,started_at,finished_at,usable_until,host_ids,observation_complete)
-                values(?::uuid,?::uuid,?,?,?,?,?,?,?,?,?,?,?::timestamptz,?::timestamptz,?::timestamptz,?::uuid[],?)
-                """,s.captureId(),s.manifest().enterpriseId(),s.manifest().environment(),Long.parseLong(s.manifest().revision()),trust.manifestHash(),trust.trustHash(),collector,
-                hash(Base64.getDecoder().decode(verified.publicKey())),verified.digest(),verified.signature(),verified.raw(),s.scope(),s.startedAt(),s.finishedAt(),
-                trust.usableUntil(time(s.finishedAt())).toString(),"{"+String.join(",",s.hosts().stream().map(HostObservation::hostId).toList())+"}",
-                s.observationIssues().isEmpty() && s.hosts().stream().allMatch(h->"OBSERVED".equals(h.state()) && h.issues().isEmpty()));
-            return getLocked(s.captureId());
-        });
+        return trust.verify(enterprise(),collector,signature,raw,now());
+    }
+    Receipt commit(EnterpriseActor actor,NativeFleetTrust.Verified verified) {
+        if(!org.springframework.transaction.support.TransactionSynchronizationManager.isActualTransactionActive())
+            throw new IllegalStateException("Verified observation requires a publication transaction");
+        store.lockInstance();store.requireCurrentActor(actor);actor.requireAiAdmin();
+        String collector=verified.collectorId();var s=verified.snapshot();
+        Instant now=now();if(!"AVAILABLE".equals(trust.state(enterprise(),now)))throw NativeFleetTrust.unavailable();
+        var existing=store.jdbc().queryForList("select "+METADATA+" from enterprise_ai_native_fleet_observation where capture_id=?::uuid",s.captureId());
+        if(!existing.isEmpty()) {
+            var row=existing.getFirst();
+            if(!collector.equals(row.get("collector_id")) || !verified.digest().equals(row.get("snapshot_sha256")) || !trust.manifestHash().equals(row.get("manifest_sha256"))
+                || !trust.trustHash().equals(row.get("trust_sha256")) || !Arrays.equals(verified.signature(),(byte[])row.get("signature")))throw conflict();
+            return receipt(row);
+        }
+        if(!now.isBefore(trust.usableUntil(time(s.finishedAt()))))throw new EnterpriseException("NATIVE_FLEET_OBSERVATION_STALE",409,"实例观察已过期，请采集新的原始快照");
+        var latest=store.jdbc().queryForList("select finished_at from enterprise_ai_native_fleet_observation where collector_id=? and manifest_sha256=? order by finished_at desc limit 1",collector,trust.manifestHash());
+        if(!latest.isEmpty() && !time(s.startedAt()).isAfter(((Timestamp)latest.getFirst().get("finished_at")).toInstant()))throw conflict();
+        store.jdbc().update("""
+            insert into enterprise_ai_native_fleet_observation(capture_id,enterprise_id,environment,manifest_revision,manifest_sha256,trust_sha256,
+                collector_id,public_key_sha256,snapshot_sha256,signature,snapshot_bytes,scope,started_at,finished_at,usable_until,host_ids,observation_complete)
+            values(?::uuid,?::uuid,?,?,?,?,?,?,?,?,?,?,?::timestamptz,?::timestamptz,?::timestamptz,?::uuid[],?)
+            """,s.captureId(),s.manifest().enterpriseId(),s.manifest().environment(),Long.parseLong(s.manifest().revision()),trust.manifestHash(),trust.trustHash(),collector,
+            hash(Base64.getDecoder().decode(verified.publicKey())),verified.digest(),verified.signature(),verified.raw(),s.scope(),s.startedAt(),s.finishedAt(),
+            trust.usableUntil(time(s.finishedAt())).toString(),"{"+String.join(",",s.hosts().stream().map(HostObservation::hostId).toList())+"}",
+            s.observationIssues().isEmpty() && s.hosts().stream().allMatch(h->"OBSERVED".equals(h.state()) && h.issues().isEmpty()));
+        return getLocked(s.captureId());
     }
     /** Original receipt remains historical after expiry/configuration rotation; reading never renews its observation. */
     public Receipt get(EnterpriseActor actor,String id) {

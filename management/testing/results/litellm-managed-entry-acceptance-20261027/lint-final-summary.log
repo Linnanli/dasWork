@@ -1,0 +1,6 @@
+Full lint output SHA-256: 4ab38f75db700cd998b57adba2013d35b8e313560acaa34f2d155ab14421ab74
+  17:23  warning  Insert `⏎·······`                                                                                                                                                                                                                               prettier/prettier
+
+✖ 582 problems (0 errors, 582 warnings)
+  0 errors and 582 warnings potentially fixable with the `--fix` option.
+

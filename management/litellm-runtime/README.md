@@ -12,6 +12,8 @@
 bash management/litellm-runtime/build-image.sh
 # 可选未打本地补丁的目标环境对照，使用另一个标签。
 bash management/litellm-runtime/build-image.sh --baseline
+# 可选显式全天分时日期规则；保留成本回放，另用独立标签。
+bash management/litellm-runtime/build-image.sh --off-peak-dates
 
 docker run --rm --network none --entrypoint python \
   daswork/litellm-native-runtime:246c0e12-cost-replay-v1 \
@@ -24,11 +26,13 @@ cd management/backend
   -Ddaswork.native.target-runtime=true -Ddaswork.native.cost-replay-patch=true verify
 ```
 
-构建需要可获取固定的基础镜像、Wolfi 系统包、冻结 Python 依赖、Cargo 依赖和 Prisma 引擎。 Wolfi 的通用 rust 包会升级，当前索引只有 1.98.1/1.99.0，因此编译器改从官方 1.98.0 发布清单提取 rustc、cargo、rust-std 的 Linux x86_64/aarch64 组件，按固定 SHA256 校验后安装到 /opt/rust。在 Python 依赖安装前检查实际 rustc 版本。运行时层不包含该编译工具链。Cargo 使用 `--locked`，Python 使用 `uv sync --frozen --no-editable`；源锁文件内容改变会使校验失败。Maturin 的锁定含义见[官方构建配置](https://www.maturin.rs/config)。构建后校验实际安装版本、冻结依赖清单、包导入路径、Router 补丁哈希、Linux ELF Rust 桥及必要导出、原目录内容、schema 和离线 Prisma 引擎，并将事实保存为镜像内 `/app/daswork/runtime-manifest.json`。重复校验要求当前事实与该清单一致；单纯设置版本标签不通过此检查。
+构建需要可获取固定的基础镜像、Wolfi 系统包、冻结 Python 依赖、Cargo 依赖和 Prisma 引擎。 Wolfi 的通用 rust 包会升级，当前索引只有 1.98.1/1.99.0，因此编译器改从官方 1.98.0 发布清单提取 rustc、cargo、rust-std 的 Linux x86_64/aarch64 组件，按固定 SHA256 校验后安装到 /opt/rust。在 Python 依赖安装前检查实际 rustc 版本。运行时层不包含该编译工具链。Cargo 使用 `--locked`，Python 使用 `uv sync --frozen --no-editable`；源锁文件内容改变会使校验失败。Maturin 的锁定含义见[官方构建配置](https://www.maturin.rs/config)。构建后校验实际安装版本、冻结依赖清单、包导入路径、所选补丁全部文件的内容哈希、Linux ELF Rust 桥及必要导出、原目录内容、schema 和离线 Prisma 引擎，并将事实保存为镜像内 `/app/daswork/runtime-manifest.json`。重复校验要求当前事实与该清单一致；单纯设置版本标签不通过此检查。
 
 依赖清单项在生成事实时即使用 JSON 数组，并在写入或比对前检查 JSON 往返类型稳定性，避免 Python 元组保存后变成数组而误报内容漂移。完整清单仍严格相等比对；失败时仅显示差异字段、标量值或嵌套内容摘要，不忽略包版本、Rust 桥和目录等差异。
 
-固定上游 uv cache-keys 未包含 Python Router 文件；最终 core wheel 构建前仅清理本 profile 的 litellm 包缓存，避免基线与补丁版复用错误 wheel。Cargo 与其他包缓存继续保留，安装后仍严格核对 Router 内容哈希。
+固定上游 uv cache-keys 未包含 Python Router 文件；最终 core wheel 构建前仅清理本 profile 的 litellm 包缓存，避免基线与补丁版复用错误 wheel。Cargo 与其他包缓存继续保留，安装后仍严格核对所选补丁全部文件的内容哈希。
+
+日期扩展的规则、原生/Java 职责和独立构建方式见 [off-peak-dates-v1](off-peak-dates-v1/README.md)。它不自动推断节假日，不改变金额公式或企业许可检查；默认成本回放 profile 保持原身份。
 
 真实 HTTP 测试通过显式 profile 选镜像，保留无授权 Organization 403；该模式没有授权替身和 Provider 推理。源码覆盖开发夹具仍由 `management/testing/native-source-contract` 独立维护，默认不进入此 profile，不因新目标镜像尚未构建而静默回退。
 

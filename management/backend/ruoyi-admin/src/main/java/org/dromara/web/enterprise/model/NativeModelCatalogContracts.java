@@ -21,16 +21,44 @@ public final class NativeModelCatalogContracts {
     /** Input amount is already CNY per token; a source index points into sourceRefs. Zero needs a recorded explanation. */
     public record CostField(String name,String unit,String amount,Integer sourceIndex,String zeroPriceReason) { }
     public record CostFieldView(String name,String unit,String amount,String sourceId,String zeroPriceReason) { }
+    /** ISO weekdays 1–7 use the pricing block's timezone (absent means UTC); hours remain UTC. */
+    public record OffPeakWindow(List<String> hoursUtc,List<Integer> weekdays) { }
+    public record OffPeakPricing(List<CostField> fields,List<OffPeakWindow> windows,Integer sourceIndex,
+        @com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL) String weekdayTimezone,
+        @com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL) List<String> offPeakDates) {
+        public OffPeakPricing(List<CostField> fields,List<OffPeakWindow> windows,Integer sourceIndex){this(fields,windows,sourceIndex,null);}
+        public OffPeakPricing(List<CostField> fields,List<OffPeakWindow> windows,Integer sourceIndex,String weekdayTimezone){this(fields,windows,sourceIndex,weekdayTimezone,null);}
+    }
+    public record OffPeakPricingView(List<CostFieldView> fields,List<OffPeakWindow> windows,String sourceId,
+        @com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL) String weekdayTimezone,
+        @com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL) List<String> offPeakDates) {
+        public OffPeakPricingView(List<CostFieldView> fields,List<OffPeakWindow> windows,String sourceId){this(fields,windows,sourceId,null);}
+        public OffPeakPricingView(List<CostFieldView> fields,List<OffPeakWindow> windows,String sourceId,String weekdayTimezone){this(fields,windows,sourceId,weekdayTimezone,null);}
+    }
     public record CreatePrice(String contractVersion,ExecutionBackend executionBackend,String commandId,String reason,String expectedVersion,
         String modelRevision,String currency,String costCatalogId,String costCatalogVersion,String costCatalogDigest,
-        List<CostField> fields,List<AiCatalogContracts.SourceInput> sourceRefs,String effectiveAt) { }
+        List<CostField> fields,List<AiCatalogContracts.SourceInput> sourceRefs,String effectiveAt,
+        @com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL) OffPeakPricing offPeakPricing) {
+        public CreatePrice(String contractVersion,ExecutionBackend executionBackend,String commandId,String reason,String expectedVersion,
+            String modelRevision,String currency,String costCatalogId,String costCatalogVersion,String costCatalogDigest,
+            List<CostField> fields,List<AiCatalogContracts.SourceInput> sourceRefs,String effectiveAt){
+            this(contractVersion,executionBackend,commandId,reason,expectedVersion,modelRevision,currency,costCatalogId,costCatalogVersion,costCatalogDigest,fields,sourceRefs,effectiveAt,null);
+        }
+    }
     /** Native values are sampled, immutable and unqualified; decimal leaves in pricing are strings. */
     public record NativeCostObservationView(String schemaVersion,String scope,String catalogId,String catalogVersion,String catalogSha256,
         String catalogLoadedAt,Map<String,Object> pricing,String pricingDigest,boolean catalogDeclarationMatches,boolean declaredRatesMatch,
         List<String> undeclaredFields,String currencyEvidence,String freezeState,String observedAt,String recordedAt) { }
     public record PriceView(String contractVersion,ExecutionBackend executionBackend,String id,String modelId,String revision,String modelRevision,
         String currency,String costCatalogId,String costCatalogVersion,String costCatalogDigest,String costCatalogState,String effectiveCostDigest,
-        List<CostFieldView> fields,List<AiCatalogContracts.SourceView> sourceRefs,String effectiveAt,String evidenceStatus,List<String> missingFields,NativeCostObservationView nativeCostObservation) { }
+        List<CostFieldView> fields,List<AiCatalogContracts.SourceView> sourceRefs,String effectiveAt,String evidenceStatus,List<String> missingFields,NativeCostObservationView nativeCostObservation,
+        @com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL) OffPeakPricingView offPeakPricing) {
+        public PriceView(String contractVersion,ExecutionBackend executionBackend,String id,String modelId,String revision,String modelRevision,
+            String currency,String costCatalogId,String costCatalogVersion,String costCatalogDigest,String costCatalogState,String effectiveCostDigest,
+            List<CostFieldView> fields,List<AiCatalogContracts.SourceView> sourceRefs,String effectiveAt,String evidenceStatus,List<String> missingFields,NativeCostObservationView nativeCostObservation){
+            this(contractVersion,executionBackend,id,modelId,revision,modelRevision,currency,costCatalogId,costCatalogVersion,costCatalogDigest,costCatalogState,effectiveCostDigest,fields,sourceRefs,effectiveAt,evidenceStatus,missingFields,nativeCostObservation,null);
+        }
+    }
     /** Source identities for the exact declared process observation; no complete-fleet conclusion. */
     public record WorkerProjection(String state,int declaredContainerProcesses,String checkedAt,
         String manifestSha256,String trustSha256,List<String> mapCaptureIds,List<String> censusCaptureIds) { }

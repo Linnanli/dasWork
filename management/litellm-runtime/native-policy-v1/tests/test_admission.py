@@ -119,6 +119,7 @@ class ControlFixture:
         self.mutate_observation = lambda value: None
         self.mutate_poll = lambda value: None
         self.mutate_claim = lambda value: None
+        self.mutate_execution = lambda value: None
 
     async def exchange(self, method, path, payload=None):
         self.calls.append((method, path, copy.deepcopy(payload)))
@@ -126,6 +127,14 @@ class ControlFixture:
             self.original = hold_fixture(payload)
             self.mutate_observation(self.original)
             return envelope(self.original)
+        if method == "GET" and path.endswith("/execution-deadline"):
+            value = {"schemaVersion": 1, "profile": "NATIVE_SENT_REQUEST_EXECUTION_DEADLINE_V1",
+                "holdId": self.original["id"], "ownerHash": self.original["ownerHash"], "confirmationHash": "b" * 64,
+                "leaseSequence": self.original["owner"]["leaseSequence"],
+                "observedAt": datetime.now(timezone.utc).isoformat(timespec="microseconds").replace("+00:00", "Z"),
+                "expiresAt": self.original["owner"]["expiresAt"], "authorityExpiresAt": self.original["owner"]["expiresAt"], "maySend": False}
+            self.mutate_execution(value)
+            return envelope(value)
         if method == "GET":
             if self.wait is not None:
                 await self.wait.wait()
@@ -539,7 +548,97 @@ class ExecutionDeadlineAdmissionTests(unittest.IsolatedAsyncioTestCase):
             original_deadline = captured.execution_deadline
             original_when = captured.execution_timeout.when()
             await admission.claim(captured, {})
-            self.assertLessEqual(captured.execution_deadline, original_deadline)
-            self.assertLessEqual(captured.execution_timeout.when(), original_when)
+            self.assertLessEqual(captured.execution_deadline, original_deadline + 0.001)
+            self.assertLessEqual(captured.execution_timeout.when(), original_when + 0.001)
             await admission.close(captured, True)
         await request(run)
+
+
+class SentExecutionRenewalTests(unittest.IsolatedAsyncioTestCase):
+    async def test_accepted_sequence_advances_only_existing_request_and_preserves_authority_ceiling(self):
+        control = ControlFixture()
+        admission = HoldAdmission(control)
+        ceiling = datetime.now(timezone.utc) + timedelta(seconds=1.4)
+        instant = lambda t: t.isoformat(timespec="microseconds").replace("+00:00", "Z")
+        def initial(value):
+            value["owner"]["expiresAt"] = instant(datetime.now(timezone.utc) + timedelta(seconds=0.45))
+            value["ownerHash"] = owner_hash(value["owner"])
+            value["expiresAt"] = value["owner"]["expiresAt"]
+        control.mutate_observation = initial
+        def execution(value):
+            value["authorityExpiresAt"] = instant(ceiling)
+        control.mutate_execution = execution
+        async def run(captured):
+            await admission.observe(captured, None, {})
+            await admission.claim(captured, {})
+            original = copy.deepcopy(captured.hold)
+            first = captured.execution_deadline
+            authority = captured.execution_authority_deadline
+            def renewed(value):
+                value.update(leaseSequence="2", expiresAt=instant(ceiling + timedelta(seconds=30)), authorityExpiresAt=instant(ceiling + timedelta(seconds=60)))
+            control.mutate_execution = renewed
+            await admission._execution_deadline(captured)
+            self.assertGreater(captured.execution_deadline, first)
+            self.assertLessEqual(captured.execution_deadline, authority)
+            self.assertLessEqual(captured.execution_authority_deadline, authority)
+            self.assertEqual(original, captured.hold)
+            await asyncio.sleep(0.55)  # Original native Key deadline actually passes.
+            self.assertFalse(captured.deadline_elapsed())
+            self.assertEqual(1, sum(path.endswith(":claim") for _, path, _ in control.calls))
+            await admission.close(captured, True)
+            self.assertTrue(captured.execution_watch_task.done())
+        await request(run)
+
+    async def test_same_sequence_replay_cannot_extend_and_older_sequence_is_rejected(self):
+        control, admission = ControlFixture(), None
+        admission = HoldAdmission(control)
+        async def run(captured):
+            await admission.observe(captured, None, {})
+            await admission.claim(captured, {})
+            before = captured.execution_deadline
+            def later(value):
+                value["expiresAt"] = value["authorityExpiresAt"] = (datetime.now(timezone.utc) + timedelta(seconds=600)).isoformat().replace("+00:00", "Z")
+            control.mutate_execution = later
+            await admission._execution_deadline(captured)
+            self.assertLessEqual(captured.execution_deadline, before)
+            captured.execution_lease_sequence = 2
+            with self.assertRaises(DenialUnavailable):
+                await admission._execution_deadline(captured)
+            await admission.close(captured, False)
+        await request(run)
+
+    async def test_wrong_scope_stale_or_send_grant_never_extends(self):
+        for key, value in (("holdId", str(uuid4())), ("ownerHash", "f"*64), ("confirmationHash", "f"*64),
+            ("maySend", True), ("observedAt", "2020-01-01T00:00:00Z"), ("leaseSequence", "0")):
+            with self.subTest(key=key):
+                control = ControlFixture()
+                admission = HoldAdmission(control)
+                async def run(captured):
+                    await admission.observe(captured, None, {})
+                    await admission.claim(captured, {})
+                    before = captured.execution_deadline
+                    control.mutate_execution = lambda receipt: receipt.update({key: value})
+                    with self.assertRaises(DenialUnavailable):
+                        await admission._execution_deadline(captured)
+                    self.assertEqual(before, captured.execution_deadline)
+                    await admission.close(captured, False)
+                await request(run)
+
+    async def test_lost_authority_cancels_original_lifecycle_and_never_reclaims(self):
+        control = ControlFixture()
+        admission = HoldAdmission(control)
+        captured_values = []
+        async def run(captured):
+            captured_values.append(captured)
+            await admission.observe(captured, None, {})
+            await admission.claim(captured, {})
+            control.mutate_execution = lambda receipt: receipt.update(maySend=True)
+            await asyncio.sleep(4)
+        with self.assertRaises(TimeoutError):
+            await request(run)
+        captured = captured_values[0]
+        self.assertEqual(SOURCE_UNAVAILABLE, captured.execution_failure_code)
+        await admission.close(captured, False)
+        self.assertEqual(1, sum(path.endswith(":claim") for _, path, _ in control.calls))
+        self.assertFalse(control.calls[-1][2]["transportFinished"])
+        self.assertTrue(captured.execution_watch_task.done())

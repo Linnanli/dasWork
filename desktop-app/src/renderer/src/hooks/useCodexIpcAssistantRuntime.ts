@@ -43,6 +43,7 @@ export type CodexIpcAssistantRuntimeState = {
   restoreActiveConversation: (conversationId: string) => Promise<boolean>
   restoreSingleActiveConversation: () => Promise<boolean>
   openConversation: (input: SidebarConversationActionPayload) => Promise<void>
+  refreshConversation: (input: SidebarConversationActionPayload) => Promise<void>
   setSelectedModelId: (modelId: string) => Promise<void>
   addLocalModel: (input: AddLocalModelInput) => Promise<void>
   setActiveProjectSelection: (selection: ProjectSelection | undefined) => void
@@ -197,6 +198,17 @@ export function useCodexIpcAssistantRuntime(
       await registry.openConversation(input.conversationId, () =>
         window.desktopApp.conversations.openConversation(input)
       )
+    },
+    [registry]
+  )
+  const refreshConversation = useCallback(
+    async (input: SidebarConversationActionPayload) => {
+      const refreshed = await registry.openConversation(
+        input.conversationId,
+        () => window.desktopApp.conversations.openConversation(input),
+        true
+      )
+      if (refreshed.error) throw refreshed.error
     },
     [registry]
   )
@@ -374,6 +386,7 @@ export function useCodexIpcAssistantRuntime(
     restoreActiveConversation,
     restoreSingleActiveConversation,
     openConversation,
+    refreshConversation,
     setSelectedModelId,
     addLocalModel,
     setActiveProjectSelection,

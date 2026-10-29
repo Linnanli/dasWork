@@ -1,0 +1,112 @@
+{
+  "schemaVersion": 1,
+  "stage": "NATIVE_DIAGNOSTIC_BUDGET_SOURCE",
+  "date": "2026-10-22",
+  "generatedAt": "2026-10-21T17:45:47.419482+00:00",
+  "overallPlanComplete": false,
+  "productionQualificationConnected": false,
+  "scope": {
+    "capability": "Conditional diagnostic budget preflight based on current native readback and business control identity",
+    "budgetAuthorities": "LITELLM_NATIVE_LIMIT_SPEND_RESERVATION_AND_RELEASE",
+    "javaChargeCalculation": false,
+    "javaBalanceOrReservationLedger": false,
+    "exchangeRateConversion": false,
+    "budgetPathDigestVersion": 2,
+    "historicalDigestUpgrade": "NONE_ORIGINAL_READ_AND_CLEANUP_REMAIN_AVAILABLE_NO_REISSUANCE_WITH_CHANGED_SOURCE",
+    "migrationChangesThisStep": false,
+    "licenseMode": "AUTHORIZED_DEVELOPMENT_TESTING_NO_NATIVE_LICENSE_BYPASS",
+    "fullOnlinePreflight": "BLOCKED_BY_REMAINING_SOURCES"
+  },
+  "verification": {
+    "finalMavenVerify": {
+      "passedUnitTests": 49,
+      "passedPostgresIntegrationTests": 3,
+      "failures": 0,
+      "errors": 0,
+      "unitGroups": {
+        "NativeModelDiagnosticPreflightServiceTest": 13,
+        "NativeModelCheckCommandServiceTest": 6,
+        "NativeManagementConfigurationTest": 3,
+        "NativeV1AdminAdapterTest": 26,
+        "NativeDiagnosticSubjectResolverTest": 1
+      },
+      "integrationGroups": {
+        "NativeModelCheckIntentIT": 2,
+        "NativeSubjectIT#diagnosticBudgetPathUsesEveryCurrentControlAndRefusesChangesDuringNativeReads": 1
+      },
+      "log": "/tmp/litellm-a04-diagnostic-budget-verified.log",
+      "nativeBudgetScope": "EXPLICIT_NATIVE_ADAPTER_READBACK_FIXTURES_WITH_REAL_PG_MIGRATIONS_SUBJECTS_AND_BUDGET_CONTROLS",
+      "adminAdapterScope": "LOCAL_TLS_AND_JSON_RESPONSE_FIXTURES_NOT_LICENSED_NATIVE_ENTERPRISE",
+      "licensedEnterpriseBudgetEnforcement": "NOT_EXERCISED",
+      "realMainJavaGatewaySuite": "NOT_EXERCISED"
+    },
+    "earlierSnapshot": {
+      "passedUnitTests": 23,
+      "passedPostgresIntegrationTests": 1,
+      "log": "/tmp/litellm-a04-diagnostic-budget-source-final.log",
+      "note": "Before final batch freshness and precise unavailable-reason changes; superseded by final verify"
+    },
+    "frontendOxlint": "PASS_LOCAL_INSTALLED_BINARY",
+    "frontendFullTypecheckBuildAndBrowser": "NOT_RERUN_LABEL_ONLY_CHANGE",
+    "desktopRegression": "NOT_RUN_NO_DESKTOP_CHANGE",
+    "gitDiffCheck": "PASS",
+    "frozenV001ToV009ByteIdenticalToHead": true,
+    "databaseVerifier": "NOT_RERUN_NO_MIGRATION_CHANGE"
+  },
+  "failuresRetained": [
+    {
+      "log": "/tmp/litellm-a04-diagnostic-budget-source.log",
+      "reason": "Mockito any() made JdbcTemplate.queryForList overload ambiguous in test compilation",
+      "correction": "Use anyString() matcher for the existing SQL parameter",
+      "productionGuardWeakened": false,
+      "finalRetest": "PASS_FINAL_49_UNIT_AND_3_POSTGRES_IT"
+    }
+  ],
+  "cost": {
+    "providerRequestsThisStep": 0,
+    "newCostCny": "0",
+    "historicalCumulativeReaudited": false,
+    "historicalCumulativeCapCny": "1.00"
+  },
+  "resources": {
+    "existingDeploymentsModified": false,
+    "envLocalModified": false,
+    "rawCredentialOutput": false,
+    "staged": false,
+    "committed": false
+  },
+  "remaining": [
+    "Production AiModelQualification implementation with authoritative CNY cost and adoption sources",
+    "Credential adoption, fleet completeness and native deployment adoption sources",
+    "Current Main diagnostic suite readiness and real Main Java gateway chain",
+    "Current key cleanup and unresolved expense reconciliation for qualification",
+    "Licensed enterprise budget enforcement acceptance remains separate from development tests",
+    "Default model and same-request employee invocation integration"
+  ],
+  "qualificationSourceFinding": {
+    "existingCostSampleScope": "MANAGEMENT_CHANNEL_SAMPLE",
+    "existingCostCurrencyAndFreeze": "V009_GUARD_REQUIRES_UNVERIFIED",
+    "existingFunctionalReportAloneCanQualify": false
+  },
+  "sourceSha256": {
+    "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/gateway/NativeDiagnosticSubjectResolver.java": "6114654ed4e0083fdc2093471d267fa0de10f2bc2697397b9a55e49015e346fa",
+    "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/model/NativeModelDiagnosticPreflightService.java": "38a94388e0bf10d5fd085f966d7d47714b1cd7125c6c0d6a5eddba3e8b0372f1",
+    "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/gateway/NativeDiagnosticSubjectResolverTest.java": "ac61a382def938d09daa8616dead1d73673acc8a5a0e6434c548fc3fae3a6f49",
+    "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/gateway/NativeSubjectIT.java": "429f4f912f3b53d7dbaa99c0e6a1ff72b109c83b12b394cd69735dd4dd8759f1",
+    "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/model/NativeModelDiagnosticPreflightServiceTest.java": "6ffe5c6853c86565cc594759b6fb639c80b74a0261ae5995a81b4ce110ac2466",
+    "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/model/NativeModelCheckCommandServiceTest.java": "c13ff016173df326f08a12375d20577aa49501428a88dff8d9f353a40e4548b0",
+    "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/model/NativeModelCheckIntentIT.java": "ece2d3682d2cf4d93153618770280c105674b089255dacf8987ad1827168d014",
+    "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/gateway/NativeManagementConfigurationTest.java": "df0846e7740368114679e350aca86143c5cdaf7679ab80e98fb4f2c3f1af9e38",
+    "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/gateway/NativeV1AdminAdapterTest.java": "3e3e7b36b87c1f65a7656a39271d0d1c25e3f77979a4a92737e5e323bf502875",
+    "management/frontend/src/pages/admin/ai-catalog/labels.ts": "15cbc8b4695d539f12f023b06d6be47d913b5f45cf592e55e0b8d5c2eb76ec57",
+    "management/testing/native-source-contract/README.md": "b88b17821b9a287458cd623c1c37bc9bca627e8dd6b74e7557c6092d4bcf5daa",
+    "docs/specs/litellm-a04-implementation-plan.md": "bd859ded8ebd5ad3d1e987c9e171b4302915adb8e19a9db93bcb7079fb69a98e",
+    "docs/specs/litellm-a04-development-20261022.md": "384429bee395bbf0a353ab9df0a0c4237fe0d14ebce18e37ea14e09df6759512"
+  },
+  "localEvidenceSha256": {
+    "/tmp/litellm-a04-diagnostic-budget-source.log": "8e38ee7e7bb86a8d739527e87919c5ef25e8125b7fecbcff6a7c79192edbc7a2",
+    "/tmp/litellm-a04-diagnostic-budget-source-final.log": "b5b13dce24e045d1ed2cd696654ccc39f6aca77a9d7f129d8793bcd9578c3c75",
+    "/tmp/litellm-a04-diagnostic-budget-verified.log": "b495aaa791a9460f6638be9f9a06c9b6a7f948d4ff16461dda0d15be8080519d",
+    "/tmp/litellm-a04-diagnostic-budget-frontend.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  }
+}

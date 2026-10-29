@@ -44,7 +44,7 @@ class NativeBudgetQueryIT {
     private JdbcTemplate jdbc;private EnterpriseStore store;private NativeV1AdminAdapter api;private NativeSubjectService subjects;
     @BeforeEach void fixture(){
         jdbc=new JdbcTemplate(new DriverManagerDataSource("jdbc:postgresql://"+postgres.getHost()+":"+postgres.getMappedPort(5432)+"/budget_read","budget_read",PASSWORD));
-        assertEquals(9,jdbc.queryForObject("select count(*) from enterprise_schema_history",Integer.class));
+        assertEquals(15,jdbc.queryForObject("select count(*) from enterprise_schema_history",Integer.class));
         jdbc.execute("truncate enterprise_ai_native_subject,enterprise_command,enterprise_command_claim,enterprise_audit,sys_oper_log,enterprise_management_scope,sys_user_role,sys_user,sys_dept restart identity cascade");
         jdbc.update("insert into sys_dept(dept_id,parent_id,ancestors,dept_name,dept_code) values(100,0,'0','root-company','ROOT'),(101,100,'0,100','hidden-parent','PARENT'),(102,101,'0,100,101','visible-leaf','LEAF'),(103,100,'0,100','outside','OUTSIDE')");
         jdbc.update("update enterprise_instance set state='READY',root_dept_id=100,organization_version=1,version=1 where id=1");

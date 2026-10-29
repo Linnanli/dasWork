@@ -1,0 +1,352 @@
+{
+  "schemaVersion": 1,
+  "planItem": "L09",
+  "status": "DEVELOPMENT_FIRST_AUTOMATIC_CANDIDATE_AND_CLEANUP_RECOVERY_VALIDATED_FULL_DESKTOP_PASS",
+  "implemented": [
+    "Main runs one automatic candidate chain beside hold monitoring after original ACTIVE confirmation and near original credential expiry; renewal, ISSUE and one-use CLAIM each journal before signing.",
+    "Only a known BINDING_LEASE_REQUEST_PENDING refusal permits bounded new independent renewal intents; accepted or ambiguous original effects never re-sign, replay or create another candidate.",
+    "Persist exact candidate CLAIM receipt/delivery/CONSUMING before private recipient replacement, then CONSUMED before advancing the live credential deadline; failure retains CLEANUP_REQUIRED.",
+    "Freeze initial credential expiry separately from original server task deadline and conservative business authority ceiling. Effective deadline may advance only inside that immutable ceiling, using the same monotonic-clock origin.",
+    "Hold admission discovers consumed candidate credential/lease-sequence/fingerprint scopes, keeps original confirmations and reads the correct original candidate receipt. Retained CLEANUP_REQUIRED history grants no new hold admission.",
+    "Keep original CLAIM cancellation ownership after candidate replacement. Expired/revoked original metadata queries do not invalidate an exact currently live candidate.",
+    "At native operation end withdraw installed candidate and queue exact original candidate ISSUE cleanup. Unknown candidate source receipt is recovered via original GET and atomic metadata-only persistence before new or existing cleanup result; no material replay.",
+    "Candidate cleanup retains PENDING independently from CONFIRMED; rejected original candidate does not sign cleanup; unavailable original metadata does not create another cleanup signature.",
+    "Production native auth.command refresh_interval_ms changed from 0 to 1000 using existing public provider configuration."
+  ],
+  "notImplemented": [
+    "Same-run actual Electron/Main/private-channel -> Java/PostgreSQL/Redis -> LiteLLM automatic renewal/adoption/old-key refusal, bearer cache first-request/in-flight old-reply races and full G01/G02 acceptance.",
+    "Multiple Java replacement/adoption chains and repeated Main renewals beyond the first candidate; original action expiry checks are retained.",
+    "General automatic native cleanup worker, restart/logout recovery/retries and guaranteed PENDING convergence; terminal cleanup initiation is implemented but not durable worker scheduling.",
+    "L11 Git-commit auxiliary inference, all other managed entry matrix, formal enterprise/CNY/budget conditions and complete L23 acceptance."
+  ],
+  "evidenceBoundary": {
+    "real": [
+      "Production Main TaskService, NativeExecution, runner and ThreadOwnerStore temporary-file IO",
+      "Production private native channel/helper with actual local socket tests in the focused 404-case run and final desktop baseline",
+      "Separately pinned real Codex binary public command-auth cache probe against counted local synthetic Responses endpoints"
+    ],
+    "explicitMocks": [
+      "Java current-task/deadline/renewal/ISSUE/CLAIM/hold/cleanup authority in Main orchestration tests",
+      "Native host callbacks for Main automatic orchestration; no inference bypass added to Desktop",
+      "Unit SecretStorage Buffer codec; not OS safeStorage acceptance"
+    ],
+    "notExercised": [
+      "Actual Electron automatic candidate workflow",
+      "Actual Java/PostgreSQL/Redis or Docker Compose during this Main increment",
+      "Actual LiteLLM/provider request, supplier price, formal license or budget acceptance"
+    ],
+    "separateNativeProbeDoesNotProveProductionPrivateChannelOrJavaLiteLLMChain": true,
+    "bootstrapFreshnessIsNotExecutionDeadline": true,
+    "originalTaskGenerationVersionLimitsRetained": true,
+    "automaticInvocationsWired": true,
+    "firstCandidateOnly": true,
+    "rendererOrPreloadExposure": false,
+    "appServerCodeModified": false,
+    "aiFreeClientModified": false,
+    "independentOsProcessProof": false
+  },
+  "tests": {
+    "newCases": 20,
+    "attempt01": {
+      "focusedPassed": 265,
+      "focusedFailed": 139,
+      "total": 404,
+      "cause": "Default sandbox denied local socket listen (EPERM). TaskService 227, NativeTurn 23 and NativeExecution 2 passed; the private socket files could not run. Exact local IPC probe is preserved.",
+      "typecheckNodeExitCode": 0
+    },
+    "attempt02": {
+      "focusedPassed": 404,
+      "focusedFailed": 0,
+      "productionAndTestsSameShaAsAttempt01": true,
+      "lintErrors": 1,
+      "lintWarnings": 0,
+      "lintFailure": "New runnerFixture omitted explicit return type; fixed later.",
+      "nativeProbe": "/tmp/litellm-a04-main-auto-renewal-attempt-02-20261023/native-cache.json"
+    },
+    "oldMetadataRegression": {
+      "redArchives": [
+        "/tmp/litellm-a04-main-auto-renewal-status-red-20261023",
+        "/tmp/litellm-a04-main-auto-renewal-status-red-02-20261023"
+      ],
+      "redFailedEach": 1,
+      "filteredEach": 226,
+      "cause": "Original CLAIM status REVOKED invalidated the live candidate. First assertion was hidden by native exception wrapping; second records invalidation externally and expected 0, got 1.",
+      "productionUnchangedFromAttempt02": true,
+      "productionFix": "hasLiveReplacement retains cancellation only for the exact live current candidate; atomic recipient scope advances only after durable consumption."
+    },
+    "attempt03": {
+      "focusedPassed": 404,
+      "focusedFailed": 0,
+      "statusRegressionPassed": 1,
+      "statusFiltered": 226,
+      "lintErrors": 0,
+      "lintWarnings": 582,
+      "runtimeBoundary": "PASS",
+      "protocolContract": "PASS"
+    },
+    "attempt04": {
+      "changeFrom03": "Test-only durable store-confirmation latch replaces a one-second polling wait; all six production hashes unchanged. No deadline or acceptance assertion relaxed.",
+      "typecheckExitCode": 0,
+      "statusRegressionPassed": 1,
+      "statusFiltered": 226,
+      "fullDesktop": {
+        "passed": 3800,
+        "failed": 0,
+        "skipped": 3,
+        "filesPassed": 316,
+        "filesSkipped": 3,
+        "vitestDurationSeconds": 450.43,
+        "commandDurationSeconds": 474.895
+      },
+      "nodeContractsPassed": [
+        44,
+        10,
+        35
+      ],
+      "lintErrors": 0,
+      "lintWarnings": 582
+    },
+    "cleanupRed": {
+      "archive": "/tmp/litellm-a04-main-auto-renewal-cleanup-red-20261023",
+      "failed": 5,
+      "filtered": 227,
+      "analysis": "Four accepted source/recovery paths fail without restoring the original candidate receipt before cleanup persistence. The unavailable-source case also had a test assertion spelling error (reasonCode instead of the real result field code), fixed explicitly; this case is not claimed as a standalone production red proof.",
+      "productionUnchangedFromAttempt04": true
+    },
+    "final": {
+      "archive": "/tmp/litellm-a04-main-auto-renewal-attempt-05-20261023",
+      "cleanupRecoveryPassed": 6,
+      "cleanupFiltered": 227,
+      "typecheckExitCode": 0,
+      "fullDesktop": {
+        "exitCode": 0,
+        "passed": 3806,
+        "failed": 0,
+        "skipped": 3,
+        "totalCases": 3809,
+        "filesPassed": 316,
+        "filesSkipped": 3,
+        "totalFiles": 319,
+        "vitestDurationSeconds": 446.42,
+        "commandDurationSeconds": 471.754
+      },
+      "nodeContracts": {
+        "releasePassed": 44,
+        "referenceAnalysisPassed": 10,
+        "codexVerifiersPassed": 35,
+        "failed": 0,
+        "executedByNpmTest": true
+      },
+      "lintErrors": 0,
+      "lintWarnings": 582,
+      "runtimeBoundary": "PASS",
+      "protocolContract": "PASS",
+      "commands": [
+        {
+          "name": "cleanup-green",
+          "command": [
+            "node",
+            "node_modules/vitest/vitest.mjs",
+            "run",
+            "src/main/taskExecution/TaskService.test.ts",
+            "-t",
+            "recovers lost candidate|does not sign candidate cleanup|retains a rejected original candidate",
+            "--reporter=json",
+            "--outputFile=/tmp/litellm-a04-main-auto-renewal-attempt-05-20261023/cleanup-green.json"
+          ],
+          "cwd": "/Users/nallylin/Documents/code/dasCowork/desktop-app",
+          "startedAt": "2026-10-22T21:38:33.061544+00:00",
+          "durationSeconds": 9.545,
+          "exitCode": 0
+        },
+        {
+          "name": "typecheck",
+          "command": [
+            "npm",
+            "--prefix",
+            "desktop-app",
+            "run",
+            "typecheck"
+          ],
+          "cwd": "/Users/nallylin/Documents/code/dasCowork",
+          "startedAt": "2026-10-22T21:38:42.799901+00:00",
+          "durationSeconds": 56.748,
+          "exitCode": 0
+        },
+        {
+          "name": "full-desktop",
+          "command": [
+            "npm",
+            "--prefix",
+            "desktop-app",
+            "test"
+          ],
+          "cwd": "/Users/nallylin/Documents/code/dasCowork",
+          "startedAt": "2026-10-22T21:39:40.489235+00:00",
+          "durationSeconds": 471.754,
+          "exitCode": 0
+        },
+        {
+          "name": "lint",
+          "command": [
+            "npm",
+            "--prefix",
+            "desktop-app",
+            "run",
+            "lint"
+          ],
+          "cwd": "/Users/nallylin/Documents/code/dasCowork",
+          "startedAt": "2026-10-22T21:47:32.555165+00:00",
+          "durationSeconds": 8.782,
+          "exitCode": 0
+        },
+        {
+          "name": "runtime-boundary",
+          "command": [
+            "npm",
+            "--prefix",
+            "desktop-app",
+            "run",
+            "verify:codex-native-runtime-boundaries"
+          ],
+          "cwd": "/Users/nallylin/Documents/code/dasCowork",
+          "startedAt": "2026-10-22T21:47:41.648426+00:00",
+          "durationSeconds": 1.105,
+          "exitCode": 0
+        },
+        {
+          "name": "protocol-contract",
+          "command": [
+            "npm",
+            "--prefix",
+            "desktop-app",
+            "run",
+            "verify:codex-app-server-protocol-contract"
+          ],
+          "cwd": "/Users/nallylin/Documents/code/dasCowork",
+          "startedAt": "2026-10-22T21:47:43.037739+00:00",
+          "durationSeconds": 2.39,
+          "exitCode": 0
+        }
+      ],
+      "assessment": "One final complete Desktop baseline passes; earlier failures are preserved, not hidden or aggregated into that count."
+    }
+  },
+  "separatePinnedNativeCacheProbe": {
+    "binaryVersion": "codex-cli 0.158.0-alpha.2.1",
+    "binarySha256": "2499f139b9ef437f3733d41cd1bf35ceee40eb26e9b7d38e04fd27ab9364720e",
+    "verifierSha256": "53fa1f9606c8d928b4ff4337adc2b14b09acab48544431b387f62fcd2b28065e",
+    "status": "PINNED_COMMAND_AUTH_ACTIVE_TURN_REFRESH_PROBE_PASSED",
+    "checks": [
+      {
+        "name": "same-active-turn-key-refresh-with-tool-result",
+        "passed": true,
+        "heldMs": 1549,
+        "actualFiveMinuteSyntheticExpiry": false
+      },
+      {
+        "name": "concurrent-threads-on-one-native-connection-isolate-provider-credentials",
+        "passed": true
+      },
+      {
+        "name": "manual-local-compaction-adopts-current-command-credential",
+        "passed": true
+      },
+      {
+        "name": "durable-thread-resume-after-native-process-restart-uses-fresh-key",
+        "passed": true
+      },
+      {
+        "name": "controlled-native-home-files-contain-no-plaintext-fixture-key",
+        "passed": true
+      }
+    ],
+    "modelHttpExchanges": 6,
+    "authCommandReads": 6,
+    "nativeProcessExitVerifiedByVerifier": true,
+    "isolatedRuntimeAndFilesClosedByVerifier": true,
+    "fixtureConnectionsClosedByVerifier": true,
+    "actualFiveMinuteWait": false,
+    "productionPrivateChannel": false,
+    "actualJavaLiteLLM": false,
+    "g01Qualified": false,
+    "g02Qualified": false
+  },
+  "sources": {
+    "before": "/tmp/litellm-a04-main-auto-renewal-before-20261023",
+    "beforeDocuments": "/tmp/litellm-a04-main-auto-renewal-before-documents-20261023",
+    "attempts": [
+      "/tmp/litellm-a04-main-auto-renewal-attempt-01-20261023",
+      "/tmp/litellm-a04-main-auto-renewal-attempt-02-20261023",
+      "/tmp/litellm-a04-main-auto-renewal-status-red-20261023",
+      "/tmp/litellm-a04-main-auto-renewal-status-red-02-20261023",
+      "/tmp/litellm-a04-main-auto-renewal-attempt-03-20261023",
+      "/tmp/litellm-a04-main-auto-renewal-attempt-04-20261023",
+      "/tmp/litellm-a04-main-auto-renewal-cleanup-red-20261023",
+      "/tmp/litellm-a04-main-auto-renewal-attempt-05-20261023"
+    ],
+    "frozenFilesPerAttempt": 1833,
+    "beforeFiles": 1831,
+    "freezeScope": "Desktop src/scripts/enterprise-native resources, AI-free client source/config, Desktop top-level configs/package lock and six read-only Java contracts/services. Not a full hermetic image of dependencies/external assets.",
+    "scopedSourcesUnchangedThroughFinalChecks": 1833,
+    "finalSourceAudit": "/tmp/litellm-a04-main-auto-renewal-attempt-05-20261023/source-audit.json",
+    "sixReadOnlyJavaSourcesUnchanged": true,
+    "aiFreeClientSourceUnchanged": true,
+    "production03To04Unchanged": true,
+    "incrementDiff": {
+      "desktop-app/src/main/taskExecution/CredentialRotationRunner.ts": [
+        null,
+        "1810e8748539a493c11fd31b66c5fb943ae810f82c899b6824c46857f853c63e"
+      ],
+      "desktop-app/src/main/taskExecution/NativeCreation.test.ts": [
+        "5b452d390feff234372e2aae60eeab3cfcff71bd9539d8a67f90b45b1c7bf507",
+        "3c0ffc9c1b8da336e0e42d245d431a4b44c65ae32719cb13024276dec10ea3c3"
+      ],
+      "desktop-app/src/main/taskExecution/NativeCreation.ts": [
+        "5037e14ea663e311e80519bfe1ea461a5687c2ea20a726288892bcaf35c5168f",
+        "cbf448fca61f1ea98246127f0e0b812429d57536593a92237b471a416d5f6257"
+      ],
+      "desktop-app/src/main/taskExecution/NativeExecution.ts": [
+        "a273f4711a62e9623d9d64d408e434b1198344f990e8fb76d521b50753def011",
+        "2bbe9433b77903bd2838db84789efda1214688f3250928fadc4ef5accc5faed1"
+      ],
+      "desktop-app/src/main/taskExecution/NativeTurn.test.ts": [
+        "2b2da7b80143ca663d9a7363fe6b38985d2ad31fac4a440a24a503352d1f1aa1",
+        "73864dc9b111f8bb80108626bd7420c0eb0a5352d7f68874c70521244fe4f4d6"
+      ],
+      "desktop-app/src/main/taskExecution/NativeTurn.ts": [
+        "4e1f8ecf18bcba5cf12825d800a956501e0c6ee637db3e437d07e7e5abcf34fe",
+        "e2b465c96d2f99a963b4be4dbb8d75013fa2643645407d68ad7478b6ec6a6fdc"
+      ],
+      "desktop-app/src/main/taskExecution/NativeTurnCredentials.ts": [
+        null,
+        "d9a485b87ed0ba17dcaf7fd1aa3075fb17e012845a6e6c6349215da73bd2499b"
+      ],
+      "desktop-app/src/main/taskExecution/TaskService.test.ts": [
+        "50d7050ea15f6c4a6562827b19c992d02610bd289367e178e4346bf3aa29ceba",
+        "f99d234a3fbdc63f866cf548d193556ebe40f72f678432a67dc8b0e7a786b819"
+      ],
+      "desktop-app/src/main/taskExecution/TaskService.ts": [
+        "9668de3d706bd5dff61f948f4510da63e2b62accda54e72dc5c8b9489c755810",
+        "e66e75a41b2b563f1ff448ec2aefe5bdd8e36d9070a92ea03b08236087725329"
+      ]
+    },
+    "productionSha256": {
+      "desktop-app/src/main/taskExecution/CredentialRotationRunner.ts": "1810e8748539a493c11fd31b66c5fb943ae810f82c899b6824c46857f853c63e",
+      "desktop-app/src/main/taskExecution/NativeCreation.ts": "cbf448fca61f1ea98246127f0e0b812429d57536593a92237b471a416d5f6257",
+      "desktop-app/src/main/taskExecution/NativeExecution.ts": "2bbe9433b77903bd2838db84789efda1214688f3250928fadc4ef5accc5faed1",
+      "desktop-app/src/main/taskExecution/NativeTurn.ts": "e2b465c96d2f99a963b4be4dbb8d75013fa2643645407d68ad7478b6ec6a6fdc",
+      "desktop-app/src/main/taskExecution/NativeTurnCredentials.ts": "d9a485b87ed0ba17dcaf7fd1aa3075fb17e012845a6e6c6349215da73bd2499b",
+      "desktop-app/src/main/taskExecution/TaskService.ts": "e66e75a41b2b563f1ff448ec2aefe5bdd8e36d9070a92ea03b08236087725329"
+    },
+    "incrementPatch": "/tmp/litellm-a04-main-auto-renewal-increment-20261023/increment.patch",
+    "finalDocuments": "/tmp/litellm-a04-main-auto-renewal-final-documents-20261023/manifest.json"
+  },
+  "supplier": {
+    "additionalCalls": 0,
+    "additionalCny": "0.00",
+    "cumulativeCapCny": "1.00",
+    "capReset": false
+  },
+  "recordedAt": "2026-10-22T21:47:58.729250+00:00"
+}

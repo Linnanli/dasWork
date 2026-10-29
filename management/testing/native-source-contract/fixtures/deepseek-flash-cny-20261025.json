@@ -1,0 +1,59 @@
+{
+  "schemaVersion": "DASWORK_SUPPLIER_PRICE_REVIEW_DRAFT_V1",
+  "status": "SOURCE_REVIEW_ONLY_NOT_ADOPTED",
+  "reviewedOn": "2026-10-25",
+  "supplier": "DeepSeek",
+  "supplierModel": "deepseek-flash",
+  "supplierVersionObserved": "DeepSeek-V4.1-Flash-1017",
+  "providerModelFromHistoricalSelection": "openai/deepseek-flash",
+  "currency": "CNY",
+  "sources": [
+    "https://api-docs.deepseek.com/zh-cn/quick_start/pricing/",
+    "https://api-docs.deepseek.com/zh-cn/guides/responses_api/",
+    "https://www.beijing.gov.cn/zhengce/zhengcefagui/202511/t20251104_4258873.html"
+  ],
+  "supplierRatesPerMillionTokens": {
+    "peak": { "inputCacheMiss": "2", "inputCacheHit": "0.04", "output": "8" },
+    "offPeak": { "inputCacheMiss": "1", "inputCacheHit": "0.02", "output": "4" }
+  },
+  "candidateNativePricing": {
+    "input_cost_per_token": 0.000002,
+    "cache_read_input_token_cost": 0.00000004,
+    "output_cost_per_token": 0.000008,
+    "off_peak_pricing": {
+      "input_cost_per_token": 0.000001,
+      "cache_read_input_token_cost": 0.00000002,
+      "output_cost_per_token": 0.000004,
+      "weekday_timezone": "Asia/Shanghai",
+      "windows": [
+        { "hours_utc": ["10:00-01:00", "04:00-06:00"], "weekdays": [1, 2, 3, 4, 5] },
+        { "hours_utc": "00:00-00:00", "weekdays": [6, 7] }
+      ]
+    }
+  },
+  "calendarCoverage": {
+    "startInclusive": "2026-10-25",
+    "endExclusive": "2027-01-01",
+    "timezone": "Asia/Shanghai",
+    "remaining2026HolidayDates": [],
+    "note": "Calendar coverage only; this does not guarantee the supplier will retain these prices. The native pricing object itself has no calendar expiry enforcement."
+  },
+  "otherFees": {
+    "standaloneSearchCnyPerSuccessfulRequest": "0.005",
+    "standaloneFetchCnyPerSuccessfulRequest": "0.005",
+    "serverToolChargingChangeAt": "2026-11-01T00:00:00+08:00",
+    "flashResponsesWebSearch": "IGNORED_BY_SUPPLIER_ACCORDING_TO_RESPONSES_DOCUMENTATION",
+    "coverage": "APPLICABLE_REQUEST_ENDPOINTS_AND_TOOLS_STILL_REQUIRE_REVIEW"
+  },
+  "notVerified": [
+    "Current business model, provider endpoint, model revision, price revision and deployment binding",
+    "All inherited or additional native pricing fields and actually enabled tools",
+    "Supplier billing time for a request spanning peak and off-peak boundaries",
+    "2027 holiday calendar and supplier interpretation of adjusted holiday dates",
+    "Actual serving-process adoption, immutable CNY source review and real supplier charges",
+    "Formal enterprise license and full budget acceptance"
+  ],
+  "productionQualified": false,
+  "providerCalls": 0,
+  "additionalProviderCostCny": "0"
+}

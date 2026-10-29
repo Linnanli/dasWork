@@ -55,6 +55,16 @@ class ObservedControl:
             except Exception:
                 call["invalidHold"] = value
                 raise
+        waiting = (self.mode.startswith("permission-held-") and method == "POST" and path == HOLD_PATH
+                   or self.mode.startswith("permission-confirmed-") and method == "GET" and data.get("state") == "CONFIRMED")
+        if waiting:
+            # Test-only pause AFTER the unmodified real response. Keep the production
+            # hold deadline and control transport timeout; never fabricate confirmation.
+            Path("/tmp/native-permission-wait.json").write_text(json.dumps({"holdId": data["id"], "state": data["state"]}))
+            async with asyncio.timeout(10):
+                while not Path("/tmp/native-permission-wait-release").exists():
+                    await asyncio.sleep(0.01)
+            call["resumedAfterPermissionRecalculation"] = True
         if path.endswith(":claim"):
             value = json.loads(result)["data"]
             self.claim_committed = value["maySend"] is True
@@ -66,7 +76,8 @@ class ObservedControl:
 
 
 async def main(mode):
-    assert mode in ("success", "success-stream", "lost-claim-ack", "grant-withdrawn", "provider-401", "execution-deadline")
+    permission_wait = mode in ("permission-held-grant", "permission-confirmed-grant", "permission-held-qualification", "permission-confirmed-qualification")
+    assert permission_wait or mode in ("success", "success-stream", "lost-claim-ack", "grant-withdrawn", "provider-401", "execution-deadline")
     relay_tasks, provider_tasks = set(), set()
     provider_calls, provider_failures, provider_probes = [], [], []
     provider_disconnected = threading.Event()
@@ -182,9 +193,11 @@ async def main(mode):
         ready = await asyncio.wait_for(outgoing.get(), 45)
         assert ready["type"] == "lifespan.startup.complete", ready["type"]
         async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://explicit-native-fixture", timeout=20) as client:
-            generated = await client.post("/key/generate", headers={"Authorization": "Bearer " + os.environ["LITELLM_MASTER_KEY"]}, json={"key": KEY, "key_alias": "explicit-native-normal-call-fixture", "duration": "5m", "models": []})
+            generated = await client.post("/key/generate", headers={"Authorization": "Bearer " + os.environ["LITELLM_MASTER_KEY"]}, json={"key": KEY, "key_alias": "explicit-native-normal-call-fixture", "duration": "5m", "models": [MODEL] if permission_wait else []})
             assert generated.status_code == 200, generated.status_code
             assert generated.json()["key"] == KEY
+            if permission_wait:
+                assert generated.json()["models"] == [MODEL]
             metadata = {"thread_id": os.environ["NATIVE_THREAD_ID"], "turn_id": "business-turn"}
             request = client.build_request("POST", "/v1/responses", headers={"Authorization": "Bearer " + KEY, "x-codex-turn-metadata": json.dumps(metadata)}, json={"model": MODEL, "input": PROMPT, "stream": mode == "success-stream", "metadata": {"taskId": "caller-forged"}})
             reply = await client.send(request)
@@ -198,16 +211,22 @@ async def main(mode):
             else:
                 expected = ("NATIVE_AUTHENTICATION_TERMINATED" if mode == "provider-401" else "NATIVE_EXECUTION_DEADLINE_EXCEEDED" if mode == "execution-deadline" else "NATIVE_REQUEST_HOLD_AUTHORITY_UNAVAILABLE")
                 assert expected in reply.text, reply.text
+            if permission_wait:
+                retry = await client.send(client.build_request("POST", "/v1/responses", headers={"Authorization": "Bearer " + KEY, "x-codex-turn-metadata": json.dumps(metadata)}, json={"model": MODEL, "input": PROMPT, "stream": False}))
+                assert retry.status_code == 400 and "NATIVE_REQUEST_HOLD_AUTHORITY_UNAVAILABLE" in retry.text, (retry.status_code, retry.text)
             observations = [call for call in control.calls if call["method"] == "POST" and call["path"] == HOLD_PATH]
             claims = [call for call in control.calls if call["path"].endswith(":claim")]
-            assert len(observations) == 1
+            assert len(observations) == (2 if permission_wait else 1)
             assert observations[0]["requestDigest"] == hashlib.sha256(request.content).hexdigest()
-            assert len(claims) == (0 if mode == "grant-withdrawn" else 1)
+            assert len(claims) == (0 if mode == "grant-withdrawn" or mode.startswith("permission-held-") else 1)
             assert len(provider_calls) == (1 if positive or mode in ("provider-401", "execution-deadline") else 0)
             if mode == "execution-deadline":
                 assert await asyncio.to_thread(provider_disconnected.wait, 5), "Provider transport was not cancelled"
             assert not provider_failures, provider_failures
             result = {"mode": mode, "status": reply.status_code, "holdId": observations[0]["holdId"], "requestDigest": observations[0]["requestDigest"], "controlCalls": control.calls, "providerCalls": provider_calls, "providerFailures": provider_failures, "providerDisconnectedAfterDeadline": provider_disconnected.is_set(), "paidCalls": 0, "licenseChecksUnchanged": True, "independentProcessAttestation": False, "mainAndCodex": "NOT_EXERCISED_TEST_PROCESS_SIGNS_PREPARED_FIXTURE_TURN"}
+            if permission_wait:
+                result.update({"nativeKeyModels": generated.json()["models"], "restoredKeyRetryStatus": retry.status_code,
+                               "nativeAuthenticationBeforeWait": True, "waitBarrier": "TEST_ONLY_AFTER_REAL_JAVA_RESPONSE"})
         await incoming.put({"type": "lifespan.shutdown"})
         stopped = await asyncio.wait_for(outgoing.get(), 30)
         assert stopped["type"] == "lifespan.shutdown.complete"

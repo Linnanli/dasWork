@@ -78,10 +78,37 @@ class NativeModelRegistrationIT {
         var receipt=credentials.replace(admin,origin,"20",new NativeProviderCredentialContracts.Replace(NativeV1Contracts.VERSION,NativeV1Contracts.ExecutionBackend.LITELLM_DB_API,UUID.randomUUID().toString(),"创建测试原生命名凭据","1",null,preview.previewId(),List.of(new NativeProviderCredentialContracts.Field("apiKey",FieldAction.REPLACE,"synthetic-native-key".toCharArray()))));
         credential=credentialIntents.get(receipt.operationId()).reference();drain();candidate(1);sends.set(0);lookups.set(0);
         var control=new AiControlService(jdbc);var policy=new AiCatalogPolicy("offline-contract.invalid","CNY");
-        catalog=new NativeModelCatalogService(store,sessions,JSON,policy,digest,control,models,new NativeModelCredentialReferences(store));
+        catalog=new NativeModelCatalogService(store,sessions,JSON,policy,digest,control,models,new NativeModelCredentialReferences(store),credentialIntents);
         store.tx(()->{store.lockInstance();jdbc.update("insert into enterprise_ai_model(id,alias,display_name) values(902,'public-native-model','原生公共入口测试')");return null;});
     }
     @AfterEach void stop(){worker.close();}
+    @Test void credentialAdoptionAuthorityUsesTheBoundOriginalIntentAndClosesWithItsProvider() {
+        store.tx(()->{store.lockInstance();jdbc.update("update enterprise_ai_provider set state='ENABLED' where id=20");return null;});
+        var plan=catalog.credentialAdoptionPlan(admin,"901","1","1");
+        assertNotNull(plan);assertEquals(credential.operationId(),plan.content().operationId());
+        assertEquals(credential.credentialVersion(),plan.content().credentialVersion());
+        assertNotNull(plan.writeAckAt());assertEquals("SEND_CLAIMED",plan.sendState());
+        assertNull(catalog.credentialAdoptionPlan(admin,"901","1","2"));
+        store.tx(()->{store.lockInstance();jdbc.update("update enterprise_ai_provider set state='DISABLED' where id=20");return null;});
+        assertNull(catalog.credentialAdoptionPlan(admin,"901","1","1"));
+    }
+    @Test void credentialAdoptionAuthorityCannotSurviveCancellationOfTheOriginalWrite() {
+        store.tx(()->{store.lockInstance();jdbc.update("update enterprise_ai_provider set state='ENABLED' where id=20");return null;});
+        assertNotNull(catalog.credentialAdoptionPlan(admin,"901","1","1"));
+        cancel(credential.operationId());
+        assertNull(catalog.credentialAdoptionPlan(admin,"901","1","1"));
+    }
+    @Test void processCostAuthorityUsesTheExactImmutableVersionAndFixedNativeCatalog() {
+        assertNull(catalog.costAdoptionExpectation(admin,"901","1","3"));
+        assertCode("NATIVE_MODEL_COST_UNVERIFIED",()->catalog.costAdoptionExpectation(admin,"901","1","1"));
+        candidate(2,true);
+        var cost=catalog.costAdoptionExpectation(admin,"901","1","2");
+        assertEquals(new BigDecimal("0.000001"),cost.pricing().get("input_cost_per_token"));
+        assertEquals(Set.of("input_cost_per_token","output_cost_per_token","cache_read_input_token_cost"),cost.pricing().keySet());
+        assertEquals(jdbc.queryForObject("select effective_cost_digest from enterprise_ai_native_model_revision where model_id=901 and price_revision=2",String.class),cost.effectiveCostDigest());
+        assertThrows(DataAccessException.class,()->jdbc.update("update enterprise_ai_native_model_revision set effective_cost_snapshot='{}'::jsonb where model_id=901 and price_revision=2"));
+        assertEquals(cost,catalog.costAdoptionExpectation(admin,"901","1","2"));
+    }
     private NativeModelDeletionRecovery deletionRecovery(boolean configured){var beans=new DefaultListableBeanFactory();if(configured)beans.registerSingleton("modelApi",modelApi);return new NativeModelDeletionRecovery(deletions(),beans.getBeanProvider(NativeModelApiAdapter.class));}
     @Test void deletionRecoveryCallsOnlyOriginalTargetedReadsOutsideTransactions(){
         var work=deletionWork();var claim=deletionClaim(work,1);var reads=new AtomicInteger();
@@ -556,6 +583,50 @@ class NativeModelRegistrationIT {
         assertNull(catalog.findDeployment(admin,"902","1","9"));
         assertNull(jdbc.queryForObject("select active_revision from enterprise_ai_model where id=902",Long.class));assertEquals(receipt,catalog.addPrice(admin,origin,"902",request));assertEquals(1,sends.get());
     }
+    @Test void nativePublicOffPeakPriceFreezesFullScheduleAndOriginalCommand(){
+        catalog.addRevision(admin,origin,"902",nativeRevision("902","1"));var request=JSON.map(nativePrice("2"));
+        request.put("offPeakPricing",Map.of("fields",nativePrice("2").fields(),"windows",List.of(Map.of("hoursUtc",List.of("00:00-06:00"),"weekdays",List.of(1,2,3,4,5))),"sourceIndex",0,"weekdayTimezone","Asia/Shanghai","offPeakDates",List.of("2026-10-01")));
+        var declared=JSON.read(JSON.write(request),NativeModelCatalogContracts.CreatePrice.class);var accepted=catalog.addPrice(admin,origin,"902",declared);drain();
+        assertEquals(accepted,catalog.addPrice(admin,origin,"902",declared));assertEquals(1,sends.get());
+        var view=catalog.getPrice(admin,"902","1");assertNotNull(view.offPeakPricing());assertEquals(3,view.offPeakPricing().fields().size());assertEquals(view.sourceRefs().getFirst().sourceId(),view.offPeakPricing().sourceId());
+        var cost=intents.get(accepted.operationId()).specification().cost();assertEquals(view.effectiveCostDigest(),cost.effectiveDigest());assertFalse(cost.offPeakPricing().isEmpty());
+        assertEquals("Asia/Shanghai",view.offPeakPricing().weekdayTimezone());assertEquals("Asia/Shanghai",cost.offPeakPricing().get("weekday_timezone"));
+        assertEquals(List.of("2026-10-01"),view.offPeakPricing().offPeakDates());assertEquals(List.of("2026-10-01"),cost.offPeakPricing().get("off_peak_dates"));
+        assertTrue(catalog.getPrice(admin,"902","1").nativeCostObservation().declaredRatesMatch());
+        var stored=NativeCostSchema.readEvidence(jdbc.queryForObject("select effective_cost_snapshot::text from enterprise_ai_native_model_revision where model_id=902 and price_revision=1",String.class));
+        assertEquals(cost.pricing(),NativeCostSchema.normalize(stored));assertNull(jdbc.queryForObject("select active_revision from enterprise_ai_model where id=902",Long.class));
+        request.put("offPeakPricing",Map.of("fields",nativePrice("2").fields(),"windows",List.of(Map.of("hoursUtc",List.of("00:00-06:00"),"weekdays",List.of(1,2,3,4,5))),"sourceIndex",0,"weekdayTimezone","Asia/Shanghai","offPeakDates",List.of("2026-10-02")));
+        assertCode("COMMAND_CONFLICT",()->catalog.addPrice(admin,origin,"902",JSON.read(JSON.write(request),NativeModelCatalogContracts.CreatePrice.class)));
+        request.put("commandId",UUID.randomUUID().toString());request.put("expectedVersion","3");var next=catalog.addPrice(admin,origin,"902",JSON.read(JSON.write(request),NativeModelCatalogContracts.CreatePrice.class));drain();
+        assertNotEquals(cost.effectiveDigest(),intents.get(next.operationId()).specification().cost().effectiveDigest());assertEquals(cost,intents.get(accepted.operationId()).specification().cost());
+    }
+    @Test void pinnedCnyReviewMatchesRealStoredCatalogVersionsWithoutPromotingTheManagementSample(
+        @org.junit.jupiter.api.io.TempDir Path directory) throws Exception {
+        catalog.addRevision(admin,origin,"902",nativeRevision("902","1"));
+        var request=JSON.map(nativePrice("2"));request.put("costCatalogId",NativeCostSchema.CATALOG_ID);
+        request.put("costCatalogVersion",NativeCostSchema.CATALOG_VERSION);request.put("costCatalogDigest",NativeCostSchema.CATALOG_SHA256);
+        catalog.addPrice(admin,origin,"902",JSON.read(JSON.write(request),NativeModelCatalogContracts.CreatePrice.class));drain();
+        var revision=catalog.getRevision(admin,"902","1");var price=catalog.getPrice(admin,"902","1");
+        var cost=catalog.costAdoptionExpectation(admin,"902","1","1");assertNotNull(cost);
+        String enterprise=catalog.enterpriseId(admin);
+        assertEquals(jdbc.queryForObject("select public_id::text from enterprise_ai_desktop_identity where instance_id=1",String.class),enterprise);
+        var document=NativeCnyPriceSourceTest.document(revision,price,cost,Instant.now());document.put("enterpriseId",enterprise);
+        var source=NativeCnyPriceSourceTest.load(directory,document);
+        var proof=source.observe(enterprise,revision,price,cost,Instant.now());
+        assertEquals(price.effectiveCostDigest(),proof.effectiveCostDigest());assertEquals(revision.configDigest(),proof.configDigest());
+        assertEquals("UNVERIFIED",catalog.getPrice(admin,"902","1").nativeCostObservation().currencyEvidence());
+        assertEquals("UNVERIFIED",catalog.getPrice(admin,"902","1").nativeCostObservation().freezeState());
+        assertNull(jdbc.queryForObject("select active_revision from enterprise_ai_model where id=902",Long.class));
+        assertCode("NATIVE_CNY_SOURCE_UNVERIFIED",()->source.observe(UUID.randomUUID().toString(),revision,price,cost,Instant.now()));
+    }
+    @Test void incompleteOffPeakSourceOrRatesRollBackWithoutCreatingCandidate(){
+        catalog.addRevision(admin,origin,"902",nativeRevision("902","1"));
+        for(var schedule:List.of(Map.of("fields",nativePrice("2").fields().subList(0,2),"windows",List.of(Map.of("hoursUtc",List.of("00:00-06:00"),"weekdays",List.of(1))),"sourceIndex",0),
+            Map.of("fields",nativePrice("2").fields(),"windows",List.of(Map.of("hoursUtc",List.of("00:00-06:00"),"weekdays",List.of(1))),"sourceIndex",8))){
+            var request=JSON.map(nativePrice("2"));request.put("offPeakPricing",schedule);assertThrows(EnterpriseException.class,()->catalog.addPrice(admin,origin,"902",JSON.read(JSON.write(request),NativeModelCatalogContracts.CreatePrice.class)));
+        }
+        assertEquals(0L,catalog.prices(admin,"902",null,1,20).total());assertEquals(0,sends.get());assertEquals(0,jdbc.queryForObject("select count(*) from enterprise_ai_price_source where model_id=902",Integer.class));
+    }
     @Test void nativePublicPriceChangeUsesAnotherDeploymentAndKeepsOriginalSourceEvidence(){
         catalog.addRevision(admin,origin,"902",nativeRevision("902","1"));var first=catalog.addPrice(admin,origin,"902",nativePrice("2"));drain();var original=intents.get(first.operationId()).specification();
         String sourceId=catalog.getPrice(admin,"902","1").sourceRefs().getFirst().sourceId();var next=JSON.map(nativePrice("3"));next.put("sourceRefs",List.of(Map.of("sourceId",sourceId)));
@@ -618,7 +689,7 @@ class NativeModelRegistrationIT {
         assertNull(jdbc.queryForObject("select to_regclass(\'public.enterprise_ai_provider_secret_version\')",String.class));
         assertEquals("UNRECONCILED",catalog.getRevision(admin,"901","1").credentialSourceState());assertEquals("UNKNOWN",catalog.getPrice(admin,"901","1").evidenceStatus());
     }
-    private NativeModelCostApiAdapter.Sample sample(NativeModelApiAdapter.Specification spec){return new NativeModelCostApiAdapter.Sample(spec,new NativeModelCostApiAdapter.Catalog(NativeCostSchema.CATALOG_VERSION,Instant.parse("2026-10-15T00:00:00Z")),actualCost.get()==null?new HashMap<>(spec.cost().fields()):actualCost.get(),Instant.now());}
+    private NativeModelCostApiAdapter.Sample sample(NativeModelApiAdapter.Specification spec){return new NativeModelCostApiAdapter.Sample(spec,new NativeModelCostApiAdapter.Catalog(NativeCostSchema.CATALOG_VERSION,Instant.parse("2026-10-15T00:00:00Z")),actualCost.get()==null?new HashMap<>(spec.cost().pricing()):actualCost.get(),Instant.now());}
     @Test void costSamplesAreImmutableDeduplicatedAndDoNotRenewTheirFirstObservation(){
         var receipt=register(request());drain();var before=jdbc.queryForMap("select * from enterprise_ai_native_model_cost_sample");recover(receipt.operationId(),RecoveryAction.RECONCILE);drain();
         assertEquals(1,jdbc.queryForObject("select count(*) from enterprise_ai_native_model_cost_sample",Integer.class));assertEquals(before,jdbc.queryForMap("select * from enterprise_ai_native_model_cost_sample"));assertEquals(1,sends.get());
@@ -652,13 +723,16 @@ class NativeModelRegistrationIT {
     private NativeModelCatalogContracts.CreatePrice nativePrice(String expected){return new NativeModelCatalogContracts.CreatePrice(NativeV1Contracts.VERSION,NativeV1Contracts.ExecutionBackend.LITELLM_DB_API,UUID.randomUUID().toString(),"提交原生人民币成本候选",expected,"1","CNY","synthetic-catalog","1","c".repeat(64),List.of(
         new NativeModelCatalogContracts.CostField("input_cost_per_token","CNY_PER_TOKEN","0.000001",0,null),new NativeModelCatalogContracts.CostField("output_cost_per_token","CNY_PER_TOKEN","0.000002",0,null),new NativeModelCatalogContracts.CostField("cache_read_input_token_cost","CNY_PER_TOKEN","0.0000001",0,null)),List.of(new AiCatalogContracts.SourceInput(null,"合成价格依据","仅用于隔离合同测试，不证明实际人民币结算。","https://offline-contract.invalid/pricing","2026-10-01T00:00:00Z")),"2026-10-16T00:00:00Z");}
     private void candidate(long price){
+        candidate(price,false);
+    }
+    private void candidate(long price,boolean fixedCatalog){
         store.tx(()->{store.lockInstance();jdbc.update("insert into enterprise_ai_model(id,alias,display_name) values(901,'native-model','原生模型测试') on conflict(id) do nothing");
             var mapping=new AiCatalogContracts.ModelRevisionSnapshot("901","1","20","1",null,"offline-contract-fixture","fixture-1",List.of("TEXT"),32768L,4096L,List.of(),"a".repeat(64),List.of(),null);
             jdbc.update("insert into enterprise_ai_model_revision(model_id,revision,provider_id,provider_config_version,config_digest,snapshot) values(901,1,20,1,repeat('a',64),?::jsonb) on conflict(model_id,revision) do nothing",JSON.write(mapping));
             jdbc.update("insert into enterprise_ai_price_revision(id,model_id,revision,model_revision,currency,effective_at,snapshot,cost_source) values(?,901,?,1,'CNY',clock_timestamp(),'{}'::jsonb,'LITELLM_NATIVE')",9000+price,price);
-            var cost=new NativeModelApiAdapter.CostConfiguration("synthetic-fixture","1","c".repeat(64),"CNY",Map.of("input_cost_per_token",new BigDecimal("0.000001"),"output_cost_per_token",new BigDecimal("0.000002"),"cache_read_input_token_cost",new BigDecimal("0.0000001")));
-            jdbc.update("insert into enterprise_ai_native_model_revision(model_id,model_revision,price_revision,deployment_id,route,cost_catalog_id,cost_catalog_version,cost_catalog_digest,effective_cost_digest,effective_cost_snapshot,currency) values(901,1,?,?::uuid,?,'synthetic-fixture','1',repeat('c',64),?,?::jsonb,'CNY')",
-                price,UUID.randomUUID().toString(),"dw-model-901-r1-p"+price,cost.effectiveDigest(),NativeCostSchema.writeValues(cost.fields()));
+            var cost=new NativeModelApiAdapter.CostConfiguration(fixedCatalog?NativeCostSchema.CATALOG_ID:"synthetic-fixture",fixedCatalog?NativeCostSchema.CATALOG_VERSION:"1",fixedCatalog?NativeCostSchema.CATALOG_SHA256:"c".repeat(64),"CNY",Map.of("input_cost_per_token",new BigDecimal("0.000001"),"output_cost_per_token",new BigDecimal("0.000002"),"cache_read_input_token_cost",new BigDecimal("0.0000001")));
+            jdbc.update("insert into enterprise_ai_native_model_revision(model_id,model_revision,price_revision,deployment_id,route,cost_catalog_id,cost_catalog_version,cost_catalog_digest,effective_cost_digest,effective_cost_snapshot,currency) values(901,1,?,?::uuid,?,?,?,?,?,?::jsonb,'CNY')",
+                price,UUID.randomUUID().toString(),"dw-model-901-r1-p"+price,cost.catalogId(),cost.catalogVersion(),cost.catalogDigest(),cost.effectiveDigest(),NativeCostSchema.writeValues(cost.fields()));
             new NativeModelCredentialReferences(store).bind(901,1,price,credential);return null;});
     }
     private NativeModelRegistrationService.Request request(){return new NativeModelRegistrationService.Request(UUID.randomUUID().toString(),"创建固定原生模型候选","1");}

@@ -30,6 +30,23 @@ export const nativeActivityItemSchema = z
   .object({ id: nativeId, type: z.enum(Object.keys(itemTypes) as Array<ThreadItem['type']>) })
   .strict()
 export type NativeActivityItem = z.infer<typeof nativeActivityItemSchema>
+/** Current execution terminal, without a claim about historical items or a fabricated digest. */
+export const nativeExecutionTerminalSchema = z
+  .object({
+    schemaVersion: z.literal(3),
+    profile: z.literal('MAIN_NATIVE_EXECUTION_TERMINAL_V3'),
+    nativeThreadId: nativeId,
+    nativeTurnId: nativeId,
+    nativeResult: z.enum(['COMPLETED', 'FAILED', 'INTERRUPTED'])
+  })
+  .strict()
+export type NativeExecutionTerminal = z.infer<typeof nativeExecutionTerminalSchema>
+export const nativeClosedPositionSchema = nativeExecutionTerminalSchema.pick({
+  nativeThreadId: true,
+  nativeTurnId: true,
+  nativeResult: true
+})
+export type NativeClosedPosition = z.infer<typeof nativeClosedPositionSchema>
 export const nativeWorkbenchActivitySchema = nativeTextActivitySchema.extend({
   schemaVersion: z.literal(2),
   profile: z.literal('MAIN_NATIVE_WORKBENCH_ACTIVITY_V2')
@@ -90,7 +107,8 @@ export const nativeWorkbenchSnapshotSchema = snapshotBase.superRefine((snapshot,
 
 export const nativeActivityEvidenceSchema = z.union([
   nativeTextActivitySchema,
-  nativeWorkbenchActivitySchema
+  nativeWorkbenchActivitySchema,
+  nativeExecutionTerminalSchema
 ])
 export const nativeActivitySnapshotSchema = z.union([
   nativeTextActivitySnapshotSchema,

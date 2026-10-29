@@ -50,11 +50,14 @@ export async function createWorkbenchNativeChatFixture({
   scenario = 'success',
   multiTurn = false,
   steerProbe = false,
+  queuedFollowUp = false,
   goalProbe = false,
   goalGeneration = 1,
   workbenchTools,
+  autoCompact = false,
   workbenchMcp = false,
   verifyProviderBody,
+  responseText,
   enableDesktopLogin = false,
   readOwners,
   javaControl
@@ -62,10 +65,19 @@ export async function createWorkbenchNativeChatFixture({
   assert(!(multiTurn && javaControl), 'MULTITURN_JAVA_AUTHORITY_NOT_IMPLEMENTED')
   assert(!steerProbe || (multiTurn && !javaControl), 'STEER_REQUIRES_LOCAL_MULTITURN_AUTHORITY')
   assert(
+    !queuedFollowUp || (multiTurn && !steerProbe && !javaControl),
+    'QUEUED_FOLLOW_UP_REQUIRES_SEPARATE_LOCAL_MULTITURN_AUTHORITY'
+  )
+  assert(
     !workbenchTools || (multiTurn && !steerProbe && !javaControl),
     'TOOLS_REQUIRE_SEPARATE_LOCAL_MULTITURN_AUTHORITY'
   )
-  const extraRequests = goalProbe ? 2 : steerProbe ? 1 : workbenchTools || workbenchMcp ? 2 : 0
+  assert(!autoCompact || workbenchTools, 'AUTO_COMPACTION_REQUIRES_TOOL_CONTINUATION')
+  const extraRequests = goalProbe
+    ? 2
+    : steerProbe
+      ? 1
+      : (workbenchTools || workbenchMcp ? 2 : 0) + Number(autoCompact)
   const expectedRequests = (generation, count) =>
     generation +
     (goalProbe
@@ -75,13 +87,16 @@ export async function createWorkbenchNativeChatFixture({
           ? Math.min(count - generation, 2)
           : 0
       : Math.min(count - 1, extraRequests))
-  let releaseSteerResponse
-  const steerResponse = new Promise((done) => {
-    releaseSteerResponse = done
+  let releaseFirstResponse
+  const firstResponse = new Promise((done) => {
+    releaseFirstResponse = done
   })
   assert(
     [
       'success',
+      'git-model-unavailable',
+      'git-cancel-before-send',
+      'git-cancel-stream',
       'lost-confirm-ack',
       'wrong-turn',
       'authentication-failure',
@@ -297,7 +312,6 @@ export async function createWorkbenchNativeChatFixture({
     assert.equal(input.generation, prepared.preparation.generation)
   }
   const assertCleanupJournal = async (input) => {
-    assert.equal(scenario, 'authentication-failure', 'UNEXPECTED_LOCAL_CLEANUP')
     const local = await journalOwner(),
       entry = local.credentialCleanups.find(
         (value) => value.intent.operationId === input.operationId
@@ -307,8 +321,18 @@ export async function createWorkbenchNativeChatFixture({
       )
     assert(entry && entry.receipt === null, 'CLEANUP_INTENT_NOT_RETAINED_FIRST')
     assert.deepEqual(entry.intent, input)
-    assert.equal(local.chatStop?.cleanupOperationId, input.operationId)
-    assert.equal(local.chatStop.sessionRef, sessionRef)
+    if (local.chatWorkflow.gitCommitMessage) {
+      assert.equal(input.credentialOperationId, local.chatWorkflow.issueOperationId)
+      assert(
+        local.chatStop ||
+          ['COMPLETED', 'FAILED', 'INTERRUPTED', 'UNKNOWN'].includes(local.nativeTurns[0]?.state),
+        'GIT_CLEANUP_BEFORE_ORIGINAL_SETTLEMENT'
+      )
+    } else {
+      assert.equal(scenario, 'authentication-failure', 'UNEXPECTED_LOCAL_CLEANUP')
+      assert.equal(local.chatStop?.cleanupOperationId, input.operationId)
+      assert.equal(local.chatStop.sessionRef, sessionRef)
+    }
     assert.equal(input.taskId, task.taskId)
     assert.equal(input.executionInstanceId, proof.executionInstanceId)
     assert.equal(source.intent.action, 'ISSUE')
@@ -400,9 +424,10 @@ export async function createWorkbenchNativeChatFixture({
           expectedRequests(generation, stats.upstreamCalls),
           'UPSTREAM_REQUEST_REPEATED'
         )
+        if (queuedFollowUp && generation === 1) await firstResponse
         if (steerProbe && generation === 1) {
           assert(stats.upstreamCalls <= 2, 'STEER_CREATED_EXTRA_REQUEST')
-          if (stats.upstreamCalls === 1) await steerResponse
+          if (stats.upstreamCalls === 1) await firstResponse
           else
             assert(
               bytes.toString('utf8').includes('Main native steer addition'),
@@ -426,9 +451,11 @@ export async function createWorkbenchNativeChatFixture({
           content: [
             {
               type: 'output_text',
-              text: multiTurn
-                ? 'fixture-answer-round-' + prepared.preparation.generation
-                : '**真实原生联调回复**\n\n`local_fixture`'
+              text:
+                responseText ??
+                (multiTurn
+                  ? 'fixture-answer-round-' + prepared.preparation.generation
+                  : '**真实原生联调回复**\n\n`local_fixture`')
             }
           ]
         }
@@ -446,7 +473,15 @@ export async function createWorkbenchNativeChatFixture({
               arguments: JSON.stringify({ status: 'complete' })
             }
         }
-        if (workbenchTools && generation === 1) {
+        const compactionRequest = autoCompact && generation === 1 && stats.upstreamCalls === 2
+        if (compactionRequest) {
+          const data = JSON.parse(bytes)
+          assert.equal(data.tools?.length ?? 0, 0, 'AUTOMATIC_COMPACTION_HAS_TOOLS')
+          output.content[0].text =
+            'The approved fixture command completed. Continue updating notes.txt.'
+        }
+        if (workbenchTools && generation === 1 && !compactionRequest) {
+          const toolRequest = stats.upstreamCalls - (autoCompact && stats.upstreamCalls > 2 ? 1 : 0)
           const data = JSON.parse(bytes),
             tool = data.tools.find((value) =>
               ['shell_command', 'shell', 'exec_command'].includes(value.name)
@@ -456,13 +491,20 @@ export async function createWorkbenchNativeChatFixture({
             .filter((value) => value.type === 'function_call_output')
             .map((value) => String(value.output))
             .join('\n')
-          if (stats.upstreamCalls > 1) {
-            assert(commandOutput.includes('WORKBENCH_COMMAND_APPROVED'), 'COMMAND_OUTPUT_MISSING')
-            assert(commandOutput.includes(workbenchTools.cwd), 'COMMAND_CWD_CHANGED')
+          if (toolRequest > 1) {
+            assert.equal(
+              readFileSync(join(workbenchTools.cwd, 'command-marker.txt'), 'utf8'),
+              'WORKBENCH_COMMAND_APPROVED\n',
+              'APPROVED_COMMAND_DID_NOT_EXECUTE'
+            )
+            if (!autoCompact) {
+              assert(commandOutput.includes('WORKBENCH_COMMAND_APPROVED'), 'COMMAND_OUTPUT_MISSING')
+              assert(commandOutput.includes(workbenchTools.cwd), 'COMMAND_CWD_CHANGED')
+            }
           }
-          if (stats.upstreamCalls <= 2) {
+          if (toolRequest <= 2) {
             const command =
-                stats.upstreamCalls === 1
+                toolRequest === 1
                   ? "printf 'WORKBENCH_COMMAND_APPROVED\\n' > command-marker.txt; cat command-marker.txt; pwd"
                   : "apply_patch <<'PATCH'\n*** Begin Patch\n*** Update File: notes.txt\n@@\n-before\n+after from workbench\n*** End Patch\nPATCH",
               properties = tool.parameters?.properties ?? {},
@@ -474,14 +516,14 @@ export async function createWorkbenchNativeChatFixture({
                         properties.command?.type === 'array' ? ['/bin/sh', '-c', command] : command
                     }
             if ('workdir' in properties) args.workdir = workbenchTools.cwd
-            if (stats.upstreamCalls === 1) {
+            if (toolRequest === 1) {
               args.sandbox_permissions = 'require_escalated'
               args.justification =
                 'Verify one approved command in the disposable workbench project.'
             }
             output = {
               type: 'function_call',
-              call_id: `workbench-tool-${stats.upstreamCalls}`,
+              call_id: `workbench-tool-${toolRequest}`,
               name: tool.name,
               arguments: JSON.stringify(args)
             }
@@ -525,13 +567,41 @@ export async function createWorkbenchNativeChatFixture({
           'content-type': 'text/event-stream',
           'cache-control': 'no-store'
         })
+        if (scenario === 'git-cancel-stream') {
+          response.write(
+            event('response.created', { response: { id: 'response-local-fixture' } }) +
+              event('response.output_item.added', {
+                output_index: 0,
+                item: { ...output, content: [] }
+              }) +
+              event('response.content_part.added', {
+                item_id: output.id,
+                output_index: 0,
+                content_index: 0,
+                part: { type: 'output_text', text: '', annotations: [] }
+              }) +
+              event('response.output_text.delta', {
+                item_id: output.id,
+                output_index: 0,
+                content_index: 0,
+                delta: 'Partial subject'
+              })
+          )
+          await waitForClose(response)
+          return
+        }
         response.end(
           event('response.created', { response: { id: 'response-local-fixture' } }) +
             event('response.output_item.done', { item: output }) +
             event('response.completed', {
               response: {
                 id: 'response-local-fixture',
-                usage: { input_tokens: 20, output_tokens: 5, total_tokens: 25 }
+                // A synthetic large usage count triggers the native automatic
+                // compaction threshold without changing production config.
+                usage:
+                  autoCompact && generation === 1 && stats.upstreamCalls === 1
+                    ? { input_tokens: 2_000_000, output_tokens: 5, total_tokens: 2_000_005 }
+                    : { input_tokens: 20, output_tokens: 5, total_tokens: 25 }
               }
             })
         )
@@ -662,11 +732,17 @@ export async function createWorkbenchNativeChatFixture({
             sendClaimedAt: new Date().toISOString()
           }
           events.push('SEND_CLAIMED')
+          const upstreamController = new AbortController()
+          if (scenario === 'git-cancel-stream')
+            response.once('close', () => upstreamController.abort())
           const upstream = await fetch(`http://127.0.0.1:${providerPort}/v1/responses`, {
             method: 'POST',
             body: bytes,
             redirect: 'error',
-            signal: AbortSignal.timeout(steerProbe ? 20_000 : 5000),
+            signal: AbortSignal.any([
+              upstreamController.signal,
+              AbortSignal.timeout(steerProbe || scenario === 'git-cancel-stream' ? 20_000 : 5000)
+            ]),
             headers: { 'content-type': 'application/json' }
           })
           assert.equal(upstream.status, 200, 'LOCAL_PROVIDER_FAILED')
@@ -674,10 +750,17 @@ export async function createWorkbenchNativeChatFixture({
             'content-type': 'text/event-stream',
             'cache-control': 'no-store'
           })
-          response.end(Buffer.from(await upstream.arrayBuffer()))
+          if (scenario === 'git-cancel-stream') {
+            for await (const chunk of upstream.body) {
+              response.write(chunk)
+              stats.streamChunksForwarded = (stats.streamChunksForwarded ?? 0) + 1
+            }
+            response.end()
+          } else response.end(Buffer.from(await upstream.arrayBuffer()))
           hold = { ...hold, state: 'UPSTREAM_FINISHED', version: '4' }
           events.push('LOCAL_RESPONSE_FINISHED')
         } catch (error) {
+          if (scenario === 'git-cancel-stream' && response.destroyed) return
           fail(
             response,
             error,
@@ -935,7 +1018,15 @@ export async function createWorkbenchNativeChatFixture({
           }
           data = {
             ...source.intent,
-            profile: 'NATIVE_THREAD_BOOTSTRAP_CONFIG_V1',
+            profile:
+              source.intent.schemaVersion === 2
+                ? 'NATIVE_THREAD_BOOTSTRAP_CONFIG_V2'
+                : 'NATIVE_THREAD_BOOTSTRAP_CONFIG_V1',
+            // This local authority exercises the retained V1 hold contract. V2
+            // bootstrap identity does not imply an atomic-admission fixture.
+            ...(source.intent.schemaVersion === 2
+              ? { requestAdmissionProfile: 'NATIVE_REQUEST_HOLD_STORE_V1' }
+              : {}),
             authVersion: '1',
             serviceId: 'local-fixture',
             gatewayId: 'local-gateway-fixture',
@@ -1305,7 +1396,9 @@ export async function createWorkbenchNativeChatFixture({
               deliveryId: source.receipt.credential.deliveryId,
               state: 'REVOKED',
               version: '2',
-              cleanupState: 'PENDING'
+              cleanupState: (await journalOwner()).chatWorkflow.gitCommitMessage
+                ? 'CONFIRMED'
+                : 'PENDING'
             }
           })
           cleanups.set(input.operationId, data)
@@ -1381,6 +1474,11 @@ export async function createWorkbenchNativeChatFixture({
             ),
             'HOLD_SIGNATURE_INVALID'
           )
+          if (scenario === 'git-cancel-before-send') {
+            stats.confirmationRequestsHeld = (stats.confirmationRequestsHeld ?? 0) + 1
+            await waitForClose(response)
+            return
+          }
           stats.confirmationPosts++
           stats.signatureChecks++
           events.push('MAIN_SIGNED_REAL_TURN')
@@ -1428,8 +1526,12 @@ export async function createWorkbenchNativeChatFixture({
         assert(enableDesktopLogin, 'DESKTOP_LOGIN_FIXTURE_NOT_ENABLED')
         return { DASWORK_ENTERPRISE_API_BASE_URL: session.baseUrl, CODEX_APP_SERVER_BIN: wrapper }
       },
-      releaseSteerResponse() {
-        releaseSteerResponse()
+      rejectCurrentModel() {
+        assert(!javaControl, 'LOCAL_AUTHORITY_ONLY')
+        catalogValue.models = []
+      },
+      releaseFirstResponse() {
+        releaseFirstResponse()
       },
       ownedNativePids() {
         return ownedPids()
@@ -1452,6 +1554,14 @@ export async function createWorkbenchNativeChatFixture({
           executionNativeProcessCount: executionNativePids?.length ?? 0,
           ownerCount: (await owners()).length,
           workflowCount: owner ? 1 + (owner.chatContinuations?.length ?? 0) : 0,
+          workflowDiagnostic: owner
+            ? {
+                continuationCount: owner.chatContinuations?.length ?? 0,
+                stopRequested: Boolean(owner.chatStop),
+                nativeStates: owner.nativeTurns?.map((entry) => entry.state),
+                closures: owner.generationClosures?.map((entry) => entry.receipt?.state)
+              }
+            : null,
           distinctFixtureKeys: materials.size,
           nativeTurnId: turn?.nativeTurnId ?? null,
           nativeState: turn?.state ?? null,
@@ -1475,7 +1585,7 @@ export async function createWorkbenchNativeChatFixture({
       async shutdown() {
         if (closed) return
         closed = true
-        releaseSteerResponse()
+        releaseFirstResponse()
         await close(authority)
         await close(provider)
         for (const socket of gatewaySockets) socket.destroy()

@@ -26,5 +26,6 @@ class TaskExecutionLimitServiceTest {
         assertThrows(IllegalStateException.class,()->service.snapshotCommit(id));
         assertThrows(IllegalStateException.class,()->service.requireNativeHoldCommit(id,1));
         assertThrows(IllegalStateException.class,()->service.requireNativeDispatchCommit(id));
+        assertThrows(IllegalStateException.class,()->service.readActiveDeadlineCommit(id,1,"thread","policy",java.time.Instant.now()));
     }
 }

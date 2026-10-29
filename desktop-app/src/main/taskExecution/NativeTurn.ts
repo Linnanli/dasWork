@@ -8,14 +8,22 @@ import {
   nativeRequestHoldSchema,
   nativeRequestHoldConfirmationPayload
 } from './NativeRequestHoldProof'
+import {
+  nativeRequestRegistrationSchema,
+  nativeRequestRegistrationProofPayload,
+  nativeRequestSnapshotSchema,
+  requireNativeRequestSnapshotTransition
+} from './NativeRequestRegistration'
 import type { LocalThreadOwner } from './ThreadOwnerStore'
 import { nativeChatBootstrapForPreparation } from './NativeChatWorkflow'
+import { taskExecutionDeadlineSchema } from './TaskExecutionDeadline'
+import { nativeTurnCredentials } from './NativeTurnCredentials'
 
 const uuid = z.string().uuid()
 const nativeId = z.string().regex(/^[A-Za-z0-9._:-]{1,128}$/)
 const version = z.string().regex(/^[1-9][0-9]{0,18}$/)
 const hash = z.string().regex(/^[0-9a-f]{64}$/)
-export const nativeTurnIntentSchema = z
+const turnIntent = z
   .object({
     schemaVersion: z.literal(1),
     profile: z.literal('MAIN_NATIVE_TURN_V1'),
@@ -29,9 +37,40 @@ export const nativeTurnIntentSchema = z
     authVersion: version,
     selection: desktopGenerationSelectionSchema,
     expiresAt: z.string().datetime(),
+    // The server's original authority ceiling and Main's conservative local timer use distinct clocks.
+    // Older journals retain their original, stricter expiresAt-only behavior.
+    serverDeadline: taskExecutionDeadlineSchema.optional(),
+    authorityExpiresAt: z.string().datetime().optional(),
     executionMode: z.literal('GOAL').optional()
   })
   .strict()
+export const nativeTurnIntentSchema = z
+  .discriminatedUnion('schemaVersion', [
+    turnIntent,
+    turnIntent
+      .extend({ schemaVersion: z.literal(2), profile: z.literal('MAIN_NATIVE_TURN_V2') })
+      .strict()
+  ])
+  .superRefine((intent, ctx) => {
+    const deadline = intent.serverDeadline
+    if (
+      intent.authorityExpiresAt &&
+      (!deadline ||
+        Date.parse(intent.authorityExpiresAt) < Date.parse(intent.expiresAt) ||
+        Date.parse(intent.authorityExpiresAt) > Date.parse(deadline.expiresAt))
+    )
+      ctx.addIssue({ code: 'custom', message: 'Local authority exceeds original server deadline' })
+    if (
+      deadline &&
+      (deadline.taskId !== intent.taskId ||
+        deadline.nativeThreadId !== intent.nativeThreadId ||
+        deadline.preparationOperationId !== intent.preparationOperationId ||
+        deadline.sessionRef !== intent.sessionRef ||
+        deadline.executionInstanceId !== intent.executionInstanceId ||
+        Date.parse(intent.expiresAt) > Date.parse(deadline.expiresAt))
+    )
+      ctx.addIssue({ code: 'custom', message: 'Server deadline differs from original turn' })
+  })
 const confirmationSchema = z
   .object({
     original: nativeRequestHoldSchema,
@@ -60,12 +99,50 @@ const confirmationSchema = z
         message: 'Confirmation differs from original hold intent'
       })
   })
+const registrationProofSchema = z
+  .object({
+    original: nativeRequestRegistrationSchema,
+    confirmationHash: hash.nullable(),
+    outcome: nativeRequestSnapshotSchema.nullable()
+  })
+  .strict()
+  .superRefine(({ original, confirmationHash, outcome }, ctx) => {
+    if (
+      original.state !== 'REGISTERED' ||
+      original.confirmationHash !== null ||
+      (outcome &&
+        (!nativeRequestRegistrationProofPayload(original).equals(
+          nativeRequestRegistrationProofPayload(outcome.registration)
+        ) ||
+          (outcome.registration.confirmationHash !== null &&
+            outcome.registration.confirmationHash !== confirmationHash)))
+    ) {
+      ctx.addIssue({ code: 'custom', message: 'V2 proof differs from original request intent' })
+      return
+    }
+    if (outcome) {
+      try {
+        requireNativeRequestSnapshotTransition(
+          {
+            schemaVersion: 2,
+            profile: 'NATIVE_REQUEST_SNAPSHOT_V2',
+            registration: original,
+            execution: null
+          },
+          outcome
+        )
+      } catch {
+        ctx.addIssue({ code: 'custom', message: 'V2 proof observation regressed' })
+      }
+    }
+  })
 export const localNativeTurnSchema = z
   .object({
     intent: nativeTurnIntentSchema,
     nativeTurnId: nativeId.nullable(),
     state: z.enum(['STARTING', 'ACTIVE', 'COMPLETED', 'FAILED', 'INTERRUPTED', 'UNKNOWN']),
-    confirmations: z.array(confirmationSchema).max(128),
+    confirmations: z.array(confirmationSchema),
+    registrations: z.array(registrationProofSchema).optional(),
     goalTurns: z
       .array(
         z
@@ -76,15 +153,18 @@ export const localNativeTurnSchema = z
           .strict()
       )
       .min(1)
-      .max(64)
       .optional(),
-    goalSnapshots: z.array(nativeActivitySnapshotSchema).min(1).max(64).optional(),
+    goalSnapshots: z.array(nativeActivitySnapshotSchema).min(1).optional(),
     activityEvidence: nativeActivityEvidenceSchema.optional(),
     activitySnapshot: nativeActivitySnapshotSchema.optional()
   })
   .strict()
   .superRefine((turn, ctx) => {
+    const observations = [...turn.confirmations, ...(turn.registrations ?? [])]
     if (
+      (turn.intent.schemaVersion === 2
+        ? turn.confirmations.length !== 0 || turn.registrations === undefined
+        : turn.registrations !== undefined) ||
       (turn.goalTurns &&
         (turn.intent.executionMode !== 'GOAL' ||
           turn.goalTurns.at(-1)?.id !== turn.nativeTurnId ||
@@ -113,12 +193,10 @@ export const localNativeTurnSchema = z
           turn.activityEvidence.nativeResult !== turn.state ||
           turn.activityEvidence.nativeThreadId !== turn.intent.nativeThreadId ||
           turn.activityEvidence.nativeTurnId !== turn.nativeTurnId)) ||
-      (turn.state === 'STARTING' &&
-        (turn.nativeTurnId !== null || turn.confirmations.length !== 0)) ||
+      (turn.state === 'STARTING' && (turn.nativeTurnId !== null || observations.length !== 0)) ||
       (!['STARTING', 'UNKNOWN'].includes(turn.state) && turn.nativeTurnId === null) ||
-      new Set(turn.confirmations.map((entry) => entry.original.id)).size !==
-        turn.confirmations.length ||
-      turn.confirmations.some(
+      new Set(observations.map((entry) => entry.original.id)).size !== observations.length ||
+      observations.some(
         ({ original }) =>
           turn.nativeTurnId === null ||
           !(turn.goalTurns
@@ -131,7 +209,8 @@ export const localNativeTurnSchema = z
           original.owner.authVersion !== turn.intent.authVersion ||
           original.owner.policyEpoch !== turn.intent.selection.policyEpoch ||
           original.owner.processGeneration !== null ||
-          Date.parse(original.owner.expiresAt) > Date.parse(turn.intent.expiresAt)
+          Date.parse(original.owner.expiresAt) >
+            Date.parse(turn.intent.serverDeadline?.expiresAt ?? turn.intent.expiresAt)
       )
     )
       ctx.addIssue({
@@ -155,6 +234,9 @@ export function requireNativeTurnOwner(owner: LocalThreadOwner, turn: LocalNativ
   const config = nativeChatBootstrapForPreparation(owner, intent.preparationOperationId)?.receipt
   if (
     !config ||
+    (intent.schemaVersion === 2) !==
+      (config.schemaVersion === 2 &&
+        config.requestAdmissionProfile === 'NATIVE_REQUEST_ATOMIC_ADMISSION_V2') ||
     !owner.receipt ||
     !prepared ||
     preparation?.intent.executionMode !== intent.executionMode ||
@@ -171,28 +253,44 @@ export function requireNativeTurnOwner(owner: LocalThreadOwner, turn: LocalNativ
     intent.authVersion !== config.authVersion ||
     intent.sessionRef !== config.sessionRef ||
     intent.executionInstanceId !== config.executionInstanceId ||
+    (intent.serverDeadline !== undefined &&
+      (intent.serverDeadline.enterpriseId !== owner.enterpriseId ||
+        intent.serverDeadline.generation !== prepared.preparation.generation ||
+        intent.serverDeadline.taskVersion !== prepared.version)) ||
     JSON.stringify(intent.selection) !== JSON.stringify(preparation.intent.selection) ||
     Date.parse(intent.expiresAt) >
       Math.min(
         Date.parse(prepared.preparation.lease.expiresAt),
         Date.parse(claim.delivery.expiresAt)
-      ) ||
-    turn.confirmations.some(({ original }) => {
+      )
+  )
+    throw new Error('Native turn differs from original business owner')
+  const credentials = nativeTurnCredentials(owner, turn)
+  if (
+    [...turn.confirmations, ...(turn.registrations ?? [])].some(({ original }) => {
       const hold = original.owner
+      const credential = credentials.find(
+        (entry) =>
+          entry.credentialId === hold.credentialId &&
+          entry.leaseSequence === hold.leaseSequence &&
+          entry.fingerprint === hold.nativeKeyFingerprint
+      )
       return (
         original.serviceId !== config.serviceId ||
         original.gatewayId !== config.gatewayId ||
+        (original.schemaVersion === 2 &&
+          original.route !==
+            `dw-model-${intent.selection.modelId}-r${intent.selection.revision}-p${intent.selection.priceRevision}`) ||
         hold.enterpriseId !== owner.enterpriseId ||
         hold.generation !== prepared.preparation.generation ||
         ![prepared.version, (BigInt(prepared.version) + 1n).toString()].includes(
           hold.taskVersion
         ) ||
-        hold.credentialId !== prepared.preparation.credentialId ||
+        !credential ||
         hold.bindingId !== prepared.preparation.bindingId ||
         hold.leaseId !== prepared.preparation.lease.id ||
-        hold.leaseSequence !== prepared.preparation.lease.sequence ||
-        hold.nativeKeyFingerprint !== claim.delivery!.fingerprint ||
-        hold.proofKeyFingerprint !== config.proofKeyFingerprint
+        hold.proofKeyFingerprint !== config.proofKeyFingerprint ||
+        Date.parse(hold.expiresAt) > (credential?.expiresAt ?? 0)
       )
     })
   )
@@ -227,7 +325,8 @@ export function requireNativeTurnTransition(
     if (
       current.state !== 'STARTING' ||
       current.nativeTurnId !== null ||
-      current.confirmations.length
+      current.confirmations.length ||
+      current.registrations?.length
     )
       throw new Error('New turn must persist original intent before native effects')
     return
@@ -293,6 +392,32 @@ export function requireNativeTurnTransition(
             next.outcome.sendClaimedAt !== old.outcome.sendClaimedAt)))
     )
       throw new Error('Original hold confirmation cannot be changed, removed or reset')
+  }
+  for (const old of previous.registrations ?? []) {
+    const next = current.registrations?.find((entry) => entry.original.id === old.original.id)
+    if (
+      !next ||
+      JSON.stringify(old.original) !== JSON.stringify(next.original) ||
+      (old.confirmationHash !== null && next.confirmationHash !== old.confirmationHash) ||
+      (old.confirmationHash === null &&
+        next.confirmationHash !== null &&
+        previous.state !== 'ACTIVE') ||
+      (old.outcome && !next.outcome)
+    )
+      throw new Error('Original V2 proof cannot be changed, removed or reset')
+    if (old.outcome && next.outcome)
+      requireNativeRequestSnapshotTransition(old.outcome, next.outcome)
+  }
+  for (const entry of current.registrations ?? []) {
+    if (
+      !(previous.registrations ?? []).some((old) => old.original.id === entry.original.id) &&
+      (previous.state !== 'ACTIVE' ||
+        current.state !== 'ACTIVE' ||
+        entry.original.nativeTurnId !== current.nativeTurnId ||
+        entry.confirmationHash !== null ||
+        entry.outcome !== null)
+    )
+      throw new Error('Original V2 request must be persisted before signing')
   }
   for (const entry of current.confirmations) {
     if (

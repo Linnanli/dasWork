@@ -1,6 +1,12 @@
 # 原生请求控制、认证终止与进程停流入口（开发组件）
 
-诊断 Key 路由增量：固定 LiteLLM 原生认证成功后，策略只从服务端认证结果的 `via_virtual_key`、`key_alias` 和 Key `metadata` 识别 `MODEL_DIAGNOSTIC`。别名、检查 UUID、合同版本、套件和七次上限必须逐项一致；请求正文或调用方 metadata 不能选择该路由。网关将同一 ASGI 请求实际 Key 指纹、自己生成的逻辑请求 UUID、原 thread/turn 和正文摘要，通过原物理 mTLS 控制通道提交到 `POST /enterprise/internal/ai/native-diagnostic-holds`，并严格核对返回的原观察身份、字段及十秒有效期。观察只保存请求元数据。网关只读轮询同一原 hold 的 Main 签名 case 确认；确认存在后，每次原 HTTP 请求最多发出一次 `/{id}:claim`。Java 在独立事务里重新核对当前网关、原观察与 Main 确认，并通过 V070/V078/V079 数据库约束占用原调用编号；只有已提交占用的回执携带 `maySend=true`，策略才放行本次 Provider 发送。回执丢失、超时、字段变化、再次领取均失败关闭。业务 Key 继续使用原业务 hold 路径。
+## 显式 V2 业务准入增量（2026-10-26）
+
+配置 `DASWORK_NATIVE_REQUEST_ADMISSION_PROFILE=NATIVE_REQUEST_ATOMIC_ADMISSION_V2` 时使用独立 `AtomicAdmission`：最小登记 → 等待原 Main 证明 → 实际 Router deployment 核对 → 一次最终 `:admit`。新业务链没有独立 `:claim`；PROVED 不计次/激活/采用，状态 GET 和丢回执不能重新授予发送。固定 Responses Router 的业务路由来自其覆写的 `litellm_metadata.model_group/deployment_model_name`，不能与 Provider 的 `kwargs.model` 混淆。原 ID 的 V2 `execution-deadline`、`:cancel` 和 `:finish` 维护原 ASGI 时钟及 UNKNOWN，诊断仍保留下述独立 V1 合同。
+
+缺省仍为 `NATIVE_REQUEST_HOLD_STORE_V1`；显式空值或未知值拒绝启动，不自动降级。共享 Compose 尚未切换，Java/Main/网关须显式协调版本。最终同镜像 172 项策略回归全部通过，28 项为新增 V2 行为；真实安装 Router、JSON/SSE 和物理 mTLS 参与，Java/Main、原生认证主体及供应商响应仍为明确夹具。首轮旧期限测试一项失败及仅修夹具后的整套通过分别保留，生产期限未放宽。详见[报告](../../testing/results/litellm-native-hook-request-admission-20261026.json)、[ADR](../../../docs/adr/2026-10-26-litellm-gateway-atomic-admission-v2.md)。这不关闭实际员工整链、原生预算及全阶段性能验收。
+
+诊断 Key 路由增量：固定 LiteLLM 原生认证成功后，策略只从服务端认证结果的 `via_virtual_key`、`key_alias` 和 Key `metadata` 识别 `MODEL_DIAGNOSTIC`。别名、检查 UUID、合同版本、套件和七次上限必须逐项一致；请求正文或调用方 metadata 不能选择该路由。网关将同一 ASGI 请求实际 Key 指纹、自己生成的逻辑请求 UUID、原 thread/turn 和正文摘要，通过原物理 mTLS 控制通道提交到 `POST /enterprise/internal/ai/native-diagnostic-holds`，并严格核对返回的原观察身份、字段及十秒有效期。观察只保存请求元数据。网关只读轮询同一原 hold 的 Main 签名 case 确认；确认存在后，每次原 HTTP 请求最多发出一次 `/{id}:claim`。Java 在独立事务里重新核对当前网关、原观察与 Main 确认，并通过 V070/V078/V079 数据库约束占用原调用编号；只有已提交占用的回执携带 `maySend=true`，策略才放行本次 Provider 发送。回执丢失、超时、字段变化、再次领取均失败关闭。缺省/显式 V1 的业务 Key 继续使用原业务 hold 路径。
 
 隔离固定开发镜像以 `--network none`、只读挂载运行 91 项原生策略测试通过，其中包含诊断路由、Main 确认缺失时拒绝、一次占用、身份不符及物理 mTLS 控制。尚未配置有效企业授权、付费 Provider 或生产诊断 Key；这些测试不能作为七次模型调用或费用验收。
 
@@ -10,7 +16,7 @@
 
 本入口已接入生产控制协议的 `HoldAdmission`：已认证请求 observe → 有界等待 Main 确认 → 逐 deployment 一次 claim。Java 已提供首期生产业务归属 `NativeBusinessRequestAuthority`；Main 真实 turn 的自动发现/确认已通过真实桌面/原生的本地 TLS 夹具验证；完整 Java/native 采用链仍待同次联验，现有部署不会因此取得正常调用权限。无当前业务来源或确认时持续拒绝；`NativePolicy` 的无依赖构造仍使用 `MissingAdmission`，不得用测试回执替代。Dockerfile 是可选开发构建入口，没有自动部署或替换现有运行环境。
 
-## 处理顺序
+## 默认及显式 V1 处理顺序
 
 1. 在原生认证之前，从 POST `/responses`、`/v1/responses` 的实际单个 Bearer 值计算 SHA-256，保存在私有请求上下文。重复/混合 Key 头、非法传输直接终止。实际 ASGI 正文分块进入同一摘要，不额外保存正文。网关为每个实际 HTTP 请求生成 UUID；它不来自正文、metadata 或调用方 header，也不宣称跨 401 的稳定逻辑编号。
 2. 原生启动、配置、认证、预算和企业授权检查继续运行。ASGI lifespan 在原生配置加载完成后将项目回调放在第一位，请求前检查位置；自定义认证配置使入口启动失败。原生认证结果须与实际 Key 摘要一致，管理 Key 或 metadata 不能选择业务凭据。
@@ -21,9 +27,17 @@
 7. 原生认证或 Provider 返回认证异常时，先设置请求内永久失败标记，再通过同一物理 mTLS 通道提交实际 Key 摘要。Java 按保留映射决定原任务/generation；并发失败回调共享一次有界拒绝 POST，不重试、不跟随重定向。Router 后续尝试在发送前拒绝。响应转换为 HTTP 400 `NATIVE_AUTHENTICATION_TERMINATED`；已开始的 SSE 以终止 error 事件结束。管理接口保留原认证行为，企业授权检查不变。
 8. 控制结果不确定时，本次调用中断且不伪造持久回执。请求内标记不证明跨 worker/generation 的持久阻断；Java 的当前业务核验和持久拒绝记录仍须参与每次准入。独立设备/OS/进程证明后续补，不是首期前置。
 
+## 已发送请求的当前期限
+
+业务请求取得一次发送权后，使用原物理 mTLS 通道 GET `/enterprise/internal/ai/native-request-holds/{id}/execution-deadline`，随后每两秒重核。该精确路径只允许 GET，不允许查询参数或外部 URL；返回原 hold/owner/confirmation 身份、租约序列和当前截止，固定 `maySend=false`。只维护当前 ASGI 请求的取消时钟，不改写原 hold，不重取发送权。
+
+Java 仅以已接受的原 Main 签名续租延长当前租约；当前任务、会话、执行证明及授权仍须有效。网关同序列读取不得延长，原业务上限不得延长，来源缺失/陈旧/不符则取消原请求。候选采用撤销旧 Key 后，旧在途请求保留原归属；新的旧 Key 请求仍拒绝。
+
+固定 core/enterprise 镜像断网完整回归 118 项通过，含真实 ASGI 跨旧期限、失权取消及物理 mTLS 拒绝用例；8 个生产模块与派生镜像逐字节一致。Java/PG 独立 50 项集成通过。桌面实际候选采用仍待整链复验，详见[本轮记录](../../../docs/specs/litellm-a04-development-20261023.md)。
+
 ## 显式配置与启动
 
-使用现有原生 YAML 配置的绝对路径 `CONFIG_FILE_PATH`，正常原生环境变量继续生效。以下配置只由受控网关主机提供，不能从模型请求或 Main 声明取得：
+使用现有原生 YAML 配置的绝对路径 `CONFIG_FILE_PATH`，扩展名必须为 `.yaml` 或 `.yml`。固定原生启动器会忽略 `.json` 等扩展名，即使内容可解析也不会加载；自有入口提前拒绝这类路径，避免预算、时区等设置静默退回默认值。正常原生环境变量继续生效。以下配置只由受控网关主机提供，不能从模型请求或 Main 声明取得：
 
 | 环境变量 | 含义 |
 | --- | --- |
@@ -32,6 +46,7 @@
 | `DASWORK_NATIVE_CONTROL_CA_FILE` | 受信 CA 文件绝对路径 |
 | `DASWORK_NATIVE_CONTROL_CLIENT_CERTIFICATE_FILE` | 已独立登记的网关客户端证书文件绝对路径 |
 | `DASWORK_NATIVE_CONTROL_CLIENT_KEY_FILE` | 对应私钥文件绝对路径；不接受交互式密码提示 |
+| `DASWORK_NATIVE_REQUEST_ADMISSION_PROFILE` | 缺省 `NATIVE_REQUEST_HOLD_STORE_V1`；显式 `NATIVE_REQUEST_ATOMIC_ADMISSION_V2` 选择新业务链；未知/空值拒绝 |
 
 运行命令为 `python -m uvicorn daswork_native_policy.app:create_app --factory --host 0.0.0.0 --port 4000 --lifespan on`，包通过 `PYTHONPATH` 加载。不要将证书/私钥放入构建上下文或仓库。沿用原 native runtime 的固定输入校验后，可从本目录构建可选派生镜像；发布时还须冻结并核验实际基础镜像 digest，不能只依赖默认开发 tag。
 
@@ -82,16 +97,29 @@ Java/PG 联验作为显式可选集成项运行。先按本目录 Dockerfile 构
 
 此能力属于服务端网关，和延期的客户端独立证明服务无关。create_app 总是安装入口清单：只允许 Responses POST、固定薄适配器的原生管理路由、Key 撤销/到期管理和 liveliness GET；其余路径/方法、路径编码别名、额外挂载前缀和 WS 均拒绝。管理路由继续执行原生认证和许可检查。Responses background 调用没有首期生命周期来源，直接拒绝，不排后台任务。
 
-自有控制路由使用原生启动后的实际 master Key 私有摘要；未配置或无效 master Key 不启动。使用与既有管理通道相同的私有 HTTPS origin、原证书 pin 和 master Key，不能把该能力直接开放给 Main/Renderer。控制请求只支持以下两种严格 JSON 合同，不接收模型、业务主体、权限或秘密字段：
+自有控制路由使用原生启动后的实际 master Key 私有摘要；未配置或无效 master Key 不启动。使用与既有管理通道相同的私有 HTTPS origin、原证书 pin 和 master Key，不能把该能力直接开放给 Main/Renderer。控制请求只支持以下严格 JSON 合同，不接收凭据明文、期望内容摘要或调用者授予的权限：
 
 - POST `/daswork/native-process:observe`：schemaVersion=1、新 requestId（UUID）。仅观察，不停流或授权。
 - POST `/daswork/native-process:quiesce`：schemaVersion=1、新 requestId、原 expectedProcessId 和持久保存的原 quiesceId（均 UUID）。单向停流，没有 resume；另一进程/另一意图拒绝。
+- POST `/daswork/native-process:model-adoption`：schemaVersion=1、新 requestId、原 expectedProcessId 和精确 deploymentId。仅核对当前进程中唯一、未 block 的 DB Router 行；回执中的成本摘要是该行元数据，不证明原生实际费用。
+- POST `/daswork/native-process:credential-adoption`：在 model-adoption 身份上增加 `contentProof={keyId,intent}`。intent 必须是 Java 已保存的原凭据写入意图（含原管理员、命令、操作、Provider/凭据版本、基准版本、预览及 apiKey/REPLACE），不能附期望 hash。核对 Router 凭据引用后调用固定 LiteLLM 的 `load_credentials_from_list`，为当前进程加载的 api_key 生成原规范的 HMAC；直接 api_key 覆盖、缺失凭据/原密钥、原引用不匹配或停流均不通过。响应只增加内部 credentialProof，不返回 api_key、litellm_params 或私钥。
+- POST `/daswork/native-process:cost-adoption`：请求同 model-adoption，不接收期望价格。在模型 reconcile 锁内读取当前进程的 `litellm.model_cost[deploymentId]`，核对全部原模型/凭据引用和成本元数据，并要求固定强制本地目录在前后保持一致。内部 `costObservation` 包含目录来源、实际价格字段及声明币种；价格包含 `off_peak_dates` 时，还必须具有精确的 `pricingExtensions.offPeakDatesV1` 原生计价模块内容证明。策略读取实际安装文件生成该证明，进程入口和 Java 均严格核对；旧规则不增加此字段。未知费用字段仍转给 Java 固定 schema 拒绝，不能过滤后宣称完整。Java 将完整实际价格与不可变版本快照逐项比较，保留数值精度。日期 profile 见 [off-peak-dates-v1](../off-peak-dates-v1/README.md)。
+
+成本观察另可返回 `priceRetention`：仅在当前实际导入的 Router、日志费用模块和费用计算模块均位于固定虚拟环境、内容摘要匹配已验证实现时提供，profile 为 `ROUTER_DEPLOYMENT_PRICING_V1`。缺少此字段仍可读取价格；错误或额外字段由进程合同及 Java 拒绝。全部声明进程的完整价格和该能力均匹配后，诊断前置才移除价格版本保持阻断；原检查提交还要求观察不超过 10 秒、同一 deployment/路由及成本摘要。历史快照不重写，当前缺口按有效来源重新判断。此能力复用已有成本回放补丁，不增加 Java 计价；它与独立人民币审核经 V016 保存到原检查并用于原报告的 COST 判定，完整服务范围、真实迟到费用落库和供应商结算仍另行核对。真实镜像重载、重启及拒绝用例见[保持能力报告](../../testing/results/litellm-native-price-retention-20261022.json)，业务接线见[成本资格报告](../../testing/results/litellm-native-cost-qualification-20261022.json)。
 
 返回 profile=DASWORK_NATIVE_PROCESS_V1、scope=PROCESS_LOCAL_HANDLERS、原 challenge、processId、namespacePid、pidNamespaceInode、hostStartTicks、state、quiesceId、activeNativeHandlers、uncertainNativeHandlers、handlerDrained、observedAt。namespacePid 是进程所在 PID namespace 内的正整数 PID，不能直接与 Docker 的宿主机 State.Pid 相等比较；pidNamespaceInode 和 hostStartTicks 分别来自该进程的 `/proc/self/ns/pid` 与 `/proc/self/stat`。任一身份字段不可用时原生入口启动失败，不伪造身份。信封有 1024 字节/32 分块/2 秒正文期限，回执不缓存，不返回 master Key 或其摘要。Java NativeProcessApiAdapter 使用已验证的 HTTPS 通道严格校验三个进程字段；内部 NativeWorkerIdentityService 在新鲜 challenge 前后重验完整宿主 PID 对照，仅对该通道本次到达的一个进程匹配 namespace PID、inode 和启动 ticks。现有停流日志只保留过程状态，尚未持久关联容器；该只读匹配不授予停流或退役。必须在业务事务外调用；原写请求丢回执后仅 observe 原 processId，不自动重发或重建意图。
+
+凭据内容核对是可选配置：每个声明 worker 使用 `DASWORK_NATIVE_CONTENT_PROOF_FILE` 指向私有绝对路径 JSON 文件。文件格式为 `schemaVersion=1`、`kind=DASWORK_NATIVE_CONTENT_PROOF_KEYS_V1`、`keys={原keyId:原Base64验证密钥}`；使用 Java 专用 `enterprise.native-secret-content.keys` 中与原意图匹配的密钥，不能复用 JWT、master Key 或旧秘密卷密钥。允许保留轮换前的验证密钥；缺少历史密钥时保持未核验，不重新签原意图。文件须为 root/当前用户所有、无组/其他用户权限的普通文件，不接受符号链接，最大 64 KiB、1–32 个密钥。运维负责可信父目录、只读挂载和密钥轮换；文件启动时读取，不通过 Renderer 或 API 分发。未配置时普通网关能力继续工作，凭据核对拒绝；配置文件存在但非法时启动失败。
+
+这条读通道仅证明本次到达的声明进程加载了与原意图相同的命名凭据内容，不证明供应商接受它、后续永不变化或服务清单完整。Java 对全部声明通道比较原 HMAC，在网络观察后和原检查提交事务内重新读取相同凭据权威；公开预检只显示 `CURRENT_DECLARED_CREDENTIAL_ADOPTED`，不暴露意图、HMAC 或密钥标识。完整服务范围、实际 CNY/成本冻结、诊断结果和生产资格仍分别核对。
 
 停流和新处理器入场在同一进程锁内决定。停流阻止新推理/创建/更新；固定读取、Key 封禁/删除及原模型/凭据删除维护仍走原生认证。非健康原生 HTTP 处理器直到 ASGI 返回才减计数，被等待的响应后台清理也计入；异常、取消、未完整传输保留 uncertainNativeHandlers，不能被后续请求或观察清零。预 fork 继承的状态拒绝使用，新进程 UUID 独立，旧停流回执不能证明新实例已停流。
 
 诊断费用核对使用固定 `GET /spend/logs/v2`，作为精确列出的管理读取路由在停流后仍可到达。入口先核对当前进程的私有管理主 Key，再交由 LiteLLM 做原生认证；普通业务 Key 在进入原生处理器前拒绝。`/spend/logs`、`/spend/logs/ui`、写方法及路径别名不开放。入口只转发请求，不计算费用或更改原生授权。调用方须按原诊断 Key、请求 ID、部署和路由复核返回行，币种未经核验不得显示为人民币。
+
+固定 `POST /reload/model_cost_map` 允许私有管理主 Key 调用原生价格目录重载，随后仍执行 LiteLLM 的认证与管理员角色检查。该写入只在进程接受新请求时开放，停流后拒绝；其他方法、尾斜杠和子路径不开放。重载成功只证明该进程执行了原生操作，调用方还须逐版本重新核对实际价格；它不授予价格保持、完整服务范围或 CNY 来源资格。
+
+权限投影增加精确的 `POST /team/update`：先核对当前进程私有管理主 Key，再执行 LiteLLM 原生认证。只有进程接受请求时允许更新，停流后拒绝，因为更新可能恢复或扩大模型范围。Java 适配器只写 `team_id`、`blocked` 及非空 `models`；D01 空权限写 `blocked=true` 并省略 `models`，避免原生空数组表示不限模型。指定任务 Key 使用已有 `/key/block` 封禁，封禁后仍可按原绑定清理；不开放 `/key/unblock`。管理读回不是多 worker 的生效回执，调用前的持久写入归属、乱序保护和实际请求拒绝核对仍需同步工作流负责，见[本轮开发记录](../../../docs/specs/litellm-a04-development-20261025.md)。
 
 handlerDrained 只证明该进程此刻没有未决 ASGI 处理器且已关闭新创建/推理。它不证明 Provider 取消/完成、脱离 HTTP 的原生后台/缓存/计费任务结束、全实例采用、数据库删除或费用结清；运维必须提供完整实例清单、直接逐成员通道/流量隔离和替换/失联实例处置，退役工作流还须先持久保存逐成员原意图。不能把负载均衡一次返回、单个进程状态或活跃数 0 作为物理 DELETE 许可，现有退役门禁继续拒绝。
 
@@ -120,3 +148,21 @@ TRUSTED_MAIN_V1 的原 hold owner.expiresAt 现在同时受任务创建时冻结
 ## 进程内模型采用核对
 
 `POST /daswork/native-process:model-adoption` 是受 master 认证的进程内只读控制请求。调用方必须给出新 requestId、原 processId 和 deploymentId。固定 core 的 Router 在模型 reconcile 锁下返回唯一、未暂停的 DB 模型路由条目；结果仅含模型映射身份及成本摘要。Java 再与逐容器证书通道和签名 PID 来源核对，不能以此证明正式服务全集、实际 CNY 成本、凭据采用或诊断资格。
+
+### 控制连接复用（2026-10-23）
+
+同一固定来源/证书身份的客户端可独占复用 HTTP/1.1 连接，每次检查服务证书 pin。最多保留四条空闲连接，建立后最长 30 秒；旧计时线程退出后才归还连接。响应要求、字节上限、两秒总期限和 2.5 秒异步上限不变；失效、超时、错误及要求关闭的连接均丢弃，不自动重发原请求。断网完整策略回归 123 项通过，含真实 TLS 顺序复用、并发隔离、存活期限、断线不重发和复用后的总期限；实际连续轮换待新镜像联验。见[报告](../../testing/results/litellm-native-control-connection-reuse-20261023.json)。
+
+### 原 Team 更新回执查回（2026-10-25）
+
+新增私有 `/daswork/native-team-permission:ready`、`:write`、`:observe`，沿现有 master 认证和固定证书通道使用。Java 先核对可用原进程，再持久保存该 UUID、原意图、发送 token 和精确 Team/Organization/路由范围；原进程调用固定 `/team/update` 一次并保存完整处理器结果，Java 丢回执后只查询原身份。普通 Team 原生认证、数据更新和缓存处理仍由 LiteLLM 执行，不修改上游源码。
+
+能力仅在实际加载的固定 Team 处理器文件摘要匹配时启用；不支持时拒绝新写，不降级旧 POST。原生 200 完整返回只证明原写入处理器成功，不能冒充所有服务实例及认证缓存生效。RUNNING、NOT_FOUND、UNKNOWN、原进程退出或重启均不产生再次写入机会；历史无进程 UUID 的发送记录不由新进程接管。进程内意图不按 TTL 淘汰，上限 4096，耗尽后仅保留查询。详细合同与当前验证边界见 [T01 4.5.2](../../../docs/specs/litellm-a04-t01-contract-checklist.md#452-原进程-team-权限写入回执合同)和[ADR](../../../docs/adr/2026-10-25-litellm-original-team-response-recovery.md)。
+
+### 进程绑定的 Team 管理读回与认证对象
+
+同一私有 master/固定证书通道另提供 `:read` 和 `:auth-object`，均只接受 schemaVersion、新 UUID requestId、expectedProcessId、teamId、organizationId，前后核对同一 ACCEPTING 进程，不分配写入意图或模型发送机会。
+
+`:read` 运行原生认证及 `/team/info` 处理器，返回白名单管理字段，不返回 Key/成员。它证明管理读回，不能证明认证缓存。`:auth-object` 核对四份固定原生认证/缓存文件摘要并拒绝 custom_auth，使用实际认证的缓存优先 `get_team_object`；旧缓存原样返回，缓存未命中可由原生 getter 加载，不强制刷新，也不重新执行完整认证/预算。读取最长两秒，响应额外包含 nativeSources，Java 单独核对认证对象、期望限制及进程时效。
+
+逐声明进程观察与实际接流量范围仍须分别核对；当前仅沿已实现的直连单 worker 入口来源关联，不把单进程成功记为完整权限生效或签发/采用资格。完整字段、失败语义及组件边界见 [T01 4.5.5–4.5.6](../../../docs/specs/litellm-a04-t01-contract-checklist.md#455-绑定原生进程的-team-管理读回)。

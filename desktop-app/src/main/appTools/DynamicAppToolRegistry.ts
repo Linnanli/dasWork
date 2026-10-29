@@ -23,6 +23,8 @@ export type DesktopToolContext = {
     | 'failed'
   /** Resolved once for a new-thread snapshot by Main's feature gate. */
   workspaceDependenciesEnabled?: boolean
+  /** Main-only original diagnostic scope for a new-thread tool projection. */
+  diagnosticOperationId?: string
 }
 
 export type ToolAvailability = { state: 'available' } | { state: 'unavailable'; reason: string }

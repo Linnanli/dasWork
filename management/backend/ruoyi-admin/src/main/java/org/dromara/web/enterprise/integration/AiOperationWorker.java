@@ -3,6 +3,7 @@ package org.dromara.web.enterprise.integration;
 import jakarta.annotation.PostConstruct;
 import jakarta.annotation.PreDestroy;
 import org.dromara.web.enterprise.EnterpriseException;
+import org.dromara.web.enterprise.gateway.NativeV1Contracts.ExecutionBackend;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Component;
 
@@ -15,6 +16,7 @@ import static org.dromara.web.enterprise.integration.AiContracts.*;
 @ConditionalOnProperty(name = "enterprise.enabled", havingValue = "true")
 public class AiOperationWorker implements AutoCloseable {
     private final AiOperationService operations;
+    private volatile ScheduledFuture<?> scheduled;
     private final UUID workerId = UUID.randomUUID();
     private final ScheduledExecutorService executor = Executors.newSingleThreadScheduledExecutor(r -> {
         Thread thread = new Thread(r, "enterprise-ai-operation"); thread.setDaemon(true); return thread;
@@ -23,8 +25,17 @@ public class AiOperationWorker implements AutoCloseable {
         Thread thread = new Thread(r, "enterprise-ai-operation-lease"); thread.setDaemon(true); return thread;
     });
     public AiOperationWorker(AiOperationService operations) { this.operations = operations; }
-    @PostConstruct void start() { executor.scheduleWithFixedDelay(this::tick, 2, 2, TimeUnit.SECONDS); }
+    @PostConstruct void start() { scheduled = executor.scheduleWithFixedDelay(this::tick, 2, 2, TimeUnit.SECONDS); }
     @Override @PreDestroy public void close() { executor.shutdownNow(); heartbeat.shutdownNow(); }
+
+    /** Current local dispatcher availability; this does not qualify a model or prove remote runtime readiness. */
+    public boolean canDispatch(Kind kind, ExecutionBackend backend) {
+        var current = scheduled;
+        if (current == null || current.isDone() || executor.isShutdown() || heartbeat.isShutdown()) return false;
+        try { return operations.findHandler(kind, backend).isPresent(); }
+        catch (IllegalStateException conflictingHandlers) { return false; }
+    }
+
     public void tick() {
         try { operations.claim(workerId).ifPresent(this::process); }
         catch (RuntimeException ignored) { /* A failed dependency cannot kill the scheduler or expose its error body. */ }

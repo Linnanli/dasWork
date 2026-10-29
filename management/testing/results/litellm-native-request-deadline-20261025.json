@@ -1,0 +1,464 @@
+{
+  "schemaVersion": 1,
+  "date": "2026-10-25",
+  "round": "r3",
+  "recordedAt": "2026-10-25T15:17:18.044289+00:00",
+  "status": "PASS",
+  "fullPlanCompleted": false,
+  "priorGoalTurnClassification": "progress",
+  "sourceManifest": "/tmp/litellm-request-deadline-r3-20261025/source-sha256.json",
+  "sourceArchive": "/tmp/litellm-request-deadline-r3-20261025/sources",
+  "frozenInputs": 2745,
+  "sourceChangesDuringRun": [],
+  "java": {
+    "buildSuccess": true,
+    "testCompilationFailed": false,
+    "totals": {
+      "tests": 7,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "suites": [
+      {
+        "name": "org.dromara.web.enterprise.execution.TaskExecutionLimitServiceTest",
+        "tests": 4,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "cases": [
+          {
+            "name": "mutationAndCurrentAuthorityChecksRequireOriginalShortTransaction",
+            "status": "PASS"
+          },
+          {
+            "name": "missingAllPolicyValuesIsNotAnImplicitExecutionDefault",
+            "status": "PASS"
+          },
+          {
+            "name": "partialPolicyInvalidPrecisionAndOverflowNeverBecomeDefaults",
+            "status": "PASS"
+          },
+          {
+            "name": "freezesCanonicalTaskWidePolicyWithoutClientOrSessionInputs",
+            "status": "PASS"
+          }
+        ]
+      },
+      {
+        "name": "org.dromara.web.enterprise.gateway.NativeTurnActivationIT",
+        "tests": 3,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "cases": [
+          {
+            "name": "businessV2SentDeadlineAfterClosedGenerationsSubtractsOriginalElapsedTime",
+            "status": "PASS"
+          },
+          {
+            "name": "businessV2SentDeadlineQueryObservation",
+            "status": "PASS"
+          },
+          {
+            "name": "businessV2SentDeadlineActiveTimeExpiryCannotExtendOrRefundOriginalRequest",
+            "status": "PASS"
+          }
+        ]
+      }
+    ]
+  },
+  "identity": {
+    "enterpriseClasses": 746,
+    "changedClassesFromHttpStage": [
+      "management/backend/ruoyi-admin/target/classes/org/dromara/web/enterprise/EnterpriseSessions.class",
+      "management/backend/ruoyi-admin/target/classes/org/dromara/web/enterprise/execution/TaskExecutionLimitService.class",
+      "management/backend/ruoyi-admin/target/classes/org/dromara/web/enterprise/gateway/GatewayRequestRegistrationController.class",
+      "management/backend/ruoyi-admin/target/classes/org/dromara/web/enterprise/gateway/NativeBusinessRequestAuthority.class",
+      "management/backend/ruoyi-admin/target/classes/org/dromara/web/enterprise/gateway/NativeRequestAdmissionStore$ExecutionDeadline.class",
+      "management/backend/ruoyi-admin/target/classes/org/dromara/web/enterprise/gateway/NativeRequestAdmissionStore$Result.class",
+      "management/backend/ruoyi-admin/target/classes/org/dromara/web/enterprise/gateway/NativeRequestAdmissionStore.class"
+    ],
+    "jarClassMismatch": [],
+    "jarSha256": "6248bf1c16639065804c4a6bdf6ce45e7a15dc3de917fd9386fe7456fb505e9e",
+    "priorMigrations": 40,
+    "priorMigrationChanges": [],
+    "newMigration": null
+  },
+  "cleanup": {
+    "ownedContainerIds": [
+      "31a2834cc826e8215398c3e3e0f20d2fcf6c7c5ce414e6c04e3fdc353d2b98f9",
+      "4738df94834f780ae2a8852006187862dbf2c28d3b5ff6b0090f1377559f40ec",
+      "bd78b6457737944655ec5cede797626cd864876ff279be95a385281fd5b8587b"
+    ],
+    "remainingOwnedContainers": [],
+    "preexistingContainerCount": 28,
+    "missingPreexistingContainers": []
+  },
+  "supplierCalls": 0,
+  "supplierCostIncrementCny": "0.00",
+  "scope": "V2 sent-request deadline, actual PG/Redis and gateway mTLS/HTTP, same-request paired JDBC measurements, lockless continuation session read and original task-clock cap; legacy deadline, final admission and registration regressions. Native API/model qualification/login are explicit fixtures. No Electron or Python hook switch.",
+  "boundaries": [
+    "Registration/proof remains zero-count; final transaction commits the existing task counters, activation, candidate adoption/old revocation, audit and send occupancy together.",
+    "Only a fresh successful final call may send. Original-state query, duplicates, restart and UNKNOWN never recover that opportunity or refund consumed calls.",
+    "V2 lightweight deadline endpoint is wired. Main/Python hook switch, notification/polling, actual JSON/SSE/desktop and full performance verification remain open.",
+    "V1 retains its original full catalog path. No shared Compose migration or image rebuild, supplier call or frontend/Desktop/Python changes."
+  ],
+  "priorRounds": [
+    "/tmp/litellm-request-deadline-r1-20261025/result.json",
+    "/tmp/litellm-request-deadline-r2-20261025/result.json"
+  ],
+  "measurements": {
+    "sqlTextOrParametersRecorded": false,
+    "samples": [
+      {
+        "kind": "TRANSACTION",
+        "startedAt": "2026-10-25T15:14:03.194166Z",
+        "finishedAt": "2026-10-25T15:14:03.249083Z",
+        "durationMillis": 54,
+        "thread": "main",
+        "postgresBackendPid": 985,
+        "queryCount": 40,
+        "queryMillis": 47,
+        "callers": [
+          "org.dromara.web.enterprise.EnterpriseStore.tx:47",
+          "org.dromara.web.enterprise.gateway.GatewayRequestHoldStore.executionDeadline:198",
+          "org.dromara.web.enterprise.gateway.NativeTurnActivationIT.businessV2SentDeadlineQueryObservation:3525"
+        ],
+        "outcome": "commit",
+        "protocol": "V1",
+        "sample": 1
+      },
+      {
+        "kind": "TRANSACTION",
+        "startedAt": "2026-10-25T15:14:03.251128Z",
+        "finishedAt": "2026-10-25T15:14:03.274447Z",
+        "durationMillis": 23,
+        "thread": "main",
+        "postgresBackendPid": 985,
+        "queryCount": 8,
+        "queryMillis": 19,
+        "callers": [
+          "org.dromara.web.enterprise.EnterpriseStore.tx:47",
+          "org.dromara.web.enterprise.gateway.NativeRequestAdmissionStore.executionDeadline:94",
+          "org.dromara.web.enterprise.gateway.NativeTurnActivationIT.businessV2SentDeadlineQueryObservation:3525"
+        ],
+        "outcome": "commit",
+        "protocol": "V2",
+        "sample": 1
+      },
+      {
+        "kind": "TRANSACTION",
+        "startedAt": "2026-10-25T15:14:03.274802Z",
+        "finishedAt": "2026-10-25T15:14:03.332042Z",
+        "durationMillis": 57,
+        "thread": "main",
+        "postgresBackendPid": 985,
+        "queryCount": 40,
+        "queryMillis": 49,
+        "callers": [
+          "org.dromara.web.enterprise.EnterpriseStore.tx:47",
+          "org.dromara.web.enterprise.gateway.GatewayRequestHoldStore.executionDeadline:198",
+          "org.dromara.web.enterprise.gateway.NativeTurnActivationIT.businessV2SentDeadlineQueryObservation:3525"
+        ],
+        "outcome": "commit",
+        "protocol": "V1",
+        "sample": 2
+      },
+      {
+        "kind": "TRANSACTION",
+        "startedAt": "2026-10-25T15:14:03.332416Z",
+        "finishedAt": "2026-10-25T15:14:03.349659Z",
+        "durationMillis": 17,
+        "thread": "main",
+        "postgresBackendPid": 985,
+        "queryCount": 8,
+        "queryMillis": 14,
+        "callers": [
+          "org.dromara.web.enterprise.EnterpriseStore.tx:47",
+          "org.dromara.web.enterprise.gateway.NativeRequestAdmissionStore.executionDeadline:94",
+          "org.dromara.web.enterprise.gateway.NativeTurnActivationIT.businessV2SentDeadlineQueryObservation:3525"
+        ],
+        "outcome": "commit",
+        "protocol": "V2",
+        "sample": 2
+      },
+      {
+        "kind": "TRANSACTION",
+        "startedAt": "2026-10-25T15:14:03.350234Z",
+        "finishedAt": "2026-10-25T15:14:03.403377Z",
+        "durationMillis": 53,
+        "thread": "main",
+        "postgresBackendPid": 985,
+        "queryCount": 40,
+        "queryMillis": 45,
+        "callers": [
+          "org.dromara.web.enterprise.EnterpriseStore.tx:47",
+          "org.dromara.web.enterprise.gateway.GatewayRequestHoldStore.executionDeadline:198",
+          "org.dromara.web.enterprise.gateway.NativeTurnActivationIT.businessV2SentDeadlineQueryObservation:3525"
+        ],
+        "outcome": "commit",
+        "protocol": "V1",
+        "sample": 3
+      },
+      {
+        "kind": "TRANSACTION",
+        "startedAt": "2026-10-25T15:14:03.403757Z",
+        "finishedAt": "2026-10-25T15:14:03.422204Z",
+        "durationMillis": 18,
+        "thread": "main",
+        "postgresBackendPid": 985,
+        "queryCount": 8,
+        "queryMillis": 15,
+        "callers": [
+          "org.dromara.web.enterprise.EnterpriseStore.tx:47",
+          "org.dromara.web.enterprise.gateway.NativeRequestAdmissionStore.executionDeadline:94",
+          "org.dromara.web.enterprise.gateway.NativeTurnActivationIT.businessV2SentDeadlineQueryObservation:3525"
+        ],
+        "outcome": "commit",
+        "protocol": "V2",
+        "sample": 3
+      },
+      {
+        "kind": "TRANSACTION",
+        "startedAt": "2026-10-25T15:14:03.422812Z",
+        "finishedAt": "2026-10-25T15:14:03.480672Z",
+        "durationMillis": 57,
+        "thread": "main",
+        "postgresBackendPid": 985,
+        "queryCount": 40,
+        "queryMillis": 50,
+        "callers": [
+          "org.dromara.web.enterprise.EnterpriseStore.tx:47",
+          "org.dromara.web.enterprise.gateway.GatewayRequestHoldStore.executionDeadline:198",
+          "org.dromara.web.enterprise.gateway.NativeTurnActivationIT.businessV2SentDeadlineQueryObservation:3525"
+        ],
+        "outcome": "commit",
+        "protocol": "V1",
+        "sample": 4
+      },
+      {
+        "kind": "TRANSACTION",
+        "startedAt": "2026-10-25T15:14:03.481004Z",
+        "finishedAt": "2026-10-25T15:14:03.498529Z",
+        "durationMillis": 17,
+        "thread": "main",
+        "postgresBackendPid": 985,
+        "queryCount": 8,
+        "queryMillis": 14,
+        "callers": [
+          "org.dromara.web.enterprise.EnterpriseStore.tx:47",
+          "org.dromara.web.enterprise.gateway.NativeRequestAdmissionStore.executionDeadline:94",
+          "org.dromara.web.enterprise.gateway.NativeTurnActivationIT.businessV2SentDeadlineQueryObservation:3525"
+        ],
+        "outcome": "commit",
+        "protocol": "V2",
+        "sample": 4
+      },
+      {
+        "kind": "TRANSACTION",
+        "startedAt": "2026-10-25T15:14:03.498848Z",
+        "finishedAt": "2026-10-25T15:14:03.553747Z",
+        "durationMillis": 54,
+        "thread": "main",
+        "postgresBackendPid": 985,
+        "queryCount": 40,
+        "queryMillis": 46,
+        "callers": [
+          "org.dromara.web.enterprise.EnterpriseStore.tx:47",
+          "org.dromara.web.enterprise.gateway.GatewayRequestHoldStore.executionDeadline:198",
+          "org.dromara.web.enterprise.gateway.NativeTurnActivationIT.businessV2SentDeadlineQueryObservation:3525"
+        ],
+        "outcome": "commit",
+        "protocol": "V1",
+        "sample": 5
+      },
+      {
+        "kind": "TRANSACTION",
+        "startedAt": "2026-10-25T15:14:03.554068Z",
+        "finishedAt": "2026-10-25T15:14:03.575169Z",
+        "durationMillis": 21,
+        "thread": "main",
+        "postgresBackendPid": 985,
+        "queryCount": 8,
+        "queryMillis": 17,
+        "callers": [
+          "org.dromara.web.enterprise.EnterpriseStore.tx:47",
+          "org.dromara.web.enterprise.gateway.NativeRequestAdmissionStore.executionDeadline:94",
+          "org.dromara.web.enterprise.gateway.NativeTurnActivationIT.businessV2SentDeadlineQueryObservation:3525"
+        ],
+        "outcome": "commit",
+        "protocol": "V2",
+        "sample": 5
+      }
+    ],
+    "sameRequest": true,
+    "maySend": false
+  },
+  "verificationSummary": {
+    "rounds": [
+      {
+        "round": "r1",
+        "status": "FAIL",
+        "totals": {
+          "tests": 0,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        "testCompilationFailed": true,
+        "originalReport": "/tmp/litellm-request-deadline-r1-20261025/result.json",
+        "reportSha256": "71d4cdedfecf9d466a7713edfac72da2976184144c359219e51e0cfd58078480"
+      },
+      {
+        "round": "r2",
+        "status": "PASS",
+        "totals": {
+          "tests": 97,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        "testCompilationFailed": false,
+        "originalReport": "/tmp/litellm-request-deadline-r2-20261025/result.json",
+        "reportSha256": "ad2094bdff2b7bcb0efbf4754918ddf84ea48b00ab04a12e9c3ca378a8c33224"
+      },
+      {
+        "round": "r3",
+        "status": "PASS",
+        "totals": {
+          "tests": 7,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        "testCompilationFailed": false,
+        "originalReport": "/tmp/litellm-request-deadline-r3-20261025/result.json",
+        "reportSha256": "c3523a32a28a9fb2ba8f37510c7284107199d8aa8e3682ffc07bae5e933d8086"
+      }
+    ],
+    "distinctEventuallyPassedCases": 99,
+    "single99CaseBuild": false,
+    "productionClassesR2R3Identical": true,
+    "bootJarR2R3Identical": true,
+    "changedInputsR2R3": [
+      "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/execution/TaskExecutionLimitServiceTest.java",
+      "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/gateway/NativeTurnActivationIT.java"
+    ],
+    "pairedMeasurementsByRound": [
+      {
+        "round": "r2",
+        "scope": "same admitted request execution deadline component only",
+        "protocols": {
+          "V1": {
+            "jdbcExecutions": [
+              40,
+              40,
+              40,
+              40,
+              40
+            ],
+            "durationMillis": [
+              63,
+              45,
+              45,
+              47,
+              45
+            ],
+            "transactionMedianMillis": 45
+          },
+          "V2": {
+            "jdbcExecutions": [
+              8,
+              8,
+              8,
+              8,
+              8
+            ],
+            "durationMillis": [
+              16,
+              17,
+              16,
+              15,
+              17
+            ],
+            "transactionMedianMillis": 16
+          }
+        }
+      },
+      {
+        "round": "r3",
+        "scope": "same admitted request execution deadline component only",
+        "protocols": {
+          "V1": {
+            "jdbcExecutions": [
+              40,
+              40,
+              40,
+              40,
+              40
+            ],
+            "durationMillis": [
+              54,
+              57,
+              53,
+              57,
+              54
+            ],
+            "transactionMedianMillis": 54
+          },
+          "V2": {
+            "jdbcExecutions": [
+              8,
+              8,
+              8,
+              8,
+              8
+            ],
+            "durationMillis": [
+              23,
+              17,
+              18,
+              17,
+              21
+            ],
+            "transactionMedianMillis": 18
+          }
+        }
+      }
+    ],
+    "comparisonLimit": "Only execution deadline reads; no overall admission, 122-SQL, concurrency, p95 or p99 claim."
+  },
+  "artifacts": {
+    "/tmp/litellm-request-deadline-r3-20261025/before-container-ids.txt": "6604b616ad8706cfa70aef7d791efd74d06d111ced6596e9e8e6644d349ff22d",
+    "/tmp/litellm-request-deadline-r3-20261025/changes-from-http-r2.json": "6431ab231afb87bad03e34be0dec23cd17519b8ab5a2cadfb36debbed94cbae8",
+    "/tmp/litellm-request-deadline-r3-20261025/result.json": "c3523a32a28a9fb2ba8f37510c7284107199d8aa8e3682ffc07bae5e933d8086",
+    "/tmp/litellm-request-deadline-r3-20261025/native-v2-sent-deadline-query-observation.json": "49846ac26a1b0b686feeb31bc258097beb7ea253c42362cf4887415cbc6162ed",
+    "/tmp/litellm-request-deadline-r3-20261025/source-sha256.json": "b8c7fe45d66d25d8d5efc2b3530b6d997084358ddf23d59024279d4c0460b1c0",
+    "/tmp/litellm-request-deadline-r3-20261025/commands.json": "ef2b319a95a475ec90f7a7a2688ed31c21188c7a9fa57999b6feffc47bfab6f0",
+    "/tmp/litellm-request-deadline-r3-20261025/cleanup.json": "910888898539d0f27437e090a4a9ab147bde5ee52f37ed717777ea69d375a5bd",
+    "/tmp/litellm-request-deadline-r3-20261025/java.log": "6ce0d257470d883a3a7aa7018ec31f777352dea440f5e2c1c524463e678b46b8",
+    "/tmp/litellm-request-deadline-r3-20261025/TEST-org.dromara.web.enterprise.execution.TaskExecutionLimitServiceTest.xml": "957007f1aba9c585e63cf6803a8de81da79d3d8e9fb8b6f846a184a82d53065b",
+    "/tmp/litellm-request-deadline-r3-20261025/started-at.txt": "6c3071016ab4abcf9b20e32ce893aec9a4e8e9512bdf15a180facc58864deef1",
+    "/tmp/litellm-request-deadline-r3-20261025/TEST-org.dromara.web.enterprise.gateway.NativeTurnActivationIT.xml": "7075fc57c66c9746936a38420bf871d4f15545f3aeacd6ab6501aef35f5b5c97",
+    "/tmp/litellm-request-deadline-r3-20261025/compiled-sha256.json": "ec6faeb045fac5fafda532049157daa4a287bfc9338316efdcb32cdd3a485d91"
+  },
+  "postVerificationDocumentation": {
+    "files": {
+      "docs/adr/2026-10-25-litellm-sent-request-deadline-v2.md": "552ca62405f78fba386d82461072b46bd01893f0c04eda008bae0e2d3b1f56c6",
+      "docs/adr/2026-10-25-litellm-request-http-v2.md": "012837917ef97646336fa6cd1d5fc9ae4bdfd1fdb1629da071ed423dfa38125a",
+      "docs/adr/2026-10-25-litellm-request-atomic-admission-v2.md": "9ab0fc582c14a14658f207b206689d14591396fccba50cd46935de714e35636f",
+      "docs/specs/litellm-a04-t01-contract-checklist.md": "4121bdfdd6dd204e4309beade71fdd57091c377cce8cd4aed4dfb49ef7efb77a",
+      "docs/specs/litellm-a04-development-20261025.md": "bd2e33da4922125aa706385729b6f2a2a2d3eeaaf2a4b6fc32e9bfa9be502b45",
+      "docs/specs/litellm-native-performance-design.md": "e6cae81a3c3b1a872afa8da4870912ee46d935f4a06a3bfffd6c83db0b9e141e",
+      "docs/specs/litellm-a04-implementation-plan.md": "1fc1e628dac6f2b11e4e3cfc119d1a5cd747bab6c204220b88ac37269a76adb2",
+      "management/testing/README.md": "f114ecfc0fd1420b1e61346c3903e2f95e8ae19e1ca0d31f189883fd5f9f7086"
+    },
+    "relativeFileLinksChecked": 555,
+    "missingFileTargets": [],
+    "trackedDiffWhitespaceCheck": "PASS",
+    "archivedArtifactsRehashed": 12,
+    "frozenInputsRemainUnchanged": true,
+    "applicationTestsRepeatedForDocsOnly": false
+  }
+}

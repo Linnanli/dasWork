@@ -34,7 +34,9 @@ public final class NativeExecutionKeyContext {
             || !Objects.equals(row.get("active_revision"),row.get("model_revision"))
             || !Objects.equals(row.get("active_price_revision"),row.get("price_revision")))throw unavailable();
         final long user;try{user=Long.parseLong(row.get("subject_id").toString());}catch(RuntimeException invalid){throw unavailable();}
-        return new Snapshot(user,number(row,"model_id"),number(row,"model_revision"),number(row,"price_revision"),row.get("route").toString(),resolver.resolve(user));
+        String route=row.get("route").toString();var binding=resolver.resolve(user);
+        resolver.requireModelPermissionCommit(user,route,binding);
+        return new Snapshot(user,number(row,"model_id"),number(row,"model_revision"),number(row,"price_revision"),route,binding);
     }
     /** New use requires current ownership. Cleanup always uses the original snapshot even after this check fails. */
     public void requireCurrent(Map<String,Object> row){

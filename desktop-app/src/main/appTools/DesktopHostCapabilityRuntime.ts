@@ -15,6 +15,7 @@ import {
   type WorkspaceDependencyLoader
 } from './desktopToolDefinitions'
 import { PrimaryRuntimeCapabilityPolicy, type PrimaryRuntimeDiagnostic } from '../primaryRuntime'
+import { NativeDiagnosticTools } from './NativeDiagnosticTools'
 
 export type DesktopCapabilityState = 'ready' | 'degraded' | 'unavailable'
 
@@ -47,6 +48,7 @@ export type DesktopCapabilitySnapshot = {
 /** Coordinates per-thread host-tool snapshots without exposing runtime state to renderer code. */
 export class DesktopHostCapabilityRuntime {
   readonly registry: DynamicAppToolRegistry
+  readonly nativeDiagnostics: NativeDiagnosticTools
   private revision = 0
   private readonly workspaceDependencies: WorkspaceDependencyLoader | undefined
   private dasWorkAppMcp: DesktopCapabilityState = 'unavailable'
@@ -64,6 +66,7 @@ export class DesktopHostCapabilityRuntime {
       options.primaryRuntimeCapabilities ??
       new PrimaryRuntimeCapabilityPolicy(Boolean(options.workspaceDependencies))
     this.registry = new DynamicAppToolRegistry()
+    this.nativeDiagnostics = NativeDiagnosticTools.forRegistry(this.registry)
     this.registry.register(createReadThreadTerminalTool(options.readThreadTerminal))
     this.registry.register(createLoadWorkspaceDependenciesTool(options.workspaceDependencies))
   }

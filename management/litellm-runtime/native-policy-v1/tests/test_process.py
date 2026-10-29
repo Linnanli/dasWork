@@ -1,13 +1,16 @@
 """Actual owned ingress concurrency; downstream native handlers here are fixtures."""
 import asyncio
+import copy
+import hashlib
 import json
 import os
 import unittest
+from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import patch
 from uuid import uuid4
 
-from daswork_native_policy.process import ProcessControl, ProcessIngress, READS, WRITES
+from daswork_native_policy.process import ProcessControl, ProcessIngress, READS, WRITES, OFF_PEAK_DATES_SOURCE_SHA256, PRICE_RETENTION
 from daswork_native_policy.app import _router_model_adoption
 from daswork_native_policy.control import DenialUnavailable
 from daswork_native_policy.hooks import NativePolicy
@@ -55,10 +58,88 @@ class ProcessTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(nonce, body["requestId"])
         return body
 
+    async def test_cost_observation_requires_private_fresh_same_accepting_process(self):
+        from test_cost_adoption import DEPLOYMENT, SOURCE, router
+        from daswork_native_policy.app import _router_cost_adoption
+        import litellm
+        with patch.object(litellm, "model_cost", dict(litellm.model_cost)):
+            actual = router()
+            async def adopted(identity):
+                return _router_cost_adoption(actual, identity, litellm.model_cost, SOURCE)
+            self.app = ProcessIngress(self.normal, self.control, cost_adoption=adopted)
+            process = (await self.observe())["processId"]
+            value = {"schemaVersion": 1, "requestId": uuid(), "expectedProcessId": process, "deploymentId": DEPLOYMENT}
+            status, body = await self.request("/daswork/native-process:cost-adoption", value=value)
+            self.assertEqual(200, status)
+            self.assertEqual(value["requestId"], body["requestId"])
+            self.assertEqual("CNY", body["adoption"]["costObservation"]["declaredCurrency"])
+            self.assertNotIn("sk-offline-never-send", str(body))
+            self.assertEqual(401, (await self.request("/daswork/native-process:cost-adoption", value=value, key="sk-wrong"))[0])
+            for change in ({"expectedProcessId": uuid()}, {"expectedPrices": {}}, {"schemaVersion": True}):
+                self.assertEqual(409, (await self.request("/daswork/native-process:cost-adoption", value={**value, **change}))[0])
+            async def quiescing(identity):
+                self.control.snapshot(uuid(), process, uuid())
+                return await adopted(identity)
+            self.app = ProcessIngress(self.normal, self.control, cost_adoption=quiescing)
+            self.assertEqual(409, (await self.request("/daswork/native-process:cost-adoption", value=value))[0])
+
     async def quiesce(self, process, original=None):
         return await self.request("/daswork/native-process:quiesce", value={
             "schemaVersion": 1, "requestId": uuid(), "expectedProcessId": process, "quiesceId": original or uuid(),
         })
+
+    async def test_retention_proof_is_optional_but_supplied_proofs_must_be_exact(self):
+        import litellm
+        from test_cost_adoption import DEPLOYMENT, SOURCE, router
+        from daswork_native_policy.app import _router_cost_adoption
+        with patch.object(litellm, "model_cost", copy.deepcopy(litellm.model_cost)):
+            actual = router()
+            row = _router_cost_adoption(actual, DEPLOYMENT, litellm.model_cost, SOURCE)
+            async def adopted(identity):
+                return row
+            self.app = ProcessIngress(self.normal, self.control, cost_adoption=adopted)
+            process = (await self.observe())["processId"]
+            value = {"schemaVersion": 1, "requestId": uuid(), "expectedProcessId": process, "deploymentId": DEPLOYMENT}
+            for proof in (PRICE_RETENTION, None, {}, {**PRICE_RETENTION, "routerSha256": "0" * 64}, {**PRICE_RETENTION, "extra": True}):
+                row["costObservation"]["priceRetention"] = proof
+                self.assertEqual(200 if proof == PRICE_RETENTION else 409,
+                                 (await self.request("/daswork/native-process:cost-adoption", value=value))[0])
+            row["costObservation"].pop("priceRetention")
+            self.assertEqual(200, (await self.request("/daswork/native-process:cost-adoption", value=value))[0])
+
+    async def test_cost_date_extension_crosses_ingress_only_with_exact_native_proof(self):
+        import litellm
+        from litellm.litellm_core_utils.llm_cost_calc import utils
+        from test_cost_adoption import DEPLOYMENT, SOURCE, router
+        from daswork_native_policy.app import _router_cost_adoption
+        with patch.object(litellm, "model_cost", copy.deepcopy(litellm.model_cost)):
+            actual = router()
+            legacy = _router_cost_adoption(actual, DEPLOYMENT, litellm.model_cost, SOURCE)
+            dates = {"weekday_timezone": "Asia/Shanghai", "off_peak_dates": ["2026-10-01"], "input_cost_per_token": 0.000001}
+            litellm.model_cost[DEPLOYMENT]["off_peak_pricing"] = dates
+            async def observed(identity):
+                return _router_cost_adoption(actual, identity, litellm.model_cost, SOURCE)
+            self.app = ProcessIngress(self.normal, self.control, cost_adoption=observed)
+            process = (await self.observe())["processId"]
+            value = {"schemaVersion": 1, "requestId": uuid(), "expectedProcessId": process, "deploymentId": DEPLOYMENT}
+            supported = hashlib.sha256(Path(utils.__file__).read_bytes()).hexdigest() == OFF_PEAK_DATES_SOURCE_SHA256
+            status, body = await self.request("/daswork/native-process:cost-adoption", value=value)
+            self.assertEqual(200 if supported else 409, status)
+            if supported:
+                self.assertEqual({"offPeakDatesV1": OFF_PEAK_DATES_SOURCE_SHA256}, body["adoption"]["costObservation"]["pricingExtensions"])
+            # Explicit response mutations test the private ingress contract, not source qualification.
+            for with_dates, proof in [(True, None), (True, {}), (True, {"offPeakDatesV1": "0" * 64}),
+                                     (True, {"offPeakDatesV1": OFF_PEAK_DATES_SOURCE_SHA256, "extra": True}),
+                                     (False, {"offPeakDatesV1": OFF_PEAK_DATES_SOURCE_SHA256})]:
+                row = copy.deepcopy(legacy)
+                if with_dates:
+                    row["costObservation"]["pricing"]["off_peak_pricing"] = dates
+                if proof is not None:
+                    row["costObservation"]["pricingExtensions"] = proof
+                async def mutated(identity):
+                    return row
+                self.app = ProcessIngress(self.normal, self.control, cost_adoption=mutated)
+                self.assertEqual(409, (await self.request("/daswork/native-process:cost-adoption", value=value))[0])
 
     async def test_observation_is_fresh_metadata_and_never_stops_serving(self):
         first, second = await self.observe(), await self.observe()
@@ -140,6 +221,51 @@ class ProcessTests(unittest.IsolatedAsyncioTestCase):
         with self.assertRaises(DenialUnavailable):
             _router_model_adoption(router, deployment)
 
+    async def test_credential_proof_is_private_fresh_and_binds_actual_native_loader(self):
+        import litellm
+        from litellm.utils import load_credentials_from_list
+        from daswork_native_policy.app import _router_credential_adoption
+        from test_credential import DEPLOYMENT, GOLDEN, MATERIAL, PROOF, credential, intent, router
+        actual = router()
+        async def adopted(deployment, challenge):
+            return _router_credential_adoption(actual, deployment, challenge, PROOF, load_credentials_from_list)
+        self.app = ProcessIngress(self.normal, self.control, credential_adoption=adopted)
+        process = (await self.observe())["processId"]
+        value = {"schemaVersion": 1, "requestId": uuid(), "expectedProcessId": process,
+                 "deploymentId": DEPLOYMENT, "contentProof": {"keyId": "v1", "intent": intent()}}
+        self.assertLessEqual(len(json.dumps(value).encode()), 1024)
+        with patch.object(litellm, "credential_list", [credential()]):
+            status, body = await self.request("/daswork/native-process:credential-adoption", value=value)
+            self.assertEqual(200, status)
+            self.assertEqual(process, body["processId"])
+            self.assertEqual(value["requestId"], body["requestId"])
+            self.assertEqual(GOLDEN, body["adoption"]["credentialProof"]["hash"])
+            self.assertNotIn(MATERIAL, json.dumps(body))
+            self.assertNotIn("api_key", json.dumps(body))
+            for changed in ({**value, "expectedProcessId": uuid()},
+                            {**value, "contentProof": {"keyId": "missing", "intent": intent()}},
+                            {**value, "contentProof": {**value["contentProof"], "hash": GOLDEN}}):
+                status, denied = await self.request("/daswork/native-process:credential-adoption", value=changed)
+                self.assertEqual(409, status)
+                self.assertEqual({"error": "NATIVE_PROCESS_CONTROL_UNKNOWN"}, denied)
+            self.assertEqual(401, (await self.request("/daswork/native-process:credential-adoption", value=value, key="wrong"))[0])
+            await self.quiesce(process)
+            self.assertEqual(409, (await self.request("/daswork/native-process:credential-adoption", value=value))[0])
+
+    async def test_credential_proof_cannot_outlive_concurrent_process_quiesce(self):
+        from test_credential import DEPLOYMENT, intent
+        process = (await self.observe())["processId"]
+        async def adopted(deployment, challenge):
+            self.control.snapshot(uuid(), process, uuid())
+            return None
+        self.app = ProcessIngress(self.normal, self.control, credential_adoption=adopted)
+        status, body = await self.request("/daswork/native-process:credential-adoption", value={
+            "schemaVersion": 1, "requestId": uuid(), "expectedProcessId": process,
+            "deploymentId": DEPLOYMENT, "contentProof": {"keyId": "v1", "intent": intent()},
+        })
+        self.assertEqual(409, status)
+        self.assertEqual({"error": "NATIVE_PROCESS_CONTROL_UNKNOWN"}, body)
+
     async def test_pinned_litellm_router_exposes_the_same_selected_row_without_inference(self):
         from litellm import Router
         deployment = uuid()
@@ -188,6 +314,7 @@ class ProcessTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(503, (await self.request("/model/new"))[0])
         self.assertEqual(503, (await self.request("/key/generate"))[0])
         self.assertEqual(503, (await self.request("/key/update"))[0])
+        self.assertEqual(503, (await self.request("/team/update"))[0])
         self.assertEqual(503, (await self.request("/credentials"))[0])
         self.assertEqual(200, (await self.request("/model/info", "GET"))[0])
         self.assertEqual(200, (await self.request("/spend/logs/v2", "GET"))[0])
@@ -195,6 +322,14 @@ class ProcessTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(200, (await self.request("/key/block"))[0])
         self.assertEqual(200, (await self.request("/credentials/dw-provider-42-c8", "DELETE"))[0])
         self.assertEqual(original, (await self.observe())["quiesceId"])
+
+    async def test_team_permission_update_requires_private_key_and_accepting_process(self):
+        self.assertEqual(200, (await self.request("/team/update", value={"team_id": "dw-team", "blocked": True}))[0])
+        self.assertEqual([("POST", "/team/update")], self.calls)
+        for method, path, key in (("POST", "/team/update", None), ("POST", "/team/update", "sk-wrong"),
+                                  ("PATCH", "/team/update", KEY), ("POST", "/team/unblock", KEY)):
+            self.assertNotEqual(200, (await self.request(path, method, key=key))[0])
+        self.assertEqual([("POST", "/team/update")], self.calls)
 
     async def test_live_stream_and_original_create_are_counted_until_handler_returns(self):
         entered = asyncio.Queue()
@@ -288,6 +423,23 @@ class ProcessTests(unittest.IsolatedAsyncioTestCase):
             self.assertEqual(200, (await self.request(path, method))[0], (method, path))
         self.assertEqual(len(READS | WRITES) + 2, len(self.calls))
 
+    async def test_organization_budget_update_uses_pinned_patch_and_native_authorization(self):
+        path = "/organization/update"
+        async def native(scope, receive, send):
+            authorized = (b"authorization", ("Bearer " + KEY).encode()) in scope["headers"]
+            await send({"type": "http.response.start", "status": 200 if authorized else 401, "headers": []})
+            await send({"type": "http.response.body", "body": b"native"})
+        self.native = native
+        self.assertEqual(200, (await self.request(path, "PATCH"))[0])
+        self.assertEqual(401, (await self.request(path, "PATCH", key="sk-wrong"))[0])
+        self.assertEqual([("PATCH", path), ("PATCH", path)], self.calls)
+        for method, alias in (("POST", path), ("PUT", path), ("PATCH", path + "/")):
+            self.assertEqual(404, (await self.request(alias, method))[0])
+        self.assertEqual(2, len(self.calls))
+        await self.quiesce((await self.observe())["processId"])
+        self.assertEqual(503, (await self.request(path, "PATCH"))[0])
+        self.assertEqual(2, len(self.calls))
+
     async def test_spend_v2_is_an_exact_read_only_management_route(self):
         query = b"api_key=" + b"a" * 64 + b"&request_id=native-call&page=1&page_size=2"
         seen = []
@@ -306,6 +458,21 @@ class ProcessTests(unittest.IsolatedAsyncioTestCase):
                              ("GET", "/spend/logs/ui"), ("GET", "/spend/logs/v2/")):
             self.assertEqual(404, (await self.request(path, method))[0], (method, path))
         self.assertEqual([("GET", "/spend/logs/v2", query)], seen)
+
+    async def test_cost_reload_requires_master_and_accepting_process_and_preserves_native_auth(self):
+        path = "/reload/model_cost_map"
+        for headers in ([], [(b"authorization", b"Bearer sk-wrong")],
+                        [(b"authorization", ("Bearer " + KEY).encode())] * 2):
+            self.assertEqual(401, (await self.request(path, headers=headers))[0])
+        self.assertEqual([], self.calls)
+        for method, alias in (("GET", path), ("POST", path + "/"), ("POST", "/reload/model_cost_map/extra")):
+            self.assertEqual(404, (await self.request(alias, method))[0])
+        self.assertEqual(200, (await self.request(path))[0])
+        self.assertEqual([("POST", path)], self.calls)
+        process = (await self.observe())["processId"]
+        await self.quiesce(process)
+        self.assertEqual(503, (await self.request(path))[0])
+        self.assertEqual([("POST", path)], self.calls)
 
     async def test_aliases_mounts_and_wrong_methods_do_not_reach_native(self):
         self.assertEqual(404, (await self.request("/v1/responses", raw_path=b"/v1/%72esponses"))[0])

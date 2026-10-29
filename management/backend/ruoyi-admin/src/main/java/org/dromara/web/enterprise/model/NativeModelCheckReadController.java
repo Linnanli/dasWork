@@ -34,6 +34,12 @@ public final class NativeModelCheckReadController {
         return R.ok(checks.read(sessions.requireAiAdmin(), operationId));
     }
 
+    @GetMapping(value = "/{operationId}/execution-key", headers = "X-Daswork-AI-Contract=LITELLM_NATIVE_V1")
+    public R<NativeModelCheckKeyDiagnostic.View> executionKey(@PathVariable String operationId) {
+        AiJson.query(Set.of());
+        return R.ok(checks.executionKey(sessions.requireAiAdmin(), operationId));
+    }
+
     @GetMapping(value = "/by-check-id/{checkId}", headers = "X-Daswork-AI-Contract=LITELLM_NATIVE_V1")
     public R<NativeModelCheckReadService.View> byCheckId(@PathVariable String checkId) {
         AiJson.query(Set.of());

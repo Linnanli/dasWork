@@ -1,0 +1,1926 @@
+{
+  "schemaVersion": 1,
+  "generatedAt": "2026-10-28T02:10:14.074Z",
+  "scope": "complete-production-workbench-native-java-http-pg-with-explicit-login-and-inference-fixtures",
+  "completedTurns": 0,
+  "scenario": "success",
+  "javaRefusal": false,
+  "javaPositive": true,
+  "javaEntries": true,
+  "javaRotation": false,
+  "javaRotationChain": false,
+  "coldRestartProbe": false,
+  "activeRestartProbe": false,
+  "concurrentTaskProbe": false,
+  "gitCommitProbe": false,
+  "scenarios": [],
+  "steerProbe": false,
+  "queuedFollowUpProbe": false,
+  "goalProbe": false,
+  "toolsProbe": false,
+  "autoCompactProbe": false,
+  "skillsProbe": false,
+  "pluginsProbe": true,
+  "longToolProbe": true,
+  "checks": [
+    {
+      "installedAccountPluginThroughWhitelist": true,
+      "configuredAccountMcpThroughWhitelist": true
+    }
+  ],
+  "ownerSnapshotReadRetries": 0,
+  "failures": [
+    "original App round 1\n\noriginal App round 1\n\nexpect(received).toBe(expected) // Object.is equality\n\nExpected: true\nReceived: false\n\nCall Log:\n- Timeout 400000ms exceeded while waiting on the predicate"
+  ],
+  "resourcesClosed": true,
+  "paidCalls": 0,
+  "costCny": "0.00",
+  "limitations": [
+    "Complete production Main, preload and original App run without replacing IPC handlers. Login bearer transport is a fixture; signed task/preparation/lifecycle services and PostgreSQL are actual Java.",
+    "Actual Java bootstrap, credentials, holds and native TLS gateway are used. Authentication, creation/catalog, supplier responses and CNY review are explicit local fixtures; no formal enterprise or supplier CNY acceptance is claimed.",
+    "No independent process attestation, production CA deployment or public release gate is claimed."
+  ],
+  "runtimeVersion": "codex-cli 0.158.0-alpha.2.1",
+  "diagnostic": {
+    "mainFailureStages": [
+      "[workbench-task] STARTING_FAILED"
+    ],
+    "stats": {
+      "registrationPosts": 1,
+      "registrationChallengePosts": 1,
+      "controlMutationPosts": 13,
+      "issuePosts": 1,
+      "claimPosts": 1,
+      "lifecyclePosts": 1,
+      "lifecycleGets": 0,
+      "renewalPosts": 0,
+      "replacementIssuePosts": 0,
+      "replacementClaimPosts": 0,
+      "taskPosts": 1,
+      "preparationPosts": 1,
+      "proofPosts": 1,
+      "upstreamCalls": 1
+    },
+    "fixtureFailures": [],
+    "nativeState": "UNKNOWN",
+    "activitySnapshotAvailable": false,
+    "nativeProcessCount": 3,
+    "liveNativeProcessCount": 2,
+    "gatewayOpenConnections": null,
+    "turnExpiresAt": null,
+    "deadlineTimes": {
+      "observedAt": null,
+      "expiresAt": null,
+      "gatewayConnectedAt": null,
+      "gatewayClosedAt": null,
+      "pendingHoldEnteredAt": null,
+      "pendingHoldClosedAt": null
+    },
+    "nativeTurns": [
+      {
+        "intent": {
+          "schemaVersion": 2,
+          "profile": "MAIN_NATIVE_TURN_V2",
+          "operationId": "dd1ce3b4-d8c5-4855-97f7-a4e481c0b14c",
+          "preparationOperationId": "271f5d90-c24c-4918-98e2-16d5b3346411",
+          "claimOperationId": "55e72888-0a59-442e-8006-01d8df5167d4",
+          "taskId": "1c3ddf1e-7b28-4e4e-987e-38e09a77f14e",
+          "nativeThreadId": "01a18045-e456-7c12-99d7-8a5a10d4f02e",
+          "sessionRef": "222c06af-d95b-4be4-a5b4-f76672c31417",
+          "executionInstanceId": "4c122507-06d9-4dde-92f5-6cec8ff01e0c",
+          "authVersion": "1",
+          "selection": {
+            "modelId": "100",
+            "revision": "1",
+            "priceRevision": "1",
+            "policyEpoch": "5",
+            "catalogVersion": "2",
+            "capabilityDigest": "2ad6309fa0d4e3d8a08a8c7cf8a7ca3aa531ef45363c4850792de34f4d26d39d"
+          },
+          "expiresAt": "2026-10-28T02:15:28.147Z",
+          "serverDeadline": {
+            "schemaVersion": 1,
+            "profile": "DESKTOP_TASK_EXECUTION_DEADLINE_V1",
+            "taskId": "1c3ddf1e-7b28-4e4e-987e-38e09a77f14e",
+            "taskVersion": "2",
+            "generation": "1",
+            "preparationOperationId": "271f5d90-c24c-4918-98e2-16d5b3346411",
+            "nativeThreadId": "01a18045-e456-7c12-99d7-8a5a10d4f02e",
+            "enterpriseId": "88dcbd40-8438-4730-837d-4c8e281f16cd",
+            "sessionRef": "222c06af-d95b-4be4-a5b4-f76672c31417",
+            "executionInstanceId": "4c122507-06d9-4dde-92f5-6cec8ff01e0c",
+            "observedAt": "2026-10-28T02:10:31.706934Z",
+            "expiresAt": "2026-10-28T02:20:28.050537Z",
+            "executionAuthorized": false,
+            "runtimeQualified": false
+          },
+          "authorityExpiresAt": "2026-10-28T02:20:27.985Z"
+        },
+        "state": "UNKNOWN",
+        "nativeTurnId": "01a18045-f934-72f1-a64e-0043e73dd254",
+        "confirmations": [],
+        "registrations": [
+          {
+            "original": {
+              "schemaVersion": 2,
+              "profile": "NATIVE_REQUEST_REGISTRATION_V2",
+              "id": "92005c98-62e2-45be-8b8b-a35498d245f0",
+              "serviceId": "diagnostic-fixture",
+              "gatewayId": "diagnostic-fixture-gateway",
+              "owner": {
+                "enterpriseId": "88dcbd40-8438-4730-837d-4c8e281f16cd",
+                "credentialId": "76fdf112-c825-4c9e-a9c9-43060aa65d96",
+                "logicalRequestId": "baa6dea2-d739-4a33-b7e2-36f062947c68",
+                "taskId": "1c3ddf1e-7b28-4e4e-987e-38e09a77f14e",
+                "generation": "1",
+                "taskVersion": "2",
+                "authVersion": "1",
+                "policyEpoch": "5",
+                "bindingId": "395df38a-c0cd-4a56-a2dd-bb5ec3d9aaff",
+                "leaseId": "1af97db9-4259-433f-b615-82b0a87b9962",
+                "leaseSequence": "1",
+                "sessionRef": "222c06af-d95b-4be4-a5b4-f76672c31417",
+                "executionInstanceId": "4c122507-06d9-4dde-92f5-6cec8ff01e0c",
+                "processGeneration": null,
+                "nativeThreadId": "01a18045-e456-7c12-99d7-8a5a10d4f02e",
+                "nativeKeyFingerprint": "0631f58f9aae00d2f28864bdeb2418b99b1c581d9654b2248f995a62b0ebccdc",
+                "proofKeyFingerprint": "1234ad525f7f725509a3c87419c6a4b36be9c83391098f7126bc81ee0122adea",
+                "publicKey": "MCowBQYDK2VwAyEAjOGciVoTCyza30+ZccklUOzv11WnIwxWKTHEgS8m33A=",
+                "expiresAt": "2026-10-28T02:15:28.147320Z"
+              },
+              "nativeTurnId": "01a18045-f934-72f1-a64e-0043e73dd254",
+              "route": "dw-model-100-r1-p1",
+              "requestDigest": "c694f297ee6e1610d6973d48b5241a38c3fe89287fc4bb028dd1297c2a7a7bf2",
+              "ownerHash": "8c02c5e2b03d8a5d58035447b1fa2a5028826a8ea4929b2e6d759219c8263f30",
+              "nonce": "aeb2d5895a0bc7f36abbc3e2d5148cced5df785f1cfe7c7344d579f888e23284",
+              "issuedAt": "2026-10-28T02:10:33.320110Z",
+              "expiresAt": "2026-10-28T02:10:43.320110Z",
+              "state": "REGISTERED",
+              "version": "1",
+              "confirmationHash": null
+            },
+            "confirmationHash": "882a03dd5b0133ab7b9c32dfbed70e1062260debf16b4fd34112720f326213bc",
+            "outcome": {
+              "schemaVersion": 2,
+              "profile": "NATIVE_REQUEST_SNAPSHOT_V2",
+              "registration": {
+                "schemaVersion": 2,
+                "profile": "NATIVE_REQUEST_REGISTRATION_V2",
+                "id": "92005c98-62e2-45be-8b8b-a35498d245f0",
+                "serviceId": "diagnostic-fixture",
+                "gatewayId": "diagnostic-fixture-gateway",
+                "owner": {
+                  "enterpriseId": "88dcbd40-8438-4730-837d-4c8e281f16cd",
+                  "credentialId": "76fdf112-c825-4c9e-a9c9-43060aa65d96",
+                  "logicalRequestId": "baa6dea2-d739-4a33-b7e2-36f062947c68",
+                  "taskId": "1c3ddf1e-7b28-4e4e-987e-38e09a77f14e",
+                  "generation": "1",
+                  "taskVersion": "2",
+                  "authVersion": "1",
+                  "policyEpoch": "5",
+                  "bindingId": "395df38a-c0cd-4a56-a2dd-bb5ec3d9aaff",
+                  "leaseId": "1af97db9-4259-433f-b615-82b0a87b9962",
+                  "leaseSequence": "1",
+                  "sessionRef": "222c06af-d95b-4be4-a5b4-f76672c31417",
+                  "executionInstanceId": "4c122507-06d9-4dde-92f5-6cec8ff01e0c",
+                  "processGeneration": null,
+                  "nativeThreadId": "01a18045-e456-7c12-99d7-8a5a10d4f02e",
+                  "nativeKeyFingerprint": "0631f58f9aae00d2f28864bdeb2418b99b1c581d9654b2248f995a62b0ebccdc",
+                  "proofKeyFingerprint": "1234ad525f7f725509a3c87419c6a4b36be9c83391098f7126bc81ee0122adea",
+                  "publicKey": "MCowBQYDK2VwAyEAjOGciVoTCyza30+ZccklUOzv11WnIwxWKTHEgS8m33A=",
+                  "expiresAt": "2026-10-28T02:15:28.147320Z"
+                },
+                "nativeTurnId": "01a18045-f934-72f1-a64e-0043e73dd254",
+                "route": "dw-model-100-r1-p1",
+                "requestDigest": "c694f297ee6e1610d6973d48b5241a38c3fe89287fc4bb028dd1297c2a7a7bf2",
+                "ownerHash": "8c02c5e2b03d8a5d58035447b1fa2a5028826a8ea4929b2e6d759219c8263f30",
+                "nonce": "aeb2d5895a0bc7f36abbc3e2d5148cced5df785f1cfe7c7344d579f888e23284",
+                "issuedAt": "2026-10-28T02:10:33.320110Z",
+                "expiresAt": "2026-10-28T02:10:43.320110Z",
+                "state": "PROVED",
+                "version": "2",
+                "confirmationHash": "882a03dd5b0133ab7b9c32dfbed70e1062260debf16b4fd34112720f326213bc"
+              },
+              "execution": {
+                "schemaVersion": 2,
+                "profile": "NATIVE_REQUEST_EXECUTION_V2",
+                "registrationId": "92005c98-62e2-45be-8b8b-a35498d245f0",
+                "serviceId": "diagnostic-fixture",
+                "gatewayId": "diagnostic-fixture-gateway",
+                "ownerHash": "8c02c5e2b03d8a5d58035447b1fa2a5028826a8ea4929b2e6d759219c8263f30",
+                "nativeTurnId": "01a18045-f934-72f1-a64e-0043e73dd254",
+                "requestDigest": "c694f297ee6e1610d6973d48b5241a38c3fe89287fc4bb028dd1297c2a7a7bf2",
+                "confirmationHash": "882a03dd5b0133ab7b9c32dfbed70e1062260debf16b4fd34112720f326213bc",
+                "state": "SEND_CLAIMED",
+                "version": "3",
+                "sendClaimedAt": "2026-10-28T02:10:34.285959Z"
+              }
+            }
+          }
+        ]
+      }
+    ],
+    "bootstrapObservation": {
+      "intentVersion": 2,
+      "subjectId": "42",
+      "sessionRef": "222c06af-d95b-4be4-a5b4-f76672c31417",
+      "executionInstanceId": "4c122507-06d9-4dde-92f5-6cec8ff01e0c",
+      "proofExpiresAt": "2026-10-28T02:25:01.603447Z",
+      "sessionExpiresAt": "2026-10-28T02:25:01.603447Z",
+      "configurationExpiresAt": "2026-10-28T02:11:24.049381Z"
+    },
+    "preparation": {
+      "schemaVersion": 1,
+      "profile": "DESKTOP_GENERATION_CREATE_V1",
+      "operationId": "271f5d90-c24c-4918-98e2-16d5b3346411",
+      "taskId": "1c3ddf1e-7b28-4e4e-987e-38e09a77f14e",
+      "enterpriseId": "88dcbd40-8438-4730-837d-4c8e281f16cd",
+      "sessionRef": "222c06af-d95b-4be4-a5b4-f76672c31417",
+      "executionInstanceId": "4c122507-06d9-4dde-92f5-6cec8ff01e0c",
+      "version": "2",
+      "expectedVersion": "1",
+      "nativeThreadId": "01a18045-e456-7c12-99d7-8a5a10d4f02e",
+      "bodyHash": "1bff474a0b8c4b9b3b8e65523840e35c0b0725bb6029e05f04b6ab4ed15e2379",
+      "createdAt": "2026-10-28T02:10:28.453764Z",
+      "runtimeQualified": false,
+      "executionAuthorized": false,
+      "state": "PREPARED",
+      "errorCode": null,
+      "httpStatus": 200,
+      "preparation": {
+        "generation": "1",
+        "bindingId": "395df38a-c0cd-4a56-a2dd-bb5ec3d9aaff",
+        "credentialId": "76fdf112-c825-4c9e-a9c9-43060aa65d96",
+        "credentialDeliveryId": "1472ba09-1c7a-4938-acc3-127ad96afc8d",
+        "credentialState": "ISSUING",
+        "lease": {
+          "id": "1af97db9-4259-433f-b615-82b0a87b9962",
+          "sequence": "1",
+          "issuedAt": "2026-10-28T02:10:28.147320Z",
+          "expiresAt": "2026-10-28T02:15:28.147320Z"
+        }
+      }
+    },
+    "credentials": [
+      {
+        "intent": {
+          "operationId": "2dd833a8-3c4b-41b3-9029-70b0d9d4b5ff",
+          "taskId": "1c3ddf1e-7b28-4e4e-987e-38e09a77f14e",
+          "expectedVersion": "2",
+          "preparationOperationId": "271f5d90-c24c-4918-98e2-16d5b3346411",
+          "action": "ISSUE",
+          "schemaVersion": 1,
+          "executionInstanceId": "4c122507-06d9-4dde-92f5-6cec8ff01e0c"
+        },
+        "receipt": {
+          "schemaVersion": 1,
+          "profile": "DESKTOP_CREDENTIAL_ISSUE_V1",
+          "operationId": "2dd833a8-3c4b-41b3-9029-70b0d9d4b5ff",
+          "enterpriseId": "88dcbd40-8438-4730-837d-4c8e281f16cd",
+          "action": "ISSUE",
+          "taskId": "1c3ddf1e-7b28-4e4e-987e-38e09a77f14e",
+          "sessionRef": "222c06af-d95b-4be4-a5b4-f76672c31417",
+          "executionInstanceId": "4c122507-06d9-4dde-92f5-6cec8ff01e0c",
+          "expectedVersion": "2",
+          "version": "2",
+          "preparationOperationId": "271f5d90-c24c-4918-98e2-16d5b3346411",
+          "bodyHash": "4446edd744e72a9f7a84b576f4a6b7fd4584cb090cfc04effefe9f0d93f5ba57",
+          "createdAt": "2026-10-28T02:10:29.128965Z",
+          "executionAuthorized": false,
+          "state": "ACCEPTED",
+          "errorCode": null,
+          "httpStatus": 200,
+          "credential": {
+            "id": "76fdf112-c825-4c9e-a9c9-43060aa65d96",
+            "deliveryId": "1472ba09-1c7a-4938-acc3-127ad96afc8d",
+            "state": "ACTIVE",
+            "version": "3",
+            "cleanupState": "NOT_REQUESTED"
+          }
+        },
+        "materialState": null
+      },
+      {
+        "intent": {
+          "operationId": "55e72888-0a59-442e-8006-01d8df5167d4",
+          "taskId": "1c3ddf1e-7b28-4e4e-987e-38e09a77f14e",
+          "expectedVersion": "2",
+          "preparationOperationId": "271f5d90-c24c-4918-98e2-16d5b3346411",
+          "action": "CLAIM",
+          "schemaVersion": 1,
+          "executionInstanceId": "4c122507-06d9-4dde-92f5-6cec8ff01e0c"
+        },
+        "receipt": {
+          "schemaVersion": 1,
+          "profile": "DESKTOP_CREDENTIAL_CLAIM_V1",
+          "operationId": "55e72888-0a59-442e-8006-01d8df5167d4",
+          "enterpriseId": "88dcbd40-8438-4730-837d-4c8e281f16cd",
+          "action": "CLAIM",
+          "taskId": "1c3ddf1e-7b28-4e4e-987e-38e09a77f14e",
+          "sessionRef": "222c06af-d95b-4be4-a5b4-f76672c31417",
+          "executionInstanceId": "4c122507-06d9-4dde-92f5-6cec8ff01e0c",
+          "expectedVersion": "2",
+          "version": "2",
+          "preparationOperationId": "271f5d90-c24c-4918-98e2-16d5b3346411",
+          "bodyHash": "d85fdb011c0d6e479e76cdbccf5a7ed59940fd2fb0e91cd81b4c92f564fe8b72",
+          "createdAt": "2026-10-28T02:10:30.581678Z",
+          "executionAuthorized": false,
+          "state": "ACCEPTED",
+          "errorCode": null,
+          "httpStatus": 200,
+          "credential": {
+            "id": "76fdf112-c825-4c9e-a9c9-43060aa65d96",
+            "deliveryId": "1472ba09-1c7a-4938-acc3-127ad96afc8d",
+            "state": "ACTIVE",
+            "version": "3",
+            "cleanupState": "NOT_REQUESTED"
+          }
+        },
+        "materialState": "CLEANUP_REQUIRED"
+      }
+    ],
+    "credentialObservations": [
+      {
+        "schemaVersion": 1,
+        "profile": "DESKTOP_CREDENTIAL_ISSUE_V1",
+        "operationId": "2dd833a8-3c4b-41b3-9029-70b0d9d4b5ff",
+        "enterpriseId": "88dcbd40-8438-4730-837d-4c8e281f16cd",
+        "action": "ISSUE",
+        "taskId": "1c3ddf1e-7b28-4e4e-987e-38e09a77f14e",
+        "sessionRef": "222c06af-d95b-4be4-a5b4-f76672c31417",
+        "executionInstanceId": "4c122507-06d9-4dde-92f5-6cec8ff01e0c",
+        "expectedVersion": "2",
+        "version": "2",
+        "preparationOperationId": "271f5d90-c24c-4918-98e2-16d5b3346411",
+        "bodyHash": "4446edd744e72a9f7a84b576f4a6b7fd4584cb090cfc04effefe9f0d93f5ba57",
+        "state": "ACCEPTED",
+        "errorCode": null,
+        "httpStatus": 200,
+        "createdAt": "2026-10-28T02:10:29.128965Z",
+        "executionAuthorized": false,
+        "credential": {
+          "id": "76fdf112-c825-4c9e-a9c9-43060aa65d96",
+          "deliveryId": "1472ba09-1c7a-4938-acc3-127ad96afc8d",
+          "state": "ACTIVE",
+          "cleanupState": "NOT_REQUESTED",
+          "version": "3"
+        }
+      },
+      {
+        "schemaVersion": 1,
+        "profile": "DESKTOP_CREDENTIAL_CLAIM_V1",
+        "operationId": "55e72888-0a59-442e-8006-01d8df5167d4",
+        "enterpriseId": "88dcbd40-8438-4730-837d-4c8e281f16cd",
+        "action": "CLAIM",
+        "taskId": "1c3ddf1e-7b28-4e4e-987e-38e09a77f14e",
+        "sessionRef": "222c06af-d95b-4be4-a5b4-f76672c31417",
+        "executionInstanceId": "4c122507-06d9-4dde-92f5-6cec8ff01e0c",
+        "expectedVersion": "2",
+        "version": "2",
+        "preparationOperationId": "271f5d90-c24c-4918-98e2-16d5b3346411",
+        "bodyHash": "d85fdb011c0d6e479e76cdbccf5a7ed59940fd2fb0e91cd81b4c92f564fe8b72",
+        "state": "ACCEPTED",
+        "errorCode": null,
+        "httpStatus": 200,
+        "createdAt": "2026-10-28T02:10:30.581678Z",
+        "executionAuthorized": false,
+        "credential": {
+          "id": "76fdf112-c825-4c9e-a9c9-43060aa65d96",
+          "deliveryId": "1472ba09-1c7a-4938-acc3-127ad96afc8d",
+          "state": "ACTIVE",
+          "cleanupState": "NOT_REQUESTED",
+          "version": "3"
+        }
+      },
+      {
+        "schemaVersion": 1,
+        "profile": "DESKTOP_CREDENTIAL_CLAIM_V1",
+        "operationId": "55e72888-0a59-442e-8006-01d8df5167d4",
+        "enterpriseId": "88dcbd40-8438-4730-837d-4c8e281f16cd",
+        "action": "CLAIM",
+        "taskId": "1c3ddf1e-7b28-4e4e-987e-38e09a77f14e",
+        "sessionRef": "222c06af-d95b-4be4-a5b4-f76672c31417",
+        "executionInstanceId": "4c122507-06d9-4dde-92f5-6cec8ff01e0c",
+        "expectedVersion": "2",
+        "version": "2",
+        "preparationOperationId": "271f5d90-c24c-4918-98e2-16d5b3346411",
+        "bodyHash": "d85fdb011c0d6e479e76cdbccf5a7ed59940fd2fb0e91cd81b4c92f564fe8b72",
+        "state": "ACCEPTED",
+        "errorCode": null,
+        "httpStatus": 200,
+        "createdAt": "2026-10-28T02:10:30.581678Z",
+        "executionAuthorized": false,
+        "credential": {
+          "id": "76fdf112-c825-4c9e-a9c9-43060aa65d96",
+          "deliveryId": "1472ba09-1c7a-4938-acc3-127ad96afc8d",
+          "state": "ACTIVE",
+          "cleanupState": "NOT_REQUESTED",
+          "version": "3"
+        }
+      }
+    ],
+    "holdObservations": [],
+    "registrationObservations": [
+      {
+        "schemaVersion": 2,
+        "profile": "NATIVE_REQUEST_REGISTRATION_DISCOVERY_V2",
+        "registrations": [
+          {
+            "schemaVersion": 2,
+            "profile": "NATIVE_REQUEST_REGISTRATION_V2",
+            "id": "92005c98-62e2-45be-8b8b-a35498d245f0",
+            "serviceId": "diagnostic-fixture",
+            "gatewayId": "diagnostic-fixture-gateway",
+            "owner": {
+              "enterpriseId": "88dcbd40-8438-4730-837d-4c8e281f16cd",
+              "credentialId": "76fdf112-c825-4c9e-a9c9-43060aa65d96",
+              "logicalRequestId": "baa6dea2-d739-4a33-b7e2-36f062947c68",
+              "taskId": "1c3ddf1e-7b28-4e4e-987e-38e09a77f14e",
+              "generation": "1",
+              "taskVersion": "2",
+              "authVersion": "1",
+              "policyEpoch": "5",
+              "bindingId": "395df38a-c0cd-4a56-a2dd-bb5ec3d9aaff",
+              "leaseId": "1af97db9-4259-433f-b615-82b0a87b9962",
+              "leaseSequence": "1",
+              "sessionRef": "222c06af-d95b-4be4-a5b4-f76672c31417",
+              "executionInstanceId": "4c122507-06d9-4dde-92f5-6cec8ff01e0c",
+              "processGeneration": null,
+              "nativeThreadId": "01a18045-e456-7c12-99d7-8a5a10d4f02e",
+              "nativeKeyFingerprint": "0631f58f9aae00d2f28864bdeb2418b99b1c581d9654b2248f995a62b0ebccdc",
+              "proofKeyFingerprint": "1234ad525f7f725509a3c87419c6a4b36be9c83391098f7126bc81ee0122adea",
+              "publicKey": "MCowBQYDK2VwAyEAjOGciVoTCyza30+ZccklUOzv11WnIwxWKTHEgS8m33A=",
+              "expiresAt": "2026-10-28T02:15:28.147320Z"
+            },
+            "nativeTurnId": "01a18045-f934-72f1-a64e-0043e73dd254",
+            "route": "dw-model-100-r1-p1",
+            "requestDigest": "c694f297ee6e1610d6973d48b5241a38c3fe89287fc4bb028dd1297c2a7a7bf2",
+            "ownerHash": "8c02c5e2b03d8a5d58035447b1fa2a5028826a8ea4929b2e6d759219c8263f30",
+            "nonce": "aeb2d5895a0bc7f36abbc3e2d5148cced5df785f1cfe7c7344d579f888e23284",
+            "issuedAt": "2026-10-28T02:10:33.320110Z",
+            "expiresAt": "2026-10-28T02:10:43.320110Z",
+            "state": "REGISTERED",
+            "version": "1",
+            "confirmationHash": null
+          }
+        ]
+      }
+    ],
+    "deadlineObservations": [
+      {
+        "schemaVersion": 1,
+        "profile": "DESKTOP_TASK_EXECUTION_DEADLINE_V1",
+        "taskId": "1c3ddf1e-7b28-4e4e-987e-38e09a77f14e",
+        "taskVersion": "2",
+        "generation": "1",
+        "preparationOperationId": "271f5d90-c24c-4918-98e2-16d5b3346411",
+        "nativeThreadId": "01a18045-e456-7c12-99d7-8a5a10d4f02e",
+        "enterpriseId": "88dcbd40-8438-4730-837d-4c8e281f16cd",
+        "sessionRef": "222c06af-d95b-4be4-a5b4-f76672c31417",
+        "executionInstanceId": "4c122507-06d9-4dde-92f5-6cec8ff01e0c",
+        "observedAt": "2026-10-28T02:10:31.706934Z",
+        "expiresAt": "2026-10-28T02:20:28.050537Z",
+        "executionAuthorized": false,
+        "runtimeQualified": false
+      }
+    ],
+    "controlHttpObservations": [
+      {
+        "method": "POST",
+        "path": "/desktop/ai/instances/challenges",
+        "status": 200,
+        "durationMillis": 169,
+        "noStore": false,
+        "noCache": false,
+        "nosniff": false
+      },
+      {
+        "method": "POST",
+        "path": "/desktop/ai/instances/registrations",
+        "status": 200,
+        "durationMillis": 66,
+        "noStore": false,
+        "noCache": false,
+        "nosniff": false
+      },
+      {
+        "method": "GET",
+        "path": "/desktop/ai/models",
+        "status": 200,
+        "durationMillis": 106,
+        "noStore": false,
+        "noCache": false,
+        "nosniff": false
+      },
+      {
+        "method": "GET",
+        "path": "/desktop/ai/models",
+        "status": 200,
+        "durationMillis": 188,
+        "noStore": false,
+        "noCache": false,
+        "nosniff": false
+      },
+      {
+        "method": "GET",
+        "path": "/desktop/ai/models",
+        "status": 200,
+        "durationMillis": 178,
+        "noStore": false,
+        "noCache": false,
+        "nosniff": false
+      },
+      {
+        "method": "GET",
+        "path": "/desktop/ai/models",
+        "status": 200,
+        "durationMillis": 122,
+        "noStore": false,
+        "noCache": false,
+        "nosniff": false
+      },
+      {
+        "method": "GET",
+        "path": "/desktop/ai/native-bootstrap-config",
+        "status": 200,
+        "durationMillis": 60,
+        "noStore": false,
+        "noCache": false,
+        "nosniff": false
+      },
+      {
+        "method": "POST",
+        "path": "/desktop/ai/tasks/challenges",
+        "status": 200,
+        "durationMillis": 117,
+        "noStore": false,
+        "noCache": false,
+        "nosniff": false
+      },
+      {
+        "method": "POST",
+        "path": "/desktop/ai/tasks",
+        "status": 200,
+        "durationMillis": 168,
+        "noStore": false,
+        "noCache": false,
+        "nosniff": false
+      },
+      {
+        "method": "GET",
+        "path": "/desktop/ai/models",
+        "status": 200,
+        "durationMillis": 95,
+        "noStore": false,
+        "noCache": false,
+        "nosniff": false
+      },
+      {
+        "method": "GET",
+        "path": "/desktop/ai/models",
+        "status": 200,
+        "durationMillis": 80,
+        "noStore": false,
+        "noCache": false,
+        "nosniff": false
+      },
+      {
+        "method": "GET",
+        "path": "/desktop/ai/tasks/1c3ddf1e-7b28-4e4e-987e-38e09a77f14e",
+        "status": 200,
+        "durationMillis": 32,
+        "noStore": false,
+        "noCache": false,
+        "nosniff": false
+      },
+      {
+        "method": "POST",
+        "path": "/desktop/ai/tasks/1c3ddf1e-7b28-4e4e-987e-38e09a77f14e/generations/challenges",
+        "status": 200,
+        "durationMillis": 102,
+        "noStore": false,
+        "noCache": false,
+        "nosniff": false
+      },
+      {
+        "method": "POST",
+        "path": "/desktop/ai/tasks/1c3ddf1e-7b28-4e4e-987e-38e09a77f14e/generations",
+        "status": 200,
+        "durationMillis": 714,
+        "noStore": false,
+        "noCache": false,
+        "nosniff": false
+      },
+      {
+        "method": "GET",
+        "path": "/desktop/ai/tasks/1c3ddf1e-7b28-4e4e-987e-38e09a77f14e",
+        "status": 200,
+        "durationMillis": 30,
+        "noStore": false,
+        "noCache": false,
+        "nosniff": false
+      },
+      {
+        "method": "POST",
+        "path": "/desktop/ai/tasks/1c3ddf1e-7b28-4e4e-987e-38e09a77f14e/credential-challenges",
+        "status": 200,
+        "durationMillis": 79,
+        "noStore": false,
+        "noCache": false,
+        "nosniff": false
+      },
+      {
+        "method": "POST",
+        "path": "/desktop/ai/tasks/1c3ddf1e-7b28-4e4e-987e-38e09a77f14e/credentials:issue",
+        "status": 200,
+        "durationMillis": 1060,
+        "noStore": false,
+        "noCache": false,
+        "nosniff": false
+      },
+      {
+        "method": "GET",
+        "path": "/desktop/ai/tasks/1c3ddf1e-7b28-4e4e-987e-38e09a77f14e",
+        "status": 200,
+        "durationMillis": 35,
+        "noStore": false,
+        "noCache": false,
+        "nosniff": false
+      },
+      {
+        "method": "GET",
+        "path": "/desktop/ai/credential-operations/2dd833a8-3c4b-41b3-9029-70b0d9d4b5ff",
+        "status": 200,
+        "durationMillis": 23,
+        "noStore": false,
+        "noCache": false,
+        "nosniff": false
+      },
+      {
+        "method": "POST",
+        "path": "/desktop/ai/tasks/1c3ddf1e-7b28-4e4e-987e-38e09a77f14e/credential-challenges",
+        "status": 200,
+        "durationMillis": 60,
+        "noStore": false,
+        "noCache": false,
+        "nosniff": false
+      },
+      {
+        "method": "POST",
+        "path": "/desktop/ai/tasks/1c3ddf1e-7b28-4e4e-987e-38e09a77f14e/credentials:claim",
+        "status": 200,
+        "durationMillis": 598,
+        "noStore": true,
+        "noCache": true,
+        "nosniff": true
+      },
+      {
+        "method": "GET",
+        "path": "/desktop/ai/credential-operations/55e72888-0a59-442e-8006-01d8df5167d4",
+        "status": 200,
+        "durationMillis": 34,
+        "noStore": false,
+        "noCache": false,
+        "nosniff": false
+      },
+      {
+        "method": "GET",
+        "path": "/desktop/ai/models",
+        "status": 200,
+        "durationMillis": 67,
+        "noStore": false,
+        "noCache": false,
+        "nosniff": false
+      },
+      {
+        "method": "GET",
+        "path": "/desktop/ai/models",
+        "status": 200,
+        "durationMillis": 79,
+        "noStore": false,
+        "noCache": false,
+        "nosniff": false
+      },
+      {
+        "method": "GET",
+        "path": "/desktop/ai/tasks/1c3ddf1e-7b28-4e4e-987e-38e09a77f14e",
+        "status": 200,
+        "durationMillis": 24,
+        "noStore": false,
+        "noCache": false,
+        "nosniff": false
+      },
+      {
+        "method": "GET",
+        "path": "/desktop/ai/credential-operations/55e72888-0a59-442e-8006-01d8df5167d4",
+        "status": 200,
+        "durationMillis": 35,
+        "noStore": false,
+        "noCache": false,
+        "nosniff": false
+      },
+      {
+        "method": "GET",
+        "path": "/desktop/ai/tasks/1c3ddf1e-7b28-4e4e-987e-38e09a77f14e/execution-deadline",
+        "status": 200,
+        "durationMillis": 71,
+        "noStore": false,
+        "noCache": false,
+        "nosniff": false
+      },
+      {
+        "method": "GET",
+        "path": "/desktop/ai/native-request-registrations",
+        "status": 200,
+        "durationMillis": 83,
+        "noStore": false,
+        "noCache": false,
+        "nosniff": false
+      },
+      {
+        "method": "GET",
+        "path": "/desktop/ai/native-request-registrations",
+        "status": 200,
+        "durationMillis": 63,
+        "noStore": false,
+        "noCache": false,
+        "nosniff": false
+      },
+      {
+        "method": "GET",
+        "path": "/desktop/ai/native-request-registrations",
+        "status": 200,
+        "durationMillis": 67,
+        "noStore": false,
+        "noCache": false,
+        "nosniff": false
+      },
+      {
+        "method": "GET",
+        "path": "/desktop/ai/native-request-registrations",
+        "status": 200,
+        "durationMillis": 40,
+        "noStore": false,
+        "noCache": false,
+        "nosniff": false
+      },
+      {
+        "method": "GET",
+        "path": "/desktop/ai/native-request-registrations/92005c98-62e2-45be-8b8b-a35498d245f0",
+        "status": 200,
+        "durationMillis": 40,
+        "noStore": false,
+        "noCache": false,
+        "nosniff": false
+      },
+      {
+        "method": "POST",
+        "path": "/desktop/ai/native-request-registrations/92005c98-62e2-45be-8b8b-a35498d245f0:prove",
+        "status": 200,
+        "durationMillis": 60,
+        "noStore": false,
+        "noCache": false,
+        "nosniff": false
+      },
+      {
+        "method": "GET",
+        "path": "/desktop/ai/native-request-registrations/92005c98-62e2-45be-8b8b-a35498d245f0",
+        "status": 200,
+        "durationMillis": 24,
+        "noStore": false,
+        "noCache": false,
+        "nosniff": false
+      },
+      {
+        "method": "GET",
+        "path": "/desktop/ai/native-request-registrations/92005c98-62e2-45be-8b8b-a35498d245f0",
+        "status": 200,
+        "durationMillis": 35,
+        "noStore": false,
+        "noCache": false,
+        "nosniff": false
+      },
+      {
+        "method": "GET",
+        "path": "/desktop/ai/native-request-registrations",
+        "status": 200,
+        "durationMillis": 63,
+        "noStore": false,
+        "noCache": false,
+        "nosniff": false
+      },
+      {
+        "method": "GET",
+        "path": "/desktop/ai/native-request-registrations/92005c98-62e2-45be-8b8b-a35498d245f0",
+        "status": 200,
+        "durationMillis": 40,
+        "noStore": false,
+        "noCache": false,
+        "nosniff": false
+      },
+      {
+        "method": "GET",
+        "path": "/desktop/ai/native-request-registrations",
+        "status": 200,
+        "durationMillis": 137,
+        "noStore": false,
+        "noCache": false,
+        "nosniff": false
+      },
+      {
+        "method": "GET",
+        "path": "/desktop/ai/native-request-registrations/92005c98-62e2-45be-8b8b-a35498d245f0",
+        "status": 200,
+        "durationMillis": 56,
+        "noStore": false,
+        "noCache": false,
+        "nosniff": false
+      },
+      {
+        "method": "GET",
+        "path": "/desktop/ai/native-request-registrations",
+        "status": 200,
+        "durationMillis": 89,
+        "noStore": false,
+        "noCache": false,
+        "nosniff": false
+      },
+      {
+        "method": "GET",
+        "path": "/desktop/ai/native-request-registrations",
+        "status": 200,
+        "durationMillis": 54,
+        "noStore": false,
+        "noCache": false,
+        "nosniff": false
+      },
+      {
+        "method": "GET",
+        "path": "/desktop/ai/native-request-registrations",
+        "status": 200,
+        "durationMillis": 37,
+        "noStore": false,
+        "noCache": false,
+        "nosniff": false
+      },
+      {
+        "method": "GET",
+        "path": "/desktop/ai/native-request-registrations",
+        "status": 200,
+        "durationMillis": 36,
+        "noStore": false,
+        "noCache": false,
+        "nosniff": false
+      },
+      {
+        "method": "GET",
+        "path": "/desktop/ai/native-request-registrations",
+        "status": 200,
+        "durationMillis": 58,
+        "noStore": false,
+        "noCache": false,
+        "nosniff": false
+      },
+      {
+        "method": "GET",
+        "path": "/desktop/ai/native-request-registrations",
+        "status": 200,
+        "durationMillis": 38,
+        "noStore": false,
+        "noCache": false,
+        "nosniff": false
+      },
+      {
+        "method": "GET",
+        "path": "/desktop/ai/native-request-registrations",
+        "status": 200,
+        "durationMillis": 37,
+        "noStore": false,
+        "noCache": false,
+        "nosniff": false
+      },
+      {
+        "method": "GET",
+        "path": "/desktop/ai/native-request-registrations",
+        "status": 200,
+        "durationMillis": 34,
+        "noStore": false,
+        "noCache": false,
+        "nosniff": false
+      },
+      {
+        "method": "GET",
+        "path": "/desktop/ai/native-request-registrations",
+        "status": 200,
+        "durationMillis": 40,
+        "noStore": false,
+        "noCache": false,
+        "nosniff": false
+      },
+      {
+        "method": "GET",
+        "path": "/desktop/ai/native-request-registrations",
+        "status": 200,
+        "durationMillis": 33,
+        "noStore": false,
+        "noCache": false,
+        "nosniff": false
+      },
+      {
+        "method": "GET",
+        "path": "/desktop/ai/native-request-registrations",
+        "status": 200,
+        "durationMillis": 26,
+        "noStore": false,
+        "noCache": false,
+        "nosniff": false
+      },
+      {
+        "method": "GET",
+        "path": "/desktop/ai/native-request-registrations",
+        "status": 200,
+        "durationMillis": 54,
+        "noStore": false,
+        "noCache": false,
+        "nosniff": false
+      },
+      {
+        "method": "GET",
+        "path": "/desktop/ai/native-request-registrations",
+        "status": 200,
+        "durationMillis": 42,
+        "noStore": false,
+        "noCache": false,
+        "nosniff": false
+      },
+      {
+        "method": "GET",
+        "path": "/desktop/ai/native-request-registrations",
+        "status": 200,
+        "durationMillis": 43,
+        "noStore": false,
+        "noCache": false,
+        "nosniff": false
+      },
+      {
+        "method": "GET",
+        "path": "/desktop/ai/native-request-registrations",
+        "status": 200,
+        "durationMillis": 93,
+        "noStore": false,
+        "noCache": false,
+        "nosniff": false
+      },
+      {
+        "method": "GET",
+        "path": "/desktop/ai/native-request-registrations",
+        "status": 200,
+        "durationMillis": 45,
+        "noStore": false,
+        "noCache": false,
+        "nosniff": false
+      },
+      {
+        "method": "GET",
+        "path": "/desktop/ai/native-request-registrations",
+        "status": 200,
+        "durationMillis": 57,
+        "noStore": false,
+        "noCache": false,
+        "nosniff": false
+      },
+      {
+        "method": "GET",
+        "path": "/desktop/ai/native-request-registrations",
+        "status": 200,
+        "durationMillis": 22,
+        "noStore": false,
+        "noCache": false,
+        "nosniff": false
+      },
+      {
+        "method": "GET",
+        "path": "/desktop/ai/native-request-registrations",
+        "status": 200,
+        "durationMillis": 21,
+        "noStore": false,
+        "noCache": false,
+        "nosniff": false
+      },
+      {
+        "method": "GET",
+        "path": "/desktop/ai/native-request-registrations",
+        "status": 200,
+        "durationMillis": 39,
+        "noStore": false,
+        "noCache": false,
+        "nosniff": false
+      },
+      {
+        "method": "GET",
+        "path": "/desktop/ai/native-request-registrations",
+        "status": 200,
+        "durationMillis": 45,
+        "noStore": false,
+        "noCache": false,
+        "nosniff": false
+      },
+      {
+        "method": "GET",
+        "path": "/desktop/ai/native-request-registrations",
+        "status": 200,
+        "durationMillis": 38,
+        "noStore": false,
+        "noCache": false,
+        "nosniff": false
+      },
+      {
+        "method": "GET",
+        "path": "/desktop/ai/native-request-registrations",
+        "status": 200,
+        "durationMillis": 27,
+        "noStore": false,
+        "noCache": false,
+        "nosniff": false
+      },
+      {
+        "method": "GET",
+        "path": "/desktop/ai/native-request-registrations",
+        "status": 200,
+        "durationMillis": 37,
+        "noStore": false,
+        "noCache": false,
+        "nosniff": false
+      },
+      {
+        "method": "GET",
+        "path": "/desktop/ai/native-request-registrations",
+        "status": 200,
+        "durationMillis": 226,
+        "noStore": false,
+        "noCache": false,
+        "nosniff": false
+      },
+      {
+        "method": "GET",
+        "path": "/desktop/ai/native-request-registrations",
+        "status": 200,
+        "durationMillis": 39,
+        "noStore": false,
+        "noCache": false,
+        "nosniff": false
+      },
+      {
+        "method": "GET",
+        "path": "/desktop/ai/native-request-registrations",
+        "status": 200,
+        "durationMillis": 57,
+        "noStore": false,
+        "noCache": false,
+        "nosniff": false
+      },
+      {
+        "method": "GET",
+        "path": "/desktop/ai/native-request-registrations",
+        "status": 200,
+        "durationMillis": 26,
+        "noStore": false,
+        "noCache": false,
+        "nosniff": false
+      },
+      {
+        "method": "GET",
+        "path": "/desktop/ai/native-request-registrations",
+        "status": 200,
+        "durationMillis": 35,
+        "noStore": false,
+        "noCache": false,
+        "nosniff": false
+      },
+      {
+        "method": "GET",
+        "path": "/desktop/ai/native-request-registrations",
+        "status": 200,
+        "durationMillis": 21,
+        "noStore": false,
+        "noCache": false,
+        "nosniff": false
+      },
+      {
+        "method": "GET",
+        "path": "/desktop/ai/native-request-registrations",
+        "status": 200,
+        "durationMillis": 41,
+        "noStore": false,
+        "noCache": false,
+        "nosniff": false
+      },
+      {
+        "method": "GET",
+        "path": "/desktop/ai/native-request-registrations",
+        "status": 200,
+        "durationMillis": 50,
+        "noStore": false,
+        "noCache": false,
+        "nosniff": false
+      },
+      {
+        "method": "GET",
+        "path": "/desktop/ai/native-request-registrations",
+        "status": 200,
+        "durationMillis": 56,
+        "noStore": false,
+        "noCache": false,
+        "nosniff": false
+      },
+      {
+        "method": "GET",
+        "path": "/desktop/ai/native-request-registrations",
+        "status": 200,
+        "durationMillis": 36,
+        "noStore": false,
+        "noCache": false,
+        "nosniff": false
+      },
+      {
+        "method": "GET",
+        "path": "/desktop/ai/native-request-registrations",
+        "status": 200,
+        "durationMillis": 47,
+        "noStore": false,
+        "noCache": false,
+        "nosniff": false
+      },
+      {
+        "method": "GET",
+        "path": "/desktop/ai/native-request-registrations",
+        "status": 200,
+        "durationMillis": 36,
+        "noStore": false,
+        "noCache": false,
+        "nosniff": false
+      },
+      {
+        "method": "GET",
+        "path": "/desktop/ai/native-request-registrations",
+        "status": 200,
+        "durationMillis": 44,
+        "noStore": false,
+        "noCache": false,
+        "nosniff": false
+      },
+      {
+        "method": "GET",
+        "path": "/desktop/ai/native-request-registrations",
+        "status": 200,
+        "durationMillis": 31,
+        "noStore": false,
+        "noCache": false,
+        "nosniff": false
+      },
+      {
+        "method": "GET",
+        "path": "/desktop/ai/native-request-registrations",
+        "status": 200,
+        "durationMillis": 28,
+        "noStore": false,
+        "noCache": false,
+        "nosniff": false
+      },
+      {
+        "method": "GET",
+        "path": "/desktop/ai/native-request-registrations",
+        "status": 200,
+        "durationMillis": 31,
+        "noStore": false,
+        "noCache": false,
+        "nosniff": false
+      },
+      {
+        "method": "GET",
+        "path": "/desktop/ai/native-request-registrations",
+        "status": 200,
+        "durationMillis": 28,
+        "noStore": false,
+        "noCache": false,
+        "nosniff": false
+      },
+      {
+        "method": "GET",
+        "path": "/desktop/ai/native-request-registrations",
+        "status": 200,
+        "durationMillis": 30,
+        "noStore": false,
+        "noCache": false,
+        "nosniff": false
+      },
+      {
+        "method": "GET",
+        "path": "/desktop/ai/native-request-registrations",
+        "status": 200,
+        "durationMillis": 33,
+        "noStore": false,
+        "noCache": false,
+        "nosniff": false
+      },
+      {
+        "method": "GET",
+        "path": "/desktop/ai/native-request-registrations",
+        "status": 200,
+        "durationMillis": 21,
+        "noStore": false,
+        "noCache": false,
+        "nosniff": false
+      },
+      {
+        "method": "GET",
+        "path": "/desktop/ai/native-request-registrations",
+        "status": 200,
+        "durationMillis": 23,
+        "noStore": false,
+        "noCache": false,
+        "nosniff": false
+      },
+      {
+        "method": "GET",
+        "path": "/desktop/ai/native-request-registrations",
+        "status": 200,
+        "durationMillis": 26,
+        "noStore": false,
+        "noCache": false,
+        "nosniff": false
+      },
+      {
+        "method": "GET",
+        "path": "/desktop/ai/native-request-registrations",
+        "status": 200,
+        "durationMillis": 30,
+        "noStore": false,
+        "noCache": false,
+        "nosniff": false
+      },
+      {
+        "method": "GET",
+        "path": "/desktop/ai/native-request-registrations",
+        "status": 200,
+        "durationMillis": 37,
+        "noStore": false,
+        "noCache": false,
+        "nosniff": false
+      },
+      {
+        "method": "GET",
+        "path": "/desktop/ai/native-request-registrations",
+        "status": 200,
+        "durationMillis": 52,
+        "noStore": false,
+        "noCache": false,
+        "nosniff": false
+      },
+      {
+        "method": "GET",
+        "path": "/desktop/ai/native-request-registrations",
+        "status": 200,
+        "durationMillis": 33,
+        "noStore": false,
+        "noCache": false,
+        "nosniff": false
+      },
+      {
+        "method": "GET",
+        "path": "/desktop/ai/native-request-registrations",
+        "status": 200,
+        "durationMillis": 51,
+        "noStore": false,
+        "noCache": false,
+        "nosniff": false
+      },
+      {
+        "method": "GET",
+        "path": "/desktop/ai/native-request-registrations",
+        "status": 200,
+        "durationMillis": 41,
+        "noStore": false,
+        "noCache": false,
+        "nosniff": false
+      },
+      {
+        "method": "GET",
+        "path": "/desktop/ai/native-request-registrations",
+        "status": 200,
+        "durationMillis": 34,
+        "noStore": false,
+        "noCache": false,
+        "nosniff": false
+      },
+      {
+        "method": "GET",
+        "path": "/desktop/ai/native-request-registrations",
+        "status": 200,
+        "durationMillis": 41,
+        "noStore": false,
+        "noCache": false,
+        "nosniff": false
+      },
+      {
+        "method": "GET",
+        "path": "/desktop/ai/native-request-registrations",
+        "status": 200,
+        "durationMillis": 22,
+        "noStore": false,
+        "noCache": false,
+        "nosniff": false
+      },
+      {
+        "method": "GET",
+        "path": "/desktop/ai/native-request-registrations",
+        "status": 200,
+        "durationMillis": 25,
+        "noStore": false,
+        "noCache": false,
+        "nosniff": false
+      },
+      {
+        "method": "GET",
+        "path": "/desktop/ai/native-request-registrations",
+        "status": 200,
+        "durationMillis": 27,
+        "noStore": false,
+        "noCache": false,
+        "nosniff": false
+      },
+      {
+        "method": "GET",
+        "path": "/desktop/ai/native-request-registrations",
+        "status": 200,
+        "durationMillis": 42,
+        "noStore": false,
+        "noCache": false,
+        "nosniff": false
+      },
+      {
+        "method": "GET",
+        "path": "/desktop/ai/native-request-registrations",
+        "status": 200,
+        "durationMillis": 50,
+        "noStore": false,
+        "noCache": false,
+        "nosniff": false
+      },
+      {
+        "method": "GET",
+        "path": "/desktop/ai/native-request-registrations",
+        "status": 200,
+        "durationMillis": 25,
+        "noStore": false,
+        "noCache": false,
+        "nosniff": false
+      },
+      {
+        "method": "GET",
+        "path": "/desktop/ai/native-request-registrations",
+        "status": 200,
+        "durationMillis": 40,
+        "noStore": false,
+        "noCache": false,
+        "nosniff": false
+      },
+      {
+        "method": "GET",
+        "path": "/desktop/ai/native-request-registrations",
+        "status": 200,
+        "durationMillis": 46,
+        "noStore": false,
+        "noCache": false,
+        "nosniff": false
+      },
+      {
+        "method": "GET",
+        "path": "/desktop/ai/native-request-registrations",
+        "status": 200,
+        "durationMillis": 39,
+        "noStore": false,
+        "noCache": false,
+        "nosniff": false
+      },
+      {
+        "method": "GET",
+        "path": "/desktop/ai/native-request-registrations",
+        "status": 200,
+        "durationMillis": 49,
+        "noStore": false,
+        "noCache": false,
+        "nosniff": false
+      },
+      {
+        "method": "GET",
+        "path": "/desktop/ai/native-request-registrations",
+        "status": 200,
+        "durationMillis": 40,
+        "noStore": false,
+        "noCache": false,
+        "nosniff": false
+      },
+      {
+        "method": "GET",
+        "path": "/desktop/ai/native-request-registrations",
+        "status": 200,
+        "durationMillis": 106,
+        "noStore": false,
+        "noCache": false,
+        "nosniff": false
+      },
+      {
+        "method": "GET",
+        "path": "/desktop/ai/native-request-registrations",
+        "status": 200,
+        "durationMillis": 42,
+        "noStore": false,
+        "noCache": false,
+        "nosniff": false
+      },
+      {
+        "method": "GET",
+        "path": "/desktop/ai/native-request-registrations",
+        "status": 200,
+        "durationMillis": 51,
+        "noStore": false,
+        "noCache": false,
+        "nosniff": false
+      },
+      {
+        "method": "GET",
+        "path": "/desktop/ai/native-request-registrations",
+        "status": 200,
+        "durationMillis": 32,
+        "noStore": false,
+        "noCache": false,
+        "nosniff": false
+      },
+      {
+        "method": "GET",
+        "path": "/desktop/ai/native-request-registrations",
+        "status": 200,
+        "durationMillis": 28,
+        "noStore": false,
+        "noCache": false,
+        "nosniff": false
+      },
+      {
+        "method": "GET",
+        "path": "/desktop/ai/native-request-registrations",
+        "status": 200,
+        "durationMillis": 41,
+        "noStore": false,
+        "noCache": false,
+        "nosniff": false
+      },
+      {
+        "method": "GET",
+        "path": "/desktop/ai/native-request-registrations",
+        "status": 200,
+        "durationMillis": 67,
+        "noStore": false,
+        "noCache": false,
+        "nosniff": false
+      },
+      {
+        "method": "GET",
+        "path": "/desktop/ai/native-request-registrations",
+        "status": 200,
+        "durationMillis": 35,
+        "noStore": false,
+        "noCache": false,
+        "nosniff": false
+      },
+      {
+        "method": "GET",
+        "path": "/desktop/ai/native-request-registrations",
+        "status": 200,
+        "durationMillis": 32,
+        "noStore": false,
+        "noCache": false,
+        "nosniff": false
+      },
+      {
+        "method": "GET",
+        "path": "/desktop/ai/native-request-registrations",
+        "status": 200,
+        "durationMillis": 92,
+        "noStore": false,
+        "noCache": false,
+        "nosniff": false
+      },
+      {
+        "method": "GET",
+        "path": "/desktop/ai/native-request-registrations",
+        "status": 200,
+        "durationMillis": 101,
+        "noStore": false,
+        "noCache": false,
+        "nosniff": false
+      },
+      {
+        "method": "GET",
+        "path": "/desktop/ai/native-request-registrations",
+        "status": 200,
+        "durationMillis": 252,
+        "noStore": false,
+        "noCache": false,
+        "nosniff": false
+      },
+      {
+        "method": "GET",
+        "path": "/desktop/ai/native-request-registrations",
+        "status": 200,
+        "durationMillis": 195,
+        "noStore": false,
+        "noCache": false,
+        "nosniff": false
+      },
+      {
+        "method": "GET",
+        "path": "/desktop/ai/native-request-registrations",
+        "status": 200,
+        "durationMillis": 84,
+        "noStore": false,
+        "noCache": false,
+        "nosniff": false
+      },
+      {
+        "method": "GET",
+        "path": "/desktop/ai/native-request-registrations",
+        "status": 200,
+        "durationMillis": 62,
+        "noStore": false,
+        "noCache": false,
+        "nosniff": false
+      },
+      {
+        "method": "GET",
+        "path": "/desktop/ai/native-request-registrations",
+        "status": 200,
+        "durationMillis": 50,
+        "noStore": false,
+        "noCache": false,
+        "nosniff": false
+      },
+      {
+        "method": "GET",
+        "path": "/desktop/ai/native-request-registrations",
+        "status": 200,
+        "durationMillis": 57,
+        "noStore": false,
+        "noCache": false,
+        "nosniff": false
+      },
+      {
+        "method": "GET",
+        "path": "/desktop/ai/native-request-registrations",
+        "status": 200,
+        "durationMillis": 50,
+        "noStore": false,
+        "noCache": false,
+        "nosniff": false
+      },
+      {
+        "method": "GET",
+        "path": "/desktop/ai/native-request-registrations",
+        "status": 200,
+        "durationMillis": 54,
+        "noStore": false,
+        "noCache": false,
+        "nosniff": false
+      },
+      {
+        "method": "GET",
+        "path": "/desktop/ai/native-request-registrations",
+        "status": 200,
+        "durationMillis": 55,
+        "noStore": false,
+        "noCache": false,
+        "nosniff": false
+      },
+      {
+        "method": "GET",
+        "path": "/desktop/ai/native-request-registrations",
+        "status": 200,
+        "durationMillis": 70,
+        "noStore": false,
+        "noCache": false,
+        "nosniff": false
+      },
+      {
+        "method": "GET",
+        "path": "/desktop/ai/native-request-registrations",
+        "status": 200,
+        "durationMillis": 187,
+        "noStore": false,
+        "noCache": false,
+        "nosniff": false
+      },
+      {
+        "method": "GET",
+        "path": "/desktop/ai/native-request-registrations",
+        "status": 200,
+        "durationMillis": 146,
+        "noStore": false,
+        "noCache": false,
+        "nosniff": false
+      },
+      {
+        "method": "GET",
+        "path": "/desktop/ai/native-request-registrations",
+        "status": 200,
+        "durationMillis": 58,
+        "noStore": false,
+        "noCache": false,
+        "nosniff": false
+      },
+      {
+        "method": "GET",
+        "path": "/desktop/ai/native-request-registrations",
+        "status": 200,
+        "durationMillis": 141,
+        "noStore": false,
+        "noCache": false,
+        "nosniff": false
+      },
+      {
+        "method": "GET",
+        "path": "/desktop/ai/native-request-registrations",
+        "status": 200,
+        "durationMillis": 57,
+        "noStore": false,
+        "noCache": false,
+        "nosniff": false
+      },
+      {
+        "method": "GET",
+        "path": "/desktop/ai/native-request-registrations",
+        "status": 200,
+        "durationMillis": 63,
+        "noStore": false,
+        "noCache": false,
+        "nosniff": false
+      },
+      {
+        "method": "GET",
+        "path": "/desktop/ai/native-request-registrations",
+        "status": 200,
+        "durationMillis": 41,
+        "noStore": false,
+        "noCache": false,
+        "nosniff": false
+      },
+      {
+        "method": "GET",
+        "path": "/desktop/ai/native-request-registrations",
+        "status": 200,
+        "durationMillis": 76,
+        "noStore": false,
+        "noCache": false,
+        "nosniff": false
+      },
+      {
+        "method": "GET",
+        "path": "/desktop/ai/native-request-registrations",
+        "status": 200,
+        "durationMillis": 77,
+        "noStore": false,
+        "noCache": false,
+        "nosniff": false
+      },
+      {
+        "method": "GET",
+        "path": "/desktop/ai/native-request-registrations",
+        "status": 200,
+        "durationMillis": 84,
+        "noStore": false,
+        "noCache": false,
+        "nosniff": false
+      },
+      {
+        "method": "GET",
+        "path": "/desktop/ai/native-request-registrations",
+        "status": 200,
+        "durationMillis": 59,
+        "noStore": false,
+        "noCache": false,
+        "nosniff": false
+      },
+      {
+        "method": "GET",
+        "path": "/desktop/ai/native-request-registrations",
+        "status": 200,
+        "durationMillis": 103,
+        "noStore": false,
+        "noCache": false,
+        "nosniff": false
+      },
+      {
+        "method": "GET",
+        "path": "/desktop/ai/native-request-registrations",
+        "status": 200,
+        "durationMillis": 48,
+        "noStore": false,
+        "noCache": false,
+        "nosniff": false
+      },
+      {
+        "method": "GET",
+        "path": "/desktop/ai/native-request-registrations",
+        "status": 200,
+        "durationMillis": 57,
+        "noStore": false,
+        "noCache": false,
+        "nosniff": false
+      },
+      {
+        "method": "GET",
+        "path": "/desktop/ai/native-request-registrations",
+        "status": 200,
+        "durationMillis": 64,
+        "noStore": false,
+        "noCache": false,
+        "nosniff": false
+      },
+      {
+        "method": "GET",
+        "path": "/desktop/ai/native-request-registrations",
+        "status": 200,
+        "durationMillis": 119,
+        "noStore": false,
+        "noCache": false,
+        "nosniff": false
+      },
+      {
+        "method": "GET",
+        "path": "/desktop/ai/native-request-registrations",
+        "status": 200,
+        "durationMillis": 67,
+        "noStore": false,
+        "noCache": false,
+        "nosniff": false
+      },
+      {
+        "method": "GET",
+        "path": "/desktop/ai/native-request-registrations",
+        "status": 200,
+        "durationMillis": 109,
+        "noStore": false,
+        "noCache": false,
+        "nosniff": false
+      },
+      {
+        "method": "GET",
+        "path": "/desktop/ai/native-request-registrations",
+        "status": 200,
+        "durationMillis": 151,
+        "noStore": false,
+        "noCache": false,
+        "nosniff": false
+      },
+      {
+        "method": "GET",
+        "path": "/desktop/ai/native-request-registrations",
+        "status": 200,
+        "durationMillis": 317,
+        "noStore": false,
+        "noCache": false,
+        "nosniff": false
+      },
+      {
+        "method": "GET",
+        "path": "/desktop/ai/native-request-registrations",
+        "status": 200,
+        "durationMillis": 280,
+        "noStore": false,
+        "noCache": false,
+        "nosniff": false
+      },
+      {
+        "method": "GET",
+        "path": "/desktop/ai/native-request-registrations",
+        "status": 200,
+        "durationMillis": 58,
+        "noStore": false,
+        "noCache": false,
+        "nosniff": false
+      },
+      {
+        "method": "GET",
+        "path": "/desktop/ai/native-request-registrations",
+        "status": 200,
+        "durationMillis": 63,
+        "noStore": false,
+        "noCache": false,
+        "nosniff": false
+      },
+      {
+        "method": "GET",
+        "path": "/desktop/ai/native-request-registrations",
+        "status": 200,
+        "durationMillis": 92,
+        "noStore": false,
+        "noCache": false,
+        "nosniff": false
+      },
+      {
+        "method": "GET",
+        "path": "/desktop/ai/native-request-registrations",
+        "status": 200,
+        "durationMillis": 500,
+        "noStore": false,
+        "noCache": false,
+        "nosniff": false
+      },
+      {
+        "method": "POST",
+        "path": "/desktop/ai/tasks/1c3ddf1e-7b28-4e4e-987e-38e09a77f14e/generations/1/lifecycle/challenges",
+        "status": 200,
+        "durationMillis": 598,
+        "noStore": false,
+        "noCache": false,
+        "nosniff": false
+      },
+      {
+        "method": "POST",
+        "path": "/desktop/ai/tasks/1c3ddf1e-7b28-4e4e-987e-38e09a77f14e/generations/1/lifecycle",
+        "status": 200,
+        "durationMillis": 1347,
+        "noStore": false,
+        "noCache": false,
+        "nosniff": false
+      },
+      {
+        "method": "POST",
+        "path": "/desktop/ai/tasks/1c3ddf1e-7b28-4e4e-987e-38e09a77f14e/credential-cleanup-challenges",
+        "status": 200,
+        "durationMillis": 1021,
+        "noStore": false,
+        "noCache": false,
+        "nosniff": false
+      },
+      {
+        "method": "POST",
+        "path": "/desktop/ai/tasks/1c3ddf1e-7b28-4e4e-987e-38e09a77f14e/credentials:revoke",
+        "status": 200,
+        "durationMillis": 6763,
+        "noStore": false,
+        "noCache": false,
+        "nosniff": false
+      }
+    ],
+    "credentialReplacements": [],
+    "replacementKeyOperations": [],
+    "credentialCleanups": [
+      {
+        "intent": {
+          "operationId": "550087af-d51d-4835-9813-6d8dec6f27cb",
+          "taskId": "1c3ddf1e-7b28-4e4e-987e-38e09a77f14e",
+          "credentialOperationId": "2dd833a8-3c4b-41b3-9029-70b0d9d4b5ff",
+          "schemaVersion": 1,
+          "executionInstanceId": "4c122507-06d9-4dde-92f5-6cec8ff01e0c"
+        },
+        "sessionRef": "222c06af-d95b-4be4-a5b4-f76672c31417",
+        "receipt": {
+          "schemaVersion": 1,
+          "profile": "DESKTOP_CREDENTIAL_CLEANUP_V1",
+          "operationId": "550087af-d51d-4835-9813-6d8dec6f27cb",
+          "taskId": "1c3ddf1e-7b28-4e4e-987e-38e09a77f14e",
+          "credentialOperationId": "2dd833a8-3c4b-41b3-9029-70b0d9d4b5ff",
+          "enterpriseId": "88dcbd40-8438-4730-837d-4c8e281f16cd",
+          "sessionRef": "222c06af-d95b-4be4-a5b4-f76672c31417",
+          "executionInstanceId": "4c122507-06d9-4dde-92f5-6cec8ff01e0c",
+          "bodyHash": "097ca58b87ee0a850b434aad810bc131baa5ac733621d519d7c21f3ebf0b0199",
+          "createdAt": "2026-10-28T02:12:38.601077Z",
+          "executionAuthorized": false,
+          "state": "ACCEPTED",
+          "errorCode": null,
+          "httpStatus": 200,
+          "credential": {
+            "id": "76fdf112-c825-4c9e-a9c9-43060aa65d96",
+            "deliveryId": "1472ba09-1c7a-4938-acc3-127ad96afc8d",
+            "state": "REVOKED",
+            "version": "5",
+            "cleanupState": "CONFIRMED"
+          }
+        },
+        "observedCleanupState": "CONFIRMED"
+      }
+    ]
+  },
+  "rendererText": "C\ndasWork\n新对话\n插件\nPROJECTS\nOpen a local project folder\nQUICK CHATS\n联调第一行 第二行\n2026/10/28 10:12:35\n联调第一行 第二行\n联调第一行 第二行\n正在使用 workbench_plugin\n正在使用 workbench_plugin\n模型长时间没有活动，已停止本次请求。请重试或切换模型。\n重试\n\n\n\n\n输入消息（@ 提及工具，/ 输入命令）\n请求批准\nDiagnostic fixture\n账户",
+  "ownedNativeProcesses": 3,
+  "finishedAt": "2026-10-28T02:17:03.361Z",
+  "mainFailureStages": [
+    "[workbench-task] STARTING_FAILED"
+  ],
+  "mainFailureObservations": [
+    {
+      "observedAt": "2026-10-28T02:12:36.143Z",
+      "stage": "[workbench-task] STARTING_FAILED"
+    }
+  ]
+}

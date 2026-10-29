@@ -1,0 +1,483 @@
+{
+  "schemaVersion": 1,
+  "date": "2026-10-22",
+  "stage": "REAL_WORKBENCH_NATIVE_WORKER_CLEANUP_AND_FEES",
+  "status": "PARTIAL",
+  "overallPassed": false,
+  "scope": {
+    "sameRunElectronMainPreloadRendererAppServerJavaPgRedis": true,
+    "actualSpringManagedAiOperationWorkerScheduler": true,
+    "actualNativeModelCheckHandler": true,
+    "manualLifecycleTransitions": false,
+    "actualNativeKeyIssuance": true,
+    "actualMtlsHoldConfirmClaim": true,
+    "actualRestrictedKeyDeleteByCleanupWorker": true,
+    "actualNativeSpendLogApiAndFeeJournal": true,
+    "productionFeesAuthorityVerified": true,
+    "businessCheckAcceptanceAndPreflight": false,
+    "nativeBudgetBoundaryAcceptance": false,
+    "realCnySourceAndSupplierBillingAcceptance": false,
+    "formalEnterpriseLicenseAcceptance": false,
+    "businessCostAndServingFleetQualification": false,
+    "activationAndEmployeePositiveCall": false,
+    "productionQualified": false,
+    "runtimeQualified": false
+  },
+  "implementation": {
+    "workerStart": "Lazy managed Spring bean starts its production @PostConstruct scheduler on first Main bootstrap; the fixture waits for CHECKING without changing operation rows.",
+    "readbackRefresh": "Production handler owns native Key readbacks; the external fixture observation scheduler is disabled in worker mode.",
+    "cleanup": "Production handler closes the diagnostic and production cleanup worker claims one fenced delete, sends the original deletion and records absence. No direct test deletion in worker mode.",
+    "fees": "After original report and native Key cleanup, management Web actor reads each original policy call through production spend-log service and V015 journal. FEES evaluation is false before native readback and true only after all seven readbacks.",
+    "costBoundary": "Readback amounts and FEES authority do not prove a real CNY tariff, supplier settlement, COST/SERVING_FLEET or activation. Signed Main cost/provider-stop fields remain unchanged."
+  },
+  "explicitFixtures": [
+    "ISOLATED_TEST_ONLY_MOCK_ENTERPRISE_LICENSE",
+    "ACCEPTED_BUSINESS_CHECK_MODEL_PRICE_CREDENTIAL_AND_CREATOR_ACK_PREREQUISITES",
+    "JAVA_DIAGNOSTIC_SUBJECT_RESOLVER_AND_BUSINESS_BUDGET_PATH_PREFLIGHT",
+    "DESKTOP_LOGIN_AND_WEB_ADMIN_AUTHENTICATION_CONTEXT_WITH_REAL_PG_COMMIT_CHECKS",
+    "LOCAL_PROVIDER_RESPONSES_AND_SYNTHETIC_NATIVE_PRICES",
+    "EMPTY_EMPLOYEE_MODEL_CATALOG"
+  ],
+  "verification": {
+    "exitCode": 0,
+    "workbenchIntegrationTests": 1,
+    "junitDurationSeconds": "103.515",
+    "originalReportUnitTests": 4,
+    "javaTestCompilation": "PASSED",
+    "fullDesktopOrJavaSuiteRerun": false,
+    "assertions": {
+      "functionalPassedCases": 8,
+      "upstreamNativeResponses": 7,
+      "localInputRejections": 1,
+      "nativeKeyGenerations": 1,
+      "mainPrivateKeyClaims": 1,
+      "originalSignedReports": 1,
+      "cleanupDeleteClaimsWithWorkerFence": 1,
+      "nativeKeyDeletePosts": 1,
+      "nativeKeyAbsent": true,
+      "retainedFeeReadings": 7,
+      "nativeSpendLogApiReads": 7,
+      "allNativeFeeStatuses": "success",
+      "feeAuthorityBeforeReadbacks": false,
+      "feeAuthorityAfterReadbacks": true,
+      "qualificationRemainsFalse": true
+    },
+    "operationLifecycle": {
+      "state": "SUCCEEDED",
+      "phase": "CLEANUP",
+      "cleanup_state": "CONFIRMED",
+      "error_code": null
+    },
+    "nativeHttpCounts": [
+      {
+        "method": "GET",
+        "path": "/key/list",
+        "status": 200,
+        "count": 10
+      },
+      {
+        "method": "GET",
+        "path": "/model/info",
+        "status": 200,
+        "count": 1
+      },
+      {
+        "method": "GET",
+        "path": "/organization/info",
+        "status": 200,
+        "count": 1
+      },
+      {
+        "method": "GET",
+        "path": "/spend/logs/v2",
+        "status": 200,
+        "count": 7
+      },
+      {
+        "method": "GET",
+        "path": "/team/info",
+        "status": 200,
+        "count": 1
+      },
+      {
+        "method": "GET",
+        "path": "/user/info",
+        "status": 200,
+        "count": 1
+      },
+      {
+        "method": "GET",
+        "path": "/v1/models",
+        "status": 404,
+        "count": 13
+      },
+      {
+        "method": "POST",
+        "path": "/budget/info",
+        "status": 200,
+        "count": 3
+      },
+      {
+        "method": "POST",
+        "path": "/budget/new",
+        "status": 200,
+        "count": 2
+      },
+      {
+        "method": "POST",
+        "path": "/key/delete",
+        "status": 200,
+        "count": 1
+      },
+      {
+        "method": "POST",
+        "path": "/key/generate",
+        "status": 200,
+        "count": 1
+      },
+      {
+        "method": "POST",
+        "path": "/model/new",
+        "status": 200,
+        "count": 1
+      },
+      {
+        "method": "POST",
+        "path": "/organization/new",
+        "status": 200,
+        "count": 1
+      },
+      {
+        "method": "POST",
+        "path": "/tag/info",
+        "status": 200,
+        "count": 1
+      },
+      {
+        "method": "POST",
+        "path": "/tag/new",
+        "status": 200,
+        "count": 1
+      },
+      {
+        "method": "POST",
+        "path": "/team/new",
+        "status": 200,
+        "count": 1
+      },
+      {
+        "method": "POST",
+        "path": "/user/new",
+        "status": 200,
+        "count": 1
+      },
+      {
+        "method": "POST",
+        "path": "/v1/responses",
+        "status": 200,
+        "count": 7
+      }
+    ],
+    "node": {
+      "schemaVersion": 1,
+      "scope": "PRODUCTION_ELECTRON_MAIN_PRELOAD_RENDERER_APPSERVER_JAVA_PG_REDIS_DIAGNOSTIC",
+      "realNativeMode": true,
+      "status": "PASSED",
+      "operationId": "b6fb6a51-d24b-4aa6-aeb9-0f8600b51a62",
+      "failures": [],
+      "productionQualified": false,
+      "runtimeQualified": false,
+      "paidProviderCalls": 0,
+      "costCny": "0.00",
+      "limitations": [
+        "Login/session context, accepted business check/mapping preflight and model responses are explicit isolated fixtures; native license is mocked.",
+        "Actual Main signs and calls production Java controllers; PostgreSQL guards and Redis delivery remain enabled.",
+        "Native Key issuance, auth and mTLS policy run against the actual development runtime; this does not prove formal license, budget boundary behavior, supplier billing, business preflight or activation."
+      ],
+      "nativeBinarySha256": "2499f139b9ef437f3733d41cd1bf35ceee40eb26e9b7d38e04fd27ab9364720e",
+      "nativeVersion": "codex-cli 0.158.0-alpha.2.1",
+      "view": {
+        "operationId": "b6fb6a51-d24b-4aa6-aeb9-0f8600b51a62",
+        "checkId": "5c3ba974-a557-464a-a7aa-374b7cd31988",
+        "state": "PASSED",
+        "startedAt": "2026-10-22T00:08:16.575Z",
+        "completedAt": "2026-10-22T00:08:29.272Z",
+        "runtimeClosed": true,
+        "recoveryRequired": false,
+        "resultSubmission": "CONFIRMED",
+        "providerStopped": "UNKNOWN",
+        "costState": "NOT_EVALUATED",
+        "productionQualified": false,
+        "cases": [
+          {
+            "caseId": "connection",
+            "state": "PASSED",
+            "reason": "EXACT_RESPONSE_MATCH"
+          },
+          {
+            "caseId": "chinese",
+            "state": "PASSED",
+            "reason": "EXACT_RESPONSE_MATCH"
+          },
+          {
+            "caseId": "tools_request",
+            "state": "PASSED",
+            "reason": "ACTUAL_TOOL_EXECUTED"
+          },
+          {
+            "caseId": "tools_result",
+            "state": "PASSED",
+            "reason": "TOOL_RESULT_MATCH"
+          },
+          {
+            "caseId": "multi_turn_first",
+            "state": "PASSED",
+            "reason": "EXACT_RESPONSE_MATCH"
+          },
+          {
+            "caseId": "multi_turn_second",
+            "state": "PASSED",
+            "reason": "CONTEXT_MATCH"
+          },
+          {
+            "caseId": "streaming",
+            "state": "PASSED",
+            "reason": "STREAM_DELTAS_OBSERVED"
+          },
+          {
+            "caseId": "input_limit",
+            "state": "PASSED",
+            "reason": "LOCAL_INPUT_REJECTED"
+          }
+        ]
+      },
+      "ownedNativeProcessCount": 9,
+      "resourcesClosed": true
+    },
+    "feeReadings": [
+      {
+        "operationId": "b6fb6a51-d24b-4aa6-aeb9-0f8600b51a62",
+        "caseId": "connection",
+        "ordinal": 1,
+        "state": "PRESENT",
+        "nativeRequestId": "resp_bGl0ZWxsbTpjdXN0b21fbGxtX3Byb3ZpZGVyOm9wZW5haTttb2RlbF9pZDo4NmI0YjYzMS0xNjMxLTQzYmUtOWI5My1lNGU3YTlmZTEzODI7cmVzcG9uc2VfaWQ6cmVzcG9uc2UtNWJjZDJhODAtMjMyMS00MWY2LTk4ZDYtNTYwNzNiNjM5ODdk",
+        "rawAmount": "0.00003",
+        "currencyEvidence": "UNVERIFIED",
+        "nativeStatus": "success",
+        "startedAt": "2026-10-22T00:08:20.042Z",
+        "endedAt": "2026-10-22T00:08:21.060Z",
+        "observedAt": "2026-10-22T00:08:32.944341Z",
+        "source": "LITELLM_SPEND_LOGS_V2"
+      },
+      {
+        "operationId": "b6fb6a51-d24b-4aa6-aeb9-0f8600b51a62",
+        "caseId": "chinese",
+        "ordinal": 2,
+        "state": "PRESENT",
+        "nativeRequestId": "resp_bGl0ZWxsbTpjdXN0b21fbGxtX3Byb3ZpZGVyOm9wZW5haTttb2RlbF9pZDo4NmI0YjYzMS0xNjMxLTQzYmUtOWI5My1lNGU3YTlmZTEzODI7cmVzcG9uc2VfaWQ6cmVzcG9uc2UtYTMxNWZlMTAtYWU5ZS00MGVlLWIwYjctOGQ3ZGMxZGRhNzA2",
+        "rawAmount": "0.00003",
+        "currencyEvidence": "UNVERIFIED",
+        "nativeStatus": "success",
+        "startedAt": "2026-10-22T00:08:21.491Z",
+        "endedAt": "2026-10-22T00:08:22.750Z",
+        "observedAt": "2026-10-22T00:08:33.261380Z",
+        "source": "LITELLM_SPEND_LOGS_V2"
+      },
+      {
+        "operationId": "b6fb6a51-d24b-4aa6-aeb9-0f8600b51a62",
+        "caseId": "tools_request",
+        "ordinal": 3,
+        "state": "PRESENT",
+        "nativeRequestId": "resp_bGl0ZWxsbTpjdXN0b21fbGxtX3Byb3ZpZGVyOm9wZW5haTttb2RlbF9pZDo4NmI0YjYzMS0xNjMxLTQzYmUtOWI5My1lNGU3YTlmZTEzODI7cmVzcG9uc2VfaWQ6cmVzcG9uc2UtZTc2NjlmZjEtOTdlMi00NzYwLWE5ZDUtZTk4ODc5MTVmY2Vk",
+        "rawAmount": "0.00003",
+        "currencyEvidence": "UNVERIFIED",
+        "nativeStatus": "success",
+        "startedAt": "2026-10-22T00:08:23.308Z",
+        "endedAt": "2026-10-22T00:08:24.309Z",
+        "observedAt": "2026-10-22T00:08:33.586Z",
+        "source": "LITELLM_SPEND_LOGS_V2"
+      },
+      {
+        "operationId": "b6fb6a51-d24b-4aa6-aeb9-0f8600b51a62",
+        "caseId": "tools_result",
+        "ordinal": 4,
+        "state": "PRESENT",
+        "nativeRequestId": "resp_bGl0ZWxsbTpjdXN0b21fbGxtX3Byb3ZpZGVyOm9wZW5haTttb2RlbF9pZDo4NmI0YjYzMS0xNjMxLTQzYmUtOWI5My1lNGU3YTlmZTEzODI7cmVzcG9uc2VfaWQ6cmVzcG9uc2UtZmJiYjhkMjctOTYxMi00NGY1LTgwYWItNTc5ZTJiNWExYzNi",
+        "rawAmount": "0.00003",
+        "currencyEvidence": "UNVERIFIED",
+        "nativeStatus": "success",
+        "startedAt": "2026-10-22T00:08:24.497Z",
+        "endedAt": "2026-10-22T00:08:25.520Z",
+        "observedAt": "2026-10-22T00:08:33.973369Z",
+        "source": "LITELLM_SPEND_LOGS_V2"
+      },
+      {
+        "operationId": "b6fb6a51-d24b-4aa6-aeb9-0f8600b51a62",
+        "caseId": "multi_turn_first",
+        "ordinal": 5,
+        "state": "PRESENT",
+        "nativeRequestId": "resp_bGl0ZWxsbTpjdXN0b21fbGxtX3Byb3ZpZGVyOm9wZW5haTttb2RlbF9pZDo4NmI0YjYzMS0xNjMxLTQzYmUtOWI5My1lNGU3YTlmZTEzODI7cmVzcG9uc2VfaWQ6cmVzcG9uc2UtMjBmZTZkN2MtNzcxOC00ZDc2LTgzNmMtOWVmOTcyOWU0NDJi",
+        "rawAmount": "0.00003",
+        "currencyEvidence": "UNVERIFIED",
+        "nativeStatus": "success",
+        "startedAt": "2026-10-22T00:08:25.903Z",
+        "endedAt": "2026-10-22T00:08:26.772Z",
+        "observedAt": "2026-10-22T00:08:34.347229Z",
+        "source": "LITELLM_SPEND_LOGS_V2"
+      },
+      {
+        "operationId": "b6fb6a51-d24b-4aa6-aeb9-0f8600b51a62",
+        "caseId": "multi_turn_second",
+        "ordinal": 6,
+        "state": "PRESENT",
+        "nativeRequestId": "resp_bGl0ZWxsbTpjdXN0b21fbGxtX3Byb3ZpZGVyOm9wZW5haTttb2RlbF9pZDo4NmI0YjYzMS0xNjMxLTQzYmUtOWI5My1lNGU3YTlmZTEzODI7cmVzcG9uc2VfaWQ6cmVzcG9uc2UtZGY2MTExYzUtYmVkNC00NWUwLTgxZDgtNjBiOTI3ZDBlYmUx",
+        "rawAmount": "0.00003",
+        "currencyEvidence": "UNVERIFIED",
+        "nativeStatus": "success",
+        "startedAt": "2026-10-22T00:08:27.093Z",
+        "endedAt": "2026-10-22T00:08:27.918Z",
+        "observedAt": "2026-10-22T00:08:34.666977Z",
+        "source": "LITELLM_SPEND_LOGS_V2"
+      },
+      {
+        "operationId": "b6fb6a51-d24b-4aa6-aeb9-0f8600b51a62",
+        "caseId": "streaming",
+        "ordinal": 7,
+        "state": "PRESENT",
+        "nativeRequestId": "resp_bGl0ZWxsbTpjdXN0b21fbGxtX3Byb3ZpZGVyOm9wZW5haTttb2RlbF9pZDo4NmI0YjYzMS0xNjMxLTQzYmUtOWI5My1lNGU3YTlmZTEzODI7cmVzcG9uc2VfaWQ6cmVzcG9uc2UtZWYxOTUyNDMtM2UyZi00YjBlLThjMmMtNzU2NTg5MmEwNmVj",
+        "rawAmount": "0.00003",
+        "currencyEvidence": "UNVERIFIED",
+        "nativeStatus": "success",
+        "startedAt": "2026-10-22T00:08:28.261Z",
+        "endedAt": "2026-10-22T00:08:29.092Z",
+        "observedAt": "2026-10-22T00:08:34.970995Z",
+        "source": "LITELLM_SPEND_LOGS_V2"
+      }
+    ],
+    "feeSource": {
+      "check": {
+        "binding": {
+          "modelId": "100",
+          "revision": "1",
+          "priceRevision": "1",
+          "configDigest": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+          "providerId": "20",
+          "providerConfigVersion": "1",
+          "credentialVersion": "1",
+          "providerDisableEpoch": "0",
+          "modelDisableEpoch": "0"
+        },
+        "checkId": "5c3ba974-a557-464a-a7aa-374b7cd31988",
+        "operationId": "b6fb6a51-d24b-4aa6-aeb9-0f8600b51a62",
+        "effectiveCostDigest": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+        "reportPayloadSha256": "f69bfffd755525f34a16f466dcf1ac2807b54531bf6f99e6281f4365b83e6e18"
+      },
+      "verified": true,
+      "blockedReasons": []
+    },
+    "gatewayCalls": [
+      {
+        "caseId": "connection",
+        "provider": "EXPLICIT_LOCAL_FIXTURE"
+      },
+      {
+        "caseId": "chinese",
+        "provider": "EXPLICIT_LOCAL_FIXTURE"
+      },
+      {
+        "caseId": "tools_request",
+        "provider": "EXPLICIT_LOCAL_FIXTURE"
+      },
+      {
+        "caseId": "tools_result",
+        "provider": "EXPLICIT_LOCAL_FIXTURE"
+      },
+      {
+        "caseId": "multi_turn_first",
+        "provider": "EXPLICIT_LOCAL_FIXTURE"
+      },
+      {
+        "caseId": "multi_turn_second",
+        "provider": "EXPLICIT_LOCAL_FIXTURE"
+      },
+      {
+        "caseId": "streaming",
+        "provider": "EXPLICIT_LOCAL_FIXTURE"
+      }
+    ],
+    "fixtureFailures": [],
+    "nativeRuntimeIdentity": {
+      "nativePostgresContainerId": "9a557ebba9f9e41e9377aef6ff2834e6bde4001768dc54fcf83489f7d20d5d27",
+      "mockLicense": true,
+      "nativeContainerId": "ba64c49a2085a60cf2c03f8b45bf61c49791e3b3e61c87a200f7e8bc9ff7f3fe",
+      "imageId": "sha256:4e6faaf6539c849b13cac750500c9bbb77fd821e8ed146d531f05406a8577cd5",
+      "physicalMtls": true
+    },
+    "schemaHistoryCount": 17,
+    "backgroundModelDiscovery": {
+      "path": "/v1/models",
+      "status": 404,
+      "count": 13,
+      "limitation": "Diagnostic cases passed; this does not prove model discovery endpoint support."
+    }
+  },
+  "priorAttempt": {
+    "log": "/tmp/litellm-a04-workbench-worker-it-20261022-01.log",
+    "outcome": "DESKTOP_DIAGNOSTIC_AND_WORKER_CLEANUP_PASSED_FEE_FIXTURE_AUTHORIZATION_REFUSED",
+    "cause": "Fee test used desktop actor for a Web-only admin read. Production WEB_SESSION_REQUIRED rejection was correct. Fixture now uses a distinct Web actor; production checks unchanged.",
+    "paidCalls": 0
+  },
+  "commands": {
+    "cwd": "management/backend",
+    "workbench": "PATH=/usr/local/bin:$PATH JAVA_TOOL_OPTIONS=-javaagent:<local-byte-buddy-agent.jar> ./mvnw -o -B -ntp -Pdev,gen,integration-tests -pl ruoyi-admin -am verify -Dtest=NativeDiagnosticSuiteOutcomeTest -Dsurefire.failIfNoSpecifiedTests=false -Dit.test=NativeDiagnosticWorkbenchIT -Dfailsafe.failIfNoSpecifiedTests=false -Ddaswork.native.desktop-diagnostic=true -Ddaswork.native.desktop-diagnostic-litellm=true -Ddaswork.native.desktop-diagnostic-worker=true",
+    "finalLog": "/tmp/litellm-a04-workbench-worker-it-20261022-02.log"
+  },
+  "sourceSha256": {
+    "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/gateway/NativeDiagnosticWorkbenchIT.java": "7eeb7c0b7d6d4590eddbf29ac7ab7a4e3f3a8598cab7f86e26ec8a07d85eccfa",
+    "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/gateway/NativeDiagnosticWorkbenchRuntime.java": "161aad0bd032dc2eef82090b3aa73b4a2d9239fe8c83f48686a34882005e26e7",
+    "management/backend/ruoyi-admin/src/test/resources/enterprise/litellm-native-workbench-server.py": "7d4a97e43bd8d74282245754efef67515139229b8663a76c51b26d31c5f14d9b",
+    "desktop-app/scripts/verify-workbench-native-diagnostic.mjs": "90863ed7f2292fea73d9a8c6abfb39c22febc1ec532c3e3861d8442bbd0a10f2",
+    "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/integration/AiOperationWorker.java": "1f0a0cd581f05489803d9553713152dc65a642a481168338bde7a19d4aaaa097",
+    "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/model/NativeModelCheckHandler.java": "e8d29fb2bfe1c1f77202f1fea77ad38decfb2dedae27580d8383791df0c3dd97",
+    "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/model/NativeModelCheckKeyCleanupWorker.java": "50eee8d3f4e875c8974d520431521ca4ed568a8f2b9c88dde1cdc92d674db93f",
+    "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/model/NativeModelCheckKeyCleanupJournal.java": "ca849a4f1ab59a776d581a1dd1ac10bedf1af589cf4f30f4bcb8245fa66db78f",
+    "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/model/NativeModelCheckSpendLogReadService.java": "5fb2640424cbb9298b89973013d2f2c93ffa70ab5baaa8bd2c666006a2c8009c",
+    "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/model/NativeModelCheckFeeJournal.java": "07c9e138ebbeada2ebe70a252fc2c3d858c5053994f68dc3bfcf71bd84ed0b16",
+    "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/model/NativeModelQualificationFeeSource.java": "197f4b2e5d0898cd57fa523c9ab0c967b29c88d17d829265d80e9b2481ff0d97",
+    "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/gateway/NativeV1AdminAdapter.java": "8414e08a10da974c22f34cb31bd51e375cd01982438de9ab5628a33ba15335a8"
+  },
+  "artifactSha256": {
+    "management/backend/ruoyi-admin/target/native-diagnostic-workbench-worker.json": "72a2ac8a98901527bec3c759bc8381562864b718afcf4da5f589ea891274bf00",
+    "management/backend/ruoyi-admin/target/native-diagnostic-workbench-worker-node.json": "226f9e8071f4aae2d1ee737cca3624e7ae4069d5a03879cee71d91fe334fd79a",
+    "management/backend/ruoyi-admin/target/native-diagnostic-workbench-worker-junit.xml": "6678c4c8a1689624ec4825e03828ce989f66b125fb3ba75bf2984efc3b3c5c4f",
+    "/tmp/litellm-a04-workbench-worker-it-20261022-02.log": "d28edcd583203cd57d0ee4c428384657d703bb7df8fd202ea6b86ea93641e938",
+    "/tmp/litellm-a04-worker-owned-container-cleanup-20261022.json": "1ddcdc6b7e939351277c997e5f680295d8a7d9fc579b48e0a0e370854d320d35",
+    "/tmp/litellm-a04-worker-01-native-diagnostic-workbench-worker.json": "f891d8d8d29dfd2fa03ed994804065232e3ee3fded4881995ff07c4fb37427a1",
+    "/tmp/litellm-a04-worker-01-native-diagnostic-workbench-worker-node.json": "70a59bdbe6c4b07357bcd9ba88e541d09958768b00811516c0c76f7e8e846d79",
+    "/tmp/litellm-a04-workbench-worker-it-20261022-01.xml": "8f7df540cefa4a858e1158d52ea3c9376413f607625f5904a625d7da72cd21e7",
+    "/tmp/litellm-a04-workbench-worker-it-20261022-01.log": "40457c948fe79d1819ab36bff3eea524c752ebf87e100af8f19c6c30a0299fd3"
+  },
+  "cleanup": {
+    "finalObservedNativeProcesses": 9,
+    "finalNativeProcessesClosed": true,
+    "ownedContainersIndependentlyCheckedAbsent": true,
+    "ownedContainerCount": 12,
+    "networkAndVolumeIndividualAudit": false,
+    "auditPath": "/tmp/litellm-a04-worker-owned-container-cleanup-20261022.json"
+  },
+  "paidProviderCalls": 0,
+  "costCny": "0.00",
+  "cumulativePaidCapCny": "1.00",
+  "paidCapReset": false,
+  "envLocalRead": false,
+  "deployed": false,
+  "gitCommitted": false,
+  "migrationsChangedThisRun": false,
+  "appServerSourceChangedThisRun": false,
+  "overallRemaining": [
+    "Actual public business acceptance/preflight and source binding in the same chain.",
+    "Real native budget boundaries, CNY price provenance and supplier billing.",
+    "Actual COST and complete serving fleet evidence, qualification, activation and employee positive execution.",
+    "Remaining L01-L23 requirements and applicable formal acceptance/release gates."
+  ]
+}

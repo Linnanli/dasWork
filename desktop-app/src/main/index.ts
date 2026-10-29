@@ -65,6 +65,18 @@ import { WorkbenchTaskRunDriver } from './taskExecution/WorkbenchTaskRunDriver'
 import { workbenchHistory } from './taskExecution/workbenchHistory'
 import { AuthService } from './auth/AuthService'
 import { ExecutionIdentity } from './taskExecution/ExecutionIdentity'
+import { NativeDiagnosticCaseJournal } from './taskExecution/NativeDiagnosticCaseJournal'
+import { NativeDiagnosticSuiteRunner } from './taskExecution/NativeDiagnosticSuiteRunner'
+import { NativeDiagnosticService } from './taskExecution/NativeDiagnosticService'
+import { NativeDiagnosticReporter } from './taskExecution/NativeDiagnosticReporter'
+import {
+  NativeDiagnosticReadinessPublisher,
+  nativeDiagnosticReadinessSessionCurrent
+} from './taskExecution/NativeDiagnosticReadiness'
+import { verifyNativeCredentialHelper } from './taskExecution/NativeCredentialChannel'
+import { registerNativeDiagnosticIpc } from './taskExecution/registerNativeDiagnosticIpc'
+import { NativeDiagnosticLaunchInbox } from './taskExecution/NativeDiagnosticLaunchInbox'
+import { modelDiagnosticLaunchChannels } from '../shared/modelDiagnosticApi'
 import { SessionStore, type PrivateSession } from './auth/SessionStore'
 import { registerAuthIpc } from './auth/registerAuthIpc'
 import { TaskService } from './taskExecution/TaskService'
@@ -105,6 +117,7 @@ import { createProjectRuntimeServices } from './projects/projectRuntimeServices'
 import type { WorkspaceRecoveryService } from './projects/WorkspaceRecoveryService'
 import { LocalGitService } from './localGit/LocalGitService'
 import { LocalCommitService } from './localGit/LocalCommitService'
+import { ManagedGitCommitMessageService } from './localGit/ManagedGitCommitMessageService'
 import { LocalPushService } from './localGit/LocalPushService'
 import { GitManager } from './localGit/GitManager'
 import { GitHostRegistry } from './localGit/GitHostRegistry'
@@ -215,6 +228,8 @@ let primaryRuntimeService: PrimaryRuntimeService | undefined
 let primaryRuntimeUpdateCoordinator: PrimaryRuntimeUpdateCoordinator | undefined
 let authService: AuthService | undefined
 let executionIdentity: ExecutionIdentity | undefined
+let nativeDiagnosticService: NativeDiagnosticService | undefined
+let nativeDiagnosticReadiness: NativeDiagnosticReadinessPublisher | undefined
 let authIpc: ReturnType<typeof registerAuthIpc> | undefined
 let taskService: TaskService | undefined
 let modelCatalog: ModelCatalogService | undefined
@@ -253,8 +268,20 @@ app.setPath('sessionData', userDataPath)
 const profileOwned = app.requestSingleInstanceLock()
 // A rejected singleton may never reach ready, so relinquish the process immediately.
 if (!profileOwned) app.quit()
+const diagnosticLaunchInbox = new NativeDiagnosticLaunchInbox(() => {
+  if (accountWindow && !accountWindow.isDestroyed())
+    sendToActiveRenderer(accountWindow.webContents, modelDiagnosticLaunchChannels.available, true)
+})
 if (profileOwned) {
-  app.on('second-instance', () => {
+  for (const argument of process.argv) diagnosticLaunchInbox.offer(argument)
+  app.on('open-url', (event, url) => {
+    if (!diagnosticLaunchInbox.offer(url)) return
+    event.preventDefault()
+    if (accountWindow?.isMinimized()) accountWindow.restore()
+    accountWindow?.focus()
+  })
+  app.on('second-instance', (_event, argv) => {
+    for (const argument of argv) diagnosticLaunchInbox.offer(argument)
     const window = BrowserWindow.getAllWindows().find((candidate) => !candidate.isDestroyed())
     if (window?.isMinimized()) window.restore()
     window?.focus()
@@ -332,6 +359,29 @@ async function createCodexRuntime(
     readThreadTerminal: (threadId) =>
       rightWorkspaceIpc?.terminalManager.readThreadTerminal(threadId) ?? { terminalAttached: false }
   })
+  if (!executionIdentity) throw new Error('Execution identity unavailable')
+  const diagnosticJournal = new NativeDiagnosticCaseJournal(accountRoot, safeStorage)
+  nativeDiagnosticService = new NativeDiagnosticService({
+    journal: diagnosticJournal,
+    reporter: new NativeDiagnosticReporter(diagnosticJournal, executionIdentity),
+    runner: new NativeDiagnosticSuiteRunner({
+      root: accountRoot,
+      journal: diagnosticJournal,
+      identity: executionIdentity,
+      tools: hostCapabilities.nativeDiagnostics,
+      paths: {
+        helperPath: app.isPackaged
+          ? join(process.resourcesPath, 'enterprise-native', 'credential-helper.mjs')
+          : join(app.getAppPath(), 'resources', 'enterprise-native', 'credential-helper.mjs')
+      },
+      inherited: process.env
+    }),
+    session: () => workbenchSession,
+    verifySession: async () => {
+      const result = await authService?.execute('getState', {}, randomUUID())
+      return result?.ok === true && result.state.status === 'authenticated'
+    }
+  })
   const desktopToolBridge = await startDesktopToolBridge(hostCapabilities)
   const launch = await workbenchMetadataLaunch(accountRoot, process.env)
   const codexHome = resolveCodexHome(launch.env)
@@ -374,6 +424,28 @@ async function createCodexRuntime(
   const connection = createCodexNativeSharedConnection(launch)
   codexAppServerConnection = connection
   const hostConnection = new HostCodexConnection(launch, connection.connection)
+  const diagnosticIdentity = executionIdentity
+  const diagnosticSession = workbenchSession
+  nativeDiagnosticReadiness = new NativeDiagnosticReadinessPublisher({
+    current: () => nativeDiagnosticReadinessSessionCurrent(diagnosticSession, workbenchSession),
+    probe: async (signal) => {
+      if (!safeStorage.isEncryptionAvailable() || signal.aborted)
+        throw new Error('Diagnostic storage unavailable')
+      await verifyNativeCredentialHelper(
+        app.isPackaged
+          ? join(process.resourcesPath, 'enterprise-native', 'credential-helper.mjs')
+          : join(app.getAppPath(), 'resources', 'enterprise-native', 'credential-helper.mjs')
+      )
+      const lease = await hostConnection.acquireLease()
+      try {
+        if (signal.aborted) throw new Error('Diagnostic readiness probe expired')
+      } finally {
+        await lease.release()
+      }
+    },
+    publish: (state, observedAt, signal) =>
+      diagnosticIdentity.publishNativeDiagnosticReadiness(state, observedAt, signal)
+  })
   const metadataClient = createCodexHistoryClient({
     clientInfo: createCodexClientInfo('daswork_desktop_sidebar', 'DasWork Desktop Sidebar'),
     experimentalApi: true,
@@ -406,6 +478,7 @@ async function createCodexRuntime(
   conversationApi = new ConversationApiService({
     threadClient,
     projectStore: projectRuntimeServices.projectStore,
+    readExecutionRecovery: (threadId) => taskService!.readWorkbenchExecution(threadId),
     waitForConversationSettlement: (conversationId) =>
       codexRuntime?.waitForConversationSettlement(conversationId) ?? Promise.resolve(),
     onConversationArchived: (conversationId) =>
@@ -1196,6 +1269,14 @@ async function initializeWorkbench(accountRoot: string, scope: AccountIpcScope):
     accountRoot
   )
   codexRuntime = runtime
+  registerNativeDiagnosticIpc(accountIpc, nativeDiagnosticService!, () =>
+    workbenchSession?.purpose === 'NORMAL' &&
+    workbenchSession.user.role === 'ENTERPRISE_ADMIN' &&
+    workbenchSession.user.state === 'ACTIVE' &&
+    Date.parse(workbenchSession.expiresAt) > Date.now()
+      ? diagnosticLaunchInbox.take()
+      : null
+  )
   chatImageIpc = registerChatImageIpc({
     ipcMain: accountIpc,
     projectService: requireProjectService(),
@@ -1215,10 +1296,11 @@ async function initializeWorkbench(accountRoot: string, scope: AccountIpcScope):
     onRepositoryChange: (target, event) =>
       invalidateLocalGitWatchCaches(manager, hosts, target, event)
   })
+  const commitMessages = new ManagedGitCommitMessageService(taskService!, modelCatalog!, localGit)
   const localGitHandlers = createLocalGitIpcHandlers({
     localGit,
     targetResolver,
-    commits: new LocalCommitService(localGit, (input) => runtime.generateCommitMessage(input)),
+    commits: new LocalCommitService(localGit, commitMessages.generate, commitMessages),
     pushes: new LocalPushService(localGit),
     watchBroker: localGitWatchBroker
   })
@@ -1306,6 +1388,9 @@ async function initializeWorkbench(accountRoot: string, scope: AccountIpcScope):
   accountIpc.handle(gitIpcChannels.createBranch, localGitHandlers.createBranch)
   accountIpc.handle(gitIpcChannels.checkoutBranch, localGitHandlers.checkoutBranch)
   accountIpc.handle(gitIpcChannels.commitChanges, localGitHandlers.commitChanges)
+  accountIpc.handle(gitIpcChannels.readCommitMessage, localGitHandlers.readCommitMessage)
+  accountIpc.handle(gitIpcChannels.listCommitMessages, localGitHandlers.listCommitMessages)
+  accountIpc.handle(gitIpcChannels.cancelCommitMessage, localGitHandlers.cancelCommitMessage)
   accountIpc.handle(gitIpcChannels.getPublishStatus, localGitHandlers.getPublishStatus)
   accountIpc.handle(gitIpcChannels.pushChanges, localGitHandlers.pushChanges)
   accountIpc.on(localGitWatchControlChannels.subscribe, (event) => {
@@ -1562,9 +1647,13 @@ async function initializeWorkbench(accountRoot: string, scope: AccountIpcScope):
     await broadcastConversationState()
     return state
   })
-  accountIpc.handle('codex:conversations:interrupt', (_, payload: unknown) => {
+  accountIpc.handle('codex:conversations:interrupt', async (_, payload: unknown) => {
     const request = sidebarConversationActionPayloadSchema.parse(payload)
-    return runtime.interruptConversation(request.conversationId)
+    if (runtime.getActiveChatRun(request.conversationId)?.state === 'active') {
+      runtime.interruptConversation(request.conversationId)
+      return
+    }
+    await taskService!.stopWorkbenchThread(request.conversationId)
   })
   accountIpc.handle('codex:conversations:get-preferences', () =>
     requireConversationApi().getPreferences()
@@ -1707,6 +1796,7 @@ function updateWorkbenchSession(session: PrivateSession | null): void {
   readyWorkbenchEpoch = undefined
   const scope = workbenchScope
   scope?.dispose()
+  nativeDiagnosticService?.revoke()
   // Close native views immediately; finish old operations before another account can initialize.
   rightWorkspaceIpc?.dispose()
   workbenchQueue = workbenchQueue
@@ -1760,6 +1850,7 @@ async function ensureWorkbenchReady(): Promise<void> {
         await initializeWorkbench(root, scope)
         if (!current()) throw new Error('账户会话已变化，请重新登录。')
         readyWorkbenchEpoch = epoch
+        nativeDiagnosticReadiness?.start()
       } catch (error) {
         scope.dispose()
         await stopWorkbench()
@@ -1773,6 +1864,9 @@ async function ensureWorkbenchReady(): Promise<void> {
 
 async function stopWorkbench(): Promise<void> {
   readyWorkbenchEpoch = undefined
+  nativeDiagnosticReadiness?.dispose()
+  nativeDiagnosticReadiness = undefined
+  nativeDiagnosticService?.revoke()
   workbenchScope?.dispose()
   workbenchScope = undefined
   removeWorkbenchWindowListeners?.()
@@ -1783,6 +1877,7 @@ async function stopWorkbench(): Promise<void> {
   composerContextChanges?.dispose()
   await composerContextSearch?.shutdown()
   await Promise.allSettled([
+    nativeDiagnosticService?.shutdown(),
     codexRuntime?.stop(),
     composerContextClient?.shutdown(),
     gitHostRegistry?.shutdown(),
@@ -1793,6 +1888,7 @@ async function stopWorkbench(): Promise<void> {
   await dasWorkAppToolsPipe?.shutdown()
   await codexAppServerConnection?.shutdown()
   codexRuntime = undefined
+  nativeDiagnosticService = undefined
   projectApi = undefined
   projectService = undefined
   workspaceRecovery = undefined

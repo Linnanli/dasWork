@@ -1,5 +1,9 @@
 appId: com.daswork.desktop
 productName: DasWork
+protocols:
+  - name: DasWork model diagnostics
+    schemes:
+      - daswork
 directories:
   buildResources: build
 files:

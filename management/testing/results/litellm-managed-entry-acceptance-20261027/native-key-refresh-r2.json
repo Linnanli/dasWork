@@ -1,0 +1,172 @@
+{
+  "schemaVersion": 1,
+  "generatedAt": "2026-10-27T02:54:42.187Z",
+  "scope": "pinned-native-command-auth-continuation-compaction-concurrency-resume-probe",
+  "runtimeVersion": "codex-cli 0.158.0-alpha.2.1",
+  "binarySha256": "2499f139b9ef437f3733d41cd1bf35ceee40eb26e9b7d38e04fd27ab9364720e",
+  "verifierSha256": "b91e23a7ed29ea0db47af3c564efe42b88e8cfb6002b3df0cee2dafb36b7ae48",
+  "holdMs": 1200,
+  "nativeModelExchanges": [
+    {
+      "owner": "42a768a8-1a6c-435c-9572-73c4f24a6db6",
+      "sequence": 1,
+      "fingerprint": "69fcfdec16a7e40de824d85f8ed9b2eb5d092cc0f004e7b63ff40355d7ccc2c0",
+      "expectedFingerprint": "69fcfdec16a7e40de824d85f8ed9b2eb5d092cc0f004e7b63ff40355d7ccc2c0",
+      "authenticated": true,
+      "bodyHash": "2c6e29c4f7de2aa8dc371090cc64357ecc2c94253adb3081fdda1f2532b83ffb",
+      "threadId": "01a17b48-121d-7502-92e1-b966cdad27ac",
+      "turnId": "01a17b48-125b-7310-9b46-08310b772f94",
+      "bindingId": "c66ed9f5-0b5e-4061-82a8-9fcf1256115a",
+      "functionOutputs": 0
+    },
+    {
+      "owner": "cd12c0d6-0973-4f40-8ece-6ca06d652597",
+      "sequence": 1,
+      "fingerprint": "6fe099cfc764c3e96954f07e2ad2ba250e0be5e6704c889ba6db6c4de79378c6",
+      "expectedFingerprint": "6fe099cfc764c3e96954f07e2ad2ba250e0be5e6704c889ba6db6c4de79378c6",
+      "authenticated": true,
+      "bodyHash": "a9bf2d005f11d8923fe4ccea9f22ee8bb77d7e88ececb90a1ef5e48fcc9edc17",
+      "threadId": "01a17b48-1340-7fa0-b72c-9a2a75943c4a",
+      "turnId": "01a17b48-136e-7860-9de1-54f2545b6dba",
+      "bindingId": "8d3051fc-564c-4fdc-a839-a32145549d8b",
+      "functionOutputs": 0
+    },
+    {
+      "owner": "42a768a8-1a6c-435c-9572-73c4f24a6db6",
+      "sequence": 2,
+      "fingerprint": "fd9df486c4b3ac5166e3a47ebdd5a09bb6db54f4214eb15785fe740fc501c9bc",
+      "expectedFingerprint": "fd9df486c4b3ac5166e3a47ebdd5a09bb6db54f4214eb15785fe740fc501c9bc",
+      "authenticated": true,
+      "bodyHash": "18a2d9476bf2b743fb441d6da302115399176a57478139aba78306d7df3f069d",
+      "threadId": "01a17b48-121d-7502-92e1-b966cdad27ac",
+      "turnId": "01a17b48-125b-7310-9b46-08310b772f94",
+      "bindingId": "c66ed9f5-0b5e-4061-82a8-9fcf1256115a",
+      "functionOutputs": 1
+    },
+    {
+      "owner": "cd12c0d6-0973-4f40-8ece-6ca06d652597",
+      "sequence": 2,
+      "fingerprint": "66f8d353ba7fa21ddc533f71bbd68fc95a573826d1de79965bdb07c6389e20dc",
+      "expectedFingerprint": "66f8d353ba7fa21ddc533f71bbd68fc95a573826d1de79965bdb07c6389e20dc",
+      "authenticated": true,
+      "bodyHash": "18d8485ee65303e81e495af93ba71e8599f207074866760f25f4a155fcae5e88",
+      "threadId": "01a17b48-1340-7fa0-b72c-9a2a75943c4a",
+      "turnId": "01a17b48-136e-7860-9de1-54f2545b6dba",
+      "bindingId": "8d3051fc-564c-4fdc-a839-a32145549d8b",
+      "functionOutputs": 1
+    },
+    {
+      "owner": "42a768a8-1a6c-435c-9572-73c4f24a6db6",
+      "sequence": 3,
+      "fingerprint": "feaba0e66fddd1fb8a2920d5ac1ca99986a0e480fb36a35f53534a6f8e3a6506",
+      "expectedFingerprint": "feaba0e66fddd1fb8a2920d5ac1ca99986a0e480fb36a35f53534a6f8e3a6506",
+      "authenticated": true,
+      "bodyHash": "c69e6314ffa931d005c0484232071a8a4b7625718ded1ae79f662c17756a3f61",
+      "threadId": "01a17b48-121d-7502-92e1-b966cdad27ac",
+      "turnId": "01a17b48-1f0f-7170-a923-3341da9daac8",
+      "functionOutputs": 1
+    },
+    {
+      "owner": "42a768a8-1a6c-435c-9572-73c4f24a6db6",
+      "sequence": 4,
+      "fingerprint": "ddf9348f95330cb812ad9b7e5bda8418ff27cace950fdbac659717c572ce90d2",
+      "expectedFingerprint": "ddf9348f95330cb812ad9b7e5bda8418ff27cace950fdbac659717c572ce90d2",
+      "authenticated": true,
+      "bodyHash": "4c79c3661e3b6f7d0b68919cacf38acaccd8ef4f88be1b52b84d1fb0d05c20eb",
+      "threadId": "01a17b48-121d-7502-92e1-b966cdad27ac",
+      "turnId": "01a17b48-2129-78e3-ae4d-ba6be8783513",
+      "bindingId": "f1e7569e-7895-4c5f-be30-860bf8634f71",
+      "functionOutputs": 0
+    }
+  ],
+  "authCommandReads": [
+    {
+      "at": "2026-10-27T02:54:43.482Z",
+      "owner": "42a768a8-1a6c-435c-9572-73c4f24a6db6",
+      "fingerprint": "a4a8be93f099ebe6aa62721faf4ba1bd0b9090658d2ff4a78ff5f47a898f81a1"
+    },
+    {
+      "at": "2026-10-27T02:54:43.707Z",
+      "owner": "cd12c0d6-0973-4f40-8ece-6ca06d652597",
+      "fingerprint": "1e0c81478f0d99b8c77492f019e456538db606afc8e0d02e303a85e7ec6e6fd9"
+    },
+    {
+      "at": "2026-10-27T02:54:45.297Z",
+      "owner": "42a768a8-1a6c-435c-9572-73c4f24a6db6",
+      "fingerprint": "c8b26dcdcd4ca0b02cf7214f825603d4f0fcd58b0c5d803059a4ec17a6e1efe9"
+    },
+    {
+      "at": "2026-10-27T02:54:45.306Z",
+      "owner": "cd12c0d6-0973-4f40-8ece-6ca06d652597",
+      "fingerprint": "109fbe744ddfa8b136b6d91f1e5b4eb623cb7ac2e66ae15e649d50751c080380"
+    },
+    {
+      "at": "2026-10-27T02:54:46.802Z",
+      "owner": "42a768a8-1a6c-435c-9572-73c4f24a6db6",
+      "fingerprint": "a7e34c6c91267b5c42aa583646c36ef5ba27745324ee2c85bd2d9ca34834295f"
+    },
+    {
+      "at": "2026-10-27T02:54:47.258Z",
+      "owner": "42a768a8-1a6c-435c-9572-73c4f24a6db6",
+      "fingerprint": "b2ebaedad8df5dc9280230472217fb23551b66504b97c6bf67fce21c4b82d4ac"
+    }
+  ],
+  "nativeProcessCloseEvents": [
+    {
+      "ordinal": 1,
+      "code": 0,
+      "signal": null,
+      "at": "2026-10-27T02:54:46.885Z"
+    },
+    {
+      "ordinal": 2,
+      "code": 0,
+      "signal": null,
+      "at": "2026-10-27T02:54:47.311Z"
+    }
+  ],
+  "checks": [
+    {
+      "name": "same-active-turn-key-refresh-with-tool-result",
+      "passed": true,
+      "heldMs": 1606,
+      "actualFiveMinuteSyntheticExpiry": false
+    },
+    {
+      "name": "concurrent-threads-on-one-native-connection-isolate-provider-credentials",
+      "passed": true
+    },
+    {
+      "name": "manual-local-compaction-adopts-current-command-credential",
+      "passed": true
+    },
+    {
+      "name": "durable-thread-resume-after-native-process-restart-uses-fresh-key",
+      "passed": true
+    },
+    {
+      "name": "controlled-native-home-files-contain-no-plaintext-fixture-key",
+      "passed": true
+    }
+  ],
+  "paidProviderCalls": 0,
+  "paidProviderCost": "0.00",
+  "currency": "CNY",
+  "userCredentialRead": false,
+  "g01Qualified": false,
+  "g02Qualified": false,
+  "g03Qualified": false,
+  "limitations": [
+    "Synthetic in-memory token broker and counted local Responses fixture; no actual Main, enterprise owner, gateway, LiteLLM Key or Provider bill.",
+    "Local protocol probes do not qualify the actual enterprise chain, remote compaction, automatic compaction, auxiliary/subagent/realtime/model-list entrances or OS execution identity."
+  ],
+  "persistenceScan": {
+    "fileCount": 106,
+    "totalBytes": 13302127,
+    "anyFixtureKeyFound": false
+  },
+  "status": "PINNED_COMMAND_AUTH_ACTIVE_TURN_REFRESH_PROBE_PASSED",
+  "localFixtureConnectionsClosed": true,
+  "nativeProcessExitVerified": true,
+  "isolatedRuntimeAndFilesClosed": true
+}

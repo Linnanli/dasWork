@@ -29,7 +29,7 @@ public final class DeploymentTestTls implements AutoCloseable {
     }
     private Path certificate(String name,String usage,boolean expired) throws Exception {
         command("openssl","req","-newkey","rsa:2048","-nodes","-keyout",name+".key","-out",name+".csr","-subj","/CN=enterprise.admin");
-        Path extensions=root.resolve(name+".ext");Files.writeString(extensions,"basicConstraints=critical,CA:FALSE\nkeyUsage=critical,digitalSignature,keyEncipherment\nextendedKeyUsage="+usage+"\n"+(name.equals("server")?"subjectAltName=DNS:localhost\n":""));
+        Path extensions=root.resolve(name+".ext");Files.writeString(extensions,"basicConstraints=critical,CA:FALSE\nkeyUsage=critical,digitalSignature,keyEncipherment\nextendedKeyUsage="+usage+"\n"+(name.equals("server")?"subjectAltName=DNS:localhost,IP:127.0.0.1\n":""));
         command("openssl","x509","-req","-in",name+".csr","-CA","ca.crt","-CAkey","ca.key","-CAcreateserial","-out",name+".crt","-days",expired?"0":"1","-extfile",extensions.toString());
         Path path=root.resolve(name+".p12");command("openssl","pkcs12","-export","-name","service","-inkey",name+".key","-in",name+".crt","-certfile","ca.crt","-out",path.toString(),"-passout","pass:"+password);return path;
     }

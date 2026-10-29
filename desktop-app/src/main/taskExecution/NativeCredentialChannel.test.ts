@@ -15,6 +15,11 @@ import {
 import type { NativeThreadBootstrapIntent } from './NativeThreadBootstrap'
 import type { CredentialClaimScope } from './TaskService'
 import type { CredentialDeliveryMetadata } from './CredentialDelivery'
+import type { CredentialReplacementDelivery } from './CredentialReplacementDelivery'
+import {
+  desktopCredentialReplacementBodyHash,
+  desktopReplacementKeyBodyHash
+} from './DesktopCredentialReplacementProof'
 
 const helper = join(process.cwd(), 'resources/enterprise-native/credential-helper.mjs')
 const profile = 'MAIN_NATIVE_CREDENTIAL_CHANNEL_V1'
@@ -188,6 +193,367 @@ async function deliver(f: Awaited<ReturnType<typeof fixture>>): Promise<void> {
   await ready(f)
   await f.channel.consume(f.scope, f.metadata, f.material, f.delivery.signal)
 }
+
+type ReplacementFixture = {
+  material: Buffer
+  evidence: CredentialReplacementDelivery & {
+    renewal: {
+      receipt: Extract<
+        NonNullable<CredentialReplacementDelivery['renewal']['receipt']>,
+        { state: 'ACCEPTED' }
+      >
+    }
+    claim: {
+      receipt: Extract<
+        NonNullable<CredentialReplacementDelivery['claim']['receipt']>,
+        { state: 'ACCEPTED' }
+      >
+      delivery: CredentialDeliveryMetadata
+    }
+  }
+}
+function replacement(f: Awaited<ReturnType<typeof fixture>>): ReplacementFixture {
+  const material = Buffer.from(`sk-${randomUUID()}`)
+  const intent = {
+    schemaVersion: 1 as const,
+    operationId: randomUUID(),
+    taskId: f.scope.taskId,
+    generation: f.scope.generation,
+    preparationOperationId: randomUUID(),
+    executionInstanceId: f.scope.executionInstanceId,
+    expectedVersion: '3',
+    expectedLeaseSequence: '1'
+  }
+  const keyIntent = {
+    schemaVersion: 1 as const,
+    operationId: randomUUID(),
+    taskId: intent.taskId,
+    generation: intent.generation,
+    replacementOperationId: intent.operationId,
+    executionInstanceId: intent.executionInstanceId,
+    expectedVersion: intent.expectedVersion,
+    expectedLeaseSequence: '2',
+    action: 'CLAIM' as const
+  }
+  const common = {
+    schemaVersion: 1 as const,
+    enterpriseId: f.scope.enterpriseId,
+    taskId: f.scope.taskId,
+    generation: f.scope.generation,
+    sessionRef: f.scope.sessionRef,
+    executionInstanceId: f.scope.executionInstanceId,
+    expectedVersion: '3',
+    createdAt: new Date().toISOString(),
+    state: 'ACCEPTED' as const,
+    errorCode: null,
+    httpStatus: 200 as const,
+    executionAuthorized: false as const,
+    adoptionState: 'UNCONFIRMED' as const,
+    oldKeyRevocationState: 'NOT_REQUESTED' as const
+  }
+  const credentialId = randomUUID(),
+    deliveryId = randomUUID()
+  const evidence = {
+    renewal: {
+      intent,
+      sessionRef: f.scope.sessionRef,
+      receipt: {
+        ...common,
+        profile: 'DESKTOP_CREDENTIAL_REPLACEMENT_V1' as const,
+        operationId: intent.operationId,
+        preparationOperationId: intent.preparationOperationId,
+        expectedLeaseSequence: '1',
+        bodyHash: desktopCredentialReplacementBodyHash(intent),
+        credential: {
+          id: credentialId,
+          deliveryId,
+          replacesCredentialId: f.scope.credentialId,
+          preparedState: 'ISSUING' as const
+        },
+        lease: {
+          id: f.scope.leaseId,
+          sequenceBefore: '1',
+          sequenceAfter: '2',
+          expiresAt: new Date(Date.parse(f.scope.expiresAt) + 20_000).toISOString()
+        }
+      }
+    },
+    claim: {
+      intent: keyIntent,
+      sessionRef: f.scope.sessionRef,
+      receipt: {
+        ...common,
+        profile: 'DESKTOP_REPLACEMENT_KEY_CLAIM_V1' as const,
+        operationId: keyIntent.operationId,
+        replacementOperationId: intent.operationId,
+        action: 'CLAIM' as const,
+        expectedLeaseSequence: '2',
+        bodyHash: desktopReplacementKeyBodyHash(keyIntent),
+        version: '3',
+        credential: {
+          id: credentialId,
+          deliveryId,
+          state: 'ACTIVE' as const,
+          version: '3',
+          cleanupState: 'NOT_REQUESTED' as const
+        }
+      },
+      materialState: 'CONSUMING' as const,
+      delivery: {
+        ...f.metadata,
+        operationId: keyIntent.operationId,
+        fingerprint: sha(material),
+        expiresAt: new Date(Date.parse(f.metadata.expiresAt) + 45_000).toISOString()
+      }
+    }
+  } satisfies CredentialReplacementDelivery
+  return { evidence, material }
+}
+
+describe('Main candidate credential delivery', () => {
+  it('atomically replaces RAM material for the same owner and erases the retired private copy', async () => {
+    const f = await fixture()
+    await deliver(f)
+    const candidate = replacement(f),
+      retired = Reflect.get(f.channel, 'material') as Buffer
+    const before = structuredClone(candidate.evidence)
+    const scope = await f.channel.replace(
+      f.scope,
+      candidate.evidence,
+      candidate.material,
+      f.delivery.signal
+    )
+    expect(scope).toEqual({
+      ...f.scope,
+      operationId: candidate.evidence.claim.intent.operationId,
+      credentialId: candidate.evidence.renewal.receipt.credential.id,
+      deliveryId: candidate.evidence.renewal.receipt.credential.deliveryId,
+      expiresAt: candidate.evidence.claim.delivery.expiresAt
+    })
+    expect(retired.every((value) => value === 0)).toBe(true)
+    const expected = Buffer.from(candidate.material)
+    candidate.material.fill(0)
+    const reply = await runHelper(f.env)
+    expect(reply.code).toBe(0)
+    expect(reply.out.equals(expected)).toBe(true)
+    expect(reply.out.equals(f.material)).toBe(false)
+    await f.channel.assertReady(scope, f.delivery.signal)
+    await expect(f.channel.assertReady(f.scope, f.delivery.signal)).rejects.toThrow()
+    expect(candidate.evidence).toEqual(before)
+    expect(candidate.evidence.renewal.receipt.adoptionState).toBe('UNCONFIRMED')
+  })
+  it('rejects a second consumption of the original claim without disturbing the installed candidate', async () => {
+    const f = await fixture()
+    await deliver(f)
+    const candidate = replacement(f)
+    await f.channel.replace(f.scope, candidate.evidence, candidate.material, f.delivery.signal)
+    await expect(
+      f.channel.replace(f.scope, candidate.evidence, candidate.material, f.delivery.signal)
+    ).rejects.toThrow()
+    expect((await runHelper(f.env)).out.equals(candidate.material)).toBe(true)
+  })
+  it('lets the original execution owner invalidate the entire channel after replacement', async () => {
+    const f = await fixture()
+    await deliver(f)
+    const candidate = replacement(f)
+    await f.channel.replace(f.scope, candidate.evidence, candidate.material, f.delivery.signal)
+    await expect(f.channel.invalidate({ ...f.scope, taskId: randomUUID() })).rejects.toThrow()
+    await f.channel.invalidate(f.scope)
+    expect(f.invalidated()).toBe(1)
+    expect((await runHelper(f.env)).out.length).toBe(0)
+  })
+  it('uses the new material deadline but retains the original creation authority ceiling', async () => {
+    const f = await fixture()
+    await deliver(f)
+    const candidate = replacement(f)
+    candidate.evidence.renewal.receipt.lease.expiresAt = new Date(
+      Date.parse(f.scope.expiresAt) + 180_000
+    ).toISOString()
+    candidate.evidence.claim.delivery.expiresAt = candidate.evidence.renewal.receipt.lease.expiresAt
+    const scope = await f.channel.replace(
+      f.scope,
+      candidate.evidence,
+      candidate.material,
+      f.delivery.signal
+    )
+    expect(Date.parse(scope.expiresAt) - Date.parse(f.scope.expiresAt)).toBe(30_000)
+    f.advance(90_001)
+    expect((await runHelper(f.env)).out.equals(candidate.material)).toBe(true)
+    f.advance(30_000)
+    expect((await runHelper(f.env)).out.length).toBe(0)
+  })
+  it('replaces the prior expiry timer without treating a delivery timeout as cache revocation', async () => {
+    const f = await fixture()
+    await ready(f)
+    await f.channel.consume(
+      f.scope,
+      {
+        ...f.metadata,
+        expiresAt: new Date(Date.parse(f.metadata.expiresAt) - 59_000).toISOString()
+      },
+      f.material,
+      f.delivery.signal
+    )
+    const candidate = replacement(f)
+    await f.channel.replace(f.scope, candidate.evidence, candidate.material, f.delivery.signal)
+    f.delivery.abort()
+    await new Promise<void>((resolve) => setTimeout(resolve, 1100))
+    expect(f.invalidated()).toBe(0)
+    expect((await runHelper(f.env)).out.equals(candidate.material)).toBe(true)
+  })
+  it.each([
+    [
+      'different predecessor',
+      (c) => {
+        c.evidence.renewal.receipt.credential.replacesCredentialId = randomUUID()
+      }
+    ],
+    [
+      'different lease',
+      (c) => {
+        c.evidence.renewal.receipt.lease.id = randomUUID()
+      }
+    ],
+    [
+      'different candidate',
+      (c) => {
+        c.evidence.claim.receipt.credential.id = randomUUID()
+      }
+    ],
+    [
+      'different delivery',
+      (c) => {
+        c.evidence.claim.receipt.credential.deliveryId = randomUUID()
+      }
+    ],
+    [
+      'different session',
+      (c) => {
+        c.evidence.claim.receipt.sessionRef = randomUUID()
+      }
+    ],
+    [
+      'different task',
+      (c) => {
+        c.evidence.claim.receipt.taskId = randomUUID()
+      }
+    ],
+    [
+      'different enterprise',
+      (c) => {
+        c.evidence.claim.receipt.enterpriseId = randomUUID()
+      }
+    ],
+    [
+      'different instance',
+      (c) => {
+        c.evidence.claim.receipt.executionInstanceId = randomUUID()
+      }
+    ],
+    [
+      'different generation',
+      (c) => {
+        c.evidence.claim.receipt.generation = '2'
+      }
+    ],
+    [
+      'corrupt renewal digest',
+      (c) => {
+        c.evidence.renewal.receipt.bodyHash = 'f'.repeat(64)
+      }
+    ],
+    [
+      'corrupt claim digest',
+      (c) => {
+        c.evidence.claim.receipt.bodyHash = 'f'.repeat(64)
+      }
+    ],
+    [
+      'different sequence',
+      (c) => {
+        c.evidence.claim.receipt.expectedLeaseSequence = '3'
+      }
+    ],
+    [
+      'different version',
+      (c) => {
+        c.evidence.claim.receipt.version = '4'
+      }
+    ],
+    [
+      'not durably consuming',
+      (c) => {
+        Object.assign(c.evidence.claim, { materialState: 'UNCONFIRMED' })
+      }
+    ],
+    [
+      'already consumed',
+      (c) => {
+        Object.assign(c.evidence.claim, { materialState: 'CONSUMED' })
+      }
+    ],
+    [
+      'cleanup required',
+      (c) => {
+        Object.assign(c.evidence.claim.receipt.credential, { cleanupState: 'PENDING' })
+      }
+    ],
+    [
+      'inactive candidate',
+      (c) => {
+        Object.assign(c.evidence.claim.receipt.credential, { state: 'REVOKED' })
+      }
+    ],
+    [
+      'expired material',
+      (c) => {
+        c.evidence.claim.delivery.expiresAt = '2000-01-01T00:00:00.000Z'
+      }
+    ],
+    [
+      'invalid material',
+      (c) => {
+        c.material.fill(45)
+      }
+    ],
+    [
+      'same material',
+      (c, f) => {
+        c.material = Buffer.from(f.material)
+        c.evidence.claim.delivery.fingerprint = f.metadata.fingerprint
+      }
+    ]
+  ] satisfies Array<
+    [
+      string,
+      (candidate: ReturnType<typeof replacement>, f: Awaited<ReturnType<typeof fixture>>) => void
+    ]
+  >)('rejects %s and retains the original material', async (_kind, mutate) => {
+    const f = await fixture()
+    await deliver(f)
+    const candidate = replacement(f)
+    mutate(candidate, f)
+    await expect(
+      f.channel.replace(f.scope, candidate.evidence, candidate.material, f.delivery.signal)
+    ).rejects.toThrow()
+    expect((await runHelper(f.env)).out.equals(f.material)).toBe(true)
+  })
+  it.each(['aborted delivery', 'revoked source', 'expired original', 'unbound original'] as const)(
+    'does not publish a candidate after %s',
+    async (kind) => {
+      const f = await fixture()
+      if (kind !== 'unbound original') await deliver(f)
+      const candidate = replacement(f)
+      if (kind === 'aborted delivery') f.delivery.abort()
+      if (kind === 'revoked source') f.revoke()
+      if (kind === 'expired original') f.advance(60_001)
+      await expect(
+        f.channel.replace(f.scope, candidate.evidence, candidate.material, f.delivery.signal)
+      ).rejects.toThrow()
+      expect((await runHelper(f.env)).out.equals(candidate.material)).toBe(false)
+    }
+  )
+})
 
 describe('Main private native credential recipient', () => {
   it('authenticates the actual helper before permitting a claim; no Key is returned before delivery', async () => {

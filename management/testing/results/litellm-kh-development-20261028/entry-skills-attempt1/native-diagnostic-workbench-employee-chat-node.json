@@ -1,0 +1,106 @@
+{
+  "schemaVersion": 1,
+  "generatedAt": "2026-10-28T01:36:35.032Z",
+  "scope": "complete-production-workbench-native-java-http-pg-with-explicit-login-and-inference-fixtures",
+  "completedTurns": 3,
+  "scenario": "success",
+  "javaRefusal": false,
+  "javaPositive": true,
+  "javaEntries": true,
+  "javaRotation": false,
+  "javaRotationChain": false,
+  "coldRestartProbe": false,
+  "activeRestartProbe": false,
+  "concurrentTaskProbe": false,
+  "gitCommitProbe": false,
+  "scenarios": [],
+  "steerProbe": false,
+  "queuedFollowUpProbe": false,
+  "goalProbe": false,
+  "toolsProbe": false,
+  "autoCompactProbe": false,
+  "skillsProbe": true,
+  "pluginsProbe": false,
+  "longToolProbe": false,
+  "checks": [
+    {
+      "round": 1,
+      "actualMainV2RequestProofs": 1,
+      "providerCalls": 1,
+      "legacyHoldCalls": 0
+    },
+    {
+      "round": 1,
+      "sameTaskAndThread": true,
+      "originalAppStreamVisible": true,
+      "acceptedClosure": true
+    },
+    {
+      "round": 2,
+      "accountSkillEnabled": false
+    },
+    {
+      "round": 2,
+      "actualMainV2RequestProofs": 2,
+      "providerCalls": 2,
+      "legacyHoldCalls": 0
+    },
+    {
+      "round": 2,
+      "sameTaskAndThread": true,
+      "originalAppStreamVisible": true,
+      "acceptedClosure": true
+    },
+    {
+      "round": 3,
+      "accountSkillEnabled": true
+    },
+    {
+      "round": 3,
+      "actualMainV2RequestProofs": 3,
+      "providerCalls": 3,
+      "legacyHoldCalls": 0
+    },
+    {
+      "round": 3,
+      "sameTaskAndThread": true,
+      "originalAppStreamVisible": true,
+      "acceptedClosure": true
+    },
+    {
+      "loginToOriginalWorkbench": true,
+      "backendModelSelectedInOriginalSelector": true,
+      "reloadCreatedNoModelEffects": true
+    }
+  ],
+  "ownerSnapshotReadRetries": 0,
+  "failures": [],
+  "resourcesClosed": true,
+  "paidCalls": 0,
+  "costCny": "0.00",
+  "limitations": [
+    "Complete production Main, preload and original App run without replacing IPC handlers. Login bearer transport is a fixture; signed task/preparation/lifecycle services and PostgreSQL are actual Java.",
+    "Actual Java bootstrap, credentials, holds and native TLS gateway are used. Authentication, creation/catalog, supplier responses and CNY review are explicit local fixtures; no formal enterprise or supplier CNY acceptance is claimed.",
+    "No independent process attestation, production CA deployment or public release gate is claimed."
+  ],
+  "runtimeVersion": "codex-cli 0.158.0-alpha.2.1",
+  "stats": {
+    "registrationPosts": 1,
+    "registrationChallengePosts": 1,
+    "controlMutationPosts": 35,
+    "issuePosts": 3,
+    "claimPosts": 3,
+    "lifecyclePosts": 3,
+    "lifecycleGets": 0,
+    "renewalPosts": 0,
+    "replacementIssuePosts": 0,
+    "replacementClaimPosts": 0,
+    "taskPosts": 1,
+    "preparationPosts": 3,
+    "proofPosts": 3,
+    "upstreamCalls": 3
+  },
+  "skillRequests": [],
+  "ownedNativeProcesses": 4,
+  "finishedAt": "2026-10-28T01:37:25.561Z"
+}

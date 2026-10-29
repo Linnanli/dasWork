@@ -1,0 +1,13 @@
+
+> daswork@1.0.0 test:unit
+> vitest run src/main/taskExecution/TaskService.test.ts -t keeps a completed workflow pending --maxWorkers=1
+
+
+ RUN  v4.1.8 /Users/nallylin/Documents/code/dasCowork/desktop-app
+
+
+ Test Files  1 passed (1)
+      Tests  2 passed | 254 skipped (256)
+   Start at  11:09:52
+   Duration  7.95s (transform 1.98s, setup 0ms, import 2.47s, tests 3.41s, environment 0ms)
+

@@ -35,13 +35,17 @@ public class NativeManagementConfiguration {
     @Bean NativeV1AdminAdapter nativeSubjectAdminApi(LiteLlmAdminAdapter nativeManagementTransport,AiJson json){
         return new NativeV1AdminAdapter(nativeManagementTransport,json,Clock.systemUTC());
     }
+    @Bean NativeUsageApiAdapter nativeUsageApi(LiteLlmAdminAdapter nativeManagementTransport){
+        return new NativeUsageApiAdapter(nativeManagementTransport,Clock.systemUTC());
+    }
     @Bean NativeSubjectService nativeSubjects(EnterpriseStore store,AiJson json,NativeV1AdminAdapter nativeSubjectAdminApi,
         @Value("${enterprise.ai.settlement-currency:}") String currency){
         if(!"CNY".equals(currency))throw new IllegalStateException("Native subjects require CNY settlement");
         return new NativeSubjectService(store,json,nativeSubjectAdminApi);
     }
-    @Bean NativeKeyBindingResolver nativeKeyBindingResolver(EnterpriseStore store,NativeSubjectService nativeSubjects){
-        return new NativeKeyBindingResolver(store,nativeSubjects);
+    @Bean NativeKeyBindingResolver nativeKeyBindingResolver(EnterpriseStore store,NativeSubjectService nativeSubjects,
+        org.dromara.web.enterprise.model.NativeModelPermissionEffectivenessService permissions){
+        return new NativeKeyBindingResolver(store,nativeSubjects,permissions);
     }
     @Bean NativeDiagnosticSubjectPin nativeDiagnosticSubjectPin(AiJson json,
         @Value("${enterprise.ai.native-diagnostic-subject.path:}") String path,
@@ -57,6 +61,10 @@ public class NativeManagementConfiguration {
     }
     @Bean NativeProcessApiAdapter nativeProcessApi(LiteLlmAdminAdapter nativeManagementTransport){
         return new NativeProcessApiAdapter(nativeManagementTransport);
+    }
+    @Bean NativeManagedConfigurationService nativeManagedConfiguration(EnterpriseStore store,NativeV1AdminAdapter nativeSubjectAdminApi,
+        NativeProcessApiAdapter nativeProcessApi){
+        return new NativeManagedConfigurationService(store,nativeSubjectAdminApi,nativeProcessApi);
     }
     @Bean NativeProcessQuiescenceRepository nativeProcessQuiescenceRepository(EnterpriseStore store){
         return new NativeProcessQuiescenceRepository(store);

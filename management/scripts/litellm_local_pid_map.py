@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Link a clean Docker census to host-local Linux procfs identities; never retirement authority."""
 import argparse
+import hashlib
 import os
 from pathlib import Path
 import re
@@ -11,12 +12,14 @@ import uuid
 import litellm_fleet as fleet
 
 KIND = "DASWORK_LITELLM_HOST_LOCAL_PID_MAP_V1"
+KIND_V2 = "DASWORK_LITELLM_HOST_LOCAL_PID_MAP_V2"
 SCOPE = "HOST_LOCAL_PROCFS_METADATA_ONLY"
 GAPS = ["FLEET_COMPLETENESS_NOT_ATTESTED", "NATIVE_WORKER_CHANNELS_NOT_CONNECTED",
         "PROCESS_HISTORY_NOT_CONNECTED", "PROVIDER_AND_FEES_NOT_RECONCILED",
         "HOST_LOCAL_PROCFS_NOT_INDEPENDENTLY_ATTESTED"]
 PROCESS_KEYS = {"engineHostPid", "parentEngineHostPid", "pidNamespaceInode",
                 "namespacePid", "hostStartTicks"}
+EXECUTABLE_KEYS = {"executableName", "executableSha256"}
 
 
 def _read_file(directory, name):
@@ -93,13 +96,51 @@ def local_unix_endpoint(run, context):
     return raw
 
 
+def proc_executable(pid, proc_root=Path("/proc")):
+    """Hash the actual running ELF, rechecking both the descriptor and /proc executable link."""
+    fleet.require(fleet.integer(pid, 1, 2**31 - 1), "PROCFS_IDENTITY_INVALID")
+    flags = os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW
+    descriptors = []
+    try:
+        root = os.open(proc_root, flags); descriptors.append(root)
+        process = os.open(str(pid), flags, dir_fd=root); descriptors.append(process)
+        name = Path(os.readlink("exe", dir_fd=process)).name
+        fleet.require(fleet.matches(name, r"[A-Za-z0-9_.-]{1,128}"), "PROCFS_EXECUTABLE_UNAVAILABLE")
+        executable = os.open("exe", os.O_RDONLY | os.O_NONBLOCK, dir_fd=process); descriptors.append(executable)
+        before = os.fstat(executable)
+        fleet.require(stat.S_ISREG(before.st_mode) and 4 <= before.st_size <= 200_000_000,
+                      "PROCFS_EXECUTABLE_UNAVAILABLE")
+        digest = hashlib.sha256(); total = 0
+        while True:
+            part = os.read(executable, 1_048_576)
+            if not part:
+                break
+            if total == 0:
+                fleet.require(part.startswith(b"\x7fELF"), "PROCFS_EXECUTABLE_UNAVAILABLE")
+            total += len(part)
+            fleet.require(total <= 200_000_000, "PROCFS_EXECUTABLE_UNAVAILABLE")
+            digest.update(part)
+        current = os.open("exe", os.O_RDONLY | os.O_NONBLOCK, dir_fd=process); descriptors.append(current)
+        identity = lambda value: (value.st_dev, value.st_ino, value.st_size, value.st_mtime_ns, value.st_ctime_ns)
+        fleet.require(total == before.st_size and identity(before) == identity(os.fstat(executable))
+                      == identity(os.fstat(current)) and Path(os.readlink("exe", dir_fd=process)).name == name,
+                      "PROCFS_EXECUTABLE_CHANGED")
+        return {"executableName": name, "executableSha256": digest.hexdigest()}
+    except (OSError, ValueError):
+        raise fleet.FleetError("PROCFS_EXECUTABLE_UNAVAILABLE") from None
+    finally:
+        for descriptor in reversed(descriptors):
+            os.close(descriptor)
+
+
 def validate_map(document):
     fleet.exact(document, {"schemaVersion", "kind", "scope", "captureId", "censusSha256",
                            "censusCaptureId", "sourceSnapshotSha256", "manifestSha256",
                            "hostBindingSha256", "hostId", "dockerEngineId", "startedAt",
                            "finishedAt", "containers", "retirementConclusion", "blockedReasons"})
-    fleet.require(type(document["schemaVersion"]) is int and document["schemaVersion"] == 1
-                  and document["kind"] == KIND and document["scope"] == SCOPE
+    version = document["schemaVersion"]
+    fleet.require(type(version) is int and version in {1, 2}
+                  and document["kind"] == (KIND if version == 1 else KIND_V2) and document["scope"] == SCOPE
                   and document["retirementConclusion"] == "UNVERIFIED"
                   and document["blockedReasons"] == GAPS)
     for key in ["captureId", "censusCaptureId", "hostId"]:
@@ -123,7 +164,10 @@ def validate_map(document):
         identities.append(row["containerId"])
         pids = []
         for process in row["processes"]:
-            fleet.exact(process, PROCESS_KEYS)
+            fleet.exact(process, PROCESS_KEYS if version == 1 else PROCESS_KEYS | EXECUTABLE_KEYS)
+            if version == 2:
+                fleet.require(fleet.matches(process["executableName"], r"[A-Za-z0-9_.-]{1,128}")
+                              and fleet.matches(process["executableSha256"], fleet.HEX))
             fleet.require(fleet.integer(process["engineHostPid"], 1, 2**31 - 1)
                           and fleet.integer(process["parentEngineHostPid"], 0, 2**31 - 1)
                           and fleet.integer(process["pidNamespaceInode"], 1, 2**63 - 1)
@@ -142,7 +186,7 @@ def validate_map(document):
 
 def map_local_processes(manifest, manifest_sha, binding, binding_sha, snapshot,
                         snapshot_sha, census, census_sha, run=None, proc_root=Path("/proc"),
-                        system=sys.platform, clock=fleet.utcnow):
+                        system=sys.platform, clock=fleet.utcnow, include_executables=False):
     """Require one clean, recent census and recheck Engine/process/procfs identity twice."""
     fleet.require(all(fleet.matches(value, fleet.HEX) for value in
                       [manifest_sha, binding_sha, snapshot_sha, census_sha]), "INVALID_DIGEST")
@@ -202,7 +246,9 @@ def map_local_processes(manifest, manifest_sha, binding, binding_sha, snapshot,
                           "PID_MAP_PROCESS_SET_CHANGED")
 
     engine_sample()
-    result = {"schemaVersion": 1, "kind": KIND, "scope": SCOPE, "captureId": str(uuid.uuid4()),
+    fleet.require(type(include_executables) is bool, "INVALID_FLEET_INPUT")
+    result = {"schemaVersion": 2 if include_executables else 1, "kind": KIND_V2 if include_executables else KIND,
+              "scope": SCOPE, "captureId": str(uuid.uuid4()),
               "censusSha256": census_sha, "censusCaptureId": census["captureId"],
               "sourceSnapshotSha256": snapshot_sha, "manifestSha256": manifest_sha,
               "hostBindingSha256": binding_sha, "hostId": host["hostId"],
@@ -218,13 +264,16 @@ def map_local_processes(manifest, manifest_sha, binding, binding_sha, snapshot,
             fleet.require(pid not in seen, "PID_MAP_PROCESS_OVERLAP")
             seen.add(pid)
             identity = proc_identity(pid, proc_root)
+            executable = proc_executable(pid, proc_root) if include_executables else {}
+            if include_executables:
+                fleet.require(proc_identity(pid, proc_root) == identity, "PID_MAP_PROCESS_CHANGED")
             fleet.require(identity["pidNamespaceInode"] == process["pidNamespaceInode"],
                           "PID_MAP_NAMESPACE_MISMATCH")
             native = (identity["pidNamespaceInode"], identity["namespacePid"])
             fleet.require(native not in seen_native, "PID_MAP_NATIVE_PID_OVERLAP")
             seen_native.add(native)
             processes.append({**process, "namespacePid": identity["namespacePid"],
-                              "hostStartTicks": identity["hostStartTicks"]})
+                              "hostStartTicks": identity["hostStartTicks"], **executable})
         fleet.require(next(item for item in processes if item["engineHostPid"] == row["entryEngineHostPid"])["namespacePid"] == 1,
                       "PID_MAP_ENTRY_NOT_NAMESPACE_INIT")
         result["containers"].append({"containerId": row["containerId"],
@@ -237,6 +286,11 @@ def map_local_processes(manifest, manifest_sha, binding, binding_sha, snapshot,
             fleet.require(all(identity[key] == process[key] for key in
                               ["pidNamespaceInode", "namespacePid", "hostStartTicks"]),
                           "PID_MAP_PROCESS_CHANGED")
+            if include_executables:
+                fleet.require(proc_executable(process["engineHostPid"], proc_root)
+                              == {key: process[key] for key in EXECUTABLE_KEYS}, "PROCFS_EXECUTABLE_CHANGED")
+                fleet.require(proc_identity(process["engineHostPid"], proc_root) == identity,
+                              "PID_MAP_PROCESS_CHANGED")
     fleet.require(clock() < fleet.instant(snapshot["finishedAt"]) + fleet.dt.timedelta(seconds=300)
                   and clock() < fleet.instant(manifest["validUntil"]), "PID_MAP_SOURCE_NOT_CURRENT")
     result["finishedAt"] = fleet.stamp()
@@ -245,8 +299,9 @@ def map_local_processes(manifest, manifest_sha, binding, binding_sha, snapshot,
 
 def sign_map(map_path, digest, collector_id, private_key):
     """Detached collector signature over the exact local map bytes and a distinct domain."""
-    return fleet.sign_document(map_path, digest, collector_id, private_key,
-                               fleet.PID_MAP_SIGNATURE_KIND, validate_map)
+    document = validate_map(fleet.pinned(map_path, digest, 16_777_216))
+    kind = fleet.PID_MAP_SIGNATURE_KIND if document["schemaVersion"] == 1 else fleet.PID_MAP_V2_SIGNATURE_KIND
+    return fleet.sign_document(map_path, digest, collector_id, private_key, kind, validate_map)
 
 
 def main(argv=None):
@@ -279,6 +334,7 @@ def main(argv=None):
     parser.add_argument("--census", required=True)
     parser.add_argument("--census-sha256", required=True)
     parser.add_argument("--output", required=True)
+    parser.add_argument("--include-executables", action="store_true", help="Emit separately signed V2 identities for every process")
     args = parser.parse_args(argv)
     try:
         result = map_local_processes(
@@ -289,7 +345,7 @@ def main(argv=None):
             fleet.pinned(args.snapshot, args.snapshot_sha256, 16_777_216),
             args.snapshot_sha256,
             fleet.pinned(args.census, args.census_sha256, 16_777_216),
-            args.census_sha256)
+            args.census_sha256, include_executables=args.include_executables)
         digest = fleet.write_new(args.output, result)
         print(fleet.json.dumps({"state": "HOST_LOCAL_PID_MAP_WRITTEN", "sha256": digest,
                                 "retirementConclusion": "UNVERIFIED"}))

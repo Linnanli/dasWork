@@ -19,6 +19,17 @@ class NativeFleetTrustTest {
         for(boolean single:List.of(false,true)) {byte[] raw=bytes(f.snapshot(now.minusSeconds(1),single));var v=source.verify(f.enterprise,"fixture-collector",f.sign(raw),raw,now);
             assertArrayEquals(raw,v.raw());assertEquals("UNVERIFIED",v.snapshot().retirementConclusion());assertEquals("AVAILABLE",source.state(f.enterprise,now));}
     }
+    @Test void localImageContentIdCanBePinnedWithoutInventingRegistryProvenance() throws Exception {
+        @SuppressWarnings("unchecked") var hosts=(List<Map<String,Object>>)f.manifest.get("hosts");
+        @SuppressWarnings("unchecked") var services=(List<Map<String,Object>>)hosts.getFirst().get("services");
+        var service=new LinkedHashMap<>(services.getFirst());service.put("imageDigest","sha256:"+"c".repeat(64));
+        var host=new LinkedHashMap<>(hosts.getFirst());host.put("services",List.of(service));f.manifest.put("hosts",List.of(host));
+        f.trust.put("fleetSha256",digest(f.manifest));source=f.load();
+        var snapshot=f.snapshot(now.minusSeconds(1),true);container(snapshot).put("repoDigests",List.of());
+        byte[] raw=bytes(snapshot);assertEquals(List.of(),source.verify(f.enterprise,"fixture-collector",f.sign(raw),raw,now).snapshot().hosts().getFirst().containers().getFirst().repoDigests());
+        container(snapshot).put("imageId","sha256:"+"d".repeat(64));byte[] changed=bytes(snapshot);
+        assertThrows(EnterpriseException.class,()->source.verify(f.enterprise,"fixture-collector",f.sign(changed),changed,now));
+    }
     @Test void wrongSourceKeyIdentityContentOrSignatureCannotBeAccepted() throws Exception {
         byte[] raw=bytes(f.snapshot(now.minusSeconds(1),false));String signature=f.sign(raw);
         assertThrows(EnterpriseException.class,()->source.verify(f.enterprise,"other",signature,raw,now));

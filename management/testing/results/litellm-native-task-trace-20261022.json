@@ -1,0 +1,110 @@
+{
+  "status": "PARTIAL",
+  "overallGoalComplete": false,
+  "incrementStatus": "PASS",
+  "task": "L22 A09 existing business task/generation/admission readonly projection",
+  "asOf": "2026-10-22T11:26:42.328074+00:00",
+  "scope": "Web enterprise admins read only existing PG metadata and original admission facts; separate pagination and selected request. No new capture pipeline, control action, inference or native-log guessing.",
+  "changedSourceSha256": {
+    "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/execution/AdminTaskTraceReadService.java": "300e1d98e8e0d9f5030d178a08648850aff2c6c552a10ca13f000353fed6b4f3",
+    "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/execution/AdminTaskTraceReadController.java": "13f9030ad47fd799dc37894c19bf6678ddfa285e855523cb2dc024925a454d35",
+    "management/frontend/src/api/enterprise/taskTraces.ts": "7d7555ded691e571c4070f43c68d7a813f7865d304b53a7441f2487638af2d7b",
+    "management/frontend/src/api/enterprise/taskTraceTypes.ts": "aaf597f339c051d105f078d63d4bc99e46717f94ef3936f1bffb770dd18ba0d4",
+    "management/frontend/src/pages/admin/task-keys/TaskBusinessFacts.tsx": "3a72ce24b31d277b216557934b6e6ddc8ced28c74358a852938d7a26e448fd05",
+    "management/frontend/src/pages/admin/task-keys/index.tsx": "216bf85a8baa0fa9e94148c8b15793ad32dc2f8b6d4cd30a387b913724051e57",
+    "management/frontend/src/utils/enterpriseMenus.ts": "b852096027de66b042c5bbebbe4fd3ab9342a81e65871f405fd4d7e1a245ae77",
+    "management/frontend/config/config.ts": "e82aeae2332dadbfd3b0c478a025fc47ad55595cee94a6d31ec783b3b3c56dca"
+  },
+  "results": {
+    "javaUnit": {
+      "tests": 1,
+      "failures": 0,
+      "errors": 0,
+      "attempt": 2
+    },
+    "postgresOriginalAdmission": {
+      "tests": 2,
+      "failures": 0,
+      "errors": 0,
+      "attempt": 2,
+      "source": "Actual original hold/confirmation/claim/late completion SQL; business/runtime/turn authority remains the existing explicit fixture. No bean authority, supplier or native log query."
+    },
+    "chromium": {
+      "tests": 3,
+      "failures": 0,
+      "errors": 0,
+      "attempt": 1,
+      "scope": "Actual HTTP task/empty generation/admission/key route checks plus two explicit response-fixture task trace/key UI cases. Actual Java login and isolated PG/Redis shell."
+    },
+    "frontend": [
+      "source/test lint",
+      "source types",
+      "test types",
+      "production build"
+    ],
+    "documentation": [
+      "relative file links",
+      "git diff --check"
+    ]
+  },
+  "covered": [
+    "Web admin/contract header/method/query allowlists and revoked account",
+    "Original task, generation and current pointer facts; paged original admission by task/generation",
+    "Persisted hold ID is request identity; logical ID alone cannot retrieve another admission",
+    "Independent multiple request rows; no logical-ID-only deduplication or native association",
+    "No change to original confirmation/send history from reads",
+    "UNKNOWN stays unknown; UPSTREAM_FINISHED is never business success",
+    "No owner/nonce/request digest/fingerprint/public key/body leakage",
+    "UI hides wrong task/request/generation and clears source values on error/access loss",
+    "Existing task credential query regression after embedding in task view"
+  ],
+  "failuresRetained": [
+    "Backend attempt01 new test tried creating a second root department and the database rejected enterprise_single_root. Fixture corrected to use the original bootstrap root; production constraints unchanged. Original send-claim/late-completion regression passed both attempts."
+  ],
+  "boundaries": [
+    "Native log association remains UNLINKED with null native request/call IDs. Current source is trusted business PG only.",
+    "Business result, tool timeline and complete event collection are not integrated; watermark null, evidence PARTIAL.",
+    "No native/supplier call or CNY amount was produced. No response content/download/control API added.",
+    "Only selected GatewayRequestHoldIT methods ran, not its whole suite.",
+    "Formal enterprise budget/CNY acceptance, full MF08/MF10 and CSV still open.",
+    "No Desktop/app-server or migration changes."
+  ],
+  "binary": {
+    "path": "/Users/nallylin/Documents/code/dasCowork/management/backend/ruoyi-admin/target/ruoyi-admin.jar",
+    "size": 144176316,
+    "sha256": "3fbfa365fd208e96d3acae3f38acdd31bc93d0043964bbe09240dffe29ad8442",
+    "asOf": "2026-10-22T11:22:21.189714+00:00"
+  },
+  "resourceAudit": "Four exact backend container IDs absent; browser label a04e2201 empty across containers/networks/volumes. This is not a complete history/fleet audit.",
+  "cost": {
+    "supplierCalls": 0,
+    "addedCny": "0.00",
+    "cumulativeCapCny": "1.00",
+    "capReset": false
+  },
+  "evidence": [
+    {
+      "path": "/tmp/litellm-a04-task-trace-backend-attempt-01-20261022/manifest.json",
+      "sha256": "69dd1965c471e04840e9a73f714768e5b2c72eb6996f2709343e640f43afbee3",
+      "entries": 260
+    },
+    {
+      "path": "/tmp/litellm-a04-task-trace-backend-attempt-02-20261022/manifest.json",
+      "sha256": "cfde2abbbd4f336d1c803e851db080ad275ee30d92fffc55c889658ce68ce2c1",
+      "entries": 260
+    },
+    {
+      "path": "/tmp/litellm-a04-task-trace-ui-attempt-01-20261022/manifest.json",
+      "sha256": "80bf03fdeee6b0552c78094652044859bf39e90e3ef672c97cb5e845513ff7e1",
+      "entries": 541
+    },
+    {
+      "path": "/tmp/litellm-a04-task-trace-resource-audit-20261022-01.json",
+      "sha256": "49242351c1840fd43cfd52ad3252b8eae93edd46803497f4eaec11957f6b81e2"
+    },
+    {
+      "path": "/tmp/litellm-a04-task-trace-resource-audit-20261022-02.json",
+      "sha256": "523a76d472439918ca8b39b8de9cc5a7197b14c4143613d7e7c2d3eac1fe614d"
+    }
+  ]
+}

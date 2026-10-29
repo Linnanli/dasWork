@@ -1,6 +1,7 @@
 import {
   gitResolveRepositoryTargetRequestSchema,
   localCommitRequestSchema,
+  localCommitMessageRequestSchema,
   localGitBranchRequestSchema,
   localGitBranchSearchRequestSchema,
   localGitCheckoutBranchRequestSchema,
@@ -49,6 +50,9 @@ export type LocalGitIpcHandlers = {
   createBranch(_event: unknown, payload: unknown): Promise<unknown>
   checkoutBranch(_event: unknown, payload: unknown): Promise<unknown>
   commitChanges(_event: unknown, payload: unknown): Promise<unknown>
+  readCommitMessage(_event: unknown, payload: unknown): Promise<unknown>
+  listCommitMessages(_event: unknown, payload: unknown): Promise<unknown>
+  cancelCommitMessage(_event: unknown, payload: unknown): Promise<unknown>
   getPublishStatus(_event: unknown, payload: unknown): Promise<unknown>
   pushChanges(_event: unknown, payload: unknown): Promise<unknown>
 }
@@ -166,6 +170,12 @@ export function createLocalGitIpcHandlers({
       observeTarget(request.target)
       return commits.commit(request)
     },
+    readCommitMessage: async (_event, payload) =>
+      commits.readMessage(localCommitMessageRequestSchema.parse(payload)),
+    listCommitMessages: async (_event, payload) =>
+      commits.listMessages(localGitGetPublishStatusRequestSchema.parse(payload).target),
+    cancelCommitMessage: async (_event, payload) =>
+      commits.cancelMessage(localCommitMessageRequestSchema.parse(payload)),
     getPublishStatus: async (_event, payload) => {
       const request = localGitGetPublishStatusRequestSchema.parse(payload)
       observeTarget(request.target)

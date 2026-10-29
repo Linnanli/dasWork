@@ -11,9 +11,17 @@ from uuid import UUID, uuid4
 
 from .context import RESPONSES_PATHS, presented_fingerprint
 from .control import DenialUnavailable, _strict_object, _invalid_constant
+from .team_permission import TeamPermissionWrites, PREFIX as TEAM_PERMISSION_PREFIX
 
 PROFILE = "DASWORK_NATIVE_PROCESS_V1"
 PREFIX = "/daswork/native-process"
+OFF_PEAK_DATES_SOURCE_SHA256 = "1025e2f61d0642db210e030e4a3b456929ce8e5b17f175100ecfdad96a7f5798"
+PRICE_RETENTION = {
+    "profile": "ROUTER_DEPLOYMENT_PRICING_V1",
+    "routerSha256": "0f3cf60866f68b908e6e2a6b21f1e57101f4212af4af7fa1d5981a009f6bf817",
+    "loggingSha256": "8dd16caae95fbefdc9b2481c60ac3b7145605d14b8ab5c6faf85525a55038fdb",
+    "calculatorSha256": "4541eb4b336338b0bf33dafefe5a02a1898e52b00274377b6704d528b005e8e1",
+}
 ADOPTION_FIELDS = frozenset((
     "deploymentId", "route", "contractVersion", "modelId", "modelRevision",
     "priceRevision", "effectiveCostDigest",
@@ -31,11 +39,12 @@ READS = frozenset((
 ))
 WRITES = frozenset((
     ("POST", "/model/new"), ("POST", "/model/delete"),
+    ("POST", "/reload/model_cost_map"),
     ("POST", "/credentials"), ("POST", "/key/generate"), ("POST", "/key/delete"),
     ("POST", "/key/update"), ("POST", "/key/block"),
     ("POST", "/budget/new"), ("POST", "/organization/new"),
-    ("POST", "/organization/update"), ("POST", "/tag/new"), ("POST", "/tag/update"),
-    ("POST", "/user/new"), ("POST", "/user/update"), ("POST", "/team/new"),
+    ("PATCH", "/organization/update"), ("POST", "/tag/new"), ("POST", "/tag/update"),
+    ("POST", "/user/new"), ("POST", "/user/update"), ("POST", "/team/new"), ("POST", "/team/update"),
 ))
 MAINTENANCE_WRITES = frozenset((("POST", "/model/delete"), ("POST", "/key/delete"), ("POST", "/key/block")))
 
@@ -168,9 +177,13 @@ async def _reply(send, status, value):
 
 
 class ProcessIngress:
-    def __init__(self, app, control, model_adoption=None):
+    def __init__(self, app, control, model_adoption=None, credential_adoption=None, cost_adoption=None,
+                 team_permission_writes=False, team_auth_object=None):
         self._app, self._control = app, control
         self._model_adoption = model_adoption
+        self._credential_adoption = credential_adoption
+        self._cost_adoption = cost_adoption
+        self._team_permission = TeamPermissionWrites(app, control, team_auth_object=team_auth_object) if team_permission_writes else None
 
     async def __call__(self, scope, receive, send):
         if scope["type"] == "lifespan":
@@ -185,6 +198,14 @@ class ProcessIngress:
         if scope["type"] != "http" or scope.get("root_path", "") or raw != path.encode() or b"%" in raw:
             await _reply(send, 404, {"error": "NATIVE_INGRESS_NOT_ALLOWED"})
             return
+        if path.startswith(TEAM_PERMISSION_PREFIX):
+            if not self._control.authenticate(scope.get("headers", ())):
+                await _reply(send, 401, {"error": "NATIVE_MANAGEMENT_UNAUTHORIZED"})
+            elif self._team_permission is None:
+                await _reply(send, 409, {"error": "NATIVE_TEAM_WRITE_UNAVAILABLE"})
+            else:
+                await self._team_permission(scope, receive, send)
+            return
         if path.startswith(PREFIX):
             await self._command(scope, receive, send)
             return
@@ -196,9 +217,10 @@ class ProcessIngress:
         if not (response or route in READS or route in WRITES or credential_read or credential_delete):
             await _reply(send, 404, {"error": "NATIVE_INGRESS_NOT_ALLOWED"})
             return
-        # Spend logs include identities beyond the diagnostic Key. Only the
-        # private management master may reach the native role-based endpoint.
-        if route == ("GET", "/spend/logs/v2") and not self._control.authenticate(scope.get("headers", ())):
+        # Team projections are owned by Java; logs and cost reload are also
+        # private management operations. Native authorization still runs next.
+        if route in (("GET", "/spend/logs/v2"), ("POST", "/reload/model_cost_map"), ("POST", "/team/update")) \
+                and not self._control.authenticate(scope.get("headers", ())):
             await _reply(send, 401, {"error": "NATIVE_MANAGEMENT_UNAUTHORIZED"})
             return
         health = route == ("GET", "/health/liveliness")
@@ -232,7 +254,8 @@ class ProcessIngress:
             await _reply(send, 401, {"error": "NATIVE_PROCESS_CONTROL_UNAUTHORIZED"})
             return
         if scope.get("method") != "POST" or scope.get("query_string", b"") or scope["path"] not in (
-            PREFIX + ":observe", PREFIX + ":quiesce", PREFIX + ":model-adoption",
+            PREFIX + ":observe", PREFIX + ":quiesce", PREFIX + ":model-adoption", PREFIX + ":credential-adoption",
+            PREFIX + ":cost-adoption",
         ):
             await _reply(send, 400, {"error": "NATIVE_PROCESS_CONTROL_INVALID"})
             return
@@ -255,27 +278,57 @@ class ProcessIngress:
             data = json.loads(body.decode("utf-8", errors="strict"), object_pairs_hook=_strict_object, parse_constant=_invalid_constant)
             quiesce = scope["path"].endswith(":quiesce")
             adoption = scope["path"].endswith(":model-adoption")
+            credential = scope["path"].endswith(":credential-adoption")
+            cost = scope["path"].endswith(":cost-adoption")
             keys = ({"schemaVersion", "requestId", "expectedProcessId", "quiesceId"} if quiesce else
-                    {"schemaVersion", "requestId", "expectedProcessId", "deploymentId"} if adoption else
+                    {"schemaVersion", "requestId", "expectedProcessId", "deploymentId", "contentProof"} if credential else
+                    {"schemaVersion", "requestId", "expectedProcessId", "deploymentId"} if adoption or cost else
                     {"schemaVersion", "requestId"})
             if type(data) is not dict or set(data) != keys or type(data["schemaVersion"]) is not int or data["schemaVersion"] != 1:
                 raise ValueError()
             result = self._control.snapshot(_uuid(data["requestId"]),
-                _uuid(data["expectedProcessId"]) if quiesce or adoption else None,
+                _uuid(data["expectedProcessId"]) if quiesce or adoption or credential or cost else None,
                 _uuid(data["quiesceId"]) if quiesce else None)
-            if adoption:
-                if result["state"] != "ACCEPTING" or self._model_adoption is None:
+            if adoption or credential or cost:
+                callback = self._credential_adoption if credential else self._cost_adoption if cost else self._model_adoption
+                if result["state"] != "ACCEPTING" or callback is None:
                     raise DenialUnavailable()
                 deployment = _uuid(data["deploymentId"])
-                model = await self._model_adoption(deployment)
+                model = (await callback(deployment, data["contentProof"]) if credential else await callback(deployment))
                 # A concurrent quiesce may have started while Router state was
                 # read. Never report adoption for a process no longer accepting.
                 result = self._control.snapshot(result["requestId"], result["processId"])
                 if result["state"] != "ACCEPTING":
                     raise DenialUnavailable()
                 if model is not None:
-                    if type(model) is not dict or set(model) != ADOPTION_FIELDS or model["deploymentId"] != deployment:
+                    fields = (ADOPTION_FIELDS | {"credentialProof"} if credential else
+                              ADOPTION_FIELDS | {"costObservation"} if cost else ADOPTION_FIELDS)
+                    if type(model) is not dict or set(model) != fields or model["deploymentId"] != deployment:
                         raise ValueError()
+                    if credential:
+                        proof = model["credentialProof"]
+                        if type(proof) is not dict or set(proof) != {"keyId", "algorithm", "canonicalVersion", "hash"} \
+                                or proof["keyId"] != data["contentProof"]["keyId"] \
+                                or proof["algorithm"] != "HMAC_SHA256" or proof["canonicalVersion"] != "NATIVE_SECRET_CONTENT_V1" \
+                                or re.fullmatch(r"[0-9a-f]{64}", proof["hash"]) is None:
+                            raise ValueError()
+                    if cost:
+                        observation = model["costObservation"]
+                        if type(observation) is not dict \
+                                or observation["declaredCurrency"] != "CNY" or type(observation["catalog"]) is not dict \
+                                or type(observation["pricing"]) is not dict or not observation["pricing"]:
+                            raise ValueError()
+                        off_peak = observation["pricing"].get("off_peak_pricing")
+                        dates = type(off_peak) is dict and "off_peak_dates" in off_peak
+                        fields = {"catalog", "pricing", "declaredCurrency"} | ({"pricingExtensions"} if dates else set())
+                        if "priceRetention" in observation:
+                            fields.add("priceRetention")
+                            if observation["priceRetention"] != PRICE_RETENTION:
+                                raise ValueError()
+                        if set(observation) != fields or dates and observation["pricingExtensions"] != {"offPeakDatesV1": OFF_PEAK_DATES_SOURCE_SHA256}:
+                            raise ValueError()
+                        if len(json.dumps(observation, allow_nan=False).encode("utf-8")) > 131_072:
+                            raise ValueError()
                     _uuid(model["deploymentId"])
                     if re.fullmatch(r"dw-model-[1-9][0-9]*-r[1-9][0-9]*-p[1-9][0-9]*", model["route"]) is None \
                         or model["contractVersion"] != "LITELLM_NATIVE_V1" \

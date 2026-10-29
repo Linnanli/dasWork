@@ -1,12 +1,18 @@
 # LiteLLM 管理前端覆盖与字段合同
 
+> 2026-10-27 四项简化：费用核清与模型资格分开，兼容检查按变更影响选择，未发送凭据意图取消后重新提交，CSV 改为受权即时导出。以[本轮 ADR](../adr/2026-10-27-litellm-diagnostics-recovery-export-simplification.md)及计划 S01–S05 为准；设计已采纳，代码迁移与新验收待完成。
+
+> 2026-10-27 最新口径：按[任务 Key 解耦 ADR](../adr/2026-10-27-litellm-task-key-without-continuous-process-evidence.md)，持续容器/PID/采集签名及短时观察缺失/到期不再单独使模型不可用或阻断 Key；权限/配置版本变化、未同步和已知生效失败继续按受影响范围显示受阻。部署诊断独立显示，未取得证据不显示通过。代码迁移及新验收待完成，见[计划 3.2](litellm-a04-implementation-plan.md#32-任务-key-门禁简化2026-10-27-采纳)。
+
+> 2026-10-27：PF01–PF08 已完成约定的本机单 worker、Docker Compose/mock 开发与验收，见[当前源码验收记录](../adr/2026-10-26-litellm-final-source-validation.md)。Java 在变化时计算并同步 D01，LiteLLM 执行请求时模型权限；业务控制采用一次最终原子准入，无独立发送许可。目标合同见[性能设计](litellm-native-performance-design.md)，产品剩余任务与正式验收条件见[执行计划](litellm-a04-implementation-plan.md#3-剩余任务总表)。以下按日期保留的旧记录仅表示当时状态。
+
 > 2026-10-21 当前范围以[第二版分支范围](litellm-native-current-scope.md)为准：保留完整企业桌面及必要授权控制；AGT、治理产品、可靠正文/完整采集与独立进程证明不属本期。本文后部按日期追加的旧方案、迁移编号和验证记录只作历史证据。
 
 2026-10-16 首期准入决定：用户已确认允许按现有业务控制调用，独立设备/进程证明及客户端系统服务延期，不再作为首期正常调用前置。仍校验可信 Main 签名、当前会话/身份、受限 Key、完整组织与模型授权、任务限额、首请求真实 turn 确认及原生预算；认证异常中断，不改 Codex core。`runtimeQualified` 不因此变为 `true`；独立证明字段保持未取得。正式企业授权和 CNY 验收继续执行，历史报告不改写。具体合同见[首期准入边界](litellm-integration-architecture.md#522-首期业务控制与独立证明延期)。
 
 日期：2026-10-15。范围：核对本项目当前 RuoYi React、Java API 与固定 LiteLLM 源码，补齐管理页面设计。**本文是设计与静态核对结果，不是运行验收报告。** 本次未启动服务、调用模型、升级部署或修改业务代码。企业版现有测试使用模拟授权、本地上游及真实 PostgreSQL/Redis，尚无官方企业授权，不能据此宣布企业能力正式可用。
 
-业务规则以[接入架构](litellm-integration-architecture.md)、[企业预算设计](litellm-enterprise-budget-design.md)和已确认的用户决定为准；页面行为见[交互规格](../product/v1.0/interaction-spec.md)。不复刻 LiteLLM Dashboard，不开放普通管理员直连原生管理 API。以下新增 DTO/API 都是**待实现合同**，不得当作当前 Controller 已支持的接口。
+业务规则以[接入架构](litellm-integration-architecture.md)、[企业预算设计](litellm-enterprise-budget-design.md)和已确认的用户决定为准；页面行为见[交互规格](../product/v1.0/interaction-spec.md)。不复刻 LiteLLM Dashboard，不开放普通管理员直连原生管理 API。以下未明确标注已接的新增 DTO/API 均为**目标合同**，不得当作当前 Controller 已支持的接口；当前实现与分阶段验收以[执行计划](litellm-a04-implementation-plan.md#3-剩余任务总表)为准。
 
 2026-10-15 范围调整：历史预算快照与人工费用核对工单继续从当前设计和任务删除。**A11 可靠正文链与模型调用的跨系统可信事件采集保留设计，延后开发，不纳入本期实现、验收或发布门禁。** 本期保留当前周期预算、历史用量及原请求/操作的只读来源核对；只用已核验原生 API/日志及现有受信业务记录。预算/Key 受信绑定、授权/撤权、一次 dispatch、业务 UNKNOWN 查回继续执行。AGT 引擎及治理产品移出本期，必要授权与执行安全控制继续保留。历史原型、fixture 和验证报告保留原文，不作为新合同通过依据。
 
@@ -24,9 +30,9 @@ LiteLLM 固定提交为 `246c0e126b6ef09654af058a9f0cb966ad78c18d`，`pyproject.
 | P2 | [ai.ts](../../management/frontend/src/api/enterprise/ai.ts)、[aiTypes.ts](../../management/frontend/src/api/enterprise/aiTypes.ts)、[Java DTO](../../management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/model/AiCatalogContracts.java) | 页面请求 Java `/enterprise/ai/*`；现有 DTO 没有本文的完整原生观测字段 |
 | P3 | [ModelCatalogService](../../management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/model/ModelCatalogService.java)、[IntegrationStatusController](../../management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/integration/IntegrationStatusController.java) | 草稿/价格版本查业务 PG；同步/健康 UNKNOWN，并列明检查及在线资格未接入；状态接口仅返回 state、unresolvedOperations、asOf，不能当实时原生探测 |
 | P4 | [NativePriceEditor](../../management/frontend/src/pages/admin/ai-catalog/NativePriceEditor.tsx) | 当前原生价格表单，仅 CNY；不再提交旧 Java 计价上界/舍入合同 |
-| P5 | [人员详情](../../management/frontend/src/pages/system/user/detail.tsx)、[首页](../../management/frontend/src/pages/index.tsx) | A03 有效模型预算/模型使用统计为 NOT_INTEGRATED；首页为 RuoYi 项目介绍，A01 尚未落地 |
+| P5 | [人员详情](../../management/frontend/src/pages/system/user/detail.tsx)、[首页](../../management/frontend/src/pages/index.tsx)、[企业概览](../../management/frontend/src/pages/admin/ai-overview/index.tsx) | A03 已接有效模型和当前预算只读查询，历史用量未接；企业管理员首页已接原生日统计参考，CNY/上海日界/业务指标仍缺口；部门首页不展示企业总计 |
 | P6 | [NativeV1AdminAdapter](../../management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/gateway/NativeV1AdminAdapter.java)、[NativeKeyBindingResolver](../../management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/gateway/NativeKeyBindingResolver.java) | 已接入受信业务映射的企业 Key 创建/查回/删除；核对 User、Team、Organization、完整 Tags 与允许路由。真实企业授权及全层预算/同次请求验收仍开放 |
-| P7 | [M1 历史证据](../../management/releases/enterprise-ai-m1-20261012.json)、[实施计划历史接续](litellm-a04-implementation-plan.md#历史实施接续保留原文不作为新方案通过依据) | 旧 Java 配置管理/页面有隔离测试记录；本轮没有重新运行，不证明原生模型/预算/观测链已接通 |
+| P7 | [M1 历史证据](../../management/releases/enterprise-ai-m1-20261012.json)、[实施计划历史接续](litellm-a04-implementation-history.md#历史实施接续保留原文不作为新方案通过依据) | 旧 Java 配置管理/页面有隔离测试记录；本轮没有重新运行，不证明原生模型/预算/观测链已接通 |
 
 下列 L 编号均指固定提交的可读源码，前端列是能力/数据消费证据，后端列才用于确定来源。源码存在不证明许可证、配置、路由或运行结果合格。
 
@@ -59,13 +65,13 @@ LiteLLM 固定提交为 `246c0e126b6ef09654af058a9f0cb966ad78c18d`，`pyproject.
 | A04 价格编辑 | R：P4 已采用原生 CNY 表单，旧价格编辑器已删除 | 完整适用原生费项/成本及依据、实际采用验收；不能把表单声明当完整成本证明 | G/V，T04/T08/X01 |
 | A04 健康与接入 | R：明确 UNKNOWN/阻塞原因，没有伪造探测数据 | 按 deployment 的最近检查/成功时间、失败类型、新鲜度、目标/实际版本及许可就绪 | G/V，T08/T09 |
 | A03 有效模型/预算、人员统计 | D：设计已有，P5 为 NOT_INTEGRATED | 接 D01 和多层预算投影，复用统一用量口径；不得复用演示数据作真实零使用 | G，T05/X01/T12 |
-| A01 AI 概览 | D：已有请求/token/费用/延迟等设计；当前首页尚未实现 | 统一统计、范围、覆盖率、趋势及钻取，与 A05 同快照 | G，X01/T12 |
+| A01 AI 概览 | R：企业首页及企业管理员只读 overview/summary 已接原生日记录参考 | 参考数据未获 CNY/上海日界/完整 usage 资格；合格统计、延迟/TTFT、历史范围及钻取仍待接 | G/V，X01/T12 |
 | A05 企业/祖先/当前部门/员工预算 | D：新主体方案已有；开发 mock 有部分运行证据 | 稳定主体及周期、额度/spend/限制来源/同步，Tag spend 查询缺口见 5 节 | G/V，EB01–EB06 |
-| A01/A05 原生 Usage/Spend 页面能力 | D：费用、成功失败、输入输出/缓存 token、延迟/TTFT 已有设计 | Java 受权投影与原生来源，业务请求和原生调用分层，未知/遗漏/异步数据不可补零 | G/V，MF04–MF07 |
+| A01/A05 原生 Usage/Spend 页面能力 | R/D：企业全 Key 原生总计/日计数参考已接，其他指标仍为设计 | 核验模型调用类型、币种/零值/时间边界及可得延迟，人员/部门历史范围无来源则拒绝，未知不可补零 | G/V，MF04–MF07 |
 | A09 追踪和原生日志/session | D：业务时间线设计已有；完整真实关联未完成 | 本期仅已有受信关联和脱敏原生日志；无法关联则 UNLINKED，完整跨系统采集延后 | G/V：MF08 现有来源及缺口；完整采集为 D/延后 |
 | A11 正文查询/下载 | D：完整性/归档/期限设计保留，延后开发 | 本期隐藏入口，不接正文/下载 API；原生 messages 不替代可靠正文链 | D/延后，MF09 不属本期门禁 |
 | 执行 Key 诊断 | R：服务端已有企业绑定的有限 Key 生命周期；无企业绑定诊断页 | 只读绑定/允许模型/到期/撤销及缺失；正式企业授权、预算与真实请求验收仍待完成 | G/V，MF10 |
-| CSV 和错误/待核对 | D：快照/权限/期限已有设计 | 只导出已授权统计与缺口；待核对仅查看关联、查询结果和刷新来源，不建立人工核对工单或开放金额调整 | G，MF11/MF13 |
+| CSV 和错误/待核对 | R/D：企业概览原签名快照 CSV 已接；完整统计与待核对列表仍待接 | 仅导出已授权参考及缺口，查回/下载重验原会话和范围；待核对不建立人工工单或开放金额调整 | G/V，MF11/MF13 |
 | Organization/Team/User/Tag 原生管理页 | N：无需照搬 | 企业/部门/员工页面维护业务对象，Java 独占受管绑定；原生 UI 限运维诊断 | N，MF02/MF12 |
 | 自由生成长期 Key、团队自助模型授权 | N | 员工只领取受管短期 Key；D01 为业务授权，无通用 Key 新建/延期/复制按钮 | N |
 | Playground、公开 Model Hub、任意 Provider/JSON | N | 诊断经 A04 受控 suite；只开放核对过人民币结算/协议的国内模型 | N |
@@ -74,19 +80,29 @@ LiteLLM 固定提交为 `246c0e126b6ef09654af058a9f0cb966ad78c18d`，`pyproject.
 | 原生 Guardrails/策略市场/原生 Audit UI | N：不作为 A08/A10/A11 的替代交付 | AGT 与治理产品移出本期；运维只诊断已配置原生能力，不新增规则产品 | N |
 | 客户/项目/Agent、MCP/工具消费、压缩/路由节省、发票/订阅 | N | 首期模型用量统计按已核对来源，不能把所有原生 spend 或“节省”都归为员工模型费用 | N |
 
+## 2026-10-27 凭据恢复与资格页面调整
+
+按[本轮 ADR](../adr/2026-10-27-litellm-diagnostics-recovery-export-simplification.md)和计划 S01–S05，移除 O08 同值重输入口。秘密内存丢失时只展示原操作查询/允许的取消；取消与发送共用服务端 CAS，确认原意图终态为未发送取消后，才允许回到 P08 新表单，读取当前权限/预览/版本，以新命令和候选提交。可以输入不同值；取消响应未知先查原操作，SEND_CLAIMED/UNKNOWN 不显示重提捷径。表单不预填秘密，导航/失权/关闭均清除输入和重发闭包。
+
+资格、功能覆盖、诊断安全收口与费用状态分列；费用待核清不单独禁用已符合资格的激活或模型沿用。实际 Key 未失效、未决执行、配置/许可/授权/预算无效仍阻断相应操作。本轮仅更新页面设计，现有代码/历史浏览器报告不代表新流程通过。
+
 ## 3 公共 API、权限与状态
 
 现有 A04 `/enterprise/ai/providers|models|grants|default-model|operations|integration-status` 等路径仍仅正常 Web 企业管理员可用。新观测接口也由 Java 提供，浏览器经 `/api` 前缀；**不能为了部门统计而放宽 A04 通配权限**，实现时按方法/路径分别授权。
 
-| 待实现 API（相对 /enterprise/ai） | DTO/用途 | 权限 |
+A03 当前有效模型另走只读 `GET /enterprise/people/{id}/models`，必须携带唯一 `X-Daswork-AI-Contract: LITELLM_NATIVE_V1`，不接受筛选或写入。复用生产 D01 与模型资格计算，返回有效模型 ID/名称、授权继承路径、policyEpoch、organizationVersion 与 asOf；不返回全量拒绝目录、Provider 配置或其他主体的授权集合。企业/部门管理员均需正常 Web 会话及当前人员读取权限；越权与缺失人员均为 404，无权上级的 ID、名称、模式及版本隐藏。此查询不授予执行 Key 或预算权限。人员 DTO 的 models.state=QUERY_AVAILABLE 仅表示该查询入口可用。人员当前预算复用下列预算接口；任一来源确认失权/对象不可见时清除整份详情及其他已读来源，换号或切换人员不保留上一份数据。历史用量仍按独立来源接入，不以当前预算替代。
+
+| API 与目标合同（相对 /enterprise/ai；未注明已接者仍待实现） | DTO/用途 | 权限 |
 | --- | --- | --- |
-| GET `/overview`；GET `/usage/summary`、`/usage/trends`、`/usage/requests`、`/usage/requests/{id}` | OverviewView、UsageSummary、UsageBucket、UsageRequest/AttemptView | 企业管理员企业范围；部门管理员授权人员和发生时范围的交集，返回项/筛选选项同样过滤；无全局健康/治理数据 |
+| GET `/overview`；GET `/usage/summary` | 旧 V1 已接 NativeUsageContracts.View；S04 显式升级 LITELLM_NATIVE_USAGE_V2，移除 exportSnapshot，日期仍最多 31 天 | 仅正常 Web 企业管理员及原生版本头；部门/员工/Desktop 拒绝；原生企业和诊断 ID 由服务端确定 |
+| GET `/usage/trends`、`/usage/requests`、`/usage/requests/{id}` | 目标 UsageBucket、UsageRequest/AttemptView，尚未接入 | 企业范围；未来部门查询必须先证明授权人员和发生时范围的交集，不能沿用当前企业聚合接口 |
 | GET `/budgets/effective?subjectType=&subjectId=` | EffectiveBudgetView，固定 cycleMode=CURRENT，企业/祖先/直接部门/员工逐层 | 企业管理员全企业；部门管理员仅获准额度/周期/限制解释和部门用量，员工整体 User.spend 及越权祖先总额/消费隐藏 |
 | PUT `/budgets/{subjectType}/{subjectId}` | BudgetChange(LIMIT/REMOVE, amount, expectedVersion, commandId, reason) | 仅企业管理员；对象从业务映射取，不接收 native ID、tags、spend、周期或 resetAt |
-| GET `/traces/tasks/{id}`、`/traces/requests/{id}` | TraceView、NativeCallLink | 仅企业管理员；与 A09 现有权限一致，无自动重跑 |
+| GET `/traces/tasks/{id}`、`/traces/tasks/{id}/generations`、`/traces/tasks/{id}/requests`、`/traces/requests/{id}` | 已接原 Task/Generation/Request 白名单增量；原生关联 UNLINKED | 仅企业管理员正常 Web 会话及原生版本头；同任务分页，原准入 hold ID 查询，无自动重跑 |
+| GET `/traces/requests/{id}/native-log` | 已接所选原准入的原生日志实时观察，不写持久关联 | 同上；原网关、原凭据及已提交发送归属定向查回，无任意原生查询筛选 |
 | GET `/content/attempts/{id}`；POST `/content/attempts/{id}/downloads`；GET `/content/downloads/{id}` | **延后合同，本期不实现/开放**：ContentView、ContentDownloadView | 后续仅企业管理员；创建/下载均重验范围、保留期及每边可读性 |
-| GET `/execution-keys?taskId=`、`/execution-keys/{id}` | ExecutionKeyDiagnosticView | 仅企业管理员；业务 Key ID 查询，服务器转 hash 查询原生 API，hash/明文均不发页面 |
-| POST `/usage/exports`；GET `/usage/exports/{id}`、`/usage/exports/{id}/download` | UsageExportView；沿既有 10000 行/24 小时合同 | 仅企业管理员；同快照、不含正文/凭据，生成及下载重验 |
+| GET `/tasks/{taskId}/execution-keys?generation=&page=&pageSize=`、`/tasks/{taskId}/execution-keys/{credentialId}` | 已接 TaskKeySummary/TaskKeyDiagnostic 增量 | 仅企业管理员正常 Web 会话及原生版本头；原任务及业务凭据 ID 查询，原网关定向读取；hash/明文均不发页面 |
+| POST `/usage/exports` | S04 待开发：LITELLM_NATIVE_USAGE_V2 受权即时查询并返回 CSV，最多 10000 行/4 MiB；旧持久文件只读到期后退出 GET/download | 当前正常 Web 企业管理员，查询后/输出前复核同一会话及组织范围；不含正文/凭据，不接受完整旧 View |
 | GET `/usage/reconciliations`、`/usage/reconciliations/{id}`；POST `/usage/reconciliations/{id}/refresh` | UsageReconciliationView，原 request/attempt/operation 的待核对来源投影，不另建人工工单 | 仅企业管理员；refresh 仅查询原业务结果/重读来源，不重发模型请求、不修改金额或接受人工结论 |
 
 路径与 DTO 名在实现前纳入 T01 schema，能力响应明确新合同版本 `LITELLM_NATIVE_V1`。旧接口不能静默接受新 payload；只读查询失败不授权重试原写动作。新视图统一返回 `contractVersion, source, evidenceStatus, asOf, watermark, stale, missingFields, reasonCodes`；分页/汇总另含 `snapshotId, scope, timezone, coverage`。asOf 是读取时间，watermark 是来源已接收/已落库进度，不能互相冒充。来源不给完整水位时返回 null，并注明“无法确认采集完整”。
@@ -97,11 +113,19 @@ LiteLLM 固定提交为 `246c0e126b6ef09654af058a9f0cb966ad78c18d`，`pyproject.
 
 原生数据没有通用 currency 列。只有与已核对的人民币有效成本身份关联的费用才标 CNY 并进入首期汇总；未知原币种/旧外币记录保留原值并单列，不改标签。`spend` 是按配置计算的网关费用，不是供应商实际扣款。旧 LEGACY_JAVA 与 LITELLM_NATIVE 的来源/期间不可混加或重解释。
 
-适配不直接透传 Dashboard 私有接口：L9 的列表同时有 `/spend/logs/v2` 别名，`/spend/logs/ui` 被隐藏于 OpenAPI，详情仍需核对固定版本实际响应及兼容性。T08 固定查询方法、时间/分页参数、角色和响应白名单后再接入；未来升级失败显示不支持，不回退浏览器直连。日统计的 timezone 使用 JS getTimezoneOffset 约定，上海为 `-480`，由 Java 固定，不照抄运维浏览器本机时区。原生 top-N/分页汇总不得当全量，必须核对总数和覆盖；按历史人员范围授权无法由聚合查询精确表达且无现有受信来源时，本期拒绝该查询并保留缺口，不以新建事件采集补齐。日志响应中的 messages/response/proxy_server_request 等正文必须在 Java 白名单裁剪，不传入 A01/A03/A05/A09。
+适配不直接透传 Dashboard 私有接口：L9 的列表同时有 `/spend/logs/v2` 别名，`/spend/logs/ui` 被隐藏于 OpenAPI，详情仍需核对固定版本实际响应及兼容性。T08 固定查询方法、时间/分页参数、角色和响应白名单后再接入；未来升级失败显示不支持，不回退浏览器直连。日统计的 timezone 使用 JS getTimezoneOffset 约定，上海为 `-480`；但固定版本组织查询的 `include_current_utc_day=False` 会跳过时区日期调整，不能据该参数声称上海分桶。当前仅投影存储日期标签，日界 UNVERIFIED。原生总计的独立 GROUPING SETS 覆盖全 Key，Top Key 截断仅影响明细，Java 不相加该明细作为总计。按历史人员范围授权无法由聚合查询精确表达且无现有受信来源时，本期拒绝该查询并保留缺口，不以新建事件采集补齐。日志响应中的 messages/response/proxy_server_request 等正文必须在 Java 白名单裁剪，不传入 A01/A03/A05/A09。
 
 ## 4 A04 字段映射
 
+PF01/PF02/PF08 目标：授权编辑/预览及 A03 有效模型复用同一版本 D01 结果，增加业务期望版本、网关已确认生效版本/摘要、同步阶段/影响范围、错误和观察时间的脱敏状态。具体 DTO 扩展待实现，当前字段不足时显示未接通。保存成功与“网关已生效”分别展示，失败/失鲜不能标可执行；撤权不能在 Java 提交后就显示完成。保留全部祖先/用户交集、deny 和显式空集解释，不改为子部门覆盖。
+
+2026-10-25 新增 A04 授权页“权限同步状态”，通过显式版本的 `native-sync` GET 展示所选主体的期望/计算版本及全企业 Team、旧 Key 进度，见 [T01 只读合同](litellm-a04-t01-contract-checklist.md#451-管理员权限同步进度只读合同)。已收到写入回执、读回匹配、完整网关生效分开；发送前终止与原生删除分开。当前网关生效与模型资格均尚未确认，已确认版本为空。503 保留上次结果并标明当前未知，失权清除视图，主体切换丢弃旧回包；刷新不重试写入或签发 Key。完整生效门禁、持久最近异常和 A03/签发同版本复用仍待后续交付。
+
 当前 IntegrationStatus 仅有 state、unresolvedOperations、asOf，旧 coordinator/servingSet/qualificationGates 已删除。下表描述 ModelView/RevisionView/PriceView/CheckView/IntegrationStatus 的目标扩展，尚未接通字段不能视为当前 API；P3 的现有占位不得直接改成“已同步”。权限列“企”均指正常 Web 企业管理员。
+
+原生诊断操作详情已接 `NativeModelCheckFacts.functionalResult`，只读展示 Java 已接收的原 Main 签名报告；无报告显示“尚未接收”，八项功能状态与原 Key 清理分别呈现。当前报告不授生产资格，实际供应商发送次数、供应商停止及最终费用仍未核验。页面刷新只 GET 原事实，不创建检查、不触发桌面执行或模型调用；完整报告/资格及桌面触发仍按 L14/L19 联验。
+
+模型详情的“选择价格并检查”进入原生价格页，所选价格的前置核对后显示受限检查表单。仅当前 `READY` 且无阻断原因可提交；重新核对版本、原定 CNY 上限后创建三分钟的原操作。回执未知时保留原命令；查看/刷新不创建新检查。操作详情的“在桌面打开原检查”链接仅含原操作 UUID，桌面只对已登录的正常企业管理员显示确认面板，收到链接不自动发起模型调用。用户可明确启动、只读查询或停止原本机检查，退出账户移除入口并丢弃迟到界面结果。当前服务端真实前置仍为 `BLOCKED`；浏览器 `READY` 响应夹具只证明页面合同，不代表在线来源已就绪。
 
 | 页面字段 | Java DTO/API | LiteLLM 数据来源 | 权限范围 | 时效/未知状态 | 验收 |
 | --- | --- | --- | --- | --- | --- |
@@ -116,7 +140,7 @@ LiteLLM 固定提交为 `246c0e126b6ef09654af058a9f0cb966ad78c18d`，`pyproject.
 
 ## 5 A05 多层预算字段映射
 
-预算详情按“企业 → 全部祖先部门 → 当前部门 → 员工”显示独立行，**Team 只作直接部门归属，不重复一行同部门金额上限**。根部门若也是实际部门节点，其 Tag 与企业 Organization 各有独立身份和作用；不能无依据省略任何适用 Tag。每行金额不相加，多个适用上限也不简单取最小值生成新“有效预算”。
+预算详情按“企业 → 全部祖先部门 → 当前部门 → 员工”显示独立行，**Team 表示直接部门，不重复一行同部门金额上限**；其模型限制由 Java 按授权结果同步，与预算行分别解释。根部门若也是实际部门节点，其 Tag 与企业 Organization 各有独立身份和作用；不能无依据省略任何适用 Tag。每行金额不相加，多个适用上限也不简单取最小值生成新“有效预算”。
 
 预算页只读各原生主体的**当前周期**，`EffectiveBudgetView.cycleMode=CURRENT`；只按业务对象筛选，月度频率/周期及下次重置时间只读，没有历史月份选择器。`/budgets/effective` 不接受历史 period/startDate/endDate 筛选，传入返回 `UNSUPPORTED_FILTER`，不能静默改查当前。用量日期筛选只影响第 6 节的历史消费；A01/A03/A05 的当前预算卡始终显示当前周期及截至时间，钻取时不携带历史预算期间。不设计历史预算执行快照表、采集任务、查询/回放 API 或页面，原有调额操作历史保持只读；daily activity 不随预算重置清零，也不能据其反推历史预算 spend、余额或限额。普通查询快照、组织发生时快照和有效价格快照仍服务于各自原合同。
 
@@ -146,6 +170,16 @@ LiteLLM 固定提交为 `246c0e126b6ef09654af058a9f0cb966ad78c18d`，`pyproject.
 
 分期优先于下表的完整目标：本期接经过币种、范围及零值语义核验的原生请求数/成功失败/费用/token/趋势及可得的网关耗时/TTFT。下表涉及新采集链的业务逻辑计数/完整结果分布、全部尝试/重试、端到端 P50/P95、presence/完整性证明和按业务发生日重聚合留作后续设计；没有现有可靠来源时不采集补齐、不显示零、不以原生次数改名替代。无法确认未知事件总数时，unknownCostCount/覆盖率也为 null，不能假设总体完整。
 
+2026-10-22 已接企业概览参考：NativeUsageContracts.View 的 logicalUsageState=NOT_INTEGRATED、nativeCnyCost=null、shanghaiTrendState=UNAVAILABLE、watermark=null。nativeReference 独立显示原生日标签、记录次数/成功失败、输入/输出/总 token 和原始金额，dayBoundary/currencyEvidence/usagePresence=UNVERIFIED，类型 ALL_NATIVE_RECORDED_KINDS；空记录不等于零使用，原生成功不等于任务完成，完整性 UNCONFIRMED。S04 将概览/汇总显式升级 LITELLM_NATIVE_USAGE_V2，移除旧 exportSnapshot 签名/回传，统计缺口不因导出升级为已确认。
+
+当前两条 GET 只接受唯一 startDate/endDate，前后核验管理员会话和组织映射；原生 I/O 不持有 PG 事务，范围变化 409。概览遇到来源故障、错绑、UNKNOWN 或失权隐藏旧计数，前台每 60 秒刷新；与保留旧值的预算视图分别处理。固定源文件摘要、上海日界限制、默认零和历史部门过滤缺口见[来源核验](../../management/testing/native-source-contract/native-usage-source.md)。5 项单元、8 项 PG、1 项实际原生 API、2 项 Chromium 和 6 项离线断言通过，实际 API 使用明确模拟许可/合成日记录，浏览器非空数据为响应夹具，详见[报告](../../management/testing/results/litellm-native-usage-overview-20261022.json)。没有新增供应商调用或费用；本增量不关闭完整 MF05–MF07/MF11/MF13。
+
+2026-10-27 目标：将旧“生成 → 原 id 查回 → 下载”改为“导出 CSV”。新 POST 仅传当前 startDate/endDate 与明确版本，服务端重新受权查询，返回文件并记录自身 sourceAsOf；页面说明“按导出时数据生成”，不承诺等于屏幕旧查询。失败可重新导出新结果，不要求恢复原件/跨重启续下载。失权/范围变化报错；切账号/查询或卸载后忽略迟到响应并释放 Blob。固定列、精确字符串、未知留空、公式注入防护及 10000 行/4 MiB 保留，不把 UNVERIFIED 标为 CNY。移除 exportSnapshot/HMAC 就绪、持久文件及双端 SHA 流程；已有文件按原权限/有效期只读到期，存量清空后退出旧下载。合同见 [T01 2.10](litellm-a04-t01-contract-checklist.md#210-企业概览即时-csv目标合同)。旧 CSV 报告仅证明原实现，S04/S05 待验，不扩大历史人员/部门范围。
+
+CSV 当前 8 项单元、14 项 PG、3 项 Chromium 通过，本轮另有 14 项迁移基线通过。真实浏览器 HTTP 包含生成提交后丢回执、只查原结果、重建后端 JVM 及原会话下载；非空统计仍为明确响应夹具，详见[CSV 报告](../../management/testing/results/litellm-native-usage-csv-20261022.json)。没有新增 LiteLLM 或供应商调用，不关闭完整 MF11/MF13。
+
+成功调用耗时参考已接总计、日记录和原查询 CSV：`nativeReference.timing` / `days[].timing` 返回适用范围、总毫秒、已计时样本数及加权平均。原生提供样本总和与次数，Java 负责受权查询适配、总日一致性核对及平均值计算；React 展示并以 BigInt 复核。毫秒平均保留最多 3 位小数、HALF_UP，原始数值用精确字符串；有效 0 毫秒保留，无样本平均未知。计时字段异常仅隐藏耗时，保留已核验计数；错范围/失权仍隐藏整个原查询。页面明确仅含成功、非内部、有有效计时的样本，不当作业务端到端或全部请求平均，也不生成 TTFT/P95。完整字段、CSV 列与状态见 [T01 2.11](litellm-a04-t01-contract-checklist.md#211-企业概览原生成功调用耗时参考)，验证见[耗时接入报告](../../management/testing/results/litellm-native-usage-timing-20261022.json)。
+
 | 页面字段 | Java DTO/API（usage/summary、trends、requests） | LiteLLM 数据来源 | 权限范围 | 时效/未知状态 | 验收 |
 | --- | --- | --- | --- | --- | --- |
 | 逻辑请求、活跃人员、真实 Provider 尝试/重试 | logicalRequests/activeUsers/providerAttempts/retries/attemptCoverage | 逻辑 request/task 由 Java；L9 日志/L10 hooks 关联实际转发。L7 api_requests 是原生统计次数，不保证枚举全部内部 Router 尝试 | 企或获准部门/人员，排除诊断与非模型调用 | 无完整 retry hooks 证据时 providerAttempts/retries=null，单列 nativeCalls；不把日志一行视为一次业务请求/一次真实 Provider 尝试 | MF05：两次原生调用、内部重试、预检拒绝、诊断分别核对上游计数 |
@@ -153,7 +187,7 @@ LiteLLM 固定提交为 `246c0e126b6ef09654af058a9f0cb966ad78c18d`，`pyproject.
 | 原生费用、未知费用次数、币种/成本版本 | nativeCost/unknownCostCount/costCoverage/effectiveCostDigest | L10 response_cost 与 L9 SpendLogs.spend，L7 spend 仅在币种/身份/完整性可信时汇总；请求 ID/事件 ID 幂等 | 同上 | 缺成本/默认零无证据为 UNKNOWN；部分仅加已知并标下界；不同来源不得重复相加 | MF06：回调重发、日志和回调同笔、迟到/冲突、旧外币；不按 token 重算 |
 | 输入/输出/总 token | usage.inputTokens/outputTokens/totalTokens 及各 coverage | L10 标准 usage.prompt_tokens/completion_tokens/total_tokens；L9 同名日志字段；L7 日聚合 | 同上 | 标准化/DB 默认 0 可能丢失“未上报”，必须保留来源 presence；无法证明时 null，不能由列存在认定已确认 | MF06：缺 usage、合法 0、部分/冲突与 Responses 归一化；只有已知输入输出且语义兼容才可求总和 |
 | 缓存读/缓存写 token、推理输出 | usage.cacheReadInputTokens/cacheCreationInputTokens/reasoningOutputTokens | L10 标准 usage 的 cache_read_input_tokens/cache_creation_input_tokens 或归一化 prompt_tokens_details.cached_tokens/cache_write_tokens、completion_tokens_details.reasoning_tokens；L7 有缓存两列但无 reasoning 独立汇总列 | 同上 | 每字段保留覆盖，只有已验证归一化含义才作输入/输出子项；不得重复加总。推理未采集时缺口，不解析正文补 token | MF06：缓存读/写/未上报分列；合法 0 保留；跨 Provider 归一化与输入包含关系实测 |
-| 网关耗时、平均值、业务端到端耗时、P50/P95 | gatewayDurationMs/avgGatewayMs/logicalDurationMs/p50Ms/p95Ms/timedSamples | L9 request_duration_ms 或同一网关时钟 endTime−startTime；L7 total_response_time_ms/timed_requests 只足以算平均；业务 duration 来自可信请求时钟 | 同上 | 网关耗时不等于含排队/重试的业务耗时；无逐条有效样本不算百分位，负值/跨未校准设备时间为未知 | MF07：最近秩百分位、样本数、慢失败和重试；A03 成功请求 P95 保持原设计 |
+| 网关耗时、平均值、业务端到端耗时、P50/P95 | gatewayDurationMs/avgGatewayMs/logicalDurationMs/p50Ms/p95Ms/timedSamples | L9 request_duration_ms 或同一网关时钟 endTime−startTime；L7 总毫秒/计时次数只含成功、非内部、有效毫秒整数的样本，只足以算这类样本平均；[来源核验](../../management/testing/native-source-contract/native-usage-timing-source.md) | 同上 | 显示适用范围/样本数；0 个样本时平均值未知，有效 0 毫秒可保留。网关耗时不等于业务端到端耗时；无逐条有效样本不算百分位 | MF07：最近秩百分位、样本数、慢失败和重试；A03 成功请求 P95 保持原设计，日平均不能代替 |
 | TTFT | ttftMs/ttftSamples/ttftCoverage | L8/L9 completionStartTime−startTime，须已确认流式且时间合法；非流式 completionStartTime=endTime 不适用 | 同上 | 缺首 token 时间 UNKNOWN，非流式 NOT_APPLICABLE；不能拿总耗时或 TTFT=0 填空 | MF07：JSON/SSE、首 token 缺失/取消、毫秒单位；显示适用/有效样本 |
 | 日趋势、部门/模型分布及钻取 | buckets[].date/metric/coverage；dimensions；snapshotId | L1/L7 /{user,team,tag,organization}/daily/activity/aggregated，或完整原生事件投影按可信请求发生时范围汇总 | 同上，筛选选项也验权 | 固定上海日界、明确请求创建日/原生调用日两口径；原生按天结果无法换成上海边界时不得直接改日期标签 | MF07/V04：上海 00:00、UTC 换日、跨日重试及迟到；跨祖先/子 Tag 不重复汇总 |
 
@@ -162,6 +196,23 @@ LiteLLM 固定提交为 `246c0e126b6ef09654af058a9f0cb966ad78c18d`，`pyproject.
 Tag 可用于祖先包含后代的聚合，但祖先 Tag 与子 Tag 的结果有重叠；组织总量使用唯一 Organization 来源或去重请求，部门排行榜要明确“直接部门”或“含下级”，不能相加重复行。调岗历史按当时快照及当前可访问性过滤；只有当前 Team 日汇总而无历史范围证据时，部门视图不能直接放行该聚合。受权性无法证明则拒绝查询；已证明授权但采集不完整才可返回部分。不能先分页再在浏览器过滤。
 
 部门人员统计统一标“授权范围内用量”，与第 5 节员工整体预算计数器分开。本期只复用经过范围验证的原生日统计或现有受信业务来源；仅有按 User 汇总而不能过滤发生时部门的数据时返回 `UNSUPPORTED`，不能泄漏完整计数器或补零，不新建采集链解决此缺口。L15 的 TeamMembership 消费只可在成员生命周期、统计覆盖、周期及迟到费用实测通过后作为独立“员工在该 Team 内用量”来源，不是本期必接字段，也不替代部门 Tag/员工 User 的预算消费；不得为填页面而增设重复成员预算。
+
+### 6.1 本期统计字段交付表
+
+L20–L22 按下表逐字段交付，不以完整目标表要求新建采集系统。开发完成要求来源适配、权限/筛选、已知/未知展示及导出一致；本机验收允许显式 mock/合成数据，不能据此标正式金额通过。已有可靠来源但尚未接线属于待开发；只有经来源核对确认无法提供的字段，才可用下列缺失状态完成本期能力说明，并在后续目标中保留缺口。
+
+| 字段/能力 | 本期数据来源与接线 | 无可靠来源时的处理与完成边界 |
+| --- | --- | --- |
+| 原生请求/成功失败、输入输出 token | 复用已接原生日统计/日志，保留调用类型、分母、范围及零值语义；同筛选用于页面与 CSV | 不能证明 presence 的值保持 null/UNVERIFIED；空记录不等于零，原生次数不改名为业务请求数。已接查询的来源、权限及缺失行为仍须验证 |
+| CNY 费用、当前预算/spend | 复用原生成本/消费及预算查询；金额关联已核验人民币价格和模型身份，Java 只做受权投影 | 原始币种不明的数值独立显示，不贴 CNY；CNY 字段保持未知。本机可验证该行为，但真实 CNY/预算的正式验收不能以“显示未知”关闭，不开发汇率转换或 Java 账本 |
+| 网关平均/单次耗时 | 复用已接有效样本总毫秒/样本数与原请求日志；明确成功、非内部等适用范围 | 无样本为未知；非法或缺失时只隐藏对应耗时。现有可核验样本必须接通，不用日平均推算 P95 或 TTFT |
+| TTFT | 仅复用同时具备可信流式标记、首 token 时间和同一时钟起点的现有记录 | 当前已知日志缺可靠流式标记且首 token 时间可能回退，保留 UNKNOWN/原因；确认非流式才标 NOT_APPLICABLE。缺失展示验收可完成，不为补值新增事件采集 |
+| 上海日界趋势 | 仅使用已按上海边界生成的原生结果，或现有、受权且可核验发生时刻的记录投影 | 当前组织日聚合不能靠 timezone 参数重分日，上海趋势保持 UNAVAILABLE；可单列原生日期参考，不能改标签冒充上海趋势。无可用来源时不新建跨日重采集链 |
+| 历史部门/人员用量 | 复用能够证明发生时归属且符合当前访问范围的原生或现有业务记录 | 仅有整体 User 汇总时返回 UNSUPPORTED/原因；不得用当前部门成员关系放行完整消费，也不新增成员预算填页面。该能力缺失与查询越权拒绝分别验收 |
+| 同筛选钻取、A09 关联、CSV | 只连接已有受信 ID、已核验维度及同一权限/筛选/快照；已接字段在列表、详情和导出语义一致 | 缺可信关联显示 UNLINKED；不按时间猜接，不要求新增持久跨系统关联。可靠来源已具备的筛选/钻取仍须实现，来源不支持的维度明确禁用/未接入 |
+| 完整逻辑结果、全部尝试/重试、端到端 P50/P95、采集完整性和正文 | 本期仅保留已有可信记录可说明的局部事实，不追加完整采集能力 | 按既有合同显示 NOT_INTEGRATED/null；完整能力及 A11 延期，不列为本期开发或验收门禁 |
+
+每次来源核对记录具体接口/字段、适用模型/范围和缺失原因，沿用现有 DTO 状态，不为此新建状态机。正式许可/供应商依据未齐仅阻塞对应正式结论；不能阻塞无关页面交付，也不能放宽权限、CNY 来源或 UNKNOWN 保护。后续若取得可用来源，再补对应字段适配和定向验证，不重做已完成页面或引入通用采集平台。
 
 ## 7 A09/A11 关联与正文映射
 
@@ -178,9 +229,19 @@ Tag 可用于祖先包含后代的聚合，但祖先 Tag 与子 Tag 的结果有
 
 A09 时间线只收脱敏关联和结果；A11 独立获取正文。LiteLLM session_id 仅作来源分组提示，不等于本产品 task/thread，也不扩大管理权限。原生 /v1/traces 是另一项可选观测能力，未配置可返回 501，不能替代本产品任务/工具时间线；首期不要求另上通用 tracing 平台。A11 的查看/下载审计仍按既有决定留二期，不借本次新增。
 
+当前 `/admin/traces` 已展示原 PG 的任务状态/指针、分页代次及准入记录，并复用任务凭据诊断。准入确认、发送占用、UNKNOWN、UPSTREAM_FINISHED 原样分列，不推断模型或业务完成；原生请求号/调用号仍为空、UNLINKED，工具时间线/业务结果未接入、采集水位未知。请求详情按持久 hold ID 定位，逻辑编号仅作原记录参考；不按相近时间/用户/模型或逻辑编号重复猜接原生日志。无正文、下载或重跑动作。
+
+所选原请求可点击“查回原生日志”，调用 `GET /enterprise/ai/traces/requests/{requestId}/native-log`。Java 依据原已提交发送归属及原网关身份定向查询 `/spend/logs/v2`，原生 I/O 在 PG 事务外，返回前重验当前管理员会话与原请求/凭据版本。仅投影原生请求/调用号、原始金额字符串、未核验币种、白名单状态和时间；缺失、未知、错绑及失权不保留旧金额。未发送为 NOT_QUERIED，缺失不证明零费用或未执行，原生 success 不代表业务完成。实时观察未持久化，原 PG 列表仍为 UNLINKED；未新增正文、金额写入或模型重发。
+
 ## 8 执行 Key 只读诊断
 
 在 A09 任务详情和 A04 诊断报告提供“执行凭据诊断”，无需新增通用 Key 管理页面。列表默认只显示所选 task/check 的业务凭据 ID、创建/到期和业务撤销状态；详情白名单如下。
+
+当前增量已在 `/admin/traces` 原任务详情复用凭据查询，保留 `/admin/task-keys` 直达兼容，并有 A04 原检查卡片。任务查询须输入已有业务任务 ID，可限定代次；列表中的业务创建时间和历史签发回执到期明确标注来源，详情的本次原生到期只在原身份匹配时显示。原生查回、业务撤权及清理分别展示；失权、错绑或读取失败清除详情。原请求日志可单独实时查回，持久关联仍未接入，不扩展为通用 Key 管理。
+
+原请求日志详情另显示“原生日志耗时”和“首 token 时间”。总耗时使用原生 `request_duration_ms` 原值（接口可能按起止时间补算），合法零可显示；字段无效仅该项未知。当前列表不能核验流式标记及首 token 时间，首 token 始终显示未知，不从完成开始时间猜测。前端拒绝伪造 TTFT、越界耗时和缺失日志携带旧耗时的响应，错误/失权清除旧数据。它不代表纯模型或业务完成耗时，不改变列表 UNLINKED；细则见 [T01 2.12](litellm-a04-t01-contract-checklist.md#212-原请求原生日志耗时参考)。
+
+员工任务凭据详情另列当前受信主体映射、当前 D01 业务模型授权和当前活动版本/价格/路由。原生 I/O 后在最终组织锁事务内重新读取本地事实：当前映射 MATCHED/MISMATCH/UNKNOWN，变化原因区分完整路径及组织/策略版本；当前模型授权 ALLOWED/DENIED/UNKNOWN，带当前组织/策略/控制版本和拒绝来源；活动映射 MATCHED/CHANGED/UNAVAILABLE，原签发路由保持原样。组织和策略版本一律十进制字符串，避免浏览器精度丢失。主体映射来源为受信 PG，不冒充原生当前成员观察；D01 允许也不证明历史 Key 可运行，当前执行授权仍 NOT_CHECKED，实际请求继续经过租约、预算和运行时准入。错误或响应错绑隐藏整份详情，来源未知字段清空旧值。
 
 | 页面字段 | Java DTO/API（execution-keys） | LiteLLM 数据来源 | 权限范围 | 时效/未知状态 | 验收 |
 | --- | --- | --- | --- | --- | --- |
@@ -201,6 +262,8 @@ A09 时间线只收脱敏关联和结果；A11 独立获取正文。LiteLLM sess
 | V05 日志与后续正文链 | 本期仅核对 Responses JSON/SSE 的脱敏原生 ID/错误/可得 TTFT 及现有关联；正文保存/归档/容量/期限与完整跨系统事件采集留后续 | A09 未关联/追踪不完整；A11 不开放。延期部分不阻塞本期发布，不记作通过 |
 | V06 全层预算/缓存/Key | EB01–EB06，User+Org+至少三级 Tag、共享协调 Redis、LIMIT/REMOVE/首次周期/重置、双实例故障、组织变更全部后代撤权 | 原生准备未核对不签执行 Key，写入与同步分列，不补 Java 金额算法 |
 
+性能配套验收另按 PF01/PF02/PF08：同版本展示/签发/同步、授权保存但未生效、部分失败/重试、空集及撤权旧 Key 实际拒绝、失鲜/乱序后恢复均需新证据。页面只展示业务所需脱敏状态，不暴露 Key/headers/原生管理配置；PF 性能指标仅进入测试报告，不新增 SLO 产品。
+
 页面验收编号供任务引用，全部为“待实现/待实测”，不是已通过测试。MF09 整项延后；MF05/MF07/MF08/V04/V05 的完整事件依赖部分延后，MF06/MF11/MF13 也只验本期已开放来源、权限和缺口，不通过新增采集填齐字段：
 
 | 编号 | 最小可执行验收 |
@@ -219,12 +282,14 @@ A09 时间线只收脱敏关联和结果；A11 独立获取正文。LiteLLM sess
 | MF12 | A04 原有企业管理员权限不放宽，新统计读取逐路径授权；原生 UI/管理 token 不下发；许可 mock 与正式证据明确分列 |
 | MF13 | 本期验 A01/A03/A04/A05/A09 的加载/空/失权/失鲜/部分/未接入及 A11 隐藏/直达未开放；待核对只查看/刷新原请求和来源，无人工备注/证据写入/结案合同，刷新不产生新推理或金额写入；业务 UNKNOWN 不因预算释放而重发，历史报告原文保留 |
 
+性能部分优先采用[计划 PF01–PF08](litellm-a04-implementation-plan.md#31-性能优化任务2026-10-25-采纳)及新准入合同；以下为保留的产品交付依赖，不再以逐请求 Java D01 或独立发送领取作为目标。
+
 下一步按以下依赖实施，设计和只读空状态可先行，不能先用合成数填满生产页：
 
 1. **T01/T04 冻结字段和来源**：版本化 DTO、逐路径权限、CNY 费项及原生响应样本，冻结当前预算/历史用量分区、来源只读刷新和员工整体消费隐藏规则，优先确认 V02/V03/V04；不可获取项保留显式缺口，不以“做完页面”为由补 Java 账本。
 2. **T08/X01 原生适配**：模型/凭据/有效价格、Org/Tag/User/Budget 周期及缓存，迁移 P6 Key 绑定，只读查询可得原生费用/usage。正式企业验收须有效授权；先测 EB 与 MF01–MF06 的本期来源合同，不新建可靠事件采集。
 3. **X03 真实执行与最小关联**：真实 Electron/app-server Responses、受信全路径 Key/撤权/换 Key，原有 task/request/attempt 幂等和结果查回、可得费用来源；用定向测试核对一次发送及原生重试边界，不以新建生产观测链替代执行证明。
-4. **T09/X02/T10 与 A04 联调**：检查/诊断费用及清理、原生采用确认、激活/default 和价格编辑迁移；保留独立费用控制/资格门禁，不把普通产品估算改回 Java 上界。
+4. **T09/X02/T10 与 A04 联调**：按 S01/S02 分列本次执行/引用功能、业务资格、诊断停止/Key 清理和费用待核清；费用缺失不单独禁用激活/沿用。按变更影响选择检查，仅改价显示复用依据与新成本/路由最小调用；原生采用、激活/default 和价格迁移继续核对。付费验收独立资格/累计费用控制保留，不将产品估算改成 Java 上界。
 5. **T12 本期逐页接数据**：先 A05/人员详情当前预算与可授权用量，再 A01 原生概览、A09 现有来源及 Key 诊断；待核对仅查询/刷新原对象，CSV 同快照与权限。A11 不开放、可信事件采集不排入本期，按上述 MF 分期范围验收。
 6. **T11/T13 迁移与交付**：旧来源/未决资源核清后受控退役，固定目标全链、有效授权及 EB06 通过再声明产品可用。任何部署、付费测试或 Git 提交都不是本次文档工作的执行动作。
 

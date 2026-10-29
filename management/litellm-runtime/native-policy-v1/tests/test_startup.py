@@ -3,17 +3,30 @@ import asyncio
 import os
 from pathlib import Path
 import unittest
+from tempfile import TemporaryDirectory
 from uuid import UUID, uuid4
 from unittest.mock import patch
 import httpx
 import litellm
 from daswork_native_policy.app import create_app
 from daswork_native_policy.admission import HoldAdmission
+from daswork_native_policy.atomic_admission import AtomicAdmission, ADMISSION_PROFILE
+from daswork_native_policy.control import DenialUnavailable
 from daswork_native_policy.hooks import SOURCE_UNAVAILABLE, TERMINATED
 import test_policy
 
 
 class NativeStartupTests(unittest.IsolatedAsyncioTestCase):
+    def test_native_ignored_configuration_extension_is_refused_before_startup(self):
+        with TemporaryDirectory() as directory:
+            for name in ("proxy.json", "proxy.txt", "proxy.yaml.tmp"):
+                with self.subTest(name=name):
+                    config = Path(directory) / name
+                    config.write_text('{"litellm_settings":{"timezone":"Asia/Shanghai"}}')
+                    with patch.dict(os.environ, {"CONFIG_FILE_PATH": str(config)}):
+                        with self.assertRaises(DenialUnavailable):
+                            create_app()
+
     async def test_fixed_native_startup_and_http_auth_require_business_original(self):
         fixture = test_policy.MtlsTests
         fixture.setUpClass()
@@ -32,8 +45,14 @@ class NativeStartupTests(unittest.IsolatedAsyncioTestCase):
                 "DASWORK_NATIVE_CONTROL_CLIENT_KEY_FILE": str(fixture.root / "client.key"),
             }
             with patch.dict(os.environ, environment):
+                with patch.dict(os.environ, {"DASWORK_NATIVE_REQUEST_ADMISSION_PROFILE": ADMISSION_PROFILE}):
+                    self.assertIsInstance(create_app()._policy._admission, AtomicAdmission)
+                for invalid in ("", "NATIVE_REQUEST_REGISTRATION_V2", "unknown"):
+                    with patch.dict(os.environ, {"DASWORK_NATIVE_REQUEST_ADMISSION_PROFILE": invalid}):
+                        with self.assertRaises(DenialUnavailable):
+                            create_app()
                 app = create_app()
-                self.assertIsInstance(app._policy._admission, HoldAdmission)
+                self.assertIs(type(app._policy._admission), HoldAdmission)
                 incoming, outgoing = asyncio.Queue(), asyncio.Queue()
                 task = asyncio.create_task(app({"type": "lifespan", "asgi": {"version": "3.0", "spec_version": "2.0"}, "state": {}}, incoming.get, outgoing.put))
                 await incoming.put({"type": "lifespan.startup"})
@@ -74,6 +93,20 @@ class NativeStartupTests(unittest.IsolatedAsyncioTestCase):
                     self.assertEqual(401, denied.status_code, denied.text)
                     nonce = str(uuid4())
                     observed = await client.post("/daswork/native-process:observe", headers=master_headers, json={"schemaVersion": 1, "requestId": nonce})
+                    # Exercise the real create_app closure and fixed native catalog source,
+                    # with only the DB Router row supplied as an explicit fixture.
+                    from litellm.proxy import proxy_server
+                    from test_cost_adoption import DEPLOYMENT, router
+                    actual_router = router()
+                    with patch.object(proxy_server, "llm_router", actual_router):
+                        cost = await client.post("/daswork/native-process:cost-adoption", headers=master_headers, json={
+                            "schemaVersion": 1, "requestId": str(uuid4()),
+                            "expectedProcessId": observed.json()["processId"], "deploymentId": DEPLOYMENT,
+                        })
+                    self.assertEqual(200, cost.status_code, cost.text)
+                    self.assertEqual(0.000002, cost.json()["adoption"]["costObservation"]["pricing"]["input_cost_per_token"])
+                    self.assertEqual("local", cost.json()["adoption"]["costObservation"]["catalog"]["source"])
+                    self.assertEqual([], fixture.requests)
                     self.assertEqual(200, observed.status_code, observed.text)
                     original = observed.json()
                     self.assertEqual(nonce, original["requestId"])

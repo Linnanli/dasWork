@@ -66,6 +66,7 @@ export type ConversationChatEntry = {
   scroll?: ConversationScrollSnapshot
   loaded: boolean
   recoveryPhase: ConversationRecoveryPhase
+  executionRecovery?: SidebarConversationOpenResult['executionRecovery']
 }
 
 export type ConversationChatRegistrySnapshot = {
@@ -231,11 +232,12 @@ export class ConversationChatRegistry {
 
   async openConversation(
     conversationId: string,
-    load: () => Promise<SidebarConversationOpenResult>
+    load: () => Promise<SidebarConversationOpenResult>,
+    refresh = false
   ): Promise<ConversationChatEntry> {
     this.assertUsable()
     const knownEntry = this.resolveInternal(conversationId)
-    if (knownEntry?.loaded) {
+    if (knownEntry?.loaded && !refresh) {
       this.activate(knownEntry)
       return knownEntry
     }
@@ -547,6 +549,7 @@ export class ConversationChatRegistry {
         cwd: result.cwd
       }
       entry.historyRevision = result.historyRevision
+      entry.executionRecovery = result.executionRecovery
       if (result.threadGoalResult?.status === 'loaded') {
         entry.threadGoal = result.threadGoalResult.goal
         entry.goalCapabilityStatus = 'available'
@@ -779,6 +782,12 @@ export class ConversationChatRegistry {
 
   private resumeEntry(entry: InternalConversationChatEntry): void {
     if (this.destroyed) return
+    if (entry.executionRecovery) {
+      entry.recoveryPhase = 'attached'
+      entry.recoveryError = undefined
+      this.emit()
+      return
+    }
     if (entry.recoveryPhase === 'resuming') return
     entry.recoveryPhase = 'resuming'
     entry.recoveryError = undefined

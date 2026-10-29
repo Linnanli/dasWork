@@ -1,5 +1,6 @@
 import { contextBridge, ipcRenderer } from 'electron'
 import { createEnterpriseAuthBridge } from './enterpriseAuthBridge'
+import { createModelDiagnosticBridge } from './modelDiagnosticBridge'
 import { config as configureZod, type ZodType } from 'zod'
 import { codexChatTerminalFallbackSchema } from '../shared/codexIpcApi'
 import {
@@ -109,6 +110,8 @@ import {
   localGitSearchReviewRequestSchema,
   localGitReviewMutationRequestSchema,
   localCommitRequestSchema,
+  localCommitMessageRequestSchema,
+  localCommitMessageStateSchema,
   localPushRequestSchema,
   localGitResolveMergeBaseRequestSchema,
   turnPatchRequestSchema
@@ -503,6 +506,32 @@ const desktopGit: DesktopGitApi = {
       gitIpcChannels.commitChanges,
       parseGitPayload(localCommitRequestSchema, input)
     ),
+  readCommitMessage: async (input) =>
+    localCommitMessageStateSchema.parse(
+      await ipcRenderer.invoke(
+        gitIpcChannels.readCommitMessage,
+        parseGitPayload(localCommitMessageRequestSchema, input)
+      ),
+      { jitless: true }
+    ),
+  listCommitMessages: async (input) =>
+    localCommitMessageStateSchema
+      .array()
+      .parse(
+        await ipcRenderer.invoke(
+          gitIpcChannels.listCommitMessages,
+          parseGitPayload(localGitGetPublishStatusRequestSchema, input)
+        ),
+        { jitless: true }
+      ),
+  cancelCommitMessage: async (input) =>
+    localCommitMessageStateSchema.parse(
+      await ipcRenderer.invoke(
+        gitIpcChannels.cancelCommitMessage,
+        parseGitPayload(localCommitMessageRequestSchema, input)
+      ),
+      { jitless: true }
+    ),
   getPublishStatus: (input) =>
     ipcRenderer.invoke(
       gitIpcChannels.getPublishStatus,
@@ -798,6 +827,15 @@ function subscribeWorkspaceEvent<T>(
 }
 
 const desktopApp = {
+  modelDiagnostics: createModelDiagnosticBridge(
+    (channel, payload) => ipcRenderer.invoke(channel, payload),
+    (channel, callback) => {
+      const listener = (_event: Electron.IpcRendererEvent, payload: unknown): void =>
+        callback(payload)
+      ipcRenderer.on(channel, listener)
+      return () => ipcRenderer.removeListener(channel, listener)
+    }
+  ),
   enterprise: createEnterpriseAuthBridge((channel, payload) =>
     ipcRenderer.invoke(channel, payload)
   ),

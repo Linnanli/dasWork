@@ -186,7 +186,7 @@ class NativeV1SourceContractIT {
             assertEquals(1,nativeJdbc.queryForObject("select count(*) from \"LiteLLM_CredentialsTable\" where credential_name=?",Integer.class,plan.reference().name()));
             store.tx(()->{store.lockInstance();jdbc.update("insert into enterprise_ai_model(id,alias,display_name) values(901,'native-source-model','原生注册源码测试')");return null;});
             var models=new NativeModelRegistrationService(store,sessions,JSON,operations,modelIntents);
-            var catalog=new NativeModelCatalogService(store,sessions,JSON,new AiCatalogPolicy("api.provider.test","CNY"),digest,control,models,new NativeModelCredentialReferences(store));
+            var catalog=new NativeModelCatalogService(store,sessions,JSON,new AiCatalogPolicy("api.provider.test","CNY"),digest,control,models,new NativeModelCredentialReferences(store),new NativeCredentialIntentRepository(store,JSON));
             var mappingRequest=new NativeModelCatalogContracts.CreateRevision(NativeV1Contracts.VERSION,NativeV1Contracts.ExecutionBackend.LITELLM_DB_API,UUID.randomUUID().toString(),"核对原生公开映射合同","1",null,"20","1",String.valueOf(plan.reference().credentialVersion()),"offline-contract-fixture","fixture-1",List.of("TEXT"),32768L,4096L,List.of());
             var mappingResult=catalog.addRevision(admin,session,"901",mappingRequest);assertEquals("2",mappingResult.modelVersion());assertEquals(mappingResult,catalog.addRevision(admin,session,"901",mappingRequest));
             assertEquals(0,jdbc.queryForObject("select count(*) from enterprise_ai_native_model_intent",Integer.class));
@@ -236,7 +236,9 @@ class NativeV1SourceContractIT {
                 var cost=new NativeModelApiAdapter.CostConfiguration(NativeCostSchema.CATALOG_ID,NativeCostSchema.CATALOG_VERSION,NativeCostSchema.CATALOG_SHA256,"CNY",Map.of(
                     "input_cost_per_token",new java.math.BigDecimal("0.000001").multiply(java.math.BigDecimal.valueOf(price)),
                     "output_cost_per_token",new java.math.BigDecimal("0.000002").multiply(java.math.BigDecimal.valueOf(price)),
-                    "cache_read_input_token_cost",new java.math.BigDecimal("0.0000001").multiply(java.math.BigDecimal.valueOf(price))));
+                    "cache_read_input_token_cost",new java.math.BigDecimal("0.0000001").multiply(java.math.BigDecimal.valueOf(price))),price==1?Map.of():Map.of(
+                    "input_cost_per_token",new java.math.BigDecimal("0.0000005"),"output_cost_per_token",new java.math.BigDecimal("0.000001"),
+                    "cache_read_input_token_cost",new java.math.BigDecimal("0.00000002"),"windows",List.of(Map.of("hours_utc",List.of("00:00-06:00"),"weekdays",List.of(1,2,3,4,5)))));
                 var specification=new NativeModelApiAdapter.Specification(identity,1,AiCatalogPolicy.PROTOCOL,"https://offline-contract.invalid/v1","openai/gpt-5",credential,cost);
                 candidates.add(specification);assertEquals(identity,models.create(specification).identity());
             }
@@ -244,9 +246,10 @@ class NativeV1SourceContractIT {
             for(var candidate:candidates){
                 var observed=models.lookup(candidate);assertEquals(candidate.identity(),observed.identity());assertEquals("PROCESS_LOCAL",observed.scope());
                 assertEquals(candidate.cost().effectiveDigest(),observed.effectiveCostDigest());
-                var sample=models.observeEffectiveCost(candidate);assertTrue(sample.declaredRatesMatch());assertTrue(sample.undeclaredFields().contains("input_cost_per_token_flex"));assertTrue(sample.undeclaredFields().contains("output_cost_per_token_priority"));assertEquals("UNVERIFIED",sample.evidence().get("currencyEvidence"));sampled.add(sample);
+                var sample=models.observeEffectiveCost(candidate);assertTrue(sample.declaredRatesMatch(),()->"Declared pricing="+NativeCostSchema.writeValues(candidate.cost().pricing())+"; observed pricing="+NativeCostSchema.writeValues(sample.pricing()));assertTrue(sample.undeclaredFields().contains("input_cost_per_token_flex"));assertTrue(sample.undeclaredFields().contains("output_cost_per_token_priority"));assertEquals("UNVERIFIED",sample.evidence().get("currencyEvidence"));sampled.add(sample);
             }
             assertNotEquals(sampled.get(0).pricingDigest(),sampled.get(1).pricingDigest());
+            assertEquals(candidates.get(1).cost().offPeakPricing(),sampled.get(1).pricing().get("off_peak_pricing"));assertFalse(sampled.get(1).undeclaredFields().contains("off_peak_pricing"));
             var budgets=new NativeV1AdminAdapter(transport,JSON,Clock.systemUTC());String tag="dw-tag-"+UUID.randomUUID(),budget="dw-budget-"+UUID.randomUUID();Instant intent=Instant.now();
             budgets.requireDepartmentManagementReady();budgets.createBudget(budget,null,NativeV1Contracts.Subject.DEPARTMENT,intent);budgets.createDepartment(tag,budget);
             var before=budgets.observeBudget(NativeV1Contracts.Subject.DEPARTMENT,tag);assertNull(before.spend());

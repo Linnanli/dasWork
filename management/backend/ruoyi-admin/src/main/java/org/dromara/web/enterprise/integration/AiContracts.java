@@ -6,7 +6,7 @@ import java.util.List;
 /** A04 public contracts. Runtime identifiers and all versions remain JSON strings. */
 public final class AiContracts {
     private AiContracts() { }
-    public enum Kind { CREDENTIAL_REPLACE, MODEL_CHECK, MODEL_REGISTER, BUDGET_ADJUST, REVISION_RETIRE }
+    public enum Kind { CREDENTIAL_REPLACE, MODEL_CHECK, MODEL_REGISTER, MODEL_ACTIVATE, BUDGET_ADJUST, REVISION_RETIRE }
     public enum State { ACCEPTED, RUNNING, UNKNOWN, RECOVERY_REQUIRED, SUCCEEDED, FAILED, CANCELLED }
     public enum Phase { COMMITTING, CLEANUP, CHECK_DEPLOYING, CHECK_READY, CHECKING,
         VALIDATING, DRAINING, WAITING_FOR_SECRET, APPLYING_NATIVE, VERIFYING_NATIVE }
@@ -35,7 +35,16 @@ public final class AiContracts {
         String revision, String priceRevision, String checkId, String modelId,
         String subjectType, String subjectId, String allowMode, List<String> allowModelIds, List<String> denyModelIds,
         String suiteId, String suiteVersion, String diagnosticProfileId, Integer maxCalls, String expiresAt,
-        Boolean allowDisabledProviderDiagnostic, String budgetAction, String budgetAmount) {
+        Boolean allowDisabledProviderDiagnostic, String budgetAction, String budgetAmount, Boolean rollback) {
+        public Proposed(String protocolProfileId,String endpoint,String credentialVersion,List<FieldChange> fields,
+            String revision,String priceRevision,String checkId,String modelId,String subjectType,String subjectId,
+            String allowMode,List<String> allowModelIds,List<String> denyModelIds,String suiteId,String suiteVersion,
+            String diagnosticProfileId,Integer maxCalls,String expiresAt,Boolean allowDisabledProviderDiagnostic,
+            String budgetAction,String budgetAmount) {
+            this(protocolProfileId,endpoint,credentialVersion,fields,revision,priceRevision,checkId,modelId,
+                subjectType,subjectId,allowMode,allowModelIds,denyModelIds,suiteId,suiteVersion,diagnosticProfileId,maxCalls,
+                expiresAt,allowDisabledProviderDiagnostic,budgetAction,budgetAmount,null);
+        }
         public Proposed(String protocolProfileId,String endpoint,String credentialVersion,List<FieldChange> fields,
             String revision,String priceRevision,String checkId,String modelId,String subjectType,String subjectId,
             String allowMode,List<String> allowModelIds,List<String> denyModelIds,String suiteId,String suiteVersion,

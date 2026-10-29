@@ -190,6 +190,7 @@ import {
 import { buildComposerTurnStatus, withoutComposerStatusRenderUnits } from './lib/composerTurnStatus'
 import { scrollToRenderTarget } from './lib/renderUnitNavigation'
 import { useCodexIpcAssistantRuntime } from './hooks/useCodexIpcAssistantRuntime'
+import { WorkbenchRecoveryNotice } from './components/WorkbenchRecoveryNotice'
 import { steerFollowUpItemWithTranscript } from './hooks/useConversationFollowUpCoordinator'
 import {
   useConversationFollowUps,
@@ -541,6 +542,7 @@ function App(): React.JSX.Element {
     restoreActiveConversation,
     restoreSingleActiveConversation,
     openConversation,
+    refreshConversation,
     setActiveProjectSelection,
     setActiveDraft,
     setActiveDraftAttachments,
@@ -880,6 +882,11 @@ function App(): React.JSX.Element {
                           onRetryLoad={() => {
                             void openConversation({ conversationId: activeEntry.localId })
                           }}
+                          onRefreshExecution={() =>
+                            refreshConversation({
+                              conversationId: activeEntry.context.threadId ?? activeEntry.localId
+                            })
+                          }
                           onOpenConversation={handleOpenConversation}
                           onScrollSnapshotChange={setActiveScroll}
                           onSelectedModelChange={handleSelectedModelChange}
@@ -919,6 +926,7 @@ function ActiveConversationPane({
   onThreadGoalChange,
   onGoalOperationChange,
   onRetryLoad,
+  onRefreshExecution,
   onOpenConversation,
   onScrollSnapshotChange,
   onSelectedModelChange,
@@ -947,6 +955,7 @@ function ActiveConversationPane({
     goalError?: string
   ) => void
   onRetryLoad: () => void
+  onRefreshExecution: () => Promise<void>
   onOpenConversation: OpenSubagentConversation
   onScrollSnapshotChange: (snapshot: ConversationScrollSnapshot) => void
   onSelectedModelChange: (modelId: string) => void
@@ -1033,7 +1042,7 @@ function ActiveConversationPane({
   const runtime = useExternalStoreRuntime<ConversationTranscriptMessage>({
     messages: transcriptSnapshot.messages,
     isRunning,
-    isDisabled: !entry.loaded,
+    isDisabled: !entry.loaded || !!entry.executionRecovery,
     convertMessage: useCallback(
       (message, index) =>
         transcriptMessageToThreadMessageLike(message, index === messageCount - 1 && isRunning),
@@ -1126,10 +1135,18 @@ function ActiveConversationPane({
         projectState={projectState}
         sidebarCollapsed={sidebarCollapsed}
       />
+      {entry.executionRecovery && (
+        <WorkbenchRecoveryNotice
+          status={entry.executionRecovery}
+          conversationId={entry.context.threadId ?? entry.localId}
+          onRefresh={onRefreshExecution}
+          onCreateNewTask={onCreateNewTask}
+        />
+      )}
       <ChatThread
         activeConversation={activeConversation}
         approvalRequests={approvalRequests}
-        disabled={!entry.loaded}
+        disabled={!entry.loaded || !!entry.executionRecovery}
         followUps={followUps}
         hasBlockingRequest={hasBlockingRequest}
         loading={entry.status === 'loading'}

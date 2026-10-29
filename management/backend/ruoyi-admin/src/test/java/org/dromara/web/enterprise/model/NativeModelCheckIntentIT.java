@@ -61,7 +61,7 @@ class NativeModelCheckIntentIT {
             + "/ && cp /opt/enterprise-database/migrations/V*.sql " + dir + "/migrations/");
         assertEquals(0, copied.getExitCode(), copied.getStderr());
         migrate(db, dir);
-        assertEquals("9", sql(db, "select count(*) from enterprise_schema_history"));
+        assertEquals("18", sql(db, "select count(*) from enterprise_schema_history"));
 
         String operation = UUID.randomUUID().toString(), command = UUID.randomUUID().toString();
         String session = UUID.randomUUID().toString(), check = UUID.randomUUID().toString();
@@ -96,7 +96,7 @@ class NativeModelCheckIntentIT {
         String seed = """
             begin;
             set local session_replication_role=replica;
-            insert into enterprise_ai_provider(id,name,current_config_version) values(20,'check-source',1);
+            insert into enterprise_ai_provider(id,name,state,current_config_version) values(20,'check-source','ENABLED',1);
             insert into enterprise_ai_provider_config_revision(provider_id,revision,protocol_profile_id,endpoint)
                 values(20,1,'OPENAI_CHAT_COMPLETIONS_V1','https://provider.test/v1');
             insert into enterprise_ai_model(id,alias,display_name) values(100,'check-source','Check source');
@@ -119,6 +119,7 @@ class NativeModelCheckIntentIT {
             sourceCommand, sourceSession);
         var seeded = statement(db, seed);
         assertEquals(0, seeded.getExitCode(), seeded.getStderr());
+        assertEquals(0,statement(db,"begin; set local session_replication_role=replica; insert into enterprise_ai_native_model_credential(model_id,model_revision,price_revision,provider_id,credential_version,credential_operation_id) values(100,1,1,20,1,'"+sourceOperation+"'); commit;").getExitCode());
 
         String validOperation = UUID.randomUUID().toString(), validCommand = UUID.randomUUID().toString();
         String validSession = UUID.randomUUID().toString(), validCheck = UUID.randomUUID().toString();
@@ -256,6 +257,7 @@ class NativeModelCheckIntentIT {
         assertEquals(LiteLlmAdminAdapter.Protocol.RESPONSES, registeredPlan.diagnosticKey().protocol());
         assertEquals(java.util.List.of("/responses", "/v1/responses"), registeredPlan.diagnosticKey().endpoints());
         assertEquals(registeredCheck, repository.get(registeredOperation).diagnosticKey().checkId());
+        assertEquals("0:0:1",sql(db,"select qualification_binding->>'providerDisableEpoch'||':'||(qualification_binding->>'modelDisableEpoch')||':'||(qualification_binding->>'credentialVersion') from enterprise_ai_native_model_check_intent where operation_id='"+registeredOperation+"'"));
         assertTrue(statement(db, "update enterprise_ai_native_model_check_intent set max_calls=4 where operation_id='" + validOperation + "'")
             .getStderr().contains("original native check intent is immutable"));
         assertTrue(statement(db, "update enterprise_ai_operation set intent='{}' where id='" + validOperation + "'")
@@ -531,7 +533,8 @@ class NativeModelCheckIntentIT {
         when(operationRead.desiredRevision()).thenReturn("1");
         when(operationRead.state()).thenReturn(AiContracts.State.RUNNING);
         when(operationRead.phase()).thenReturn(AiContracts.Phase.CHECKING);
-        var read = new NativeModelCheckReadService(store, operations, journal);
+        var read = new NativeModelCheckReadService(store, operations, journal,
+            new DesktopNativeDiagnosticResultService(store, mock(EnterpriseSessions.class), journal, new AiJson(JsonMapper.builder().build())));
         var facts = read.read(actor, registeredOperation);
         assertEquals(registeredCheck, facts.checkId());
         assertEquals("ACKNOWLEDGED", facts.keyState());
@@ -544,6 +547,18 @@ class NativeModelCheckIntentIT {
         assertFalse(facts.toString().contains(key.fingerprint()));
         assertFalse(facts.toString().contains("thread-1"));
         assertFalse(facts.toString().contains("turn-1"));
+        var keyDiagnostic = read.executionKey(actor, registeredOperation);
+        assertEquals(registeredCheck, keyDiagnostic.businessCredentialId());
+        assertEquals("MODEL_DIAGNOSTIC", keyDiagnostic.purpose());
+        assertEquals(recorded.original().diagnosticKey().diagnosticSubject().ancestorTags(),
+            keyDiagnostic.issuedSubjects().ancestorTags());
+        assertEquals(recorded.original().diagnosticKey().endpoints(), keyDiagnostic.issuedModel().allowedEndpoints());
+        assertEquals("UNKNOWN", keyDiagnostic.nativeObservation().visibility());
+        assertNull(keyDiagnostic.nativeObservation().expiresAt());
+        assertNull(keyDiagnostic.businessRevokedAt());
+        assertFalse(keyDiagnostic.toString().contains(key.fingerprint()));
+        assertEquals("1", sql(db, "select count(*) from enterprise_ai_native_model_check_key_claim"));
+        assertEquals("7", sql(db, "select count(*) from enterprise_ai_native_model_check_call_claim"));
         var byCheckId = read.byCheckId(actor, registeredCheck);
         assertEquals(facts.checkId(), byCheckId.checkId());
         assertEquals(facts.keyCleanupState(), byCheckId.keyCleanupState());
@@ -557,6 +572,8 @@ class NativeModelCheckIntentIT {
         when(historicalOperationRead.state()).thenReturn(AiContracts.State.SUCCEEDED);
         when(historicalOperationRead.phase()).thenReturn(AiContracts.Phase.CHECKING);
         assertEquals(validCheck, read.byCheckId(actor, validCheck).checkId());
+        assertEquals("UNBOUND",read.byCheckId(actor,validCheck).reportBinding().state());
+        assertEquals("CURRENT",read.byCheckId(actor,registeredCheck).reportBinding().state());
         var history = read.list(actor, "100", 1, 20);
         assertEquals(2L, history.total());
         assertEquals(java.util.Set.of(validCheck, registeredCheck),
@@ -594,6 +611,11 @@ class NativeModelCheckIntentIT {
         journal.observe(registeredOperation, Optional.empty());
         assertEquals("ABSENT_OBSERVED", read.read(actor, registeredOperation).keyCleanupState());
         assertNotNull(read.read(actor, registeredOperation).keyCleanupClaimedAt());
+        var missingKeyDiagnostic = read.executionKey(actor, registeredOperation);
+        assertEquals("MISSING", missingKeyDiagnostic.nativeObservation().visibility());
+        assertEquals("ABSENT_OBSERVED", missingKeyDiagnostic.cleanup().state());
+        assertTrue(missingKeyDiagnostic.reasonCodes().contains("ABSENCE_IS_NOT_NONEXECUTION_PROOF"));
+        assertEquals("1", sql(db, "select count(*) from enterprise_ai_native_model_check_key_cleanup_claim"));
         verify(store, atLeastOnce()).requireCurrentActor(actor);
         verify(operations, atLeastOnce()).get(actor, registeredOperation);
         when(operationRead.desiredRevision()).thenReturn(null);
@@ -625,7 +647,7 @@ class NativeModelCheckIntentIT {
             + "/ && cp /opt/enterprise-database/migrations/V*.sql " + dir + "/migrations/");
         assertEquals(0, copied.getExitCode(), copied.getStderr());
         migrate(db, dir);
-        assertEquals("9", sql(db, "select count(*) from enterprise_schema_history"));
+        assertEquals("18", sql(db, "select count(*) from enterprise_schema_history"));
 
         String operation = UUID.randomUUID().toString(), command = UUID.randomUUID().toString();
         String origin = UUID.randomUUID().toString(), check = UUID.randomUUID().toString();
@@ -662,7 +684,7 @@ class NativeModelCheckIntentIT {
         var seeded = statement(db, """
             begin;
             set local session_replication_role=replica;
-            insert into enterprise_ai_provider(id,name,current_config_version) values(20,'confirmed-call',1);
+            insert into enterprise_ai_provider(id,name,state,current_config_version) values(20,'confirmed-call','ENABLED',1);
             insert into enterprise_ai_provider_config_revision(provider_id,revision,protocol_profile_id,endpoint)
                 values(20,1,'OPENAI_CHAT_COMPLETIONS_V1','https://provider.test/v1');
             insert into enterprise_ai_model(id,alias,display_name) values(100,'confirmed-call','Confirmed call');
@@ -678,6 +700,9 @@ class NativeModelCheckIntentIT {
                 origin_session_ref,kind,target_type,target_id,state,phase,intent,execution_backend)
                 values('%s','%s',1,'check-test',1,'%s','MODEL_CHECK','MODEL',100,'RUNNING','CHECKING','{}',
                     'LITELLM_DB_API');
+            insert into enterprise_ai_native_model_credential(model_id,model_revision,price_revision,provider_id,
+                credential_version,credential_operation_id)
+                select 100,1,1,20,1,id from enterprise_ai_operation;
             insert into enterprise_ai_native_model_check_intent(operation_id,check_id,origin_command_id,actor_id,
                 model_id,model_revision,price_revision,expected_model_version,deployment_id,config_digest,
                 effective_cost_digest,suite_id,suite_version,diagnostic_organization_id,diagnostic_user_id,
@@ -686,6 +711,8 @@ class NativeModelCheckIntentIT {
                 values('%s','%s','%s',1,100,1,1,1,'%s',repeat('c',64),repeat('e',64),
                     'main-client-appserver','1','dw-org','dw-user','dw-team','["dw-root"]',1,1,7,1.00,
                     clock_timestamp()+interval '5 minutes','RESPONSES');
+            update enterprise_ai_native_model_check_intent
+                set qualification_binding=enterprise_ai_native_model_business_binding(model_id,model_revision,price_revision);
             insert into enterprise_ai_native_model_check_key_ack(operation_id,send_claim,fingerprint,native_expires_at)
                 values('%s','%s',repeat('5',64),now()+interval '5 minutes');
             insert into enterprise_ai_native_model_check_key_observation(id,operation_id,visibility,fingerprint,

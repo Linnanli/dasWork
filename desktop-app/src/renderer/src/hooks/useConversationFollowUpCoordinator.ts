@@ -97,6 +97,7 @@ export function useConversationFollowUpCoordinator(
         continue
       }
 
+      if (entry.executionRecovery) continue
       if (!entry.loaded || entry.status === 'loading') {
         requestWake(CHAT_STATUS_POLL_INTERVAL_MS)
         continue
@@ -188,6 +189,7 @@ export async function dispatchFollowUpHead(
   if (entry.status === 'error') entry.controller.clearError()
   await waitForChatReady(entry)
   const delivery = await api.prepareNextTurn(head.conversationKey, head.id)
+  if (entry.executionRecovery) throw new Error('原任务尚未闭合，不能发送排队追问')
   await entry.controller.sendMessage(
     {
       id: delivery.message.id,
@@ -232,6 +234,7 @@ export async function steerFollowUpItemWithTranscript(
 
 async function waitForChatReady(entry: ConversationChatEntry): Promise<void> {
   for (let attempt = 0; attempt < 200; attempt += 1) {
+    if (entry.executionRecovery) throw new Error('原任务尚未闭合，不能发送排队追问')
     if (entry.status === 'ready') return
     if (entry.status === 'error') {
       entry.controller.clearError()

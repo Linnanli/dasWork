@@ -1,0 +1,451 @@
+{
+  "schemaVersion": 1,
+  "date": "2026-10-22",
+  "status": "PARTIAL",
+  "planOverallComplete": false,
+  "productionQualified": false,
+  "runtimeQualified": false,
+  "scope": "Actual named credential content, model metadata, native pricing retention and direct ingress on one signed worker in the authorized local Compose development environment",
+  "changes": [
+    "Add opt-in configuration fixture, private temporary content-HMAC proof key and actual native named credential/model writes.",
+    "Observe the actual model deployment, exact credential content HMAC and Router/logging/calculator pricing through the production NativeWorkerChannelService on the signed Python/Prisma topology.",
+    "Join each of three actual configuration observations with the production direct-ingress service; all maps retain both system processes."
+  ],
+  "verification": {
+    "mavenBuild": "SUCCESS",
+    "integration": {
+      "tests": "1",
+      "errors": "0",
+      "failures": "0",
+      "skipped": "0",
+      "time": "173.064"
+    },
+    "unitTestsRerun": 0,
+    "priorProductionRegressionReport": "management/testing/results/litellm-native-worker-process-profile-20261022.json",
+    "successfulRealCaptures": 3,
+    "workerTopology": {
+      "workerChannels": {
+        "schemaVersion": 2,
+        "kind": "DASWORK_LITELLM_WORKER_CHANNELS_V2",
+        "manifestSha256": "6412b25b8a1195d03f40d25061f84ff68246aea6a9b392107675abbdc20e727d",
+        "channels": [
+          {
+            "hostId": "b7695135-909d-427c-aa11-03766829cc01",
+            "containerId": "fd7f97fdff7006de86278aa83a5b13d8f8fa82f1b98f8b52f63fa948d0a13b16",
+            "origin": "https://127.0.0.1:59831",
+            "certificateSha256": "69983a85f9b648f5ac3d04eece7039302fc56ef6c3dded6bb1d3e12a218c7f53"
+          }
+        ],
+        "processProfile": {
+          "kind": "UVICORN_ONE_WORKER_PRISMA_V1",
+          "imageId": "sha256:4e6faaf6539c849b13cac750500c9bbb77fd821e8ed146d531f05406a8577cd5",
+          "entryExecutableSha256": "f9847572523cd46cb620272d6e77470ccf33438f5aa28dff9ddeb06393bff86d",
+          "helperExecutableSha256": "ceb43f7d85a862ce26c707534076094118040c834f2331025253c18079410626"
+        }
+      },
+      "workerChannelsSha256": "fd71d82576c71c72cae2069f4037545143a87d3ae23d752dc720ed3ea572fff4",
+      "observed": {
+        "manifestSha256": "6412b25b8a1195d03f40d25061f84ff68246aea6a9b392107675abbdc20e727d",
+        "trustSha256": "6722cd72a3556aaf893e7fe1412274b974c124efb86b66de43a8a388e2c56529",
+        "checkedAt": "2026-10-22T05:07:16.400455Z",
+        "workers": [
+          {
+            "processId": "19e7cd2e-90e3-4b92-a51b-807c020b825f",
+            "channelDigest": "b6a3bdbd7b0fc9867c02929e1109e79bad34ec5d55b3f03843529a93e275eda1",
+            "hostId": "b7695135-909d-427c-aa11-03766829cc01",
+            "containerId": "fd7f97fdff7006de86278aa83a5b13d8f8fa82f1b98f8b52f63fa948d0a13b16",
+            "mapCaptureId": "d2355925-a5fe-4d0a-b8e3-4884e290991a",
+            "censusCaptureId": "dcf20599-9406-4de3-ae1f-f3fa3d987d9f",
+            "engineHostPid": 75798,
+            "namespacePid": 1,
+            "pidNamespaceInode": 4026534455,
+            "hostStartTicks": 60512970,
+            "observedAt": "2026-10-22T05:07:16.302731Z",
+            "retirementConclusion": "UNVERIFIED"
+          }
+        ],
+        "retirementConclusion": "UNVERIFIED"
+      },
+      "completeSystemProcessCount": 2,
+      "observedModelWorkerCount": 1,
+      "signedExecutableIdentitiesUsed": true,
+      "productionQualified": false,
+      "actualModelCredentialPriceObservation": {
+        "channels": {
+          "manifestSha256": "6412b25b8a1195d03f40d25061f84ff68246aea6a9b392107675abbdc20e727d",
+          "trustSha256": "6722cd72a3556aaf893e7fe1412274b974c124efb86b66de43a8a388e2c56529",
+          "checkedAt": "2026-10-22T05:07:16.400455Z",
+          "workers": [
+            {
+              "processId": "19e7cd2e-90e3-4b92-a51b-807c020b825f",
+              "channelDigest": "b6a3bdbd7b0fc9867c02929e1109e79bad34ec5d55b3f03843529a93e275eda1",
+              "hostId": "b7695135-909d-427c-aa11-03766829cc01",
+              "containerId": "fd7f97fdff7006de86278aa83a5b13d8f8fa82f1b98f8b52f63fa948d0a13b16",
+              "mapCaptureId": "d2355925-a5fe-4d0a-b8e3-4884e290991a",
+              "censusCaptureId": "dcf20599-9406-4de3-ae1f-f3fa3d987d9f",
+              "engineHostPid": 75798,
+              "namespacePid": 1,
+              "pidNamespaceInode": 4026534455,
+              "hostStartTicks": 60512970,
+              "observedAt": "2026-10-22T05:07:16.302731Z",
+              "retirementConclusion": "UNVERIFIED"
+            }
+          ],
+          "retirementConclusion": "UNVERIFIED"
+        },
+        "adoptions": [
+          {
+            "deploymentId": "d845bf33-55c6-4fb6-b0ce-a86f45803f7e",
+            "route": "dw-model-100-r1-p1",
+            "contractVersion": "LITELLM_NATIVE_V1",
+            "modelId": "100",
+            "modelRevision": "1",
+            "priceRevision": "1",
+            "effectiveCostDigest": "0eb425ead6c31f5f8c3d39a8402e301de96e73bf50432f4cb11fb82be647c7c2"
+          }
+        ],
+        "priceRetentions": [
+          {
+            "profile": "ROUTER_DEPLOYMENT_PRICING_V1",
+            "routerSha256": "0f3cf60866f68b908e6e2a6b21f1e57101f4212af4af7fa1d5981a009f6bf817",
+            "loggingSha256": "8dd16caae95fbefdc9b2481c60ac3b7145605d14b8ab5c6faf85525a55038fdb",
+            "calculatorSha256": "4541eb4b336338b0bf33dafefe5a02a1898e52b00274377b6704d528b005e8e1"
+          }
+        ]
+      },
+      "actualDirectIngressSource": {
+        "captureId": "9c2f4125-5f99-4615-9b6d-8629ae78829b",
+        "ingressSha256": "bf8aecd7c05457be998e80620101c1e0680e0c63125940f0e10adca989b8651f",
+        "routeSha256": "c55076573328bffae45a93f1a85f110c6e5aef8442e776e11f77d43f9844a2e7",
+        "worker": {
+          "processId": "19e7cd2e-90e3-4b92-a51b-807c020b825f",
+          "channelDigest": "b6a3bdbd7b0fc9867c02929e1109e79bad34ec5d55b3f03843529a93e275eda1",
+          "hostId": "b7695135-909d-427c-aa11-03766829cc01",
+          "containerId": "fd7f97fdff7006de86278aa83a5b13d8f8fa82f1b98f8b52f63fa948d0a13b16",
+          "mapCaptureId": "d2355925-a5fe-4d0a-b8e3-4884e290991a",
+          "censusCaptureId": "dcf20599-9406-4de3-ae1f-f3fa3d987d9f",
+          "engineHostPid": 75798,
+          "namespacePid": 1,
+          "pidNamespaceInode": 4026534455,
+          "hostStartTicks": 60512970,
+          "observedAt": "2026-10-22T05:07:16.302731Z",
+          "retirementConclusion": "UNVERIFIED"
+        },
+        "observedAt": "2026-10-22T05:07:16.400455Z",
+        "usableUntil": "2026-10-22T05:08:15.055807Z"
+      },
+      "credentialHmacMatched": true,
+      "credentialIntent": {
+        "enterpriseId": 1,
+        "actorId": 1,
+        "originCommandId": "214731fa-3abb-443d-9411-631917a19d13",
+        "operationId": "370beb9e-03ac-41ad-8411-c603faca83f9",
+        "providerId": 20,
+        "credentialVersion": 1,
+        "baseCredentialVersion": null,
+        "expectedVersion": "1",
+        "previewId": "f446e004-c76a-403d-a873-4cf7652b795a",
+        "fields": [
+          {
+            "name": "apiKey",
+            "action": "REPLACE"
+          }
+        ]
+      },
+      "credentialStamp": {
+        "hash": "b9d3f2f0d7c5eb6bef4319eb3be2c42285aee101bea5d41f054b0e80fe4392f2",
+        "keyId": "workbench-content",
+        "algorithm": "HMAC_SHA256",
+        "canonicalVersion": "NATIVE_SECRET_CONTENT_V1"
+      },
+      "expectedPricing": {
+        "effectiveCostDigest": "0eb425ead6c31f5f8c3d39a8402e301de96e73bf50432f4cb11fb82be647c7c2",
+        "pricing": {
+          "input_cost_per_token": 1e-06,
+          "output_cost_per_token": 2e-06
+        }
+      },
+      "independentCnyReviewVerified": false,
+      "originalCheckSourceBound": false
+    },
+    "operationId": "fc2ee8fc-923f-467d-a0c8-97782518bebb",
+    "checkId": "3ebc3d67-f4fa-4d59-8be4-d513356ee0d4",
+    "desktopCaseCount": 8,
+    "nativeResponseCalls": 7,
+    "feeReadings": 7,
+    "productionFeesAuthorityVerified": true,
+    "operationLifecycle": {
+      "state": "SUCCEEDED",
+      "phase": "CLEANUP",
+      "cleanup_state": "CONFIRMED",
+      "error_code": null
+    },
+    "nativeChildProcessesClosed": true,
+    "sourceAndArtifactDigests": "PASS",
+    "gitDiffCheck": "PASS"
+  },
+  "environment": {
+    "nativeImageId": "sha256:4e6faaf6539c849b13cac750500c9bbb77fd821e8ed146d531f05406a8577cd5",
+    "compose": {
+      "directIngressProfileQualified": false,
+      "javaAndElectronOnHost": true,
+      "composeSha256": "c0af23cb93258ce6ff47e8ecf2d4699202d9e7191fc0adb9d38075ab719cf357",
+      "gatewayComposeSha256": "b933363469900b838e971c5e8bd59f9b3895ae55c66fd24ed23e5efd57d0cde3",
+      "services": [
+        {
+          "service": "postgres",
+          "containerId": "d6ae3b53fc3bb38606645d26e77e277fb96448f3b2aff60557d31934b8a41ea4",
+          "imageId": "sha256:b0f9560a2de083e2cc7382e75f808c7381a32852a7ec49117deedb300e552b24",
+          "state": "running"
+        },
+        {
+          "service": "redis",
+          "containerId": "2bb86601f76db6d67fe9bcffba284d1c025a940d78ace90935303ae5809be75b",
+          "imageId": "sha256:858f009f9709ce576febc734aa78b8f6d624b82571f9ddb6bda4377c833b3499",
+          "state": "running"
+        },
+        {
+          "service": "native-postgres",
+          "containerId": "adf20051312ea2111068230d490e194905e30d0627b2fa7523b68bfad8979d18",
+          "imageId": "sha256:b0f9560a2de083e2cc7382e75f808c7381a32852a7ec49117deedb300e552b24",
+          "state": "running"
+        },
+        {
+          "service": "native-schema",
+          "containerId": "852ad7be3f921a882ccb887d5f07a1fd99618563274eb690f7985f4acbee6eaf",
+          "imageId": "sha256:4e6faaf6539c849b13cac750500c9bbb77fd821e8ed146d531f05406a8577cd5",
+          "state": "exited"
+        },
+        {
+          "service": "native",
+          "containerId": "fd7f97fdff7006de86278aa83a5b13d8f8fa82f1b98f8b52f63fa948d0a13b16",
+          "imageId": "sha256:4e6faaf6539c849b13cac750500c9bbb77fd821e8ed146d531f05406a8577cd5",
+          "state": "running"
+        }
+      ],
+      "gatewayProject": "daswork-native-workbench-b3e40a9d",
+      "mockLicense": true,
+      "gatewayComposeFile": "/Users/nallylin/Documents/code/dasCowork/management/testing/compose.native-workbench-gateway.yml",
+      "composeFile": "/Users/nallylin/Documents/code/dasCowork/management/testing/compose.native-workbench.yml",
+      "project": "daswork-native-workbench-7dc41a9f"
+    },
+    "mockLicense": true,
+    "modelAndPrices": "EXPLICIT_LOCAL_SYNTHETIC_FIXTURES",
+    "supplierEnvReadOrChanged": false,
+    "proofKey": "Temporary private fixture only; not archived"
+  },
+  "limitations": [
+    "Original NativeModelCheckCommandService acceptance, catalog/readiness authorization and V017 original check source bindings remain fixtures. This run proves real observation, not complete original admission.",
+    "The test writes the model using an explicit local HTTP provider URL and synthetic creation metadata. It does not qualify production model creation or production HTTPS endpoint policy.",
+    "CNY input is synthetic and fee currency evidence remains UNVERIFIED. Independent supplier price review, real supplier fees, budget enforcement and an enterprise license remain unverified.",
+    "Collector trust is temporary and sources use direct Java ingestion. No production enrollment or collector HTTP upload is demonstrated.",
+    "No model activation/default, ordinary employee positive request, safe retirement or continuous process integrity acceptance is demonstrated.",
+    "The earlier multi_turn_first HTTP 400 root cause remains unresolved."
+  ],
+  "cleanup": {
+    "checkedAt": "2026-10-22T05:11:10.825498+00:00",
+    "containers": {
+      "d6ae3b53fc3bb38606645d26e77e277fb96448f3b2aff60557d31934b8a41ea4": {
+        "absent": true
+      },
+      "2bb86601f76db6d67fe9bcffba284d1c025a940d78ace90935303ae5809be75b": {
+        "absent": true
+      },
+      "adf20051312ea2111068230d490e194905e30d0627b2fa7523b68bfad8979d18": {
+        "absent": true
+      },
+      "852ad7be3f921a882ccb887d5f07a1fd99618563274eb690f7985f4acbee6eaf": {
+        "absent": true
+      },
+      "fd7f97fdff7006de86278aa83a5b13d8f8fa82f1b98f8b52f63fa948d0a13b16": {
+        "absent": true
+      },
+      "1260294fd77760e22599e899342b001ca91bdd895c962caab185e03ac1f8fecb": {
+        "absent": true
+      },
+      "0773bf1f63a54ea5dc95a0da88804c06700cfecd0571faf090bf3688f6f97f68": {
+        "absent": true
+      },
+      "4d85f3c872a4ac239a8a691a7804fcc42d7321c38439cccc354dc22983937285": {
+        "absent": true
+      }
+    },
+    "projects": {
+      "daswork-native-workbench-7dc41a9f": {
+        "containers": "",
+        "networks": "",
+        "volumes": ""
+      },
+      "daswork-native-workbench-b3e40a9d": {
+        "containers": "",
+        "networks": "",
+        "volumes": ""
+      }
+    },
+    "privateFixtures": "/Users/nallylin/Documents/code/dasCowork/management/backend/ruoyi-admin/target/daswork-native-workbench-b3e40a9d-private",
+    "passed": true
+  },
+  "paidCalls": {
+    "newSupplierCalls": 0,
+    "newCostCny": "0.00",
+    "cumulativeCapCny": "1.00",
+    "capReset": false
+  },
+  "sourceSha256": {
+    "management/scripts/litellm_fleet.py": "da987634eaddbe29786471f805fb7755f4d8fd88b14cc12a240b286610bd732e",
+    "management/scripts/litellm_local_pid_map.py": "afeb92da94ab3dff84467ca55bf4514134f40ff73ed438cab0963ad8c3979e17",
+    "management/testing/fleet/collect_native_workbench_engine_pid.py": "ae07c3b2b344e0e402539d654e5acbc353be10c1a96c3b83c2b3d22be4905324",
+    "management/testing/fleet/test_litellm_local_pid_map.py": "05992e3ad0542109ffdcc32b64a6dd6c531074f170c801085a980f387f2a0378",
+    "management/testing/compose.native-workbench.yml": "c0af23cb93258ce6ff47e8ecf2d4699202d9e7191fc0adb9d38075ab719cf357",
+    "management/testing/compose.native-workbench-gateway.yml": "b933363469900b838e971c5e8bd59f9b3895ae55c66fd24ed23e5efd57d0cde3",
+    "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/gateway/NativeHostPidMap.java": "6407efff47f47cbca43654434490072a1d06d42090f8ae870596bcbe9d12671c",
+    "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/gateway/NativeHostPidMapService.java": "7f566409fb3877bb53c6be0127655dc03f535171d418363cb1edbb434ad1b5d0",
+    "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/gateway/NativeFleetTrust.java": "0a7d7bd9efd2619e0366287835384590c971de36a34225c0edbc78f00abfd9f4",
+    "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/gateway/NativeFleetConfiguration.java": "59575282092288f0333a259ba683c6b4af611a7830da29e1e863b15b8c02dc33",
+    "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/gateway/NativeWorkerChannelConfiguration.java": "cef565b6c3178e734519b78ca0c28fb85e7bf47216e307a60d8aad9ad1fe6b2d",
+    "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/gateway/NativeWorkerChannelService.java": "4027a9cd06e86289d7f47eb1c4c18f92125cd0f3987d80ccc3d4b1078ab80999",
+    "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/gateway/NativeDirectIngressService.java": "f13f834b43fcc870c39b4f944c75b4dc00deb1103062a528faa257c046ca1a62",
+    "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/gateway/NativeDiagnosticEnginePidCollector.java": "20003a65ade8cf6d91353a588f02f0bd54cbd7b50a31ed8f6b4d333d46555e61",
+    "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/gateway/NativeDiagnosticComposeEnvironment.java": "d8ab9fd9cefd3763071742acfb68f1a9a0b3d4bdeacb9ddc096b920167360057",
+    "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/gateway/NativeDiagnosticWorkbenchRuntime.java": "18a74e9c4b87f5857fe3797eae253454b15f60c8b92640b95ed93464a8b682ea",
+    "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/gateway/NativeDiagnosticWorkbenchIT.java": "dc6896112e7c15e5b6757f7c6a8777c498d1d8697c9ccae1ef96784a0dea7711",
+    "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/gateway/NativeFleetFixture.java": "fd5df0028512aa99d96087b14684c54099dd38783fbcc7f134ee7fd65087c2eb",
+    "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/gateway/NativeFleetObservationIT.java": "a89c2432de72bfaf04325a34b7dd20230116dee33f32ee6b9dc4d4c7e74cfd6f",
+    "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/gateway/NativePidExecutableProfileTest.java": "f01c5ad9ca728a20c86676451fac3cf94d43fa30c75cd75c8e820f84167f071b",
+    "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/gateway/NativeWorkerChannelServiceTest.java": "4b2a6bb998f0544eccdd26b27d376cd48a61af469356841fed94e13874d187cf",
+    "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/gateway/NativeWorkerChannelConfigurationTest.java": "8e066a0742cecd9ce75ae98b78aa643686cd7af55f44ce13e7eb294f346c2a9f",
+    "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/gateway/NativeWorkerChannelTlsTest.java": "82ce9e03034347a49f41e56b1b159627ad17e5b0081c3cc36fbcaebb89e40392",
+    "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/gateway/NativeFleetTrustTest.java": "214c198bae074b819eb2d3b51041c9d578ad3b68017fcb88ef20aeafb78470da",
+    "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/gateway/NativeManagementConfigurationTest.java": "df0846e7740368114679e350aca86143c5cdaf7679ab80e98fb4f2c3f1af9e38",
+    "management/backend/ruoyi-admin/src/test/resources/enterprise/litellm-native-java-server.py": "4f1056817cb5ac908abf6b1e33a9102582a8bd135fd216746ccdf1a61f52ab1e",
+    "management/backend/ruoyi-admin/src/test/resources/enterprise/litellm-native-workbench-server.py": "1a4e09fb96ec106eb8b865a5df92ad6ec256a9e27cd668c4f9301d5bace2e917",
+    "management/backend/ruoyi-admin/src/test/resources/enterprise/litellm-native-workbench-sitecustomize.py": "9b7658f002c6e0340108045f6b403d85d8a9c287da64e25d2f17312da7ebf497",
+    "desktop-app/scripts/verify-workbench-native-diagnostic.mjs": "7882b6d6efc30b4e9457f0ac1f3d58ba1a56599df297e8e7f6736abead9950be",
+    "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/gateway/NativeDiagnosticWorkbenchConfiguration.java": "71385985d3742c2fa0119b8cc369b60eb19ad283ba6c17ea54a9b6e1ccafe851"
+  },
+  "sourceArchive": {
+    "management/scripts/litellm_fleet.py": "/tmp/litellm-a04-configuration-source-20261022/management/scripts/litellm_fleet.py",
+    "management/scripts/litellm_local_pid_map.py": "/tmp/litellm-a04-configuration-source-20261022/management/scripts/litellm_local_pid_map.py",
+    "management/testing/fleet/collect_native_workbench_engine_pid.py": "/tmp/litellm-a04-configuration-source-20261022/management/testing/fleet/collect_native_workbench_engine_pid.py",
+    "management/testing/fleet/test_litellm_local_pid_map.py": "/tmp/litellm-a04-configuration-source-20261022/management/testing/fleet/test_litellm_local_pid_map.py",
+    "management/testing/compose.native-workbench.yml": "/tmp/litellm-a04-configuration-source-20261022/management/testing/compose.native-workbench.yml",
+    "management/testing/compose.native-workbench-gateway.yml": "/tmp/litellm-a04-configuration-source-20261022/management/testing/compose.native-workbench-gateway.yml",
+    "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/gateway/NativeHostPidMap.java": "/tmp/litellm-a04-configuration-source-20261022/management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/gateway/NativeHostPidMap.java",
+    "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/gateway/NativeHostPidMapService.java": "/tmp/litellm-a04-configuration-source-20261022/management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/gateway/NativeHostPidMapService.java",
+    "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/gateway/NativeFleetTrust.java": "/tmp/litellm-a04-configuration-source-20261022/management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/gateway/NativeFleetTrust.java",
+    "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/gateway/NativeFleetConfiguration.java": "/tmp/litellm-a04-configuration-source-20261022/management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/gateway/NativeFleetConfiguration.java",
+    "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/gateway/NativeWorkerChannelConfiguration.java": "/tmp/litellm-a04-configuration-source-20261022/management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/gateway/NativeWorkerChannelConfiguration.java",
+    "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/gateway/NativeWorkerChannelService.java": "/tmp/litellm-a04-configuration-source-20261022/management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/gateway/NativeWorkerChannelService.java",
+    "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/gateway/NativeDirectIngressService.java": "/tmp/litellm-a04-configuration-source-20261022/management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/gateway/NativeDirectIngressService.java",
+    "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/gateway/NativeDiagnosticEnginePidCollector.java": "/tmp/litellm-a04-configuration-source-20261022/management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/gateway/NativeDiagnosticEnginePidCollector.java",
+    "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/gateway/NativeDiagnosticComposeEnvironment.java": "/tmp/litellm-a04-configuration-source-20261022/management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/gateway/NativeDiagnosticComposeEnvironment.java",
+    "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/gateway/NativeDiagnosticWorkbenchRuntime.java": "/tmp/litellm-a04-configuration-source-20261022/management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/gateway/NativeDiagnosticWorkbenchRuntime.java",
+    "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/gateway/NativeDiagnosticWorkbenchIT.java": "/tmp/litellm-a04-configuration-source-20261022/management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/gateway/NativeDiagnosticWorkbenchIT.java",
+    "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/gateway/NativeFleetFixture.java": "/tmp/litellm-a04-configuration-source-20261022/management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/gateway/NativeFleetFixture.java",
+    "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/gateway/NativeFleetObservationIT.java": "/tmp/litellm-a04-configuration-source-20261022/management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/gateway/NativeFleetObservationIT.java",
+    "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/gateway/NativePidExecutableProfileTest.java": "/tmp/litellm-a04-configuration-source-20261022/management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/gateway/NativePidExecutableProfileTest.java",
+    "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/gateway/NativeWorkerChannelServiceTest.java": "/tmp/litellm-a04-configuration-source-20261022/management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/gateway/NativeWorkerChannelServiceTest.java",
+    "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/gateway/NativeWorkerChannelConfigurationTest.java": "/tmp/litellm-a04-configuration-source-20261022/management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/gateway/NativeWorkerChannelConfigurationTest.java",
+    "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/gateway/NativeWorkerChannelTlsTest.java": "/tmp/litellm-a04-configuration-source-20261022/management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/gateway/NativeWorkerChannelTlsTest.java",
+    "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/gateway/NativeFleetTrustTest.java": "/tmp/litellm-a04-configuration-source-20261022/management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/gateway/NativeFleetTrustTest.java",
+    "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/gateway/NativeManagementConfigurationTest.java": "/tmp/litellm-a04-configuration-source-20261022/management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/gateway/NativeManagementConfigurationTest.java",
+    "management/backend/ruoyi-admin/src/test/resources/enterprise/litellm-native-java-server.py": "/tmp/litellm-a04-configuration-source-20261022/management/backend/ruoyi-admin/src/test/resources/enterprise/litellm-native-java-server.py",
+    "management/backend/ruoyi-admin/src/test/resources/enterprise/litellm-native-workbench-server.py": "/tmp/litellm-a04-configuration-source-20261022/management/backend/ruoyi-admin/src/test/resources/enterprise/litellm-native-workbench-server.py",
+    "management/backend/ruoyi-admin/src/test/resources/enterprise/litellm-native-workbench-sitecustomize.py": "/tmp/litellm-a04-configuration-source-20261022/management/backend/ruoyi-admin/src/test/resources/enterprise/litellm-native-workbench-sitecustomize.py",
+    "desktop-app/scripts/verify-workbench-native-diagnostic.mjs": "/tmp/litellm-a04-configuration-source-20261022/desktop-app/scripts/verify-workbench-native-diagnostic.mjs",
+    "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/gateway/NativeDiagnosticWorkbenchConfiguration.java": "/tmp/litellm-a04-configuration-source-20261022/management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/gateway/NativeDiagnosticWorkbenchConfiguration.java"
+  },
+  "artifactSha256": {
+    "/Users/nallylin/Documents/code/dasCowork/management/backend/ruoyi-admin/target/daswork-native-workbench-b3e40a9d-engine-pid-758976845418841862/capture-a8734a23-6d02-4bdd-8401-d81cc15a405e/capture.json": "dfe0f3b1ca94191a4901419178e7d9f291a7577b014407e9be0ce0d75de88bbe",
+    "/Users/nallylin/Documents/code/dasCowork/management/backend/ruoyi-admin/target/daswork-native-workbench-b3e40a9d-engine-pid-758976845418841862/capture-a8734a23-6d02-4bdd-8401-d81cc15a405e/cleanup.json": "73e26a645e70e3e4767c5d3d33bbea913ae1d016b9791a986847e9d31ca73bfb",
+    "/Users/nallylin/Documents/code/dasCowork/management/backend/ruoyi-admin/target/daswork-native-workbench-b3e40a9d-engine-pid-758976845418841862/capture-a8734a23-6d02-4bdd-8401-d81cc15a405e/collector.log": "d02f4479e24d04aaf804da4d8594ef568f0f47f16d330e8b244f16083941ad6a",
+    "/Users/nallylin/Documents/code/dasCowork/management/backend/ruoyi-admin/target/daswork-native-workbench-b3e40a9d-engine-pid-758976845418841862/capture-a8734a23-6d02-4bdd-8401-d81cc15a405e/direct-ingress.json": "265f31d1c98028bae05956d174b675cc1509e08f1d42ffd0dfecd0f3d82f5a7d",
+    "/Users/nallylin/Documents/code/dasCowork/management/backend/ruoyi-admin/target/daswork-native-workbench-b3e40a9d-engine-pid-758976845418841862/capture-a8734a23-6d02-4bdd-8401-d81cc15a405e/direct-ingress.signature.json": "b101d4d6bdf4985dcc99af3a005f08e555852305f4965ed457f1c7b9be4f6586",
+    "/Users/nallylin/Documents/code/dasCowork/management/backend/ruoyi-admin/target/daswork-native-workbench-b3e40a9d-engine-pid-758976845418841862/capture-a8734a23-6d02-4bdd-8401-d81cc15a405e/host-census.json": "88f8f4ed82cbd19d24cb397267c6c10084f9593b39449769c6023d77e4cd9574",
+    "/Users/nallylin/Documents/code/dasCowork/management/backend/ruoyi-admin/target/daswork-native-workbench-b3e40a9d-engine-pid-758976845418841862/capture-a8734a23-6d02-4bdd-8401-d81cc15a405e/host-census.signature.json": "da34b9f86d72e671136fa4bef04acd2016f5c2b152030988229008f396ad1a41",
+    "/Users/nallylin/Documents/code/dasCowork/management/backend/ruoyi-admin/target/daswork-native-workbench-b3e40a9d-engine-pid-758976845418841862/capture-a8734a23-6d02-4bdd-8401-d81cc15a405e/host-observation.json": "e51f507bf736f81e8cd2b6878c2c66c5368de8a1b76f93b6240de8eec1727110",
+    "/Users/nallylin/Documents/code/dasCowork/management/backend/ruoyi-admin/target/daswork-native-workbench-b3e40a9d-engine-pid-758976845418841862/capture-a8734a23-6d02-4bdd-8401-d81cc15a405e/host-observation.signature.json": "73e6de2ac1984c01ec7a75c60c7f8544dfaaf5eb92d93c8773260bf24e2b324d",
+    "/Users/nallylin/Documents/code/dasCowork/management/backend/ruoyi-admin/target/daswork-native-workbench-b3e40a9d-engine-pid-758976845418841862/capture-a8734a23-6d02-4bdd-8401-d81cc15a405e/host-pid-map.json": "986f4a8683e03718678333171f730edb820efd140a39b846820bad8c194a510e",
+    "/Users/nallylin/Documents/code/dasCowork/management/backend/ruoyi-admin/target/daswork-native-workbench-b3e40a9d-engine-pid-758976845418841862/capture-a8734a23-6d02-4bdd-8401-d81cc15a405e/host-pid-map.signature.json": "fc053bdc2b3b736080d6b732352a0777bfc278bc400479b7b2fc9f4250244de3",
+    "/Users/nallylin/Documents/code/dasCowork/management/backend/ruoyi-admin/target/daswork-native-workbench-b3e40a9d-engine-pid-758976845418841862/capture-a8734a23-6d02-4bdd-8401-d81cc15a405e/java-source-receipts.json": "eb6efb22fb2de21fff84dc4ae237202a40fb0239946b758eb675dfaeab84fc75",
+    "/Users/nallylin/Documents/code/dasCowork/management/backend/ruoyi-admin/target/daswork-native-workbench-b3e40a9d-engine-pid-758976845418841862/capture-a8734a23-6d02-4bdd-8401-d81cc15a405e/java-worker-topology.json": "a961bddba2c6eb77d73d5c804a458f044d28c9bead93d9499906e5f20c315358",
+    "/Users/nallylin/Documents/code/dasCowork/management/backend/ruoyi-admin/target/daswork-native-workbench-b3e40a9d-engine-pid-758976845418841862/capture-a8734a23-6d02-4bdd-8401-d81cc15a405e/process-binaries.json": "0938ca19a147bad4611cb4323c3447bb01badba0167c4e222fd65b3124d05660",
+    "/Users/nallylin/Documents/code/dasCowork/management/backend/ruoyi-admin/target/daswork-native-workbench-b3e40a9d-engine-pid-758976845418841862/capture-bcd052f7-3b2e-4958-8a34-0703c76c3f78/capture.json": "2a08a4689e45235dfb628ab0d6aec0017d9fd48d3837f7d6e95b1686e476691b",
+    "/Users/nallylin/Documents/code/dasCowork/management/backend/ruoyi-admin/target/daswork-native-workbench-b3e40a9d-engine-pid-758976845418841862/capture-bcd052f7-3b2e-4958-8a34-0703c76c3f78/cleanup.json": "dbd49fe05a2eed5f1048b958a1285b918fbc90a8c54802e7a481df2eadfcabd9",
+    "/Users/nallylin/Documents/code/dasCowork/management/backend/ruoyi-admin/target/daswork-native-workbench-b3e40a9d-engine-pid-758976845418841862/capture-bcd052f7-3b2e-4958-8a34-0703c76c3f78/collector.log": "d922252ba9019bc3d5573ab8cd86d07dcc7087fb5a0f5996378da02e93576165",
+    "/Users/nallylin/Documents/code/dasCowork/management/backend/ruoyi-admin/target/daswork-native-workbench-b3e40a9d-engine-pid-758976845418841862/capture-bcd052f7-3b2e-4958-8a34-0703c76c3f78/direct-ingress.json": "bf8aecd7c05457be998e80620101c1e0680e0c63125940f0e10adca989b8651f",
+    "/Users/nallylin/Documents/code/dasCowork/management/backend/ruoyi-admin/target/daswork-native-workbench-b3e40a9d-engine-pid-758976845418841862/capture-bcd052f7-3b2e-4958-8a34-0703c76c3f78/direct-ingress.signature.json": "bc8caa0cafba52a5253a7cd77ea8d1e6aa1031b5fe125fb19823ae718516c375",
+    "/Users/nallylin/Documents/code/dasCowork/management/backend/ruoyi-admin/target/daswork-native-workbench-b3e40a9d-engine-pid-758976845418841862/capture-bcd052f7-3b2e-4958-8a34-0703c76c3f78/host-census.json": "31e329b5089bdfc99d085a845dcb670233d516f16139e3a06230640a90e90e48",
+    "/Users/nallylin/Documents/code/dasCowork/management/backend/ruoyi-admin/target/daswork-native-workbench-b3e40a9d-engine-pid-758976845418841862/capture-bcd052f7-3b2e-4958-8a34-0703c76c3f78/host-census.signature.json": "c054670b7514598166747795d0412bdd565089daa1621d97a236e881e54e6879",
+    "/Users/nallylin/Documents/code/dasCowork/management/backend/ruoyi-admin/target/daswork-native-workbench-b3e40a9d-engine-pid-758976845418841862/capture-bcd052f7-3b2e-4958-8a34-0703c76c3f78/host-observation.json": "8305e485bc01aad1000327cb8d5295becad53ce58e5bf22a052a1ed77ece14b3",
+    "/Users/nallylin/Documents/code/dasCowork/management/backend/ruoyi-admin/target/daswork-native-workbench-b3e40a9d-engine-pid-758976845418841862/capture-bcd052f7-3b2e-4958-8a34-0703c76c3f78/host-observation.signature.json": "aaf0c6fc95dc6764ad936c6ec5ec90d97832a772b20262fad2de6da18e34d3ae",
+    "/Users/nallylin/Documents/code/dasCowork/management/backend/ruoyi-admin/target/daswork-native-workbench-b3e40a9d-engine-pid-758976845418841862/capture-bcd052f7-3b2e-4958-8a34-0703c76c3f78/host-pid-map.json": "1108e1cc1ee6b5a0a746dee69f6d0eae8028d9512c549f9405bd5c28b605c15c",
+    "/Users/nallylin/Documents/code/dasCowork/management/backend/ruoyi-admin/target/daswork-native-workbench-b3e40a9d-engine-pid-758976845418841862/capture-bcd052f7-3b2e-4958-8a34-0703c76c3f78/host-pid-map.signature.json": "2b3f92b73a6bb137be9232cdee0e11a3e1137e7f2cb6686e043ec1aa298401eb",
+    "/Users/nallylin/Documents/code/dasCowork/management/backend/ruoyi-admin/target/daswork-native-workbench-b3e40a9d-engine-pid-758976845418841862/capture-bcd052f7-3b2e-4958-8a34-0703c76c3f78/java-source-receipts.json": "ac8d728d0c74a02d6367c311953709a6a991800ba969b8def48ad5fae59d62e4",
+    "/Users/nallylin/Documents/code/dasCowork/management/backend/ruoyi-admin/target/daswork-native-workbench-b3e40a9d-engine-pid-758976845418841862/capture-bcd052f7-3b2e-4958-8a34-0703c76c3f78/java-worker-topology.json": "f7a151e02bcd029866dcbf1db2a66d2a93e239b3c88358cadc276956b7f7153f",
+    "/Users/nallylin/Documents/code/dasCowork/management/backend/ruoyi-admin/target/daswork-native-workbench-b3e40a9d-engine-pid-758976845418841862/capture-bcd052f7-3b2e-4958-8a34-0703c76c3f78/process-binaries.json": "0938ca19a147bad4611cb4323c3447bb01badba0167c4e222fd65b3124d05660",
+    "/Users/nallylin/Documents/code/dasCowork/management/backend/ruoyi-admin/target/daswork-native-workbench-b3e40a9d-engine-pid-758976845418841862/capture-ef28be1f-84d1-4cd0-ba89-5ed7a31e07b5/capture.json": "469ecc3f0d0ff77b219445fb0f7d61292c81bc28a354a7f8feb791d3571d74b4",
+    "/Users/nallylin/Documents/code/dasCowork/management/backend/ruoyi-admin/target/daswork-native-workbench-b3e40a9d-engine-pid-758976845418841862/capture-ef28be1f-84d1-4cd0-ba89-5ed7a31e07b5/cleanup.json": "691040d563e3adb7a9489b5a325359d090291dc8b53391628d1ff73463a75c4b",
+    "/Users/nallylin/Documents/code/dasCowork/management/backend/ruoyi-admin/target/daswork-native-workbench-b3e40a9d-engine-pid-758976845418841862/capture-ef28be1f-84d1-4cd0-ba89-5ed7a31e07b5/collector.log": "4654044001d7010f40162ae548160b412756af68b2e59df28e953c6fd68c9165",
+    "/Users/nallylin/Documents/code/dasCowork/management/backend/ruoyi-admin/target/daswork-native-workbench-b3e40a9d-engine-pid-758976845418841862/capture-ef28be1f-84d1-4cd0-ba89-5ed7a31e07b5/direct-ingress.json": "95bc632033e4cb6494cc2d99635f9697fea58cd6380106db1d6b361692b82e73",
+    "/Users/nallylin/Documents/code/dasCowork/management/backend/ruoyi-admin/target/daswork-native-workbench-b3e40a9d-engine-pid-758976845418841862/capture-ef28be1f-84d1-4cd0-ba89-5ed7a31e07b5/direct-ingress.signature.json": "d767b7e0a516f2eba582bfa22d2630ff988ddec169db761263d525021efc5e91",
+    "/Users/nallylin/Documents/code/dasCowork/management/backend/ruoyi-admin/target/daswork-native-workbench-b3e40a9d-engine-pid-758976845418841862/capture-ef28be1f-84d1-4cd0-ba89-5ed7a31e07b5/host-census.json": "3fd3b4d9af6d6ecb906de5a4ed97115805567b354078578562882dd8fff1e977",
+    "/Users/nallylin/Documents/code/dasCowork/management/backend/ruoyi-admin/target/daswork-native-workbench-b3e40a9d-engine-pid-758976845418841862/capture-ef28be1f-84d1-4cd0-ba89-5ed7a31e07b5/host-census.signature.json": "e7d6b0524b5518a5b5e3db131154d4fca87e7039b00b4f87d243c04eaddc7005",
+    "/Users/nallylin/Documents/code/dasCowork/management/backend/ruoyi-admin/target/daswork-native-workbench-b3e40a9d-engine-pid-758976845418841862/capture-ef28be1f-84d1-4cd0-ba89-5ed7a31e07b5/host-observation.json": "02aa076a1540514c1c3f8f4337d81aa6c647b70815231365759786c11e6c3398",
+    "/Users/nallylin/Documents/code/dasCowork/management/backend/ruoyi-admin/target/daswork-native-workbench-b3e40a9d-engine-pid-758976845418841862/capture-ef28be1f-84d1-4cd0-ba89-5ed7a31e07b5/host-observation.signature.json": "acc40f0f530d3a60a59e2b54382937ef4c9cd5495749863a41b30d2b3b8b7449",
+    "/Users/nallylin/Documents/code/dasCowork/management/backend/ruoyi-admin/target/daswork-native-workbench-b3e40a9d-engine-pid-758976845418841862/capture-ef28be1f-84d1-4cd0-ba89-5ed7a31e07b5/host-pid-map.json": "e64c3088454b60c869ce6cb7efb3bba455bd344ace7af0a7a6be6ca140659f14",
+    "/Users/nallylin/Documents/code/dasCowork/management/backend/ruoyi-admin/target/daswork-native-workbench-b3e40a9d-engine-pid-758976845418841862/capture-ef28be1f-84d1-4cd0-ba89-5ed7a31e07b5/host-pid-map.signature.json": "5f868b360667404805d1e5a067ea54c637ab43f72f14cf879f39745ef448d7cd",
+    "/Users/nallylin/Documents/code/dasCowork/management/backend/ruoyi-admin/target/daswork-native-workbench-b3e40a9d-engine-pid-758976845418841862/capture-ef28be1f-84d1-4cd0-ba89-5ed7a31e07b5/java-source-receipts.json": "e997109d77b02e5dd6fc45e508e6dd55809dc62b95698a6651af8fa436a28683",
+    "/Users/nallylin/Documents/code/dasCowork/management/backend/ruoyi-admin/target/daswork-native-workbench-b3e40a9d-engine-pid-758976845418841862/capture-ef28be1f-84d1-4cd0-ba89-5ed7a31e07b5/java-worker-topology.json": "24a24778aef17dc07bfceb0ec7873cb802ff25f002792e78fd31dabcc43efa65",
+    "/Users/nallylin/Documents/code/dasCowork/management/backend/ruoyi-admin/target/daswork-native-workbench-b3e40a9d-engine-pid-758976845418841862/capture-ef28be1f-84d1-4cd0-ba89-5ed7a31e07b5/process-binaries.json": "0938ca19a147bad4611cb4323c3447bb01badba0167c4e222fd65b3124d05660",
+    "/Users/nallylin/Documents/code/dasCowork/management/backend/ruoyi-admin/target/daswork-native-workbench-b3e40a9d-engine-pid-758976845418841862/input/fleet.json": "6412b25b8a1195d03f40d25061f84ff68246aea6a9b392107675abbdc20e727d",
+    "/Users/nallylin/Documents/code/dasCowork/management/backend/ruoyi-admin/target/daswork-native-workbench-b3e40a9d-engine-pid-758976845418841862/input/host.json": "5d484b79593da050e740fe569e619fc9b162e6b482344b4bf49337c4ec58ed3c",
+    "/Users/nallylin/Documents/code/dasCowork/management/backend/ruoyi-admin/target/daswork-native-workbench-b3e40a9d-engine-pid-758976845418841862/input/route.json": "c55076573328bffae45a93f1a85f110c6e5aef8442e776e11f77d43f9844a2e7",
+    "/Users/nallylin/Documents/code/dasCowork/management/backend/ruoyi-admin/target/daswork-native-workbench-b3e40a9d-engine-pid-758976845418841862/input/trust.json": "6722cd72a3556aaf893e7fe1412274b974c124efb86b66de43a8a388e2c56529",
+    "/Users/nallylin/Documents/code/dasCowork/management/backend/ruoyi-admin/target/daswork-native-workbench-b3e40a9d-engine-pid-758976845418841862/input/worker-channels.json": "fd71d82576c71c72cae2069f4037545143a87d3ae23d752dc720ed3ea572fff4",
+    "/Users/nallylin/Documents/code/dasCowork/management/backend/ruoyi-admin/target/native-diagnostic-workbench-configuration-cleanup.json": "ef8af2ef0726871c0e3e1b200913e4cc0c2e5d599f3e81bd59b57f7437658d57",
+    "/Users/nallylin/Documents/code/dasCowork/management/backend/ruoyi-admin/target/native-diagnostic-workbench-configuration-node.json": "3708413d93bba86672a39575d390dea844e5f5eeec032fd7effe1a55ea625055",
+    "/Users/nallylin/Documents/code/dasCowork/management/backend/ruoyi-admin/target/native-diagnostic-workbench-configuration-node.log": "266d4efcc4d83c3a07aa6ae468856e4a227dcc57daa6a1532da4c909ef706ccf",
+    "/Users/nallylin/Documents/code/dasCowork/management/backend/ruoyi-admin/target/native-diagnostic-workbench-configuration.json": "e931db2c16550b261ae17aa957ade6c2e3f224d80146593912dc91be1fa59e43",
+    "/tmp/litellm-a04-compose-configuration-it-20261022-01.log": "16470b47c41c319e63726eba0d4d120c45a089e4d471d0e75aa2d9811d819660",
+    "/tmp/litellm-a04-configuration-resource-cleanup-20261022.json": "1ab18dcbda0ed6275cdee6459f44a29efa6f28af4be24682e867554714e3b4d3",
+    "/tmp/litellm-a04-configuration-source-20261022/NativeDiagnosticWorkbenchIT-junit.xml": "65355e95045662cef68fd1371a250b38417ebb69811bea539cd035f5159512a8",
+    "/tmp/litellm-a04-configuration-source-20261022/desktop-app/scripts/verify-workbench-native-diagnostic.mjs": "7882b6d6efc30b4e9457f0ac1f3d58ba1a56599df297e8e7f6736abead9950be",
+    "/tmp/litellm-a04-configuration-source-20261022/management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/gateway/NativeDirectIngressService.java": "f13f834b43fcc870c39b4f944c75b4dc00deb1103062a528faa257c046ca1a62",
+    "/tmp/litellm-a04-configuration-source-20261022/management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/gateway/NativeFleetConfiguration.java": "59575282092288f0333a259ba683c6b4af611a7830da29e1e863b15b8c02dc33",
+    "/tmp/litellm-a04-configuration-source-20261022/management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/gateway/NativeFleetTrust.java": "0a7d7bd9efd2619e0366287835384590c971de36a34225c0edbc78f00abfd9f4",
+    "/tmp/litellm-a04-configuration-source-20261022/management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/gateway/NativeHostPidMap.java": "6407efff47f47cbca43654434490072a1d06d42090f8ae870596bcbe9d12671c",
+    "/tmp/litellm-a04-configuration-source-20261022/management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/gateway/NativeHostPidMapService.java": "7f566409fb3877bb53c6be0127655dc03f535171d418363cb1edbb434ad1b5d0",
+    "/tmp/litellm-a04-configuration-source-20261022/management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/gateway/NativeWorkerChannelConfiguration.java": "cef565b6c3178e734519b78ca0c28fb85e7bf47216e307a60d8aad9ad1fe6b2d",
+    "/tmp/litellm-a04-configuration-source-20261022/management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/gateway/NativeWorkerChannelService.java": "4027a9cd06e86289d7f47eb1c4c18f92125cd0f3987d80ccc3d4b1078ab80999",
+    "/tmp/litellm-a04-configuration-source-20261022/management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/gateway/NativeDiagnosticComposeEnvironment.java": "d8ab9fd9cefd3763071742acfb68f1a9a0b3d4bdeacb9ddc096b920167360057",
+    "/tmp/litellm-a04-configuration-source-20261022/management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/gateway/NativeDiagnosticEnginePidCollector.java": "20003a65ade8cf6d91353a588f02f0bd54cbd7b50a31ed8f6b4d333d46555e61",
+    "/tmp/litellm-a04-configuration-source-20261022/management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/gateway/NativeDiagnosticWorkbenchConfiguration.java": "71385985d3742c2fa0119b8cc369b60eb19ad283ba6c17ea54a9b6e1ccafe851",
+    "/tmp/litellm-a04-configuration-source-20261022/management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/gateway/NativeDiagnosticWorkbenchIT.java": "dc6896112e7c15e5b6757f7c6a8777c498d1d8697c9ccae1ef96784a0dea7711",
+    "/tmp/litellm-a04-configuration-source-20261022/management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/gateway/NativeDiagnosticWorkbenchRuntime.java": "18a74e9c4b87f5857fe3797eae253454b15f60c8b92640b95ed93464a8b682ea",
+    "/tmp/litellm-a04-configuration-source-20261022/management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/gateway/NativeFleetFixture.java": "fd5df0028512aa99d96087b14684c54099dd38783fbcc7f134ee7fd65087c2eb",
+    "/tmp/litellm-a04-configuration-source-20261022/management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/gateway/NativeFleetObservationIT.java": "a89c2432de72bfaf04325a34b7dd20230116dee33f32ee6b9dc4d4c7e74cfd6f",
+    "/tmp/litellm-a04-configuration-source-20261022/management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/gateway/NativeFleetTrustTest.java": "214c198bae074b819eb2d3b51041c9d578ad3b68017fcb88ef20aeafb78470da",
+    "/tmp/litellm-a04-configuration-source-20261022/management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/gateway/NativeManagementConfigurationTest.java": "df0846e7740368114679e350aca86143c5cdaf7679ab80e98fb4f2c3f1af9e38",
+    "/tmp/litellm-a04-configuration-source-20261022/management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/gateway/NativePidExecutableProfileTest.java": "f01c5ad9ca728a20c86676451fac3cf94d43fa30c75cd75c8e820f84167f071b",
+    "/tmp/litellm-a04-configuration-source-20261022/management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/gateway/NativeWorkerChannelConfigurationTest.java": "8e066a0742cecd9ce75ae98b78aa643686cd7af55f44ce13e7eb294f346c2a9f",
+    "/tmp/litellm-a04-configuration-source-20261022/management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/gateway/NativeWorkerChannelServiceTest.java": "4b2a6bb998f0544eccdd26b27d376cd48a61af469356841fed94e13874d187cf",
+    "/tmp/litellm-a04-configuration-source-20261022/management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/gateway/NativeWorkerChannelTlsTest.java": "82ce9e03034347a49f41e56b1b159627ad17e5b0081c3cc36fbcaebb89e40392",
+    "/tmp/litellm-a04-configuration-source-20261022/management/backend/ruoyi-admin/src/test/resources/enterprise/litellm-native-java-server.py": "4f1056817cb5ac908abf6b1e33a9102582a8bd135fd216746ccdf1a61f52ab1e",
+    "/tmp/litellm-a04-configuration-source-20261022/management/backend/ruoyi-admin/src/test/resources/enterprise/litellm-native-workbench-server.py": "1a4e09fb96ec106eb8b865a5df92ad6ec256a9e27cd668c4f9301d5bace2e917",
+    "/tmp/litellm-a04-configuration-source-20261022/management/backend/ruoyi-admin/src/test/resources/enterprise/litellm-native-workbench-sitecustomize.py": "9b7658f002c6e0340108045f6b403d85d8a9c287da64e25d2f17312da7ebf497",
+    "/tmp/litellm-a04-configuration-source-20261022/management/scripts/litellm_fleet.py": "da987634eaddbe29786471f805fb7755f4d8fd88b14cc12a240b286610bd732e",
+    "/tmp/litellm-a04-configuration-source-20261022/management/scripts/litellm_local_pid_map.py": "afeb92da94ab3dff84467ca55bf4514134f40ff73ed438cab0963ad8c3979e17",
+    "/tmp/litellm-a04-configuration-source-20261022/management/testing/compose.native-workbench-gateway.yml": "b933363469900b838e971c5e8bd59f9b3895ae55c66fd24ed23e5efd57d0cde3",
+    "/tmp/litellm-a04-configuration-source-20261022/management/testing/compose.native-workbench.yml": "c0af23cb93258ce6ff47e8ecf2d4699202d9e7191fc0adb9d38075ab719cf357",
+    "/tmp/litellm-a04-configuration-source-20261022/management/testing/fleet/collect_native_workbench_engine_pid.py": "ae07c3b2b344e0e402539d654e5acbc353be10c1a96c3b83c2b3d22be4905324",
+    "/tmp/litellm-a04-configuration-source-20261022/management/testing/fleet/test_litellm_local_pid_map.py": "05992e3ad0542109ffdcc32b64a6dd6c531074f170c801085a980f387f2a0378",
+    "/tmp/litellm-a04-configuration-source-20261022/sources.json": "3a5c90d0e309a9e203291ba10751274a702071376947573634ee1793300705fb"
+  },
+  "unchanged": [
+    "V001–V017 migrations",
+    "Codex app-server source",
+    "Production license and endpoint checks",
+    "Supplier configuration"
+  ]
+}

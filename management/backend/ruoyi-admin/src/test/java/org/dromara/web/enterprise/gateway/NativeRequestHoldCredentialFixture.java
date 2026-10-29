@@ -41,7 +41,7 @@ final class NativeRequestHoldCredentialFixture {
     }
     static void prepare(EnterpriseStore store,String id,String binding,String lease) {
         var ownership=new GatewayCredentialOwnership(store,"hold-fixture","https://native.fixture.invalid","e".repeat(64));
-        var resolver=new NativeKeyBindingResolver(store,new NativeSubjectService(store,JSON,mock(NativeV1AdminAdapter.class)));
+        var resolver=new NativeKeyBindingResolver(store,new NativeSubjectService(store,JSON,mock(NativeV1AdminAdapter.class)),mock(org.dromara.web.enterprise.model.NativeModelPermissionEffectivenessService.class));
         new GatewayCredentialIntentService(store,new GatewayBindingLeaseService(store),resolver,ownership)
             .prepare(id,uuid(),binding,lease,LiteLlmAdminAdapter.Protocol.RESPONSES);
     }

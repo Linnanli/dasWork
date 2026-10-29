@@ -1,0 +1,92 @@
+{
+  "schemaVersion": 1,
+  "generatedAt": "2026-10-27T05:20:33.120Z",
+  "scope": "complete-production-main-preload-original-app-native-local-network-authority",
+  "completedTurns": 1,
+  "scenario": "lost-confirm-ack",
+  "javaRefusal": false,
+  "javaPositive": false,
+  "javaRotation": false,
+  "javaRotationChain": false,
+  "coldRestartProbe": false,
+  "gitCommitProbe": true,
+  "scenarios": [],
+  "steerProbe": false,
+  "queuedFollowUpProbe": false,
+  "goalProbe": false,
+  "toolsProbe": false,
+  "autoCompactProbe": false,
+  "skillsProbe": false,
+  "pluginsProbe": false,
+  "checks": [
+    {
+      "gitOriginalUiGenerationAndCommit": true,
+      "gitQueriesAndReloadSendNothing": true,
+      "gitColdRestartReadsOriginalResult": true,
+      "gitQueryDoesNotCommit": true,
+      "gitThreadArchivedAndHiddenFromChat": true,
+      "gitCredentialCleanupConfirmed": true
+    },
+    {
+      "loginToOriginalWorkbench": true,
+      "backendModelSelectedInOriginalSelector": true,
+      "reloadCreatedNoModelEffects": true
+    }
+  ],
+  "ownerSnapshotReadRetries": 0,
+  "failures": [],
+  "resourcesClosed": true,
+  "paidCalls": 0,
+  "costCny": "0.00",
+  "limitations": [
+    "Complete production Main, preload, original App, task driver, native host and pinned app-server run without replacing IPC handlers. Login, business authority and Provider responses are explicit local network fixtures.",
+    "Actual Electron safeStorage reads the Main-owned owner journal for fixture assertions. No saved key or private runtime configuration is exposed to Renderer.",
+    "This verifies login, original model selection and three UI executions; --goal and --goal-existing also verify two automatic native turns in one generation. It does not prove real Java/PG/LiteLLM grants, paid budgets or credential renewal during a long Goal."
+  ],
+  "runtimeVersion": "codex-cli 0.158.0-alpha.2.1",
+  "gitProviderTools": [
+    "request_user_input",
+    "get_goal",
+    "create_goal",
+    "update_goal"
+  ],
+  "gitOriginal": {
+    "requestId": "9a348958-c162-49d3-a475-a49d7b9660b6",
+    "nativeThreadId": "01a17bcd-c285-78f1-90aa-cb380356adbc",
+    "nativeTurnId": "01a17bcd-c798-7533-b25f-5f1bd1d42e13",
+    "phase": "COMPLETED",
+    "credentialCleanupState": "CONFIRMED"
+  },
+  "gitListed": [
+    {
+      "requestId": "9a348958-c162-49d3-a475-a49d7b9660b6",
+      "status": "unknown",
+      "archived": null,
+      "credentialCleanupState": "UNCONFIRMED"
+    }
+  ],
+  "stats": {
+    "registrationPosts": 2,
+    "taskPosts": 1,
+    "preparationPosts": 1,
+    "issuePosts": 1,
+    "claimPosts": 1,
+    "nativePosts": 1,
+    "nativeModelDiscoveryRequests": 3,
+    "confirmationPosts": 1,
+    "lifecyclePosts": 1,
+    "lifecycleGets": 1,
+    "lifecyclePendingGets": 0,
+    "cleanupPosts": 1,
+    "cleanupGets": 1,
+    "cleanupPendingGets": 0,
+    "closurePosts": 1,
+    "closureGets": 1,
+    "closurePendingGets": 0,
+    "upstreamCalls": 1,
+    "signatureChecks": 10,
+    "requestPromptExact": false
+  },
+  "ownedNativeProcesses": 3,
+  "finishedAt": "2026-10-27T05:20:59.159Z"
+}

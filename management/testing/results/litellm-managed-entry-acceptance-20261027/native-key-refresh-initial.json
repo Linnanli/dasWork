@@ -1,0 +1,32 @@
+{
+  "schemaVersion": 1,
+  "generatedAt": "2026-10-27T02:42:58.059Z",
+  "scope": "pinned-native-command-auth-continuation-compaction-concurrency-resume-probe",
+  "runtimeVersion": "codex-cli 0.158.0-alpha.2.1",
+  "binarySha256": "2499f139b9ef437f3733d41cd1bf35ceee40eb26e9b7d38e04fd27ab9364720e",
+  "verifierSha256": "53fa1f9606c8d928b4ff4337adc2b14b09acab48544431b387f62fcd2b28065e",
+  "holdMs": 1200,
+  "nativeModelExchanges": [],
+  "authCommandReads": [],
+  "nativeProcessCloseEvents": [],
+  "checks": [],
+  "paidProviderCalls": 0,
+  "paidProviderCost": "0.00",
+  "currency": "CNY",
+  "userCredentialRead": false,
+  "g01Qualified": false,
+  "g02Qualified": false,
+  "g03Qualified": false,
+  "limitations": [
+    "Synthetic in-memory token broker and counted local Responses fixture; no actual Main, enterprise owner, gateway, LiteLLM Key or Provider bill.",
+    "Local protocol probes do not qualify the actual enterprise chain, remote compaction, automatic compaction, auxiliary/subagent/realtime/model-list entrances or OS execution identity."
+  ],
+  "status": "PINNED_COMMAND_AUTH_ACTIVE_TURN_REFRESH_PROBE_FAILED",
+  "failure": {
+    "name": "Error",
+    "code": "NATIVE_PROTOCOL_ASSERTION_OR_TIMEOUT"
+  },
+  "localFixtureConnectionsClosed": true,
+  "nativeProcessExitVerified": true,
+  "isolatedRuntimeAndFilesClosed": true
+}

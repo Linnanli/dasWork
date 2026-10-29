@@ -1,0 +1,79 @@
+{
+  "schemaVersion": 1,
+  "scope": "PRODUCTION_ELECTRON_MAIN_PRELOAD_RENDERER_APPSERVER_JAVA_PG_REDIS_DIAGNOSTIC",
+  "realNativeMode": true,
+  "originalAdmissionMode": true,
+  "status": "PASSED",
+  "operationId": "2dfd7230-e24e-4106-8a76-3c7aa7343c53",
+  "failures": [],
+  "productionQualified": false,
+  "runtimeQualified": false,
+  "paidProviderCalls": 0,
+  "costCny": "0.00",
+  "limitations": [
+    "Login/session and creation/catalog/CNY-review inputs remain explicit fixtures; original check admission and source commits use production services; native license is mocked.",
+    "Actual Main signs and calls production Java controllers; PostgreSQL guards and Redis delivery remain enabled.",
+    "Native Key issuance, auth and mTLS policy run against the actual development runtime; this does not prove formal license, budget boundary behavior, supplier billing, business preflight or activation."
+  ],
+  "nativeBinarySha256": "2499f139b9ef437f3733d41cd1bf35ceee40eb26e9b7d38e04fd27ab9364720e",
+  "nativeVersion": "codex-cli 0.158.0-alpha.2.1",
+  "workerReadinessElapsedMs": 9250,
+  "workerReadinessHttpStatus": 200,
+  "view": {
+    "operationId": "2dfd7230-e24e-4106-8a76-3c7aa7343c53",
+    "checkId": "f04b6f22-07e0-4dad-8289-9e391c891309",
+    "state": "PASSED",
+    "startedAt": "2026-10-28T00:08:38.632Z",
+    "completedAt": "2026-10-28T00:08:54.025Z",
+    "runtimeClosed": true,
+    "recoveryRequired": false,
+    "resultSubmission": "CONFIRMED",
+    "providerStopped": "UNKNOWN",
+    "costState": "NOT_EVALUATED",
+    "productionQualified": false,
+    "cases": [
+      {
+        "caseId": "connection",
+        "state": "PASSED",
+        "reason": "EXACT_RESPONSE_MATCH"
+      },
+      {
+        "caseId": "chinese",
+        "state": "PASSED",
+        "reason": "EXACT_RESPONSE_MATCH"
+      },
+      {
+        "caseId": "tools_request",
+        "state": "PASSED",
+        "reason": "ACTUAL_TOOL_EXECUTED"
+      },
+      {
+        "caseId": "tools_result",
+        "state": "PASSED",
+        "reason": "TOOL_RESULT_MATCH"
+      },
+      {
+        "caseId": "multi_turn_first",
+        "state": "PASSED",
+        "reason": "EXACT_RESPONSE_MATCH"
+      },
+      {
+        "caseId": "multi_turn_second",
+        "state": "PASSED",
+        "reason": "CONTEXT_MATCH"
+      },
+      {
+        "caseId": "streaming",
+        "state": "PASSED",
+        "reason": "STREAM_DELTAS_OBSERVED"
+      },
+      {
+        "caseId": "input_limit",
+        "state": "PASSED",
+        "reason": "LOCAL_INPUT_REJECTED"
+      }
+    ]
+  },
+  "ownedNativeProcessCount": 9,
+  "resourcesClosed": true
+}

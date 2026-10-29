@@ -18,8 +18,14 @@ import java.util.function.Supplier;
 @Service
 @ConditionalOnProperty(name = "enterprise.enabled", havingValue = "true")
 public class EnterpriseStore {
+    static final String USER_COLUMNS = """
+        u.*, (select r.role_key from sys_user_role ur join sys_role r on r.role_id=ur.role_id
+          where ur.user_id=u.user_id and r.del_flag='0' and r.status='0') as role_key,
+          (select ur.role_id from sys_user_role ur where ur.user_id=u.user_id) as role_id
+        """;
     private final JdbcTemplate jdbc;
     private final TransactionTemplate transaction;
+    private final TransactionTemplate readSnapshot;
     private final TransactionTemplate recoveryEvidence;
     private final CommandDigest commandDigest;
     private org.springframework.cache.CacheManager cacheManager;
@@ -33,6 +39,9 @@ public class EnterpriseStore {
                            CommandDigest commandDigest) {
         this.jdbc = jdbc;
         this.transaction = new TransactionTemplate(manager);
+        this.readSnapshot = new TransactionTemplate(manager);
+        this.readSnapshot.setReadOnly(true);
+        this.readSnapshot.setIsolationLevel(TransactionDefinition.ISOLATION_REPEATABLE_READ);
         this.recoveryEvidence = new TransactionTemplate(manager);
         this.recoveryEvidence.setPropagationBehavior(TransactionDefinition.PROPAGATION_REQUIRES_NEW);
         this.commandDigest = commandDigest;
@@ -40,6 +49,8 @@ public class EnterpriseStore {
 
     public JdbcTemplate jdbc() { return jdbc; }
     public <T> T tx(Supplier<T> work) { return transaction.execute(ignored -> work.get()); }
+    /** Consistent background observation; joins an existing command transaction without hiding its writes. */
+    public <T> T readSnapshot(Supplier<T> work) { return readSnapshot.execute(ignored -> work.get()); }
     public long nextId() { return IdUtil.getSnowflakeNextId(); }
 
     public long rootDepartmentId() {
@@ -63,19 +74,18 @@ public class EnterpriseStore {
     }
 
     public Map<String, Object> user(long userId) {
-        List<Map<String, Object>> rows = jdbc.queryForList("""
-            select u.*, (select r.role_key from sys_user_role ur join sys_role r on r.role_id=ur.role_id
-              where ur.user_id=u.user_id and r.del_flag='0' and r.status='0') as role_key,
-              (select ur.role_id from sys_user_role ur where ur.user_id=u.user_id) as role_id
-            from sys_user u where u.user_id=? and u.del_flag='0'
-            """, userId);
+        List<Map<String, Object>> rows = jdbc.queryForList("select " + USER_COLUMNS + " from sys_user u where u.user_id=? and u.del_flag='0'", userId);
         if (rows.isEmpty()) throw new EnterpriseException("NOT_FOUND", 404, "账号不存在");
         Map<String, Object> row = rows.getFirst();
+        requireUserConfiguration(row);
+        return row;
+    }
+
+    static void requireUserConfiguration(Map<String, Object> row) {
         if (!Set.of(EnterpriseActor.ADMIN, EnterpriseActor.DEPARTMENT_ADMIN, EnterpriseActor.EMPLOYEE)
             .contains(Objects.toString(row.get("role_key"), ""))) {
             throw new EnterpriseException("ACCOUNT_CONFIGURATION_INVALID", 503, "账号权限配置需要核对");
         }
-        return row;
     }
 
     public Map<String, Object> command(EnterpriseActor actor, String commandId, String type, String target,
@@ -194,10 +204,15 @@ public class EnterpriseStore {
 
     public void requireCurrentActor(EnterpriseActor actor) {
         if (actor.userId() <= 0) return;
-        Map<String, Object> current = user(actor.userId());
+        requireCurrentActor(actor, user(actor.userId()));
+    }
+
+    /** Internal validation of a freshly read row; callers must not supply retained account state. */
+    static void requireCurrentActor(EnterpriseActor actor, Map<String, Object> current) {
         boolean permittedState = actor.purpose().equals(EnterpriseActor.CHANGE_PASSWORD)
             ? Set.of("PENDING", "ACTIVE").contains(current.get("account_status")) : "ACTIVE".equals(current.get("account_status"));
         if (!permittedState
+            || number(current.get("user_id")) != actor.userId()
             || number(current.get("auth_version")) != actor.authVersion()
             || !Objects.equals(current.get("role_key"), actor.role())) {
             throw new EnterpriseException("AUTH_REVOKED", 401, "账号权限已改变，请重新登录");

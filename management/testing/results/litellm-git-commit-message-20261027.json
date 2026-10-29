@@ -1,0 +1,503 @@
+{
+  "schemaVersion": 1,
+  "generatedAt": "2026-10-27T05:44:49.739876+00:00",
+  "scope": "L11 managed Git commit message local implementation and acceptance",
+  "status": "LOCAL_L11_IMPLEMENTATION_AND_ACCEPTANCE_PASSED",
+  "localEntryMatrix": [
+    {
+      "scenario": "git-model-unavailable",
+      "status": "PASSED",
+      "checks": [
+        {
+          "gitUnavailableModelZeroExecution": true,
+          "gitRefusalNeverStagesOrCommits": true
+        },
+        {
+          "loginToOriginalWorkbench": true,
+          "backendModelSelectedInOriginalSelector": true,
+          "reloadCreatedNoModelEffects": true
+        }
+      ],
+      "upstreamCalls": 0,
+      "taskPosts": 0,
+      "cleanupPosts": 0,
+      "resourcesClosed": true,
+      "paidProviderCalls": 0,
+      "report": "litellm-git-commit-message-20261027/daswork-l11-git-model-unavailable-attempt1.json"
+    },
+    {
+      "scenario": "git-cancel-before-send",
+      "status": "PASSED",
+      "checks": [
+        {
+          "gitCancelledBeforeSend": true,
+          "gitCancelledDuringStream": false,
+          "gitCancellationNeverStagesOrCommits": true,
+          "gitCancelledOriginalQueriesAndRestartSendNothing": true,
+          "gitCancelledCredentialCleanupConfirmed": true
+        },
+        {
+          "loginToOriginalWorkbench": true,
+          "backendModelSelectedInOriginalSelector": true,
+          "reloadCreatedNoModelEffects": true
+        }
+      ],
+      "upstreamCalls": 0,
+      "taskPosts": 1,
+      "cleanupPosts": 1,
+      "resourcesClosed": true,
+      "paidProviderCalls": 0,
+      "report": "litellm-git-commit-message-20261027/daswork-l11-git-cancel-before-send-attempt1.json"
+    },
+    {
+      "scenario": "git-cancel-stream",
+      "status": "PASSED",
+      "checks": [
+        {
+          "gitCancelledBeforeSend": false,
+          "gitCancelledDuringStream": true,
+          "gitCancellationNeverStagesOrCommits": true,
+          "gitCancelledOriginalQueriesAndRestartSendNothing": true,
+          "gitCancelledCredentialCleanupConfirmed": true
+        },
+        {
+          "loginToOriginalWorkbench": true,
+          "backendModelSelectedInOriginalSelector": true,
+          "reloadCreatedNoModelEffects": true
+        }
+      ],
+      "upstreamCalls": 1,
+      "taskPosts": 1,
+      "cleanupPosts": 1,
+      "resourcesClosed": true,
+      "paidProviderCalls": 0,
+      "report": "litellm-git-commit-message-20261027/daswork-l11-git-cancel-stream-attempt1.json"
+    },
+    {
+      "scenario": "git-lost-confirm-ack",
+      "status": "PASSED",
+      "checks": [
+        {
+          "gitOriginalUiGenerationAndCommit": true,
+          "gitQueriesAndReloadSendNothing": true,
+          "gitColdRestartReadsOriginalResult": true,
+          "gitQueryDoesNotCommit": true,
+          "gitThreadArchivedAndHiddenFromChat": true,
+          "gitCredentialCleanupConfirmed": true
+        },
+        {
+          "loginToOriginalWorkbench": true,
+          "backendModelSelectedInOriginalSelector": true,
+          "reloadCreatedNoModelEffects": true
+        }
+      ],
+      "upstreamCalls": 1,
+      "taskPosts": 1,
+      "cleanupPosts": 1,
+      "resourcesClosed": true,
+      "paidProviderCalls": 0,
+      "report": "litellm-git-commit-message-20261027/daswork-l11-git-lost-confirm-ack-attempt1.json"
+    }
+  ],
+  "baseline": {
+    "status": "PASSED",
+    "vitestMaxWorkers": 2,
+    "earlierAttempts": "Restricted socket failures and concurrent resource/time failures were stopped and retained; they are not passing baselines.",
+    "testFilesPassed": 319,
+    "testFilesSkipped": 3,
+    "testsPassed": 3884,
+    "testsSkipped": 3,
+    "contractsPassed": [
+      44,
+      10,
+      35
+    ],
+    "lintErrors": 0,
+    "lintWarnings": 582,
+    "typecheck": "PASSED",
+    "productionBuild": "PASSED",
+    "finalLocalCancellationTestsPassed": 9
+  },
+  "javaAttempts": [
+    {
+      "attempt": 1,
+      "exitCode": 1,
+      "inputHashesUnchanged": true,
+      "containerIdsUnchanged": true,
+      "report": "litellm-git-commit-message-20261027/java-attempt1/native-diagnostic-workbench-employee.json",
+      "status": "DENIED_BEFORE_CLAIM_FLEET_SOURCE_UNAVAILABLE",
+      "reason": "Serving-source refresh took 45444 ms during concurrent full checks; authority rejected unavailable qualification before claim. Zero employee upstream calls, original Key cleanup CONFIRMED. Failed positive run retained separately."
+    },
+    {
+      "attempt": 2,
+      "exitCode": 0,
+      "inputHashesUnchanged": true,
+      "containerIdsUnchanged": true,
+      "report": "litellm-git-commit-message-20261027/java-attempt2/native-diagnostic-workbench-employee.json",
+      "status": "PASSED",
+      "junitSuites": [
+        {
+          "name": "org.dromara.web.enterprise.gateway.NativeRequestRegistrationControllerTest",
+          "tests": "10",
+          "failures": "0",
+          "errors": "0",
+          "skipped": "0",
+          "time": "3.159"
+        },
+        {
+          "name": "org.dromara.web.enterprise.gateway.NativeDiagnosticWorkbenchIT",
+          "tests": "1",
+          "failures": "0",
+          "errors": "0",
+          "skipped": "0",
+          "time": "299.326"
+        }
+      ],
+      "employeeModelCalls": 1,
+      "diagnosticModelCalls": 7,
+      "completedGitTurns": 1,
+      "registrationState": "PROVED",
+      "atomicAdmissions": 1,
+      "consumedTaskCalls": 1,
+      "generationState": "CLOSED",
+      "credentialState": "REVOKED",
+      "credentialCleanupState": "CONFIRMED",
+      "queryRefreshAndColdRestartNewModelCalls": 0,
+      "gitOriginal": {
+        "requestId": "c87f7aa3-3cea-4d47-80aa-62c527c0a19c",
+        "nativeThreadId": "01a17be0-8683-7ef0-9b97-8b1c9d04a076",
+        "nativeTurnId": "01a17be0-dcae-7953-98f5-5bb61f0d0a9f",
+        "phase": "COMPLETED",
+        "credentialCleanupState": "CONFIRMED"
+      },
+      "ownedContainerIdsRemoved": 13,
+      "existingContainerIdsPreserved": 28
+    }
+  ],
+  "formalConditions": [
+    "Formal LiteLLM enterprise license remains unverified.",
+    "Login, Provider response and supplier CNY review are explicit local fixtures; no paid Provider calls.",
+    "This does not close formal CNY pricing, supplier billing, full budget boundaries, other deployment topologies or L23."
+  ],
+  "artifacts": [
+    {
+      "path": "management/testing/results/litellm-git-commit-message-20261027/daswork-l11-git-model-unavailable-attempt1.json",
+      "sha256": "a00c9f7e6bda4e027a3e2791ca81d1f67f3de90680e7ef4e5943b7e0777a487b",
+      "bytes": 2304
+    },
+    {
+      "path": "management/testing/results/litellm-git-commit-message-20261027/daswork-l11-git-model-unavailable-attempt1.log",
+      "sha256": "a00c9f7e6bda4e027a3e2791ca81d1f67f3de90680e7ef4e5943b7e0777a487b",
+      "bytes": 2304
+    },
+    {
+      "path": "management/testing/results/litellm-git-commit-message-20261027/daswork-l11-git-cancel-before-send-attempt1.json",
+      "sha256": "ba087f10c4c354ff47df585e024f9f8393d29744c2f5294dd2ca479133df12ab",
+      "bytes": 2898
+    },
+    {
+      "path": "management/testing/results/litellm-git-commit-message-20261027/daswork-l11-git-cancel-before-send-attempt1.log",
+      "sha256": "ba087f10c4c354ff47df585e024f9f8393d29744c2f5294dd2ca479133df12ab",
+      "bytes": 2898
+    },
+    {
+      "path": "management/testing/results/litellm-git-commit-message-20261027/daswork-l11-git-cancel-stream-attempt1.json",
+      "sha256": "4dc8d0d980fe541ed3f8b85fcd04a4d7578008517f23b5503028040709408c29",
+      "bytes": 2998
+    },
+    {
+      "path": "management/testing/results/litellm-git-commit-message-20261027/daswork-l11-git-cancel-stream-attempt1.log",
+      "sha256": "4dc8d0d980fe541ed3f8b85fcd04a4d7578008517f23b5503028040709408c29",
+      "bytes": 2998
+    },
+    {
+      "path": "management/testing/results/litellm-git-commit-message-20261027/daswork-l11-git-lost-confirm-ack-attempt1.json",
+      "sha256": "f4c6335eec0a940d6e8e42c80797439825f5146cb4ef17dead813a77e32b1611",
+      "bytes": 3050
+    },
+    {
+      "path": "management/testing/results/litellm-git-commit-message-20261027/daswork-l11-git-lost-confirm-ack-attempt1.log",
+      "sha256": "f4c6335eec0a940d6e8e42c80797439825f5146cb4ef17dead813a77e32b1611",
+      "bytes": 3050
+    },
+    {
+      "path": "management/testing/results/litellm-git-commit-message-20261027/history/daswork-l11-git-success.json",
+      "sha256": "4cf2200ca90bdf695262af0e97c553b62c5dd59255c411a86e640d0459aa281f",
+      "bytes": 5246
+    },
+    {
+      "path": "management/testing/results/litellm-git-commit-message-20261027/history/daswork-l11-git-success.log",
+      "sha256": "4cf2200ca90bdf695262af0e97c553b62c5dd59255c411a86e640d0459aa281f",
+      "bytes": 5246
+    },
+    {
+      "path": "management/testing/results/litellm-git-commit-message-20261027/history/daswork-l11-git-success-attempt6.json",
+      "sha256": "01922f67eb5e6d46d700675d42fd67964adab68bfaaccbef0f17b9efddbef8fc",
+      "bytes": 2991
+    },
+    {
+      "path": "management/testing/results/litellm-git-commit-message-20261027/history/daswork-l11-git-success-attempt6.log",
+      "sha256": "01922f67eb5e6d46d700675d42fd67964adab68bfaaccbef0f17b9efddbef8fc",
+      "bytes": 2991
+    },
+    {
+      "path": "management/testing/results/litellm-git-commit-message-20261027/history/daswork-l11-git-success-attempt3.json",
+      "sha256": "065d225ec1e1a1ac64b2a1eec5b11e4ed08be36fb9ec1dc0ba082510bbb3fbcc",
+      "bytes": 3777
+    },
+    {
+      "path": "management/testing/results/litellm-git-commit-message-20261027/history/daswork-l11-git-success-attempt3.log",
+      "sha256": "065d225ec1e1a1ac64b2a1eec5b11e4ed08be36fb9ec1dc0ba082510bbb3fbcc",
+      "bytes": 3777
+    },
+    {
+      "path": "management/testing/results/litellm-git-commit-message-20261027/history/daswork-l11-git-success-attempt2.json",
+      "sha256": "0fca65a5408ce06b3d7032619a3f017cfaabb631ffd984ee701c206c2cdcea02",
+      "bytes": 3580
+    },
+    {
+      "path": "management/testing/results/litellm-git-commit-message-20261027/history/daswork-l11-git-success-attempt2.log",
+      "sha256": "0fca65a5408ce06b3d7032619a3f017cfaabb631ffd984ee701c206c2cdcea02",
+      "bytes": 3580
+    },
+    {
+      "path": "management/testing/results/litellm-git-commit-message-20261027/history/daswork-l11-git-success-attempt5.json",
+      "sha256": "7b45819699a28e113079f9ea2b01c137f3eae36a3f332dc75794526f19546bc0",
+      "bytes": 3802
+    },
+    {
+      "path": "management/testing/results/litellm-git-commit-message-20261027/history/daswork-l11-git-success-attempt5.log",
+      "sha256": "7b45819699a28e113079f9ea2b01c137f3eae36a3f332dc75794526f19546bc0",
+      "bytes": 3802
+    },
+    {
+      "path": "management/testing/results/litellm-git-commit-message-20261027/history/daswork-l11-git-success-attempt4.json",
+      "sha256": "a1d83b7fdb879ba1cae1b1aaee158b93848bbcab57e4f07f557de01faeb37f8c",
+      "bytes": 4119
+    },
+    {
+      "path": "management/testing/results/litellm-git-commit-message-20261027/history/daswork-l11-git-success-attempt4.log",
+      "sha256": "a1d83b7fdb879ba1cae1b1aaee158b93848bbcab57e4f07f557de01faeb37f8c",
+      "bytes": 4119
+    },
+    {
+      "path": "management/testing/results/litellm-git-commit-message-20261027/java-attempt1/native-diagnostic-workbench-employee-node.json",
+      "sha256": "819adf238f51a50443c8b4e34d4bfc4e39201f9c27b90b8a89a14dd427e06f71",
+      "bytes": 2588
+    },
+    {
+      "path": "management/testing/results/litellm-git-commit-message-20261027/java-attempt1/native-diagnostic-workbench-employee-node.log",
+      "sha256": "266d4efcc4d83c3a07aa6ae468856e4a227dcc57daa6a1532da4c909ef706ccf",
+      "bytes": 79
+    },
+    {
+      "path": "management/testing/results/litellm-git-commit-message-20261027/java-attempt1/maven.log",
+      "sha256": "1e43d37874fd88498bb7ff7681ad04508e4a4d2375784c992af64ec6fcad34d1",
+      "bytes": 50835
+    },
+    {
+      "path": "management/testing/results/litellm-git-commit-message-20261027/java-attempt1/native-diagnostic-workbench-employee-cleanup.json",
+      "sha256": "a607e73b3de7ad6fdc3f4fe2341d932392fcbda2d19027c2dff64f4764b95d39",
+      "bytes": 1405
+    },
+    {
+      "path": "management/testing/results/litellm-git-commit-message-20261027/java-attempt1/native-diagnostic-workbench-credential-setup.json",
+      "sha256": "e5a1e9ef89b6afb2fa6b7660c07751a71a22725ab35084c101ada069bdce22c5",
+      "bytes": 129
+    },
+    {
+      "path": "management/testing/results/litellm-git-commit-message-20261027/java-attempt1/native-diagnostic-workbench-employee-chat-node.json",
+      "sha256": "0a2fce1d1e1c6bb5259201014cda309b2b969cbbedf16af8bd9a1c4fc37a4119",
+      "bytes": 14456
+    },
+    {
+      "path": "management/testing/results/litellm-git-commit-message-20261027/java-attempt1/native-diagnostic-workbench-employee-chat-node.log",
+      "sha256": "0a2fce1d1e1c6bb5259201014cda309b2b969cbbedf16af8bd9a1c4fc37a4119",
+      "bytes": 14456
+    },
+    {
+      "path": "management/testing/results/litellm-git-commit-message-20261027/java-attempt1/native-diagnostic-workbench-employee.json",
+      "sha256": "f9ec16562022a3492bc1168d37e3b58ce8367cc7c21c1fb6bb98b30828924c67",
+      "bytes": 1822523
+    },
+    {
+      "path": "management/testing/results/litellm-git-commit-message-20261027/java-attempt1/run.json",
+      "sha256": "eaca8363d88e5777666ef78d3126ab38552bc142b3be94d8846d3ffb9d476421",
+      "bytes": 209874
+    },
+    {
+      "path": "management/testing/results/litellm-git-commit-message-20261027/java-attempt1/target-reports/TEST-org.dromara.web.enterprise.gateway.NativeRequestRegistrationControllerTest.xml",
+      "sha256": "26faaa196ceaef8da47ce7004e623ff1c2f45ee178c162171ce3b8e328891eb4",
+      "bytes": 88256
+    },
+    {
+      "path": "management/testing/results/litellm-git-commit-message-20261027/java-attempt1/target-reports/TEST-org.dromara.web.enterprise.gateway.NativeDiagnosticWorkbenchIT.xml",
+      "sha256": "59fd639ad1a889c4d602dd82d03b544fdf97126a5f782af696fa84ec99dd7808",
+      "bytes": 95669
+    },
+    {
+      "path": "management/testing/results/litellm-git-commit-message-20261027/java-attempt1/target-reports/org.dromara.web.enterprise.gateway.NativeDiagnosticWorkbenchIT.txt",
+      "sha256": "2d429ea2cf14fb10cba3b805a2204300b315e0cf829e9784521c1550b215632b",
+      "bytes": 1389
+    },
+    {
+      "path": "management/testing/results/litellm-git-commit-message-20261027/java-attempt1/target-reports/org.dromara.web.enterprise.gateway.NativeRequestRegistrationControllerTest.txt",
+      "sha256": "88752b9cfc8b6637f34194981bcc60c2ae973076bf07f8fb341f089a9734dd39",
+      "bytes": 399
+    },
+    {
+      "path": "management/testing/results/litellm-git-commit-message-20261027/java-attempt2/native-diagnostic-workbench-employee-node.json",
+      "sha256": "ab95f7ff8408f242e014ce22402031a46f0929cba51af09dfd532d47f9142ef0",
+      "bytes": 2588
+    },
+    {
+      "path": "management/testing/results/litellm-git-commit-message-20261027/java-attempt2/native-diagnostic-workbench-employee-node.log",
+      "sha256": "266d4efcc4d83c3a07aa6ae468856e4a227dcc57daa6a1532da4c909ef706ccf",
+      "bytes": 79
+    },
+    {
+      "path": "management/testing/results/litellm-git-commit-message-20261027/java-attempt2/maven.log",
+      "sha256": "4bb7cb3861ebd2a56d8bec33055ccd468aa0796617f4df7be4b9916c63b2ee72",
+      "bytes": 47711
+    },
+    {
+      "path": "management/testing/results/litellm-git-commit-message-20261027/java-attempt2/native-diagnostic-workbench-employee-cleanup.json",
+      "sha256": "a2087e77564da9a65e7bb2a81519e05e3c09ce7cb4d41166cdb3f41fa186dc3c",
+      "bytes": 1338
+    },
+    {
+      "path": "management/testing/results/litellm-git-commit-message-20261027/java-attempt2/native-diagnostic-workbench-credential-setup.json",
+      "sha256": "7e9f71f38fa477d931cdef08255a2eb11400f8e7c3f4b17ab0cca5009eede493",
+      "bytes": 129
+    },
+    {
+      "path": "management/testing/results/litellm-git-commit-message-20261027/java-attempt2/native-diagnostic-workbench-employee-chat-node.json",
+      "sha256": "1d3762c30a2abe0e93d4c1e3b8192142c19779f8c24355686922c8a668dd826e",
+      "bytes": 2599
+    },
+    {
+      "path": "management/testing/results/litellm-git-commit-message-20261027/java-attempt2/native-diagnostic-workbench-employee-chat-node.log",
+      "sha256": "1d3762c30a2abe0e93d4c1e3b8192142c19779f8c24355686922c8a668dd826e",
+      "bytes": 2599
+    },
+    {
+      "path": "management/testing/results/litellm-git-commit-message-20261027/java-attempt2/native-diagnostic-workbench-employee.json",
+      "sha256": "3960072f06432a575ddd2b932be7ed8e879fc7cddf2d904948c0776a187e1434",
+      "bytes": 1584613
+    },
+    {
+      "path": "management/testing/results/litellm-git-commit-message-20261027/java-attempt2/run.json",
+      "sha256": "0a2f5b459dc7ad0acb8c121516715195d12ad80fe7f9ca3e614a5e85affa9a00",
+      "bytes": 412541
+    },
+    {
+      "path": "management/testing/results/litellm-git-commit-message-20261027/java-attempt2/target-reports/TEST-org.dromara.web.enterprise.gateway.NativeRequestRegistrationControllerTest.xml",
+      "sha256": "d2af1a3ee96708be463a6e2e5b60ecb8581c4eaae5a0901210c3fbcabdea3926",
+      "bytes": 88256
+    },
+    {
+      "path": "management/testing/results/litellm-git-commit-message-20261027/java-attempt2/target-reports/TEST-org.dromara.web.enterprise.gateway.NativeDiagnosticWorkbenchIT.xml",
+      "sha256": "36db78f3ec5345581f1c791c33d710f08d823b0db356d9eaf27bee0bb5bcf1ab",
+      "bytes": 94674
+    },
+    {
+      "path": "management/testing/results/litellm-git-commit-message-20261027/java-attempt2/target-reports/org.dromara.web.enterprise.gateway.NativeDiagnosticWorkbenchIT.txt",
+      "sha256": "bbfab254c7fec772d5a5297ecc82acf0e38a638a757a1cdc3d62f522ae61f4fd",
+      "bytes": 374
+    },
+    {
+      "path": "management/testing/results/litellm-git-commit-message-20261027/java-attempt2/target-reports/org.dromara.web.enterprise.gateway.NativeRequestRegistrationControllerTest.txt",
+      "sha256": "9fa24e9b6420638c78d4a1fdee50f8c241a0168a65dde16ba797a04ec4ede731",
+      "bytes": 399
+    },
+    {
+      "path": "management/testing/results/litellm-git-commit-message-20261027/checks/daswork-l11-lint-final.log",
+      "sha256": "4ab38f75db700cd998b57adba2013d35b8e313560acaa34f2d155ab14421ab74",
+      "bytes": 170617
+    },
+    {
+      "path": "management/testing/results/litellm-git-commit-message-20261027/checks/daswork-l11-typecheck-final.log",
+      "sha256": "a9dd368070515dd8569732b675fac2d8a1e7e240fe4a8d48434430962674554d",
+      "bytes": 532
+    },
+    {
+      "path": "management/testing/results/litellm-git-commit-message-20261027/checks/daswork-l11-node-typecheck-final.log",
+      "sha256": "947a4b3dbf94e5a74452087fe75db5f24cbc0e7d045edc14f1255aa34bfc0299",
+      "bytes": 88
+    },
+    {
+      "path": "management/testing/results/litellm-git-commit-message-20261027/checks/daswork-l11-local-lint-final.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    },
+    {
+      "path": "management/testing/results/litellm-git-commit-message-20261027/checks/daswork-l11-local-cancellation-final.log",
+      "sha256": "683d892c69c06a641c8970cdde61e416e2800ef6bf44a856d860d935b655e3f3",
+      "bytes": 1130
+    },
+    {
+      "path": "management/testing/results/litellm-git-commit-message-20261027/checks/daswork-l11-local-cancellation-final-attempt2.log",
+      "sha256": "67766ce7086c361bcb2fd77a9513fa9d2c0052cc4acf163a2c0b60f50c459636",
+      "bytes": 238
+    },
+    {
+      "path": "management/testing/results/litellm-git-commit-message-20261027/checks/daswork-l11-tests-final.log",
+      "sha256": "577f9315daf7cab0be415708aba3778c774c1310bcda04e0e7dace52a17d6fa5",
+      "bytes": 35620
+    },
+    {
+      "path": "management/testing/results/litellm-git-commit-message-20261027/checks/daswork-l11-tests-unrestricted.log",
+      "sha256": "2b7e6e7d97e473b87180bb4b6851d7e4f6df99bd6b347be97dacd630703ff37b",
+      "bytes": 2306
+    },
+    {
+      "path": "management/testing/results/litellm-git-commit-message-20261027/checks/daswork-l11-tests-limited.log",
+      "sha256": "f4498b4f3784548865c8dd0b44d181683887617bb8e157ba208a5b4b865daaa0",
+      "bytes": 15463
+    },
+    {
+      "path": "management/testing/results/litellm-git-commit-message-20261027/checks/daswork-l11-contracts-limited.log",
+      "sha256": "b636f8caa422267c1bb80933fd821f5f5068183e1eb4bfd2b563cdac9f83c019",
+      "bytes": 7595
+    },
+    {
+      "path": "management/testing/results/litellm-git-commit-message-20261027/checks/daswork-l11-private-channel-diagnostic.log",
+      "sha256": "84b76390924c331d4a407a496c7829c55393134479ed531e7d30e9584f8d574f",
+      "bytes": 250
+    },
+    {
+      "path": "management/testing/results/litellm-git-commit-message-20261027/checks/daswork-l11-build-final.log",
+      "sha256": "6798c772bbb03ffea2c395c42e10001163df56e9728247a121ded77e80ac9eed",
+      "bytes": 44044
+    },
+    {
+      "path": "management/testing/results/litellm-git-commit-message-20261027/linux-cli-source.json",
+      "sha256": "aac2bfa73a5ae977001ca6f2815ebbeb86d2b6ae43267a78a39b1557655c4c7e",
+      "bytes": 279
+    }
+  ],
+  "implementation": {
+    "requestPath": "Original Git dialog -> preload whitelist -> Main Git adapter -> existing TaskService/AI-free client -> app-server -> LiteLLM",
+    "authority": "Existing encrypted owner journal binds account, repository hash and authorized model selection. TaskService owns task/turn/Key/Stop lifecycle; no new task controller or database table.",
+    "recovery": "Original native history and original control GET only; read/refresh/cold restart never regenerate, resume a turn or commit Git.",
+    "cleanup": "Concurrent Stop/finalization share original IDs. Native terminal threads archive; UNKNOWN remains queryable and hidden from ordinary chat lists.",
+    "nativeTools": "Uses isolated read-only native workspace with no host dynamicTools or workbench environments. Intrinsic native Goal tools may still be advertised; no blanket tool-absence claim."
+  },
+  "historyClarifications": [
+    "The local network verifier uses retained V1 holds under V2 bootstrap. Only Java attempt 2 proves final atomic V2 admission.",
+    "Default local verifier boilerplate mentions the ordinary three-chat flow; L11 counts are the explicit Git probe checks, completedTurns and request counters recorded here.",
+    "Earlier failed fixtures/UI checks, restricted socket baseline and resource-contended tests are retained as history, not passing evidence.",
+    "Formal supplier currency remains UNVERIFIED in the native spend log; no paid inference was used."
+  ],
+  "finalValidation": {
+    "status": "PASSED",
+    "verifiedAt": "2026-10-27T05:49:55.278261+00:00",
+    "artifactHashesVerified": 59,
+    "currentSourceAndBuildHashesVerified": 2543,
+    "l11MarkdownLinksVerified": 8,
+    "previousPendingL11ConclusionSuperseded": true,
+    "gitDiffCheck": "PASSED",
+    "appServerSourceChanges": false,
+    "documentationOnlyAfterSuccessfulAcceptance": true
+  }
+}

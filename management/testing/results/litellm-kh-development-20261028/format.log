@@ -1,0 +1,19 @@
+desktop-app/src/main/taskExecution/OwnerJournalFiles.ts 287ms
+desktop-app/src/main/taskExecution/OwnerJournalFiles.test.ts 94ms
+desktop-app/src/main/taskExecution/OwnerJournalPartitions.ts 75ms
+desktop-app/src/main/taskExecution/ThreadOwnerStore.ts 573ms
+desktop-app/src/main/taskExecution/NativeActivity.ts 36ms (unchanged)
+desktop-app/src/main/taskExecution/NativeActivity.test.ts 15ms
+desktop-app/src/main/taskExecution/NativeActivityEvidence.ts 27ms (unchanged)
+desktop-app/src/main/taskExecution/NativeChatContinuation.ts 13ms
+desktop-app/src/main/taskExecution/NativeChatWorkflow.ts 54ms (unchanged)
+desktop-app/src/main/taskExecution/NativeCreation.ts 590ms
+desktop-app/src/main/taskExecution/NativeCreation.test.ts 432ms
+desktop-app/src/main/taskExecution/NativeTurn.ts 135ms (unchanged)
+desktop-app/src/main/taskExecution/NativeTurn.test.ts 124ms
+desktop-app/src/main/taskExecution/TaskService.ts 861ms
+desktop-app/src/main/taskExecution/TaskService.test.ts 1341ms
+desktop-app/src/main/taskExecution/WorkbenchActivity.ts 32ms
+desktop-app/src/main/taskExecution/WorkbenchActivity.test.ts 72ms
+desktop-app/src/main/taskExecution/GenerationClosure.ts 34ms (unchanged)
+desktop-app/src/main/taskExecution/GenerationClosure.test.ts 14ms

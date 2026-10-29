@@ -12,6 +12,7 @@ import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from types import SimpleNamespace
 import unittest
+from unittest.mock import patch
 from uuid import uuid4
 
 from fastapi import HTTPException
@@ -278,10 +279,14 @@ class MtlsTests(unittest.IsolatedAsyncioTestCase):
             (cls.root / (name + ".ext")).write_text("basicConstraints=critical,CA:FALSE\nkeyUsage=critical,digitalSignature,keyEncipherment\nauthorityKeyIdentifier=keyid,issuer\nsubjectKeyIdentifier=hash\nsubjectAltName=DNS:localhost\nextendedKeyUsage=" + usage + "\n")
             openssl("x509", "-req", "-in", name + ".csr", "-CA", "ca.crt", "-CAkey", "ca.key", "-CAcreateserial", "-out", name + ".crt", "-days", "1", "-extfile", name + ".ext")
         cls.requests = []
+        cls.connection_ports = []
+        cls.keep_alive = False
+        cls.silent_close = False
         cls.reply_status = 200
         cls.reply_delay = 0
         cls.reply_body = json.dumps({"code": 200, "msg": "explicit fixture", "data": {"taskId": str(uuid4()), "generation": "1", "detectedAt": "2026-10-16T08:00:00Z", "errorCode": TERMINATED}}).encode()
         class Handler(BaseHTTPRequestHandler):
+            protocol_version = "HTTP/1.1"
             def handle(self):
                 try:
                     super().handle()
@@ -293,9 +298,12 @@ class MtlsTests(unittest.IsolatedAsyncioTestCase):
             def do_POST(self):
                 body = self.rfile.read(int(self.headers["Content-Length"]))
                 cls.requests.append((self.path, json.loads(body), self.connection.getpeercert(binary_form=True)))
+                cls.connection_ports.append(self.client_address[1])
                 self.send_response(cls.reply_status)
                 self.send_header("Content-Type", "application/json")
                 self.send_header("Content-Length", str(len(cls.reply_body)))
+                if not cls.keep_alive:
+                    self.send_header("Connection", "close")
                 self.end_headers()
                 body, delay = cls.reply_body, cls.reply_delay
                 for block in (body[:1], body[1:2], body[2:]) if delay else (body,):
@@ -303,6 +311,8 @@ class MtlsTests(unittest.IsolatedAsyncioTestCase):
                     self.wfile.flush()
                     if delay:
                         time.sleep(delay)
+                if cls.silent_close:
+                    self.close_connection = True
         cls.server = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
         context = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
         context.load_cert_chain(cls.root / "server.crt", cls.root / "server.key")
@@ -320,8 +330,81 @@ class MtlsTests(unittest.IsolatedAsyncioTestCase):
         cls.worker.join(timeout=5)
         cls.temporary.cleanup()
 
+    def setUp(self):
+        self.clients = []
+
+    def tearDown(self):
+        for client in self.clients:
+            client.close()
+        type(self).keep_alive = False
+        type(self).silent_close = False
+        type(self).reply_delay = 0
+
     def client(self, pin=None, timeout=2):
-        return DenialClient(DenialConfiguration("https://localhost:" + str(self.server.server_port), pin or self.pin, str(self.root / "ca.crt"), str(self.root / "client.crt"), str(self.root / "client.key"), timeout))
+        client = DenialClient(DenialConfiguration("https://localhost:" + str(self.server.server_port), pin or self.pin, str(self.root / "ca.crt"), str(self.root / "client.crt"), str(self.root / "client.key"), timeout))
+        self.clients.append(client)
+        return client
+
+    async def test_successive_controls_reuse_the_same_authenticated_tls_connection(self):
+        type(self).keep_alive = True
+        client = self.client()
+        before = len(self.requests)
+        await client.deny(FINGERPRINT)
+        await client.deny(FINGERPRINT)
+        self.assertEqual(before + 2, len(self.requests))
+        self.assertEqual(self.connection_ports[-2], self.connection_ports[-1])
+        client.close()
+        await client.deny(FINGERPRINT)
+        self.assertNotEqual(self.connection_ports[-2], self.connection_ports[-1])
+
+    async def test_concurrent_controls_never_share_an_inflight_connection(self):
+        type(self).keep_alive = True
+        type(self).reply_delay = 0.03
+        client = self.client()
+        other = hashlib.sha256(b"other-control-request").hexdigest()
+        before = len(self.requests)
+        await asyncio.gather(client.deny(FINGERPRINT), client.deny(other))
+        self.assertEqual(before + 2, len(self.requests))
+        self.assertNotEqual(self.connection_ports[-2], self.connection_ports[-1])
+        self.assertCountEqual([FINGERPRINT, other], [r[1]["presentedKeyFingerprint"] for r in self.requests[-2:]])
+
+    async def test_connection_lifetime_requires_a_fresh_tls_handshake(self):
+        type(self).keep_alive = True
+        client = self.client()
+        with patch("daswork_native_policy.control.CONNECTION_LIFETIME_SECONDS", 0.05):
+            await client.deny(FINGERPRINT)
+            await asyncio.sleep(0.08)
+            await client.deny(FINGERPRINT)
+        self.assertNotEqual(self.connection_ports[-2], self.connection_ports[-1])
+
+    async def test_stale_reused_socket_fails_without_replaying_the_post(self):
+        type(self).keep_alive = True
+        type(self).silent_close = True
+        client = self.client()
+        before = len(self.requests)
+        await client.deny(FINGERPRINT)
+        await asyncio.sleep(0.08)
+        with self.assertRaises(DenialUnavailable):
+            await client.deny(FINGERPRINT)
+        self.assertEqual(before + 1, len(self.requests))
+        type(self).silent_close = False
+        await client.deny(FINGERPRINT)
+        self.assertEqual(before + 2, len(self.requests))
+
+    async def test_reused_connection_keeps_the_total_deadline_and_is_discarded_after_timeout(self):
+        type(self).keep_alive = True
+        client = self.client(timeout=0.12)
+        before = len(self.requests)
+        await client.deny(FINGERPRINT)
+        type(self).reply_delay = 0.08
+        started = time.monotonic()
+        with self.assertRaises(DenialUnavailable):
+            await client.deny(FINGERPRINT)
+        self.assertLess(time.monotonic() - started, 0.8)
+        self.assertEqual(before + 2, len(self.requests))
+        type(self).reply_delay = 0
+        await client.deny(FINGERPRINT)
+        self.assertNotEqual(self.connection_ports[-2], self.connection_ports[-1])
 
     async def test_actual_mtls_exact_schema_no_plaintext_and_original_receipt(self):
         before = len(self.requests)

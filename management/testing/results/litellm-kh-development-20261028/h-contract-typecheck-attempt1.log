@@ -1,0 +1,42 @@
+
+> daswork@1.0.0 pretypecheck
+> npm run build:codex-app-server-client
+
+
+> daswork@1.0.0 build:codex-app-server-client
+> npm --prefix vendors/codex-app-server-client run build
+
+
+> @daswork/codex-app-server-client@0.1.0 build
+> node scripts/build.mjs && tsc -p tsconfig.build.json
+
+
+> daswork@1.0.0 typecheck
+> npm run typecheck:node && npm run typecheck:web
+
+
+> daswork@1.0.0 typecheck:node
+> tsc --noEmit -p tsconfig.node.json --composite false
+
+src/main/taskExecution/NativeCreation.test.ts(1171,85): error TS2339: Property 'itemCount' does not exist on type '{ schemaVersion: 1; profile: "MAIN_NATIVE_TEXT_ACTIVITY_V1"; nativeThreadId: string; nativeTurnId: string; nativeResult: "COMPLETED" | "FAILED" | "INTERRUPTED"; itemCount: number; observedItemCount: number; digest: string; } | { ...; } | { ...; }'.
+  Property 'itemCount' does not exist on type '{ schemaVersion: 3; profile: "MAIN_NATIVE_EXECUTION_TERMINAL_V3"; nativeThreadId: string; nativeTurnId: string; nativeResult: "COMPLETED" | "FAILED" | "INTERRUPTED"; }'.
+src/main/taskExecution/NativeCreation.test.ts(1557,5): error TS2719: Type '(prior: NonNullable<{ schemaVersion: 1; profile: "MAIN_NATIVE_TEXT_SNAPSHOT_V1"; activity: { schemaVersion: 1; profile: "MAIN_NATIVE_TEXT_ACTIVITY_V1"; nativeThreadId: string; nativeTurnId: string; nativeResult: "COMPLETED" | ... 1 more ... | "INTERRUPTED"; itemCount: number; observedItemCount: number; digest: strin...' is not assignable to type '(prior: NonNullable<{ schemaVersion: 1; profile: "MAIN_NATIVE_TEXT_SNAPSHOT_V1"; activity: { schemaVersion: 1; profile: "MAIN_NATIVE_TEXT_ACTIVITY_V1"; nativeThreadId: string; nativeTurnId: string; nativeResult: "COMPLETED" | ... 1 more ... | "INTERRUPTED"; itemCount: number; observedItemCount: number; digest: strin...'. Two different types with this name exist, but they are unrelated.
+  Type '{ bootstrap: { intent: { schemaVersion: 1; profile: "NATIVE_THREAD_BOOTSTRAP_INTENT_V1"; creationOperationId: `${string}-${string}-${string}-${string}-${string}`; sessionRef: `${string}-${string}-${string}-${string}-${string}`; ... 4 more ...; subjectId: string; } | { ...; }; receipt: { ...; } | ... 2 more ... | { ....' is not assignable to type 'NativeCreationResume'.
+    Property 'closedPosition' is missing in type '{ bootstrap: { intent: { schemaVersion: 1; profile: "NATIVE_THREAD_BOOTSTRAP_INTENT_V1"; creationOperationId: `${string}-${string}-${string}-${string}-${string}`; sessionRef: `${string}-${string}-${string}-${string}-${string}`; ... 4 more ...; subjectId: string; } | { ...; }; receipt: { ...; } | ... 2 more ... | { ....' but required in type '{ layout: { intent: { creationOperationId: string; clientTaskId: string; executionInstanceId: string; schemaVersion: 1; profile: "NATIVE_THREAD_BOOTSTRAP_INTENT_V1"; enterpriseId: string; subjectId: string; sessionRef: string; proofKeyFingerprint: string; } | { ...; }; receipt: { ...; } | ... 1 more ... | null; }; n...'.
+src/main/taskExecution/NativeCreation.test.ts(1743,42): error TS2339: Property 'prior' does not exist on type 'NativeCreationResume'.
+src/main/taskExecution/NativeCreation.test.ts(1744,43): error TS2339: Property 'prior' does not exist on type 'NativeCreationResume'.
+src/main/taskExecution/NativeCreation.test.ts(1749,12): error TS2339: Property 'prior' does not exist on type 'NativeCreationResume'.
+src/main/taskExecution/NativeCreation.ts(376,11): error TS6133: 'terminalSnapshot' is declared but its value is never read.
+src/main/taskExecution/TaskService.test.ts(5138,22): error TS2339: Property 'prior' does not exist on type 'NativeCreationResume'.
+src/main/taskExecution/TaskService.test.ts(5142,11): error TS2339: Property 'prior' does not exist on type '{ predecessor: { workflowRequestId: string; generation: string; closureOperationId: string; taskVersion: string; }; position: { nativeThreadId: string; nativeTurnId: string; nativeResult: "COMPLETED" | "FAILED" | "INTERRUPTED"; }; }'.
+src/main/taskExecution/TaskService.test.ts(5243,71): error TS2339: Property 'prior' does not exist on type 'NativeCreationResume'.
+src/main/taskExecution/WorkbenchActivity.test.ts(4,3): error TS2724: '"./WorkbenchActivity"' has no exported member named 'verifyClosedWorkbenchHistory'. Did you mean 'verifyClosedWorkbenchPosition'?
+src/main/taskExecution/WorkbenchActivity.test.ts(53,5): error TS2554: Expected 3-4 arguments, but got 5.
+src/main/taskExecution/WorkbenchActivity.test.ts(129,40): error TS2339: Property 'collectSnapshots' does not exist on type 'WorkbenchActivity'.
+src/main/taskExecution/WorkbenchActivity.test.ts(138,29): error TS2339: Property 'collectSnapshots' does not exist on type 'WorkbenchActivity'.
+src/main/taskExecution/WorkbenchActivity.test.ts(167,39): error TS2339: Property 'collectSnapshot' does not exist on type 'WorkbenchActivity'.
+src/main/taskExecution/WorkbenchActivity.test.ts(213,29): error TS2339: Property 'collectSnapshot' does not exist on type 'WorkbenchActivity'.
+src/main/taskExecution/WorkbenchActivity.test.ts(219,24): error TS2339: Property 'collectSnapshot' does not exist on type 'WorkbenchActivity'.
+src/main/taskExecution/WorkbenchActivity.test.ts(223,39): error TS2339: Property 'collectSnapshot' does not exist on type 'WorkbenchActivity'.
+src/main/taskExecution/WorkbenchActivity.test.ts(236,39): error TS2339: Property 'collectSnapshot' does not exist on type 'WorkbenchActivity'.
+src/main/taskExecution/WorkbenchActivity.test.ts(249,29): error TS2339: Property 'collectSnapshot' does not exist on type 'WorkbenchActivity'.

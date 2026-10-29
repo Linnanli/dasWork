@@ -76,6 +76,31 @@ import {
   type CredentialDeliveryMetadata
 } from './CredentialDelivery'
 import {
+  desktopCredentialReplacementInputSchema,
+  desktopCredentialReplacementIntentSchema,
+  desktopCredentialReplacementChallengeSchema,
+  desktopCredentialReplacementReceiptSchema,
+  desktopCredentialReplacementBodyHash,
+  desktopCredentialReplacementPayload,
+  desktopCredentialReplacementPath,
+  requireDesktopCredentialReplacementReceipt,
+  desktopReplacementKeyInputSchema,
+  desktopReplacementKeyIntentSchema,
+  desktopReplacementKeyChallengeSchema,
+  desktopReplacementKeyReceiptSchema,
+  desktopReplacementKeyBodyHash,
+  desktopReplacementKeyPayload,
+  desktopReplacementKeyPath,
+  desktopReplacementKeyChallengePath,
+  requireDesktopReplacementKeyReceipt,
+  type DesktopCredentialReplacementInput,
+  type DesktopCredentialReplacementIntent,
+  type DesktopCredentialReplacementReceipt,
+  type DesktopReplacementKeyInput,
+  type DesktopReplacementKeyIntent,
+  type DesktopReplacementKeyReceipt
+} from './DesktopCredentialReplacementProof'
+import {
   desktopCredentialCleanupInputSchema,
   desktopCredentialCleanupIntentSchema,
   desktopCredentialCleanupChallengeSchema,
@@ -103,6 +128,23 @@ import {
 } from './NativeRequestHoldProof'
 
 import {
+  nativeRequestRegistrationSchema,
+  nativeRequestRegistrationDiscoverySchema,
+  nativeRequestRegistrationDiscoveryInputSchema,
+  type NativeRequestRegistrationDiscoveryInput,
+  nativeRequestRegistrationDiscoveryPath,
+  nativeRequestRegistrationProofInputSchema,
+  nativeRequestRegistrationProofPayload,
+  nativeRequestRegistrationPath,
+  nativeRequestSnapshotSchema,
+  nativeRequestRegistrationProfile,
+  requireNativeRequestSnapshotTransition,
+  type NativeRequestRegistration,
+  type NativeRequestSnapshot,
+  type NativeRequestRegistrationProofInput
+} from './NativeRequestRegistration'
+
+import {
   nativeDiagnosticHoldSchema,
   nativeDiagnosticHoldDiscoveryInputSchema,
   nativeDiagnosticHoldDiscoverySchema,
@@ -127,6 +169,14 @@ import {
   type NativeDiagnosticBootstrapInput,
   type NativeDiagnosticBootstrapConfig
 } from './NativeDiagnosticBootstrap'
+import {
+  nativeDiagnosticKeyDeliverySchema,
+  nativeDiagnosticKeyReadPath,
+  nativeDiagnosticKeyClaimPath,
+  nativeDiagnosticKeyClaimPayload,
+  type NativeDiagnosticKeyDelivery,
+  type NativeDiagnosticKeyClaimPersistence
+} from './NativeDiagnosticKeyClaim'
 
 import {
   nativeThreadBootstrapInputSchema,
@@ -139,10 +189,35 @@ import {
   type NativeThreadBootstrapConfig
 } from './NativeThreadBootstrap'
 
+import {
+  nativeDiagnosticOutcome,
+  nativeDiagnosticOutcomePayload,
+  nativeDiagnosticResultPath,
+  nativeDiagnosticResultReceiptSchema,
+  type NativeDiagnosticOutcome,
+  type NativeDiagnosticResultReceipt
+} from './NativeDiagnosticOutcomeProof'
+import type { NativeDiagnosticSuiteRun } from './NativeDiagnosticSuiteState'
+import {
+  nativeDiagnosticReadinessPath,
+  nativeDiagnosticReadinessSchema,
+  nativeDiagnosticReadinessPayload,
+  nativeDiagnosticReadinessHash,
+  nativeDiagnosticReadinessReceiptSchema,
+  type NativeDiagnosticReadiness
+} from './NativeDiagnosticReadiness'
+
 export type NativeHoldConfirmationPersistence = {
   signal?: AbortSignal
   requireCurrent(): void
   beforeSign(original: Readonly<NativeRequestHold>): Promise<void>
+  beforePost(confirmationHash: string): Promise<void>
+}
+
+export type NativeRegistrationProofPersistence = {
+  signal?: AbortSignal
+  requireCurrent(): void
+  beforeSign(original: Readonly<NativeRequestRegistration>): Promise<void>
   beforePost(confirmationHash: string): Promise<void>
 }
 
@@ -153,6 +228,13 @@ export type NativeDiagnosticCasePersistence = {
     original: Readonly<NativeDiagnosticHold>,
     caseId: NativeDiagnosticCallCase
   ): Promise<void>
+  beforePost(signatureHash: string): Promise<void>
+}
+
+export type NativeDiagnosticResultPersistence = {
+  signal?: AbortSignal
+  requireCurrent(): void
+  beforeSign(outcome: Readonly<NativeDiagnosticOutcome>): Promise<void>
   beforePost(signatureHash: string): Promise<void>
 }
 
@@ -233,8 +315,12 @@ export class ExecutionIdentity {
   private disposed = false
   private proof?: ExecutionIdentityProof
   private readonly attemptedHolds = new Set<string>()
+  private readonly attemptedRegistrations = new Set<string>()
   private readonly attemptedDiagnosticHolds = new Set<string>()
+  private readonly attemptedDiagnosticKeys = new Set<string>()
+  private readonly attemptedDiagnosticResults = new Set<string>()
   private readonly taskRequests = new Set<Promise<unknown>>()
+  private diagnosticReadinessSequence = 0
   constructor(
     private readonly options: {
       allowLoopback: boolean
@@ -245,6 +331,76 @@ export class ExecutionIdentity {
 
   get currentProof(): Readonly<ExecutionIdentityProof> | undefined {
     return this.proof ? Object.freeze({ ...this.proof }) : undefined
+  }
+  /** Main supplies an actual local probe; this signs only its bounded readiness observation, never model success. */
+  async publishNativeDiagnosticReadiness(
+    state: NativeDiagnosticReadiness['state'],
+    observedAt: string,
+    caller: AbortSignal
+  ): Promise<void> {
+    const generation = this.generation
+    await this.pending
+    const session = this.session,
+      signal = this.controller?.signal,
+      proof = this.proof,
+      key = this.privateKey
+    if (
+      !session ||
+      !signal ||
+      !proof ||
+      !key ||
+      session.user.role !== 'ENTERPRISE_ADMIN' ||
+      session.purpose !== 'NORMAL'
+    )
+      throw new Error('Current diagnostic administrator unavailable')
+    this.requireCurrent(generation, signal)
+    const observed = Date.parse(observedAt)
+    const expires = Math.min(
+      observed + 60_000,
+      Date.parse(session.expiresAt),
+      Date.parse(proof.expiresAt)
+    )
+    if (
+      !Number.isFinite(observed) ||
+      observed < this.now() - 10_000 ||
+      observed > this.now() + 5_000 ||
+      expires <= this.now()
+    )
+      throw new Error('Diagnostic readiness observation expired')
+    const observation = nativeDiagnosticReadinessSchema.parse({
+      schemaVersion: 1,
+      profile: 'NATIVE_DIAGNOSTIC_READINESS_V1',
+      id: randomUUID(),
+      executionInstanceId: proof.executionInstanceId,
+      sessionRef: session.sessionRef,
+      enterpriseId: session.enterpriseId,
+      sequence: String(++this.diagnosticReadinessSequence),
+      suiteId: 'main-client-appserver',
+      suiteVersion: '1',
+      state,
+      observedAt,
+      expiresAt: new Date(expires).toISOString()
+    })
+    const signature = sign(null, nativeDiagnosticReadinessPayload(observation), key).toString(
+      'base64'
+    )
+    const result = nativeDiagnosticReadinessReceiptSchema.parse(
+      await this.requestControl(
+        session,
+        nativeDiagnosticReadinessPath,
+        { observation, signature },
+        AbortSignal.any([caller, signal])
+      )
+    )
+    this.requireCurrent(generation, signal)
+    if (
+      result.id !== observation.id ||
+      result.executionInstanceId !== proof.executionInstanceId ||
+      result.sequence !== observation.sequence ||
+      result.payloadSha256 !== nativeDiagnosticReadinessHash(observation) ||
+      Date.parse(result.expiresAt) !== expires
+    )
+      throw new Error('Diagnostic readiness receipt changed')
   }
   /** Read-only trusted target. The caller persists this intent before any native thread or credential action. */
   async prepareNativeThreadBootstrap(
@@ -281,8 +437,8 @@ export class ExecutionIdentity {
     this.requireCurrent(generation, signal)
     const intent = nativeThreadBootstrapIntentSchema.parse({
       ...input,
-      schemaVersion: 1,
-      profile: 'NATIVE_THREAD_BOOTSTRAP_INTENT_V1',
+      schemaVersion: 2,
+      profile: 'NATIVE_THREAD_BOOTSTRAP_INTENT_V2',
       executionInstanceId: proof.executionInstanceId,
       enterpriseId: session.enterpriseId,
       subjectId: session.user.id,
@@ -298,7 +454,7 @@ export class ExecutionIdentity {
         session,
         nativeThreadBootstrapConfigPath(
           nativeThreadBootstrapQuerySchema.parse({
-            schemaVersion: 1,
+            schemaVersion: intent.schemaVersion,
             creationOperationId: intent.creationOperationId,
             clientTaskId: intent.clientTaskId,
             executionInstanceId: intent.executionInstanceId
@@ -385,6 +541,222 @@ export class ExecutionIdentity {
       throw new Error('Diagnostic bootstrap differs from retained Main context')
     return result
   }
+  /** Recovery reads the original state with the current Main identity; it never attempts material delivery. */
+  async readNativeDiagnosticKeyDelivery(
+    raw: NativeDiagnosticBootstrapInput
+  ): Promise<Readonly<NativeDiagnosticKeyDelivery>> {
+    const input = nativeDiagnosticBootstrapInputSchema.parse(raw)
+    const operation = this.readNativeDiagnosticKeyDeliveryControl(input)
+    this.taskRequests.add(operation)
+    try {
+      return await operation
+    } finally {
+      this.taskRequests.delete(operation)
+    }
+  }
+  private async readNativeDiagnosticKeyDeliveryControl(
+    input: NativeDiagnosticBootstrapInput
+  ): Promise<Readonly<NativeDiagnosticKeyDelivery>> {
+    const generation = this.generation
+    await this.pending
+    const session = this.session,
+      proof = this.proof,
+      signal = this.controller?.signal
+    if (
+      !session ||
+      !proof ||
+      !signal ||
+      session.user.role !== 'ENTERPRISE_ADMIN' ||
+      Math.min(Date.parse(session.expiresAt), Date.parse(proof.expiresAt)) <= this.now()
+    )
+      throw new Error('Diagnostic Key readback identity unavailable')
+    this.requireCurrent(generation, signal)
+    const result = nativeDiagnosticKeyDeliverySchema.parse(
+      await this.requestControl(
+        session,
+        nativeDiagnosticKeyReadPath(input.operationId, proof.executionInstanceId),
+        undefined,
+        signal
+      )
+    )
+    this.requireCurrent(generation, signal)
+    if (Math.min(Date.parse(session.expiresAt), Date.parse(proof.expiresAt)) <= this.now())
+      throw new Error('Diagnostic Key readback identity expired')
+    if (result.operationId !== input.operationId)
+      throw new Error('Diagnostic Key readback differs from original operation')
+    return Object.freeze(result)
+  }
+  /** Main-only byte delivery. The retained bootstrap and durable claim intent precede the single POST. */
+  async claimNativeDiagnosticKey(
+    raw: NativeDiagnosticBootstrapConfig,
+    persistence: NativeDiagnosticKeyClaimPersistence,
+    consume: (
+      metadata: Readonly<CredentialDeliveryMetadata>,
+      material: Uint8Array,
+      signal: AbortSignal
+    ) => Promise<void>
+  ): Promise<{
+    delivery: 'CONSUMED' | 'UNCONFIRMED'
+    receipt: Readonly<NativeDiagnosticKeyDelivery>
+  }> {
+    const config = nativeDiagnosticBootstrapConfigSchema.parse(raw)
+    const operation = this.claimNativeDiagnosticKeyControl(config, persistence, consume)
+    this.taskRequests.add(operation)
+    try {
+      return await operation
+    } finally {
+      this.taskRequests.delete(operation)
+    }
+  }
+  private async claimNativeDiagnosticKeyControl(
+    config: NativeDiagnosticBootstrapConfig,
+    persistence: NativeDiagnosticKeyClaimPersistence,
+    consume: (
+      metadata: Readonly<CredentialDeliveryMetadata>,
+      material: Uint8Array,
+      signal: AbortSignal
+    ) => Promise<void>
+  ): Promise<{
+    delivery: 'CONSUMED' | 'UNCONFIRMED'
+    receipt: Readonly<NativeDiagnosticKeyDelivery>
+  }> {
+    const generation = this.generation
+    await this.pending
+    const session = this.session,
+      proof = this.proof,
+      privateKey = this.privateKey,
+      identitySignal = this.controller?.signal
+    if (!session || !proof || !privateKey || !identitySignal)
+      throw new Error('Diagnostic Key identity unavailable')
+    const signal = AbortSignal.any([
+      identitySignal,
+      AbortSignal.timeout(20_000),
+      ...(persistence.signal ? [persistence.signal] : [])
+    ])
+    const current = (): void => {
+      this.requireCurrent(generation, signal)
+      persistence.requireCurrent()
+      if (
+        session.user.role !== 'ENTERPRISE_ADMIN' ||
+        config.enterpriseId !== session.enterpriseId ||
+        config.subjectId !== session.user.id ||
+        config.sessionRef !== session.sessionRef ||
+        config.executionInstanceId !== proof.executionInstanceId ||
+        config.proofKeyFingerprint !== proof.keyFingerprint ||
+        Date.parse(config.issuedAt) > this.now() + 5000 ||
+        Math.min(
+          Date.parse(config.expiresAt),
+          Date.parse(session.expiresAt),
+          Date.parse(proof.expiresAt)
+        ) <= this.now()
+      )
+        throw new Error('Diagnostic Key source differs from retained Main identity')
+    }
+    const read = async (
+      expected?: NativeDiagnosticKeyDelivery
+    ): Promise<Readonly<NativeDiagnosticKeyDelivery>> => {
+      current()
+      const result = nativeDiagnosticKeyDeliverySchema.parse(
+        await this.requestControl(
+          session,
+          nativeDiagnosticKeyReadPath(config.operationId, proof.executionInstanceId),
+          undefined,
+          signal
+        )
+      )
+      current()
+      if (
+        result.operationId !== config.operationId ||
+        result.checkId !== config.checkId ||
+        result.fingerprint !== config.authenticatedKeyFingerprint ||
+        (expected &&
+          Object.entries(expected).some(
+            ([field, value]) =>
+              field !== 'state' && result[field as keyof NativeDiagnosticKeyDelivery] !== value
+          ))
+      )
+        throw new Error('Diagnostic Key delivery differs from original check')
+      return Object.freeze(result)
+    }
+    const original = await read()
+    current()
+    if (
+      original.state !== 'AVAILABLE' ||
+      Date.parse(original.expiresAt) <= this.now() ||
+      Date.parse(original.expiresAt) > this.now() + 30_000 ||
+      this.attemptedDiagnosticKeys.has(config.operationId)
+    )
+      throw new Error('Original diagnostic Key claim already attempted or unavailable')
+    this.attemptedDiagnosticKeys.add(config.operationId)
+    const intent = Object.freeze({
+      delivery: original,
+      executionInstanceId: proof.executionInstanceId,
+      sessionRef: session.sessionRef,
+      claimNonce: randomUUID()
+    })
+    await persistence.beforePost(intent)
+    current()
+    if (Date.parse(original.expiresAt) <= this.now())
+      throw new Error('Diagnostic Key delivery expired')
+    const signature = sign(null, nativeDiagnosticKeyClaimPayload(intent), privateKey).toString(
+      'base64'
+    )
+    try {
+      const base = normalizeBackendBaseUrl(session.baseUrl, this.options.allowLoopback)
+      // Material uses the bounded byte reader, never the generic JSON control reader.
+      const response = await (this.options.fetch ?? fetch)(
+        `${base}${nativeDiagnosticKeyClaimPath(config.operationId)}`,
+        {
+          method: 'POST',
+          redirect: 'error',
+          credentials: 'omit',
+          signal,
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${session.token}`,
+            'Cache-Control': 'no-store'
+          },
+          body: JSON.stringify({
+            schemaVersion: 1,
+            executionInstanceId: intent.executionInstanceId,
+            claimNonce: intent.claimNonce,
+            signature
+          })
+        }
+      )
+      await consumeEnterpriseCredentialDelivery(
+        response,
+        {
+          operationId: config.operationId,
+          authorityExpiresAt: Math.min(
+            Date.parse(original.expiresAt),
+            Date.parse(config.expiresAt),
+            Date.parse(session.expiresAt),
+            Date.parse(proof.expiresAt)
+          ),
+          signal,
+          now: () => this.now(),
+          requireCurrent: current
+        },
+        async (metadata, material, callbackSignal) => {
+          current()
+          if (
+            metadata.fingerprint !== original.fingerprint ||
+            metadata.expiresAt !== original.nativeExpiresAt
+          )
+            throw new Error('Diagnostic Key material differs from original acknowledgement')
+          const receipt = await read(original)
+          if (receipt.state !== 'CLAIMED') throw new Error('Diagnostic Key claim not committed')
+          await consume(metadata, material, callbackSignal)
+        }
+      )
+      return { delivery: 'CONSUMED', receipt: await read(original) }
+    } catch {
+      // Lost responses never cause another POST or material callback.
+      current()
+      return { delivery: 'UNCONFIRMED', receipt: await read(original) }
+    }
+  }
   /** Main-only control transport. The caller must already own a trusted real turn; this method creates no runtime/logical provenance. */
   async confirmNativeRequestHold(
     raw: NativeRequestHoldConfirmationInput,
@@ -447,6 +819,198 @@ export class ExecutionIdentity {
     )
       throw new Error('Discovered request hold does not match retained Main scope')
     return Object.freeze(original)
+  }
+  /** V2 discovery is metadata only; the real native turn and consumed credential remain Main-owned. */
+  async findNativeRequestRegistration(
+    raw: NativeRequestRegistrationDiscoveryInput,
+    caller?: AbortSignal
+  ): Promise<Readonly<NativeRequestRegistration> | undefined> {
+    const input = nativeRequestRegistrationDiscoveryInputSchema.parse(raw),
+      generation = this.generation
+    await this.pending
+    const session = this.session,
+      signal = this.controlSignal(caller),
+      proof = this.proof,
+      key = this.privateKey
+    if (
+      !session ||
+      !signal ||
+      !proof ||
+      !key ||
+      Date.parse(session.expiresAt) <= this.now() ||
+      Date.parse(proof.expiresAt) <= this.now() ||
+      input.executionInstanceId !== proof.executionInstanceId
+    )
+      throw new Error('V2 request discovery identity unavailable')
+    this.requireCurrent(generation, signal)
+    const result = nativeRequestRegistrationDiscoverySchema.parse(
+      await this.requestControl(
+        session,
+        nativeRequestRegistrationDiscoveryPath(input),
+        undefined,
+        signal
+      )
+    )
+    this.requireCurrent(generation, signal)
+    if (Date.parse(session.expiresAt) <= this.now() || Date.parse(proof.expiresAt) <= this.now())
+      throw new Error('V2 request discovery identity expired')
+    const original = result.registrations[0]
+    if (!original) return undefined
+    const { nativeTurnId, credentialId, additionalCredentialIds, ...ownerScope } = input
+    if (
+      ![credentialId, ...(additionalCredentialIds ?? [])].includes(original.owner.credentialId) ||
+      Object.entries(ownerScope).some(
+        ([field, value]) => original.owner[field as keyof typeof ownerScope] !== value
+      ) ||
+      original.nativeTurnId !== nativeTurnId ||
+      original.owner.enterpriseId !== session.enterpriseId ||
+      original.owner.sessionRef !== session.sessionRef ||
+      original.owner.proofKeyFingerprint !== proof.keyFingerprint ||
+      original.owner.publicKey !==
+        createPublicKey(key).export({ type: 'spki', format: 'der' }).toString('base64') ||
+      original.state !== 'REGISTERED' ||
+      Date.parse(original.expiresAt) <= this.now() ||
+      Date.parse(original.issuedAt) > this.now()
+    )
+      throw new Error('V2 registration differs from retained Main scope')
+    return Object.freeze(original)
+  }
+  /** Reads the original committed snapshot only, including after a new legal login. Never signs or admits. */
+  async readNativeRequestRegistration(
+    id: string,
+    caller?: AbortSignal
+  ): Promise<Readonly<NativeRequestSnapshot>> {
+    const path = nativeRequestRegistrationPath(id),
+      generation = this.generation
+    await this.pending
+    const session = this.session,
+      signal = this.controlSignal(caller)
+    if (!session || !signal || Date.parse(session.expiresAt) <= this.now())
+      throw new Error('V2 request read identity unavailable')
+    this.requireCurrent(generation, signal)
+    const result = nativeRequestSnapshotSchema.parse(
+      await this.requestControl(session, path, undefined, signal)
+    )
+    this.requireCurrent(generation, signal)
+    if (
+      Date.parse(session.expiresAt) <= this.now() ||
+      result.registration.id !== id ||
+      result.registration.owner.enterpriseId !== session.enterpriseId
+    )
+      throw new Error('Original V2 request snapshot mismatch')
+    return Object.freeze(result)
+  }
+  /** One persisted signature attempt. Proof grants no activation, count, adoption or send capability. */
+  async proveNativeRequestRegistration(
+    raw: NativeRequestRegistrationProofInput,
+    persistence: NativeRegistrationProofPersistence
+  ): Promise<Readonly<NativeRequestSnapshot>> {
+    const input = nativeRequestRegistrationProofInputSchema.parse(raw)
+    const operation = this.proveNativeRequestRegistrationControl(input, persistence)
+    this.taskRequests.add(operation)
+    try {
+      return Object.freeze(await operation)
+    } finally {
+      this.taskRequests.delete(operation)
+    }
+  }
+  private async proveNativeRequestRegistrationControl(
+    input: NativeRequestRegistrationProofInput,
+    persistence: NativeRegistrationProofPersistence
+  ): Promise<NativeRequestSnapshot> {
+    const generation = this.generation
+    await this.pending
+    const session = this.session,
+      signal = this.controlSignal(persistence.signal),
+      proof = this.proof,
+      key = this.privateKey
+    if (
+      !session ||
+      !signal ||
+      !proof ||
+      !key ||
+      Date.parse(session.expiresAt) <= this.now() ||
+      Date.parse(proof.expiresAt) <= this.now()
+    )
+      throw new Error('V2 request signing identity unavailable')
+    this.requireCurrent(generation, signal)
+    const snapshot = await this.readNativeRequestRegistration(input.registrationId, signal)
+    const original = snapshot.registration
+    if (
+      snapshot.execution !== null ||
+      original.ownerHash !== nativeRequestHoldOwnerHash(input.owner) ||
+      original.nativeTurnId !== input.nativeTurnId ||
+      original.route !== input.route ||
+      original.requestDigest !== input.requestDigest ||
+      original.owner.sessionRef !== session.sessionRef ||
+      original.owner.executionInstanceId !== proof.executionInstanceId ||
+      original.owner.proofKeyFingerprint !== proof.keyFingerprint ||
+      original.owner.publicKey !==
+        createPublicKey(key).export({ type: 'spki', format: 'der' }).toString('base64') ||
+      original.state !== 'REGISTERED' ||
+      Date.parse(original.issuedAt) > this.now()
+    )
+      throw new Error('V2 request differs from retained Main context')
+    const current = (): void => {
+      this.requireCurrent(generation, signal)
+      persistence.requireCurrent()
+      if (
+        Date.parse(original.expiresAt) <= this.now() ||
+        Date.parse(proof.expiresAt) <= this.now() ||
+        Date.parse(session.expiresAt) <= this.now()
+      )
+        throw new Error('Original V2 request expired')
+    }
+    current()
+    if (this.attemptedRegistrations.has(original.id) || this.attemptedRegistrations.size >= 16384)
+      throw new Error('Original V2 request already attempted; metadata recovery only')
+    this.attemptedRegistrations.add(original.id)
+    await persistence.beforeSign(Object.freeze(structuredClone(original)))
+    current()
+    const signature = sign(null, nativeRequestRegistrationProofPayload(original), key).toString(
+      'base64'
+    )
+    const confirmationHash = createHash('sha256').update(signature, 'ascii').digest('hex')
+    await persistence.beforePost(confirmationHash)
+    current()
+    let receipt: NativeRequestRegistration | undefined
+    let raw: unknown
+    try {
+      raw = await this.requestControl(
+        session,
+        `${nativeRequestRegistrationPath(original.id)}:prove`,
+        { schemaVersion: 2, profile: nativeRequestRegistrationProfile, signature },
+        signal
+      )
+    } catch {
+      // A failed POST may already be committed. Only the same original GET can resolve it.
+      this.requireCurrent(generation, signal)
+    }
+    if (raw !== undefined) receipt = nativeRequestRegistrationSchema.parse(raw)
+    this.requireCurrent(generation, signal)
+    if (
+      receipt &&
+      (!nativeRequestRegistrationProofPayload(receipt).equals(
+        nativeRequestRegistrationProofPayload(original)
+      ) ||
+        receipt.state !== 'PROVED' ||
+        receipt.confirmationHash !== confirmationHash ||
+        BigInt(receipt.version) <= BigInt(original.version))
+    )
+      throw new Error('Original V2 proof receipt mismatch')
+    // Return an actual atomic snapshot, not a fabricated execution result from a proof acknowledgement.
+    const result = await this.readNativeRequestRegistration(original.id, signal)
+    this.requireCurrent(generation, signal)
+    requireNativeRequestSnapshotTransition(snapshot, result)
+    if (receipt)
+      requireNativeRequestSnapshotTransition({ ...snapshot, registration: receipt }, result)
+    if (
+      result.registration.confirmationHash !== confirmationHash ||
+      BigInt(result.registration.version) <= BigInt(original.version) ||
+      result.registration.state === 'REGISTERED'
+    )
+      throw new Error('Original V2 proof outcome unknown; query metadata')
+    return result
   }
   /** Main-only original diagnostic observation. The caller must independently retain a real case and turn. */
   async findNativeDiagnosticHold(
@@ -587,6 +1151,133 @@ export class ExecutionIdentity {
     this.requireCurrent(generation, signal)
     if (result.holdId !== holdId) throw new Error('Original diagnostic case ID mismatch')
     return Object.freeze(result)
+  }
+  /** One terminal observation, signed by its original Main. No model request or production qualification. */
+  async submitNativeDiagnosticResult(
+    run: NativeDiagnosticSuiteRun,
+    persistence: NativeDiagnosticResultPersistence
+  ): Promise<Readonly<NativeDiagnosticResultReceipt>> {
+    const operation = this.submitNativeDiagnosticResultControl(run, persistence)
+    this.taskRequests.add(operation)
+    try {
+      return await operation
+    } finally {
+      this.taskRequests.delete(operation)
+    }
+  }
+  private async submitNativeDiagnosticResultControl(
+    run: NativeDiagnosticSuiteRun,
+    persistence: NativeDiagnosticResultPersistence
+  ): Promise<Readonly<NativeDiagnosticResultReceipt>> {
+    const outcome = nativeDiagnosticOutcome(run),
+      generation = this.generation
+    await this.pending
+    const session = this.session,
+      signal = this.controlSignal(persistence.signal),
+      proof = this.proof,
+      key = this.privateKey
+    if (!session || !signal || !proof || !key)
+      throw new Error('Diagnostic result signing identity unavailable')
+    const current = (): void => {
+      this.requireCurrent(generation, signal)
+      persistence.requireCurrent()
+      if (
+        session.purpose !== 'NORMAL' ||
+        session.user.role !== 'ENTERPRISE_ADMIN' ||
+        session.user.state !== 'ACTIVE' ||
+        Date.parse(session.expiresAt) <= this.now() ||
+        Date.parse(proof.expiresAt) <= this.now() ||
+        run.config.enterpriseId !== session.enterpriseId ||
+        run.config.subjectId !== session.user.id ||
+        outcome.sessionRef !== session.sessionRef ||
+        outcome.executionInstanceId !== proof.executionInstanceId ||
+        run.config.proofKeyFingerprint !== proof.keyFingerprint
+      )
+        throw new Error('Diagnostic result differs from original Main context')
+    }
+    current()
+    if (
+      this.attemptedDiagnosticResults.has(outcome.operationId) ||
+      this.attemptedDiagnosticResults.size >= 16384
+    )
+      throw new Error('Original diagnostic result already attempted; read its receipt')
+    this.attemptedDiagnosticResults.add(outcome.operationId)
+    await persistence.beforeSign(outcome)
+    current()
+    const payload = nativeDiagnosticOutcomePayload(outcome)
+    const payloadSha256 = createHash('sha256').update(payload).digest('hex')
+    const signature = sign(null, payload, key).toString('base64')
+    const signatureHash = createHash('sha256').update(signature, 'ascii').digest('hex')
+    await persistence.beforePost(signatureHash)
+    current()
+    let raw: unknown
+    try {
+      raw = await this.requestControl(
+        session,
+        nativeDiagnosticResultPath(outcome.operationId),
+        { outcome, signature },
+        signal
+      )
+    } catch {
+      this.requireCurrent(generation, signal)
+      persistence.requireCurrent()
+      raw = await this.requestControl(
+        session,
+        nativeDiagnosticResultPath(outcome.operationId),
+        undefined,
+        signal
+      )
+    }
+    this.requireCurrent(generation, signal)
+    persistence.requireCurrent()
+    const receipt = nativeDiagnosticResultReceiptSchema.parse(raw)
+    if (
+      receipt.operationId !== outcome.operationId ||
+      receipt.checkId !== outcome.checkId ||
+      receipt.executionInstanceId !== outcome.executionInstanceId ||
+      receipt.payloadSha256 !== payloadSha256 ||
+      receipt.signatureHash !== signatureHash
+    )
+      throw new Error('Original diagnostic result receipt differs')
+    return Object.freeze(receipt)
+  }
+  /** GET only. A new Main may recover an old receipt without signing again or renewing its old Key. */
+  async readNativeDiagnosticResult(
+    operationId: string
+  ): Promise<Readonly<NativeDiagnosticResultReceipt>> {
+    const operation = this.readNativeDiagnosticResultControl(operationId)
+    this.taskRequests.add(operation)
+    try {
+      return await operation
+    } finally {
+      this.taskRequests.delete(operation)
+    }
+  }
+  private async readNativeDiagnosticResultControl(
+    operationId: string
+  ): Promise<Readonly<NativeDiagnosticResultReceipt>> {
+    const path = nativeDiagnosticResultPath(operationId),
+      generation = this.generation
+    await this.pending
+    const session = this.session,
+      signal = this.controller?.signal
+    if (
+      !session ||
+      !signal ||
+      session.purpose !== 'NORMAL' ||
+      session.user.role !== 'ENTERPRISE_ADMIN' ||
+      session.user.state !== 'ACTIVE' ||
+      Date.parse(session.expiresAt) <= this.now()
+    )
+      throw new Error('Diagnostic result read identity unavailable')
+    this.requireCurrent(generation, signal)
+    const receipt = nativeDiagnosticResultReceiptSchema.parse(
+      await this.requestControl(session, path, undefined, signal)
+    )
+    this.requireCurrent(generation, signal)
+    if (receipt.operationId !== operationId)
+      throw new Error('Original diagnostic result ID differs')
+    return Object.freeze(receipt)
   }
   /** Original metadata only; recovery never yields a gateway send capability. */
   async readNativeRequestHold(id: string): Promise<Readonly<NativeRequestHold>> {
@@ -1067,6 +1758,404 @@ export class ExecutionIdentity {
       receipt.bodyHash !== desktopCredentialCleanupBodyHash(intent)
     )
       throw new Error('Credential cleanup receipt differs from permanent original intent')
+  }
+  /** Main-only renewal/preparation. Persist before requesting a challenge; ambiguous POSTs only read their original receipt. */
+  async prepareCredentialReplacement(
+    raw: DesktopCredentialReplacementInput,
+    persistIntent: (intent: DesktopCredentialReplacementIntent) => Promise<void>,
+    caller?: AbortSignal
+  ): Promise<Readonly<DesktopCredentialReplacementReceipt>> {
+    const input = desktopCredentialReplacementInputSchema.parse(raw)
+    const operation = (async (): Promise<DesktopCredentialReplacementReceipt> => {
+      const p = await this.prepareReplacementControl(
+        { kind: 'RENEW', input, persistIntent },
+        caller
+      )
+      const intent = desktopCredentialReplacementIntentSchema.parse(p.intent)
+      let raw: unknown
+      try {
+        this.requireCurrent(p.generation, p.signal)
+        raw = await this.requestControl(
+          p.session,
+          desktopCredentialReplacementPath(input.taskId, input.generation),
+          { intent, challengeId: p.challenge.challengeId, signature: p.signature },
+          p.signal
+        )
+      } catch {
+        this.requireCurrent(p.generation, p.signal)
+        raw = await this.requestControl(
+          p.session,
+          `/desktop/ai/credential-replacements/${input.operationId}`,
+          undefined,
+          p.signal
+        )
+      }
+      this.requireCurrent(p.generation, p.signal)
+      const result = desktopCredentialReplacementReceiptSchema.parse(raw)
+      requireDesktopCredentialReplacementReceipt(result, intent, p.session.enterpriseId)
+      this.requireReplacementReceiptOrigin(result, p.session, p.issued)
+      return result
+    })()
+    this.taskRequests.add(operation)
+    try {
+      return Object.freeze(await operation)
+    } finally {
+      this.taskRequests.delete(operation)
+    }
+  }
+  async readCredentialReplacement(
+    raw: DesktopCredentialReplacementIntent,
+    caller?: AbortSignal
+  ): Promise<Readonly<DesktopCredentialReplacementReceipt>> {
+    const intent = desktopCredentialReplacementIntentSchema.parse(raw)
+    const source = await this.replacementReadContext(caller)
+    const result = desktopCredentialReplacementReceiptSchema.parse(
+      await this.requestControl(
+        source.session,
+        `/desktop/ai/credential-replacements/${intent.operationId}`,
+        undefined,
+        source.signal
+      )
+    )
+    this.requireCurrent(source.generation, source.signal)
+    requireDesktopCredentialReplacementReceipt(result, intent, source.session.enterpriseId)
+    return Object.freeze(result)
+  }
+  async issueReplacementKey(
+    raw: DesktopReplacementKeyInput,
+    source: DesktopCredentialReplacementReceipt,
+    persistIntent: (intent: DesktopReplacementKeyIntent) => Promise<void>,
+    caller?: AbortSignal
+  ): Promise<Readonly<DesktopReplacementKeyReceipt>> {
+    const input = desktopReplacementKeyInputSchema.parse(raw)
+    if (input.action !== 'ISSUE') throw new Error('Replacement ISSUE required')
+    source = this.requireReplacementActionSource(input, source)
+    const operation = (async (): Promise<DesktopReplacementKeyReceipt> => {
+      const p = await this.prepareReplacementControl(
+        { kind: 'KEY', input, persistIntent, source },
+        caller
+      )
+      const intent = desktopReplacementKeyIntentSchema.parse(p.intent)
+      let raw: unknown
+      try {
+        this.requireCurrent(p.generation, p.signal)
+        raw = await this.requestControl(
+          p.session,
+          desktopReplacementKeyPath(input.taskId, input.generation, 'ISSUE'),
+          { intent, challengeId: p.challenge.challengeId, signature: p.signature },
+          p.signal
+        )
+      } catch {
+        this.requireCurrent(p.generation, p.signal)
+        raw = await this.requestControl(
+          p.session,
+          `/desktop/ai/replacement-key-operations/${input.operationId}`,
+          undefined,
+          p.signal
+        )
+      }
+      this.requireCurrent(p.generation, p.signal)
+      return this.currentReplacementKeyReceipt(raw, intent, source, p.session, p.issued)
+    })()
+    this.taskRequests.add(operation)
+    try {
+      return Object.freeze(await operation)
+    } finally {
+      this.taskRequests.delete(operation)
+    }
+  }
+  /** One signed material POST. Neither a missing response nor a failed callback can repeat it. */
+  async claimReplacementKey(
+    raw: DesktopReplacementKeyInput,
+    source: DesktopCredentialReplacementReceipt,
+    persistIntent: (intent: DesktopReplacementKeyIntent) => Promise<void>,
+    consume: (
+      metadata: Readonly<CredentialDeliveryMetadata>,
+      material: Uint8Array,
+      signal: AbortSignal,
+      receipt: Readonly<DesktopReplacementKeyReceipt>
+    ) => Promise<void>,
+    caller?: AbortSignal
+  ): Promise<{
+    receipt: Readonly<DesktopReplacementKeyReceipt>
+    delivery: 'CONSUMED' | 'UNCONFIRMED'
+  }> {
+    const input = desktopReplacementKeyInputSchema.parse(raw)
+    if (input.action !== 'CLAIM') throw new Error('Replacement CLAIM required')
+    const accepted = this.requireReplacementActionSource(input, source)
+    if (accepted.state !== 'ACCEPTED') throw new Error('Accepted replacement source required')
+    const operation = (async () => {
+      const p = await this.prepareReplacementControl(
+        { kind: 'KEY', input, persistIntent, source: accepted },
+        caller
+      )
+      const intent = desktopReplacementKeyIntentSchema.parse(p.intent)
+      const signal = AbortSignal.any([p.signal, AbortSignal.timeout(20_000)])
+      const current = (): void => this.requireCurrent(p.generation, signal)
+      const authorityExpiresAt = Math.min(
+        Date.parse(accepted.lease.expiresAt),
+        Date.parse(p.session.expiresAt),
+        Date.parse(p.proof.expiresAt)
+      )
+      const receipt = async (): Promise<DesktopReplacementKeyReceipt> => {
+        current()
+        const raw = await this.requestControl(
+          p.session,
+          `/desktop/ai/replacement-key-operations/${input.operationId}`,
+          undefined,
+          signal
+        )
+        current()
+        return this.currentReplacementKeyReceipt(raw, intent, accepted, p.session, p.issued)
+      }
+      let result: DesktopReplacementKeyReceipt | undefined
+      try {
+        current()
+        if (authorityExpiresAt <= this.now()) throw new Error('Replacement source expired')
+        const base = normalizeBackendBaseUrl(p.session.baseUrl, this.options.allowLoopback)
+        const response = await (this.options.fetch ?? fetch)(
+          `${base}${desktopReplacementKeyPath(input.taskId, input.generation, 'CLAIM')}`,
+          {
+            method: 'POST',
+            redirect: 'error',
+            credentials: 'omit',
+            signal,
+            headers: {
+              'Content-Type': 'application/json',
+              Authorization: `Bearer ${p.session.token}`,
+              'Cache-Control': 'no-store'
+            },
+            body: JSON.stringify({
+              intent,
+              challengeId: p.challenge.challengeId,
+              signature: p.signature
+            })
+          }
+        )
+        await consumeEnterpriseCredentialDelivery(
+          response,
+          {
+            operationId: input.operationId,
+            authorityExpiresAt,
+            signal,
+            now: () => this.now(),
+            requireCurrent: current
+          },
+          async (metadata, material, callbackSignal) => {
+            result = await receipt()
+            if (
+              result.state !== 'ACCEPTED' ||
+              result.credential.state !== 'ACTIVE' ||
+              result.credential.cleanupState !== 'NOT_REQUESTED'
+            )
+              throw new Error('Replacement claim unavailable')
+            current()
+            if (
+              callbackSignal.aborted ||
+              Date.parse(metadata.expiresAt) <= this.now() ||
+              authorityExpiresAt <= this.now()
+            )
+              throw new Error('Replacement source expired')
+            await consume(metadata, material, callbackSignal, Object.freeze(result))
+          }
+        )
+        current()
+        if (!result) throw new Error('Replacement claim unavailable')
+        return { receipt: Object.freeze(result), delivery: 'CONSUMED' as const }
+      } catch {
+        current()
+        return { receipt: Object.freeze(await receipt()), delivery: 'UNCONFIRMED' as const }
+      }
+    })()
+    this.taskRequests.add(operation)
+    try {
+      return await operation
+    } finally {
+      this.taskRequests.delete(operation)
+    }
+  }
+  async readReplacementKeyOperation(
+    raw: DesktopReplacementKeyIntent,
+    caller?: AbortSignal
+  ): Promise<Readonly<DesktopReplacementKeyReceipt>> {
+    const intent = desktopReplacementKeyIntentSchema.parse(raw)
+    const source = await this.replacementReadContext(caller)
+    const result = desktopReplacementKeyReceiptSchema.parse(
+      await this.requestControl(
+        source.session,
+        `/desktop/ai/replacement-key-operations/${intent.operationId}`,
+        undefined,
+        source.signal
+      )
+    )
+    this.requireCurrent(source.generation, source.signal)
+    requireDesktopReplacementKeyReceipt(result, intent, source.session.enterpriseId)
+    return Object.freeze(result)
+  }
+  private async replacementReadContext(caller?: AbortSignal): Promise<{
+    generation: number
+    signal: AbortSignal
+    session: PrivateSession
+  }> {
+    const generation = this.generation
+    await this.pending
+    const signal = this.controlSignal(caller),
+      session = this.session
+    if (!signal || !session || Date.parse(session.expiresAt) <= this.now())
+      throw new Error('Replacement identity unavailable')
+    this.requireCurrent(generation, signal)
+    return { generation, signal, session }
+  }
+  private async prepareReplacementControl(
+    control:
+      | {
+          kind: 'RENEW'
+          input: DesktopCredentialReplacementInput
+          persistIntent: (i: DesktopCredentialReplacementIntent) => Promise<void>
+        }
+      | {
+          kind: 'KEY'
+          input: DesktopReplacementKeyInput
+          persistIntent: (i: DesktopReplacementKeyIntent) => Promise<void>
+          source: DesktopCredentialReplacementReceipt
+        },
+    caller?: AbortSignal
+  ): Promise<{
+    generation: number
+    signal: AbortSignal
+    session: PrivateSession
+    proof: ExecutionIdentityProof
+    intent: DesktopCredentialReplacementIntent | DesktopReplacementKeyIntent
+    challenge:
+      | z.infer<typeof desktopCredentialReplacementChallengeSchema>
+      | z.infer<typeof desktopReplacementKeyChallengeSchema>
+    signature: string
+    issued: number
+  }> {
+    const source = await this.replacementReadContext(caller)
+    const { generation, signal, session } = source,
+      proof = this.proof,
+      key = this.privateKey
+    if (!proof || !key || Date.parse(proof.expiresAt) <= this.now())
+      throw new Error('Replacement identity unavailable')
+    if (
+      control.kind === 'KEY' &&
+      (control.source.state !== 'ACCEPTED' ||
+        control.source.sessionRef !== session.sessionRef ||
+        control.source.executionInstanceId !== proof.executionInstanceId ||
+        control.source.enterpriseId !== session.enterpriseId ||
+        Date.parse(control.source.lease.expiresAt) <= this.now())
+    )
+      throw new Error('Replacement source differs from current Main identity')
+    const input = control.input
+    let intent: DesktopCredentialReplacementIntent | DesktopReplacementKeyIntent
+    if (control.kind === 'RENEW') {
+      intent = Object.freeze({
+        schemaVersion: 1,
+        ...control.input,
+        executionInstanceId: proof.executionInstanceId
+      })
+      await control.persistIntent(intent)
+    } else {
+      intent = Object.freeze({
+        schemaVersion: 1,
+        ...control.input,
+        executionInstanceId: proof.executionInstanceId
+      })
+      await control.persistIntent(intent)
+    }
+    this.requireCurrent(generation, signal)
+    if (
+      Date.parse(session.expiresAt) <= this.now() ||
+      Date.parse(proof.expiresAt) <= this.now() ||
+      (control.kind === 'KEY' &&
+        control.source.state === 'ACCEPTED' &&
+        Date.parse(control.source.lease.expiresAt) <= this.now())
+    )
+      throw new Error('Replacement source expired')
+    const renewal = control.kind === 'RENEW'
+    const path = renewal
+      ? `${desktopCredentialReplacementPath(input.taskId, input.generation)}/challenges`
+      : desktopReplacementKeyChallengePath(input.taskId, input.generation)
+    const raw = await this.requestControl(session, path, intent, signal)
+    this.requireCurrent(generation, signal)
+    const challenge = renewal
+      ? desktopCredentialReplacementChallengeSchema.parse(raw)
+      : desktopReplacementKeyChallengeSchema.parse(raw)
+    const digest = renewal
+      ? desktopCredentialReplacementBodyHash(desktopCredentialReplacementIntentSchema.parse(intent))
+      : desktopReplacementKeyBodyHash(desktopReplacementKeyIntentSchema.parse(intent))
+    const issued = Date.parse(challenge.issuedAt),
+      expires = Date.parse(challenge.expiresAt)
+    if (
+      challenge.enterpriseId !== session.enterpriseId ||
+      challenge.sessionRef !== session.sessionRef ||
+      challenge.executionInstanceId !== proof.executionInstanceId ||
+      challenge.keyFingerprint !== proof.keyFingerprint ||
+      challenge.operationId !== input.operationId ||
+      challenge.taskId !== input.taskId ||
+      challenge.generation !== input.generation ||
+      (control.kind === 'KEY' &&
+        (!('action' in challenge) || challenge.action !== control.input.action)) ||
+      challenge.bodyHash !== digest ||
+      issued > this.now() + 5000 ||
+      expires <= this.now() ||
+      expires <= issued ||
+      expires - issued > 60_000 ||
+      expires > Date.parse(session.expiresAt) ||
+      expires > Date.parse(proof.expiresAt)
+    )
+      throw new Error('Replacement challenge differs from original Main identity')
+    const bytes = renewal
+      ? desktopCredentialReplacementPayload(
+          desktopCredentialReplacementChallengeSchema.parse(challenge)
+        )
+      : desktopReplacementKeyPayload(desktopReplacementKeyChallengeSchema.parse(challenge))
+    const signature = sign(null, bytes, key).toString('base64')
+    return { ...source, proof, intent, challenge, signature, issued }
+  }
+  private requireReplacementActionSource(
+    input: DesktopReplacementKeyInput,
+    raw: DesktopCredentialReplacementReceipt
+  ): DesktopCredentialReplacementReceipt {
+    const source = desktopCredentialReplacementReceiptSchema.parse(raw)
+    if (
+      source.state !== 'ACCEPTED' ||
+      source.operationId !== input.replacementOperationId ||
+      source.taskId !== input.taskId ||
+      source.generation !== input.generation ||
+      source.expectedVersion !== input.expectedVersion ||
+      source.lease.sequenceAfter !== input.expectedLeaseSequence
+    )
+      throw new Error('Replacement action differs from original renewal')
+    return source
+  }
+  private currentReplacementKeyReceipt(
+    raw: unknown,
+    intent: DesktopReplacementKeyIntent,
+    source: DesktopCredentialReplacementReceipt,
+    session: PrivateSession,
+    issued: number
+  ): DesktopReplacementKeyReceipt {
+    const result = desktopReplacementKeyReceiptSchema.parse(raw)
+    requireDesktopReplacementKeyReceipt(result, intent, session.enterpriseId)
+    this.requireReplacementReceiptOrigin(result, session, issued)
+    if (
+      result.state === 'ACCEPTED' &&
+      (source.state !== 'ACCEPTED' ||
+        result.credential.id !== source.credential.id ||
+        result.credential.deliveryId !== source.credential.deliveryId)
+    )
+      throw new Error('Replacement action retargeted the original candidate')
+    return result
+  }
+  private requireReplacementReceiptOrigin(
+    receipt: { sessionRef: string; createdAt: string },
+    session: PrivateSession,
+    issued: number
+  ): void {
+    if (receipt.sessionRef !== session.sessionRef || Date.parse(receipt.createdAt) < issued)
+      throw new Error('Replacement receipt differs from original source')
   }
   /** Original ISSUE control only. No Key material is requested or returned by this method. */
   async issueCredential(
@@ -1821,16 +2910,18 @@ export class ExecutionIdentity {
     const post = [
       '/desktop/ai/instances/challenges',
       registrationPath,
+      nativeDiagnosticReadinessPath,
       '/desktop/ai/tasks/challenges',
       desktopTaskCreatePath
     ]
     const bootstrap = path.startsWith('/desktop/ai/native-bootstrap-config?')
     if (bootstrap) {
       const params = new URLSearchParams(path.slice(path.indexOf('?') + 1))
-      if (params.get('schemaVersion') !== '1') throw new Error('Invalid Main bootstrap route')
+      if (!['1', '2'].includes(params.get('schemaVersion') ?? ''))
+        throw new Error('Invalid Main bootstrap route')
       const input = nativeThreadBootstrapQuerySchema.parse({
         ...Object.fromEntries(params),
-        schemaVersion: 1
+        schemaVersion: Number(params.get('schemaVersion'))
       })
       if (body || nativeThreadBootstrapConfigPath(input) !== path)
         throw new Error('Invalid Main bootstrap route')
@@ -1847,12 +2938,42 @@ export class ExecutionIdentity {
       if (body || nativeDiagnosticBootstrapPath(input) !== path)
         throw new Error('Invalid Main diagnostic bootstrap route')
     }
+    const diagnosticKey = /^\/desktop\/ai\/native-diagnostic-keys\/[0-9a-f-]{36}\?/.test(path)
+    if (diagnosticKey) {
+      const [target, query] = path.split('?'),
+        params = new URLSearchParams(query)
+      if (
+        body ||
+        nativeDiagnosticKeyReadPath(
+          target.slice(target.lastIndexOf('/') + 1),
+          params.get('executionInstanceId') ?? ''
+        ) !== path
+      )
+        throw new Error('Invalid Main diagnostic Key route')
+    }
+    const diagnosticResult =
+      /^\/desktop\/ai\/native-diagnostic-results\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(
+        path
+      )
     const discovery = path.startsWith('/desktop/ai/native-request-holds?')
     if (discovery) {
       const params = new URLSearchParams(path.slice(path.indexOf('?') + 1))
       const input = nativeRequestHoldDiscoveryInputSchema.parse(Object.fromEntries(params))
       if (body || nativeRequestHoldDiscoveryPath(input) !== path)
         throw new Error('Invalid Main discovery route')
+    }
+    const registrationDiscovery = path.startsWith('/desktop/ai/native-request-registrations?')
+    if (registrationDiscovery) {
+      const params = new URLSearchParams(path.slice(path.indexOf('?') + 1))
+      const { additionalCredentialIds, ...scope } = Object.fromEntries(params)
+      const input = nativeRequestRegistrationDiscoveryInputSchema.parse({
+        ...scope,
+        ...(additionalCredentialIds === undefined
+          ? {}
+          : { additionalCredentialIds: additionalCredentialIds.split(',') })
+      })
+      if (body || nativeRequestRegistrationDiscoveryPath(input) !== path)
+        throw new Error('Invalid Main registration discovery route')
     }
     const diagnosticDiscovery = path.startsWith('/desktop/ai/native-diagnostic-holds?')
     if (diagnosticDiscovery) {
@@ -1864,9 +2985,17 @@ export class ExecutionIdentity {
     if (
       body
         ? !post.includes(path) &&
+          !diagnosticResult &&
           !/^\/desktop\/ai\/native-request-holds\/[0-9a-f-]{36}:confirm$/.test(path) &&
+          !/^\/desktop\/ai\/native-request-registrations\/[0-9a-f-]{36}:prove$/.test(path) &&
           !/^\/desktop\/ai\/native-diagnostic-holds\/[0-9a-f-]{36}:confirm$/.test(path) &&
           !/^\/desktop\/ai\/tasks\/[0-9a-f-]{36}\/generations\/[1-9][0-9]{0,18}\/(?:lifecycle|closure)(?:\/challenges)?$/.test(
+            path
+          ) &&
+          !/^\/desktop\/ai\/tasks\/[0-9a-f-]{36}\/generations\/[1-9][0-9]{0,18}\/credential-replacement(?:\/challenges)?$/.test(
+            path
+          ) &&
+          !/^\/desktop\/ai\/tasks\/[0-9a-f-]{36}\/generations\/[1-9][0-9]{0,18}\/replacement-key(?:\/challenges|:issue)$/.test(
             path
           ) &&
           !/^\/desktop\/ai\/tasks\/[0-9a-f-]{36}\/generations(?:\/challenges)?$/.test(path) &&
@@ -1874,12 +3003,15 @@ export class ExecutionIdentity {
             path
           )
         : !bootstrap &&
+          !diagnosticResult &&
           !diagnosticBootstrap &&
+          !diagnosticKey &&
           !discovery &&
+          !registrationDiscovery &&
           !diagnosticDiscovery &&
           !/^\/desktop\/ai\/native-diagnostic-holds\/[0-9a-f-]{36}\/confirmation$/.test(path) &&
           !/^\/desktop\/ai\/tasks\/[0-9a-f-]{36}\/execution-deadline$/.test(path) &&
-          !/^\/desktop\/ai\/(instances|operations|tasks|credential-operations|credential-cleanups|native-request-holds|generation-lifecycle-operations|generation-closure-operations)\/[0-9a-f-]{36}$/.test(
+          !/^\/desktop\/ai\/(instances|operations|tasks|credential-operations|credential-cleanups|credential-replacements|replacement-key-operations|native-request-holds|native-request-registrations|generation-lifecycle-operations|generation-closure-operations)\/[0-9a-f-]{36}$/.test(
             path
           )
     )

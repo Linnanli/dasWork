@@ -1,6 +1,10 @@
 # LiteLLM Compose 实例盘点采集合同
 
+> 2026-10-27 适用范围调整：按[任务 Key 解耦 ADR](../adr/2026-10-27-litellm-task-key-without-continuous-process-evidence.md)，持续盘点、PID 对照和采集签名不再作为任务 Key 或目录/模型资格/D01 的直接和间接门禁。本文保留部署诊断的采集格式与历史证据，不要求为日常 Key 持续刷新；代码依赖待按[计划 3.2](litellm-a04-implementation-plan.md#32-任务-key-门禁简化2026-10-27-采纳)迁移，变化时配置核验及资源安全退役仍保留。
+
 2026-10-17。本增量实现固定服务器 Docker Compose 的人工运维采集入口，位置沿用 [部署位置合同](litellm-compose-deployment-layout.md)。采集器为 [litellm_fleet.py](../../management/scripts/litellm_fleet.py)，仅依赖 Python 3.9+ 标准库和运维端已有 Docker CLI，适用于 POSIX 运维环境。
+
+2026-10-22 补充：[单 worker 直连入口来源](../../management/testing/native-source-contract/native-direct-ingress.md)在明确拓扑下核对实际发布端口、当前签名 PID 链与原模型观察，V017 保存到原检查并条件判定 SERVING_FLEET。本文下方按日期保留历史交付边界和退役迁移编号；当前新安装使用 V009 原生基线及后续增量，不重新执行旧 V065–V067。该增量不提供其他拓扑、连续事件历史或退役许可，完整业务链仍未验收。
 
 ## 当前交付范围
 
@@ -32,7 +36,7 @@
 | `composeProject` | 1–63 字符，首位小写字母或数字，其余限小写字母、数字、下划线和连字符 |
 | `services` | 1–16 个预期服务条目，服务名在本主机内唯一 |
 
-每个服务条目恰含 `serviceName`、`releaseId`、`imageDigest`、`expectedReplicas`。服务名为 1–63 字符，首位字母或数字，其余限字母、数字、点、下划线和连字符；发布引用使用稳定引用字符规则；镜像摘要必须是 `sha256:` 加 64 位小写十六进制；预期副本为整数 1–128。单机合计最多 512 副本，全清单最多 4096。`hostId`、context、Engine ID 在清单内分别唯一；同一 Engine 上的多服务统一放入该主机条目。
+每个服务条目恰含 `serviceName`、`releaseId`、`imageDigest`、`expectedReplicas`。服务名为 1–63 字符，首位字母或数字，其余限字母、数字、点、下划线和连字符；发布引用使用稳定引用字符规则；镜像摘要必须是 `sha256:` 加 64 位小写十六进制，命中实际 image 内容 ID 或 RepoDigest；本地镜像没有 RepoDigest 时不编造该字段，内容 ID 不提供供应链证明。预期副本为整数 1–128。单机合计最多 512 副本，全清单最多 4096。`hostId`、context、Engine ID 在清单内分别唯一；同一 Engine 上的多服务统一放入该主机条目。
 
 本版本以预先核对的 context 加 Engine ID 绑定实际管理端点，不在清单或快照中保存 SSH/TLS 连接凭据。地址和连接权限在运维端单独管理；同名 context 指向其他 Engine 时立即保留缺口。`nativeVersion` 是部署端声明的目标版本，镜像 digest 命中也不能替代实际二进制版本、授权、插件或运行资格核验。`host.json` 的字段和运行加载入口见下节。节点配置只选择原清单中的主机，不允许另填或覆盖 Docker context、Engine、Compose 项目和服务。
 
@@ -255,3 +259,35 @@ Web AI 管理员使用 `POST /enterprise/ai/native-fleet/host-pid-maps` 提交�
 内部 `NativeWorkerChannelService.observeDeclared()` 在业务事务外从当前 V067→V066→V065 签名链取得全部声明容器。此阶段仅接受每容器恰有一个进程，且该进程是 namespace PID 1 的固定单进程运行拓扑；多进程、缺容器、缺通道或额外通道均失败关闭。它通过每个部署固定的 TLS 通道发两次 fresh challenge，第二次绑定首次 processId；与宿主 PID 对照逐一匹配 namespace PID、inode、启动 ticks。任一响应漂移、通道摘要重复、进程重复、映射更新或超时均拒绝完整观测。结果只标 `UNVERIFIED`，不写停流日志，不调用 quiesce、模型 DELETE 或 Provider。
 
 部署配置声明一个 origin 对应一个容器，挑战证明本次到达的进程身份，但不能独立证明 origin 不是负载均衡、未知主机不存在、采集间事件连续，亦不能证明原创建发送者和 Provider/费用排空。因此本功能仅形成“当前声明通道均被观察”的内部诊断，不能解锁原生模型激活或退役。正式服务器地址、通道文件、证书和有效企业授权仍待接入。
+
+## 2026-10-22：带执行文件身份的 PID V2 与 Prisma 进程配置
+
+本机 Compose 实测包含 Python 模型入口及其 Prisma 数据库子进程。为核对这套明确的部署结构，PID 采集命令新增可选 `--include-executables`。默认仍输出 V1；显式开启后输出 schemaVersion=2、kind=`DASWORK_LITELLM_HOST_LOCAL_PID_MAP_V2`，每个进程除原五项身份外，必须具有 `executableName` 和 `executableSha256`。采集器通过真实 `/proc/<pid>/exe` 读取正在运行的 ELF，核对文件类型、大小上限、摘要、读取前后的文件身份及进程启动身份；所有进程都保留，读取失败不允许跳过。额外字段、字段缺失或 V1/V2 混用均拒绝。
+
+V2 原字节使用独立签名域 `DASWORK_LITELLM_HOST_LOCAL_PID_MAP_SIGNATURE_V2`，其余四行签名格式不变。Java 按严格解析后的版本选择签名域，不能用 V1 签名接纳 V2。既有 PID 保存表继续保存完整原字节、签名和来源，读取时重核最新容器快照、盘点与映射；不改变 V001–V017 迁移。
+
+部署方需要显式固定 V2 `worker-channels.json` 及其原字节 SHA-256。它保留 `manifestSha256`、`channels`，新增唯一 `processProfile`，例如：
+
+```json
+{
+  "schemaVersion": 2,
+  "kind": "DASWORK_LITELLM_WORKER_CHANNELS_V2",
+  "manifestSha256": "<当前 fleet 原字节摘要>",
+  "channels": [{
+    "hostId": "<原主机 UUID>",
+    "containerId": "<完整容器 ID>",
+    "origin": "https://127.0.0.1:4000",
+    "certificateSha256": "<证书摘要>"
+  }],
+  "processProfile": {
+    "kind": "UVICORN_ONE_WORKER_PRISMA_V1",
+    "imageId": "sha256:<固定镜像摘要>",
+    "entryExecutableSha256": "<预先核对的 Python ELF 摘要>",
+    "helperExecutableSha256": "<预先核对的 Prisma ELF 摘要>"
+  }
+}
+```
+
+该配置仅接受清单中全部服务固定为同一个镜像摘要的部署。每容器必须恰有两个已签署执行文件身份的进程：入口是 namespace PID 1 的 `python3.13`，另一个是 `query-engine-debian-openssl-3.0.x`，其父 PID 必须是入口、PID namespace 必须相同，且启动 ticks 不早于入口。两个执行文件摘要必须分别与部署配置相符。辅助进程不是第二个模型 worker；只有入口接受两次实际 TLS challenge。配置不能从本次采集结果自动学习或扩大允许列表。旧 V1 通道配置仍只接受一个系统进程。
+
+历史直连入口在每次重新判定时也核对当前完整进程结构，包括辅助进程的身份；即使入口本身未变，新增进程或辅助进程摘要变化也会使原观察失效。这项同步核对只读当前签名来源，不在业务锁内发起网络请求。该配置不证明采集间事件连续性、未知主机不存在、运行时未被篡改或退役已排空，结论继续保留 `UNVERIFIED`。实际开发联验及剩余业务受理绑定以同日执行记录为准。

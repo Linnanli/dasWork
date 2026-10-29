@@ -19,6 +19,10 @@ public class ModelGrantPolicy {
         this.store=store;this.json=json;this.qualification=List.copyOf(qualification);
     }
     public Snapshot snapshot() {
+        return snapshot(catalog());
+    }
+    /** Reuse this transaction's qualification reads when a background eligibility change needs D01 recalculation. */
+    public Snapshot snapshot(Catalog catalog) {
         var control=store.jdbc().queryForMap("select c.*,i.organization_version as current_organization_version from enterprise_ai_control_state c join enterprise_instance i on i.id=c.instance_id where c.instance_id=1");
         Map<Long,Department> departments=new HashMap<>();
         store.jdbc().queryForList("select dept_id,parent_id,status from sys_dept where del_flag='0'").forEach(row->{
@@ -39,7 +43,20 @@ public class ModelGrantPolicy {
             grants.put(subject,new Layer(subject,AllowMode.valueOf(row.get("allow_mode").toString()),List.copyOf(allows.getOrDefault(subject,List.of())),
                 List.copyOf(denies.getOrDefault(subject,List.of())),row.get("version").toString()));
         });
+        return new Snapshot(departments,people,grants,catalog.universe(),catalog.names(),catalog.providerIds(),control.get("policy_epoch").toString(),control.get("version").toString(),control.get("current_organization_version").toString());
+    }
+    /** Background eligibility polling reads current model authorities without loading organization or grant trees. */
+    public Catalog catalog() {return catalog(null,false);}
+    /** Non-authorizing background observation; changed results are recalculated under the publication lock. */
+    public Catalog observationCatalog() {return catalog(null,true);}
+    /** Current qualification for one selected model, without reading organization or grant trees. */
+    public Catalog selectedCatalog(String modelId) {
+        if(!org.springframework.transaction.support.TransactionSynchronizationManager.isActualTransactionActive())throw new IllegalStateException("Selected qualification requires the admission transaction");
+        return catalog(AiJson.version(modelId,false),false);
+    }
+    private Catalog catalog(Long modelId,boolean observation) {
         Map<String,List<DenialReason>> universe=new LinkedHashMap<>();Map<String,String> names=new HashMap<>();Map<String,String> providerIds=new HashMap<>();
+        var eligible=new ArrayList<NativeModelPermissionProjection.Route>();
         store.jdbc().queryForList("""
             select m.*,r.provider_id,r.provider_config_version,r.config_digest,r.retired_at,r.snapshot as mapping,
               p.state as provider_state,p.disable_epoch as provider_disable_epoch,
@@ -51,8 +68,8 @@ public class ModelGrantPolicy {
             from enterprise_ai_model m left join enterprise_ai_model_revision r on r.model_id=m.id and r.revision=m.active_revision
             left join enterprise_ai_provider p on p.id=r.provider_id
             left join enterprise_ai_price_revision pr on pr.model_id=m.id and pr.revision=m.active_price_revision
-            left join enterprise_ai_native_model_credential native_ref on native_ref.model_id=m.id and native_ref.model_revision=m.active_revision and native_ref.price_revision=m.active_price_revision order by m.id
-            """).forEach(row->{
+            left join enterprise_ai_native_model_credential native_ref on native_ref.model_id=m.id and native_ref.model_revision=m.active_revision and native_ref.price_revision=m.active_price_revision
+            """+(modelId==null?" order by m.id":" where m.id=? order by m.id"),modelId==null?new Object[0]:new Object[]{modelId}).forEach(row->{
             String id=row.get("id").toString();List<DenialReason> reasons=new ArrayList<>();names.put(id,row.get("display_name").toString());
             if(!(Boolean)row.get("enabled"))reasons.add(reason("MODEL_DISABLED","MODEL",id));
             if(row.get("active_revision")==null)reasons.add(reason("ACTIVE_BINDING_MISSING","MODEL",id));
@@ -64,25 +81,32 @@ public class ModelGrantPolicy {
                 if(!Boolean.TRUE.equals(row.get("native_credential_current")))
                     reasons.add(reason("CREDENTIAL_NOT_CURRENT","PROVIDER",provider));
                 if(!json.read(row.get("mapping").toString(),AiCatalogContracts.ModelRevisionSnapshot.class).missingFields().isEmpty())reasons.add(reason("MAPPING_INCOMPLETE","MODEL",id));
-                if(row.get("price")==null)reasons.add(reason("PRICE_INCOMPLETE","MODEL",id));
-                else {
-                    Object missing=EnterpriseStore.jsonMap(row.get("price").toString()).get("missingFields");
-                    if(!(missing instanceof List<?> fields)||!fields.isEmpty())reasons.add(reason("PRICE_INCOMPLETE","MODEL",id));
-                }
+                Object missing=row.get("price")==null?null:EnterpriseStore.jsonMap(row.get("price").toString()).get("missingFields");
+                boolean qualifiedPrice=false;
                 if(row.get("effective_at")==null||EnterpriseStore.instant(row.get("effective_at")).isAfter(Instant.now()))reasons.add(reason("PRICE_NOT_EFFECTIVE","MODEL",id));
                 if(qualification.size()==1) {
                     var binding=new AiModelQualification.Binding(id,row.get("active_revision").toString(),row.get("active_price_revision").toString(),
                         row.get("config_digest").toString(),provider,row.get("provider_config_version").toString(),text(credential),row.get("provider_disable_epoch").toString(),row.get("disable_epoch").toString());
-                    List<String> blocked=qualification.getFirst().blockedReasons(binding);
-                    if(blocked==null)throw new EnterpriseException("QUALIFICATION_UNAVAILABLE",503,"模型资格证据无法核对");
+                    List<String> blocked;
+                    try {
+                        blocked=observation?qualification.getFirst().observeBlockedReasons(binding):qualification.getFirst().blockedReasons(binding);
+                        if(blocked==null || blocked.stream().anyMatch(code->code==null || !code.matches("[A-Z][A-Z0-9_]{0,127}")))
+                            blocked=List.of("QUALIFICATION_UNAVAILABLE");
+                    }catch(RuntimeException unavailable){blocked=List.of("QUALIFICATION_UNAVAILABLE");}
                     blocked.forEach(code->reasons.add(reason(code,"MODEL",id)));
+                    qualifiedPrice=blocked.isEmpty();
                 }
+                if(AiModelQualification.priceIncomplete(missing,qualifiedPrice))reasons.add(reason("PRICE_INCOMPLETE","MODEL",id));
             }
             if(qualification.size()!=1)reasons.add(reason("QUALIFICATION_NOT_CONNECTED","MODEL",id));
             universe.put(id,List.copyOf(reasons));
+            if(reasons.isEmpty())eligible.add(new NativeModelPermissionProjection.Route(id,row.get("active_revision").toString(),row.get("active_price_revision").toString()));
         });
-        return new Snapshot(departments,people,grants,universe,names,providerIds,control.get("policy_epoch").toString(),control.get("version").toString(),control.get("current_organization_version").toString());
+        return new Catalog(Collections.unmodifiableMap(universe),Map.copyOf(names),Map.copyOf(providerIds),List.copyOf(eligible));
     }
+    /** Current local eligibility only; no native permission or serving-fleet acknowledgement. */
+    public record Catalog(Map<String,List<DenialReason>> universe,Map<String,String> names,Map<String,String> providerIds,
+        List<NativeModelPermissionProjection.Route> eligibleRoutes) { }
     public static Subject subject(String type,String id) {
         SubjectType parsed;
         try { parsed=SubjectType.valueOf(type); }catch(RuntimeException ignored){throw AiJson.invalid();}

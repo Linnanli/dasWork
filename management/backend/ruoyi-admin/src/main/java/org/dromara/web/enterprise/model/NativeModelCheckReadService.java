@@ -18,6 +18,8 @@ import java.util.List;
 @ConditionalOnProperty(name = "enterprise.enabled", havingValue = "true")
 public final class NativeModelCheckReadService {
     public record CallClaim(String caseId, int ordinal, String claimedAt) { }
+    /** Current identity comparison only; CURRENT never grants production qualification. */
+    public record ReportBinding(String state, String reasonCode) { }
     /** A latest native Key readback, never a final charge or a cleanup receipt. */
     public record NativeSpendObservation(String rawAmount, String currencyEvidence, String observedAt,
                                          String nativeKeyExpiresAt, String source) { }
@@ -29,17 +31,21 @@ public final class NativeModelCheckReadService {
                        String keyState, String keyVisibility, String keyIdentityState,
                        String keyCleanupState, String keyCleanupClaimedAt, String maxBudgetCny,
                        NativeSpendObservation nativeSpendObservation, List<CallClaim> callClaims,
+                       DesktopNativeDiagnosticResultService.View functionalResult,
+                       ReportBinding reportBinding,
                        String asOf) { }
 
     private final EnterpriseStore store;
     private final AiOperationService operations;
     private final NativeModelCheckKeyJournal keys;
+    private final DesktopNativeDiagnosticResultService results;
 
     public NativeModelCheckReadService(EnterpriseStore store, AiOperationService operations,
-                                       NativeModelCheckKeyJournal keys) {
+                                       NativeModelCheckKeyJournal keys, DesktopNativeDiagnosticResultService results) {
         this.store = store;
         this.operations = operations;
         this.keys = keys;
+        this.results = results;
     }
 
     public View read(EnterpriseActor actor, String rawOperationId) {
@@ -47,6 +53,17 @@ public final class NativeModelCheckReadService {
         return store.tx(() -> {
             store.lockInstance();
             return readWithin(actor, id);
+        });
+    }
+
+    /** One authorized local snapshot; no Key creation, native refresh, cleanup or credential material is returned. */
+    public NativeModelCheckKeyDiagnostic.View executionKey(EnterpriseActor actor, String rawOperationId) {
+        String id = AiJson.uuid(rawOperationId).toString();
+        return store.tx(() -> {
+            store.lockInstance();
+            authorize(actor);
+            var facts = readWithin(actor, id);
+            return NativeModelCheckKeyDiagnostic.project(facts, keys.get(id));
         });
     }
 
@@ -145,7 +162,23 @@ public final class NativeModelCheckReadService {
             specification.maxCalls(), specification.expiresAt().toString(), operation.state(),
             operation.phase(), keyState, visibility, identityState, cleanupState, cleanupClaimedAt,
             specification.maxBudget().toPlainString(),
-            spend, List.copyOf(claims), Instant.now().toString());
+            spend, List.copyOf(claims), results.view(id), reportBinding(id), Instant.now().toString());
+    }
+
+    private ReportBinding reportBinding(String operationId) {
+        String state=store.jdbc().queryForObject("""
+            select case when qualification_binding is null then 'UNBOUND'
+                when enterprise_ai_native_model_business_binding(model_id,model_revision,price_revision) is null then 'UNAVAILABLE'
+                when qualification_binding=enterprise_ai_native_model_business_binding(model_id,model_revision,price_revision)
+                    then 'CURRENT' else 'CHANGED' end
+            from enterprise_ai_native_model_check_intent where operation_id=?::uuid
+            """,String.class,operationId);
+        String reason=switch(state) {
+            case "CURRENT" -> null;
+            case "CHANGED" -> "NATIVE_CHECK_BINDING_CHANGED";
+            default -> "NATIVE_CHECK_BINDING_UNAVAILABLE";
+        };
+        return new ReportBinding(state,reason);
     }
 
     private static EnterpriseException notFound() {

@@ -25,6 +25,10 @@ class NativeThreadBootstrapControllerTest {
         controller.current(input,request);
         verify(service).current(new NativeThreadBootstrapService.Input(1,input.get("creationOperationId"),input.get("clientTaskId"),input.get("executionInstanceId")));
     }
+    @Test void versionTwoIsExplicitAndDoesNotFallBackToVersionOne(){
+        var input=scope();input.put("schemaVersion","2");controller.current(input,request(input));
+        verify(service).current(new NativeThreadBootstrapService.Input(2,input.get("creationOperationId"),input.get("clientTaskId"),input.get("executionInstanceId")));
+    }
     @Test void everyRequiredFieldAndUnknownOrCallerSelectedIdentifiersAreRejected(){
         for(String field:scope().keySet()){
             var input=scope();input.remove(field);var request=request(input);
@@ -37,7 +41,7 @@ class NativeThreadBootstrapControllerTest {
         verifyNoInteractions(service);
     }
     @Test void schemaVersionMustBeTheExactFixedWireValue(){
-        for(String version:List.of("0","01","1.0"," 1","2")){
+        for(String version:List.of("0","01","1.0"," 1","02","2.0","3")){
             var input=scope();input.put("schemaVersion",version);var request=request(input);
             assertThrows(EnterpriseException.class,()->controller.current(input,request));
         }

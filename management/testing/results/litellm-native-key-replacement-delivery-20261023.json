@@ -1,0 +1,254 @@
+{
+  "status": "PARTIAL",
+  "incrementStatus": "PASS",
+  "overallGoalComplete": false,
+  "applicationIntegrationComplete": false,
+  "task": "L09 separately signed first replacement candidate native issuance and one-use claim",
+  "asOf": "2026-10-22T17:16:00.721964+00:00",
+  "scope": "Java signed candidate ISSUE/CLAIM workflow, PG guards and existing native credential coordinator/encrypted Redis delivery. Candidate still cannot authorize a business request; no Main automatic renewal, auth channel/cache switch, adoption or old-Key revocation.",
+  "changedSourceSha256": {
+    "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/EnterpriseGateFilter.java": "e173dee62d95156e03850e34dbefa63114240b9cac29f9a5cbb69c157112d286",
+    "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/execution/DesktopCredentialAuditMetadata.java": "afb0b847454211d89ae9f481e734ac078fe19b066e97be7921cb9acb80d75859",
+    "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/execution/DesktopReplacementKeyController.java": "7d4d80753e28153ab3434fbc619cd6b82e30a60e42ef4d3607834bb9b245d4c2",
+    "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/execution/DesktopReplacementKeyProof.java": "12038c0b2f5f90273c83e5a8f65e3cabd2bb3dabd47beb633de208a48dcc8600",
+    "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/gateway/DesktopReplacementKeyService.java": "ca2c1eab4f78bd75b413e1d67c5aeb780002a44aaabb16aa486fabdfe1275de0",
+    "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/gateway/GatewayCredentialService.java": "b7b616dc52a3629923e1599f5d337ff23b417fc90c46c73dbb97640a49b7d275",
+    "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/EnterpriseContractIT.java": "ed04bc689ed0ca953fdafb56568fcfce37c8a23984a605c76133a1a9d713d1cc",
+    "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/NativeBaselineIT.java": "eaabbfcfd41d97762d2890b195167469b03ff6432d60cd1f84b0922e007cddf9",
+    "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/execution/DesktopReplacementKeyProofTest.java": "4b13e3e61d297bdc70ace7034b37bf5af2b85b149b816440882368e61d727fac",
+    "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/gateway/NativeTurnActivationIT.java": "40d4e6d347ea1c7a82e9a29100b64e8046e83e295bd12e8e144c2e9a860d8707",
+    "management/database/enterprise/migrations/V022__signed_replacement_key_delivery.sql": "8fe5bfaaeb31cd91c0045903e60d1f485d69fcb7382731bf90877c60c007a82b"
+  },
+  "results": {
+    "unit": {
+      "distinctFinalPassingCases": 10,
+      "replacementProof": 3,
+      "auditProjection": 2,
+      "existingNativeCredentialAdapter": 5
+    },
+    "integration": {
+      "distinctFinalPassingCases": 101,
+      "baselineAndUpgrade": 17,
+      "existingSignedRenewalAndFirstReplacement": 33,
+      "newCandidateIssueAndClaim": 14,
+      "actualHttp": 6,
+      "existingNativeKeyLifecycle": 31,
+      "method": "Latest passing result per exact class/method/parameter identity across two attempts. Attempt01 passed all unchanged prior cases. Attempt02 reran all new candidate cases, including withdrawal cases previously masked by a stale fixture, and added stale version/sequence refusals. Not one complete backend suite.",
+      "fixtures": "Actual isolated PostgreSQL, encrypted Redis and HTTP filter/controller/Ed25519 signatures. Native API generation/lookup/delete and login transport are explicit test doubles; positive issue/claim is a production service/component test, while actual HTTP covers refusals and boundaries. No real LiteLLM or supplier."
+    },
+    "attempts": [
+      {
+        "attempt": 1,
+        "exitCode": 1,
+        "unit": {
+          "tests": 10,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        "integration": {
+          "tests": 99,
+          "failures": 2,
+          "errors": 7,
+          "skipped": 0
+        }
+      },
+      {
+        "attempt": 2,
+        "exitCode": 0,
+        "unit": {
+          "tests": 10,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        "integration": {
+          "tests": 14,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        }
+      }
+    ]
+  },
+  "covered": [
+    "Separate DESKTOP_REPLACEMENT_KEY_ISSUE_V1 and CLAIM_V1 canonical intent/signature bind action, path, source replacement operation, current task version, renewed lease sequence, desktop session/instance and server challenge; no caller-selected credential, binding or lease.",
+    "Challenge at most 60 seconds and bounded by existing session/proof; eight active challenges per session, no lifetime refresh, cross-contract operation namespace protection and one accepted action per candidate.",
+    "Current original activation, task/version, owner/session/proof, grants/catalog/policy, old Key, gateway identity, lease sequence and cumulative execution limit are rechecked before authorization commit and each send/publication/claim transaction.",
+    "Authorization consumption, original ACCEPTED or valid-source REJECTED receipt and allowlisted audit are atomic. Audit failure and transaction-local late grant withdrawal roll back consent and all associated changes.",
+    "Existing single-send native coordinator runs outside PG; one original native create, encrypted temporary Redis publication, one-use CLAIMING/GETDEL/CLAIMED and callback zeroing. Generic issue and claim cannot use the candidate path.",
+    "Replay, distinct signed intents and concurrent issuance do not create or deliver twice. Lost native reply remains ISSUE_UNKNOWN and cannot be resent or recover plaintext from metadata.",
+    "Output failure consumes/invalidate delivery and revokes only candidate; explicit original revoke/reconciliation confirms native cleanup. Late withdrawal during native create does not publish material and retains uncertainty until cleanup.",
+    "PG rejects unconsumed accepted receipt, orphan challenge consumption, receipt rewriting/deletion, challenge reopening and unsigned candidate send/claim. Original Key, preparation/task/lease/request facts remain unchanged by these actions.",
+    "Owner-scoped GET is metadata only and available to a fresh valid owner desktop session. ACCEPTED is action authorization; executionAuthorized=false and adoptionState=UNCONFIRMED. Claimed candidate still fails business request admission.",
+    "V022 fresh baseline, V021 to V022 upgrade, repeat migration and injected end-of-migration rollback restore all replaced functions. All original 21 migration files retain their bytes."
+  ],
+  "failuresRetained": [
+    "Attempt01: 10 unit passed; 99 integration ran, 90 passed, 2 assertions failed and 7 errored. New fixture hardcoded expectedVersion=2 after preparation and real activation had advanced task to 3; candidate actions correctly refused before native send.",
+    "Only NativeTurnActivationIT changed between attempts: read actual task version, assert the retained replacement SQL source, add explicit stale version/sequence tests, and zero mock material even on synthetic generation failure. Production sources, guards and clocks unchanged.",
+    "Attempt02: 10 unit and all 14 candidate integration cases passed. Prior migration/HTTP/33 renewal or replacement/31 lifecycle cases were not rerun or counted twice; identical 696 production class hashes retained."
+  ],
+  "boundaries": [
+    "First replacement candidate of original preparation Key only, without adopted-current pointer or repeated replacement cycles.",
+    "No Desktop Main scheduling/signing/claim integration, auth.command private channel update or bearer cache rotation. Desktop still stops at original expiry.",
+    "No actual authenticated candidate request adoption, original Key withdrawal/deletion, long tool/compaction/restart/concurrent-task qualification or G01/G02 closure.",
+    "Candidate ISSUED or CLAIMED grants no execution authority. Native creation after source loss may remain ISSUE_UNKNOWN/PENDING; no delivery is not proof of native deletion.",
+    "No real LiteLLM, enterprise license, supplier, formal CNY/budget acceptance or complete backend/Desktop suite claim. Existing original 401/SSE/recovery findings remain open.",
+    "Only isolated Testcontainers databases migrated. Shared Compose, service data, supplier configuration and Desktop/app-server source were not changed in this increment."
+  ],
+  "sourceFreeze": {
+    "before": "/tmp/litellm-a04-key-replacement-delivery-before-20261023",
+    "attempts": [
+      "/tmp/litellm-a04-key-replacement-delivery-attempt-01-20261023",
+      "/tmp/litellm-a04-key-replacement-delivery-attempt-02-20261023"
+    ],
+    "frozenFilesPerAttempt": 468,
+    "excludes": [
+      "target",
+      "dist",
+      "node_modules",
+      ".umi*"
+    ],
+    "previous21MigrationsUnchanged": true
+  },
+  "binary": {
+    "path": "/Users/nallylin/Documents/code/dasCowork/management/backend/ruoyi-admin/target/ruoyi-admin.jar",
+    "sha256": "9bda33dd0ac6e9e5113f5a6d150e859f5d3025bd5bb0da529242647923100e89",
+    "productionClasses": 696,
+    "allProductionClassHashesIdenticalAcrossAttempts": true
+  },
+  "resources": {
+    "exactContainerCount": 15,
+    "allAbsent": true,
+    "containers": [
+      {
+        "id": "2fd864baa4cb3276171dcdf0f61d3fd964af362a5edff755c0adf65a30c38dc4",
+        "absent": true,
+        "status": null,
+        "error": null
+      },
+      {
+        "id": "33c14e1e0d4d950dcf1c0ba6d82793e5a0c6d0fd0fc34c3118ba72fab0fa677e",
+        "absent": true,
+        "status": null,
+        "error": null
+      },
+      {
+        "id": "3a4b012fd7e8715a4a835d954d619abe170c582d93cff99be2798803991ce59c",
+        "absent": true,
+        "status": null,
+        "error": null
+      },
+      {
+        "id": "78fb42b397de224cc8142ad181732c854ddb0215317f57509d8aab0235a33753",
+        "absent": true,
+        "status": null,
+        "error": null
+      },
+      {
+        "id": "7fbafb27012b177930e14daed87839c2ed852a4574796aca7c6ebb080a244982",
+        "absent": true,
+        "status": null,
+        "error": null
+      },
+      {
+        "id": "81dfec0bee5bd7a99968fa87e4db44d18ecacdceba4adf077b1f176f7915ff37",
+        "absent": true,
+        "status": null,
+        "error": null
+      },
+      {
+        "id": "9f6657eba72e0789618e9e366edbae0f2e1fd6f50e0ff3502e0af0bb061b7ce9",
+        "absent": true,
+        "status": null,
+        "error": null
+      },
+      {
+        "id": "afe72011732b6de40890e1afaa175aae755db62b69041b8f70c89214e485aaff",
+        "absent": true,
+        "status": null,
+        "error": null
+      },
+      {
+        "id": "c07fd53d10cf423b0c70c50ec1e7524f76130f2cb845d79a3b820fa03ae1df51",
+        "absent": true,
+        "status": null,
+        "error": null
+      },
+      {
+        "id": "c53947c09ad3a9a978a9e70d9e7f6f3001ff465f1092674203e8214f4e7cf420",
+        "absent": true,
+        "status": null,
+        "error": null
+      },
+      {
+        "id": "cb9c071bf4adf4c876cf37eb404f4677432a448a435524f3783cd8a29ed965b6",
+        "absent": true,
+        "status": null,
+        "error": null
+      },
+      {
+        "id": "d53b0f35f13bdb11c68f2c718a867c79c640c3c02044e592f139ccccc242a832",
+        "absent": true,
+        "status": null,
+        "error": null
+      },
+      {
+        "id": "39f335fff49cf1ae1867568251d6d60ca883b34505369c9b956a4332c9879236",
+        "absent": true,
+        "status": null,
+        "error": null
+      },
+      {
+        "id": "b2daf0165f1e7408cb21aca7791734a90332a12407f8e3a98d4d87209693775d",
+        "absent": true,
+        "status": null,
+        "error": null
+      },
+      {
+        "id": "f2c745dc16727d84d4cb9f6b29329857cd313b869a6579a6f54cc10a90fe98ad",
+        "absent": true,
+        "status": null,
+        "error": null
+      }
+    ],
+    "sharedResourceMutations": false
+  },
+  "cost": {
+    "supplierCallsAdded": 0,
+    "supplierCostAddedCny": "0.00",
+    "cumulativeCapCny": "1.00",
+    "capReset": false,
+    "realLicenseOrSupplierInvoked": false
+  },
+  "next": [
+    "Retain actual authenticated candidate-request adoption and effective credential relation without rewriting original preparation/holds.",
+    "Connect Main signed renewal/issue/claim and private auth material/channel/cache updates, then withdraw old business request rights on verified adoption.",
+    "Verify repeated rotations, long tools, compaction, restart/resume and concurrent tasks before closing L09/G01/G02."
+  ],
+  "goalStatus": "active",
+  "documents": {
+    "docs/specs/litellm-a04-implementation-plan.md": "f8f8a9b7313986ad0c5d6562b6aeb5b296a7f08f471734bbac0010b4015fbdc5",
+    "docs/specs/litellm-a04-t01-contract-checklist.md": "d36f4a34a5379f42e1e7830ef6c37188828341c5497b11a571c0020f55cb9f78",
+    "docs/specs/litellm-integration-architecture.md": "1e089c55928931b33cb52a6444795617e55aa9aff09300f5abff91ddd470b56a",
+    "docs/specs/litellm-a04-development-20261022.md": "0a04a843569bf2f8e60d36b88ea19271a8e90de7f4a294f0a0b3aa2faee056ae",
+    "management/database/enterprise/README.md": "693679171666eb7a1f45360188c9c108982308206e27f73758b7141381fb1db1",
+    "management/testing/README.md": "46fd9b03ae3adfe804d1c4c0c3a3a309eb6aea7225748fd8b7f58b3ad9da46d1"
+  },
+  "verification": {
+    "localFileLinksChecked": 502,
+    "missingLocalFileLinks": [],
+    "anchorVerification": false,
+    "postTestFrozenSourceChanges": [
+      "management/database/enterprise/README.md"
+    ],
+    "reportSourceHashesCurrent": true,
+    "jarSha256Matches": true,
+    "productionClassHashesMatch": true,
+    "productionClassCount": 696,
+    "incrementAddedLineWhitespaceIssues": [],
+    "scopedGitDiffCheckPassed": true,
+    "finalEvidenceDirectory": "/tmp/litellm-a04-key-replacement-delivery-final-documents-20261023",
+    "fullBackendOrDesktopSuiteClaim": false
+  }
+}

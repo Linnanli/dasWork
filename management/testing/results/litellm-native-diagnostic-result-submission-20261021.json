@@ -1,0 +1,298 @@
+{
+  "schemaVersion": 1,
+  "stage": "NATIVE_DIAGNOSTIC_SIGNED_ORIGINAL_RESULT_SUBMISSION",
+  "date": "2026-10-21",
+  "generatedAt": "2026-10-21T15:07:08.012325+00:00",
+  "baseHead": "c2840237ff7f33d655da09303a412f67a6547e12",
+  "mode": "DEVELOPMENT_TESTING_WITHOUT_ENTERPRISE_LICENSE",
+  "verificationState": "COMPLETED_WITH_RETAINED_FULL_RUN_FAILURE",
+  "scope": {
+    "tasks": [
+      "L14",
+      "L19"
+    ],
+    "overallPlanComplete": false,
+    "L14Complete": false,
+    "L19Complete": false,
+    "mainOutcomeSigningAndOnceSubmissionWired": true,
+    "javaImmutableOutcomeIntakeWired": true,
+    "originalReceiptReadOnlyRecoveryWired": true,
+    "workerKeyCleanupOnTerminalResultWired": true,
+    "managementFunctionalReportDisplayWired": true,
+    "rendererTriggerWired": false,
+    "javaGatewayNativeEndToEndVerified": false,
+    "electronRendererEndToEndVerified": false,
+    "managementReportChromiumVerified": false,
+    "productionQualified": false,
+    "runtimeQualified": false,
+    "existingDeploymentChanged": false,
+    "licenseChecksChanged": false,
+    "appServerChanged": false,
+    "aiFreeClientChanged": false
+  },
+  "behavior": {
+    "profile": "NATIVE_DIAGNOSTIC_SUITE_OUTCOME_V1",
+    "canonicalPayloadLines": 104,
+    "canonicalPayloadGoldenFixture": "management/testing/fixtures/native-diagnostic-outcome-v1.json",
+    "canonicalGoldenJavaAndMainVerified": true,
+    "resultContainsModelBodyOrSecrets": false,
+    "intentDurableBeforeSigning": true,
+    "signatureHashDurableBeforePost": true,
+    "postAttemptsPerOriginalOutcome": 1,
+    "restartAndLostReplyRecovery": "GET_ORIGINAL_RECEIPT_ONLY",
+    "recoveryRestartsModelOrClaimsKey": false,
+    "outcomeMutable": false,
+    "acceptedResultClosesNewClaimConfirmationAndDispatch": true,
+    "functionalSuccessRequiresOriginalKeyCleanup": true,
+    "functionalSuccessGrantsProductionQualification": false,
+    "actualUpstreamSendCount": "UNKNOWN",
+    "providerStopped": "UNKNOWN",
+    "costState": "UNVERIFIED",
+    "productionQualified": false
+  },
+  "verification": {
+    "javaUnit": {
+      "passedTests": 19,
+      "failedTests": 0,
+      "exitCode": 0
+    },
+    "javaIntegration": {
+      "uniquePassedTests": 191,
+      "failedTestsAfterCorrections": 0,
+      "groups": {
+        "NativeBaselineIT": 6,
+        "DesktopNativeDiagnosticResultIT": 6,
+        "EnterpriseContractIT": 73,
+        "NativeDiagnosticKeyDeliveryIT": 7,
+        "NativeModelCheckIntentIT": 2,
+        "ModelRetirementInvariantIT": 4,
+        "NativeBudgetAdjustmentIT": 29,
+        "NativeSubjectIT": 15,
+        "NativeExecutionCredentialIT": 28,
+        "NativeBudgetQueryIT": 21
+      },
+      "initialRun": {
+        "exitCode": 1,
+        "passedTests": 85,
+        "failedTests": 2,
+        "reason": "TWO_STALE_MIGRATION_COUNT_ASSERTIONS_EXPECTED_10_ACTUAL_11"
+      },
+      "correctedRegression": {
+        "exitCode": 0,
+        "passedTests": 106
+      }
+    },
+    "mainFocused": {
+      "initialPassedTests": 45,
+      "initialFailedTests": 4,
+      "initialExitCode": 1,
+      "reason": "NEW_IDENTITY_TEST_CLEANUP_CALLED_DISPOSE_INSTEAD_OF_EXISTING_SHUTDOWN",
+      "correctedFiles": 2,
+      "correctedPassedTests": 15,
+      "correctedExitCode": 0
+    },
+    "desktopTypes": {
+      "nodeExitCode": 0,
+      "webExitCode": 0
+    },
+    "desktopLint": {
+      "exitCode": 0,
+      "errors": 0,
+      "existingWarnings": 582
+    },
+    "desktopFullTest": {
+      "state": "COMPLETED_WITH_ONE_REGRESSION_FAILURE",
+      "exitCode": 1,
+      "passedFiles": 310,
+      "failedFiles": 1,
+      "skippedFiles": 3,
+      "passedTests": 3648,
+      "failedTests": 1,
+      "skippedTests": 3,
+      "durationSeconds": 440.92,
+      "failedTest": "TaskService.test.ts: clears its independent deadline after authoritative native completion",
+      "assertion": "expected originalSignal.aborted false; received true",
+      "newDiagnosticTestsFailed": 0,
+      "targetedRerunState": "PASSED",
+      "followingNpmTestSteps": "RUN_SEPARATELY_AFTER_VITEST_FAILURE",
+      "targetedRerunPassedTests": 186,
+      "targetedRerunExitCode": 0,
+      "testOrTimeoutModified": false,
+      "fullRunRepeated": false
+    },
+    "frontend": {
+      "applicationTypesExitCode": 0,
+      "testTypesExitCode": 0,
+      "unitPassedTests": 77,
+      "unitExitCode": 0,
+      "oxlintExitCode": 0,
+      "productionBuildExitCode": 0,
+      "fallbackReason": "PNPM_VERSION_MANAGER_FETCH_FAILED_WITHOUT_DEPENDENCY_CHANGES",
+      "commands": [
+        "npm run test:typecheck",
+        "./node_modules/.bin/playwright test --config=tests/unit/playwright.config.ts",
+        "./node_modules/.bin/oxlint src config vite.config.ts",
+        "npm run setup:umi",
+        "./node_modules/.bin/tsc --noEmit",
+        "./node_modules/.bin/cross-env UMI_ENV=production BABEL_POLYFILL=none ./node_modules/.bin/max build"
+      ]
+    },
+    "migration": {
+      "V001ThroughV009ByteIdenticalToHead": true,
+      "V011FreshUpgradeRollbackRepeatVerified": true
+    },
+    "gitDiffCheckExitCode": 0,
+    "desktopAdditionalChecks": {
+      "releaseContractPassedTests": 44,
+      "referenceAnalysisPassedTests": 10,
+      "codexVerifierPassedTests": 35,
+      "exitCode": 0
+    },
+    "documentLocalLinksValid": true
+  },
+  "fixturesAndLimits": {
+    "javaResultTests": "REAL_POSTGRES_AND_ED25519; PARENT_OPERATION_AND_CALLS_SEEDED_ISOLATED_FIXTURES",
+    "mainIdentityTests": "REAL_PRODUCTION_IDENTITY_AND_ED25519; HTTP_RESPONSES_ARE_FIXTURES",
+    "mainReporterTests": "REAL_LOCAL_JOURNAL; SAFE_STORAGE_AND_IDENTITY_ARE_TEST_DOUBLES",
+    "newSupplierCalls": 0,
+    "newSupplierCostCny": "0",
+    "historicalCumulativeCostReaudited": false,
+    "cumulativeCapCny": "1.00",
+    "formalEnterpriseLicenseVerified": false,
+    "remaining": [
+      "MANAGEMENT_TO_DESKTOP_EXPLICIT_TRIGGER",
+      "CURRENT_JAVA_GATEWAY_NATIVE_CHAIN",
+      "CURRENT_CONFIGURATION_PRICE_AND_ADOPTION_SOURCES",
+      "NATIVE_FINAL_COST_AND_SUPPLIER_STOP_SOURCES",
+      "PRODUCTION_MODEL_QUALIFICATION",
+      "FORMAL_ENTERPRISE_LICENSE_AND_BUDGET_ACCEPTANCE"
+    ]
+  },
+  "logs": {
+    "javaInitial": {
+      "path": "/tmp/litellm-a04-result-verification.log",
+      "sha256": "c6e06ba301a253fbde352ba118e70fa35fff78d33dd4d1d230d4298646cb7ecc"
+    },
+    "javaRegression": {
+      "path": "/tmp/litellm-a04-result-regression.log",
+      "sha256": "969f3ce40b7c0595a859d5235b433ad8f133f73f3b66181b096f67374972ca1d"
+    },
+    "javaUnit": {
+      "path": "/tmp/litellm-a04-result-java-unit.log",
+      "sha256": "e7a73304678f0386b6742c43534936b3b809e20419cebd6c71d91acdf3663754"
+    },
+    "mainFocusedInitial": {
+      "path": "/tmp/litellm-a04-result-main-focused.log",
+      "sha256": "e0f4cf2b6166a4fb01232cb89f79119cb0a62dddf720e57f75f79ceebac34a59"
+    },
+    "mainCorrected": {
+      "path": "/tmp/litellm-a04-result-main-corrected.log",
+      "sha256": "4ea5780ca52e8c92f0ae1b0b9d7343be277608fbfbcd1e903a6eaeed8de72f3f"
+    },
+    "nodeTypes": {
+      "path": "/tmp/litellm-a04-result-main-node-types.log",
+      "sha256": "947a4b3dbf94e5a74452087fe75db5f24cbc0e7d045edc14f1255aa34bfc0299"
+    },
+    "webTypes": {
+      "path": "/tmp/litellm-a04-result-main-web-types.log",
+      "sha256": "fe9d8af720d3b9978ac207db1d5683c7efc89320a8d21f65c35e6756be48afb5"
+    },
+    "desktopLint": {
+      "path": "/tmp/litellm-a04-result-desktop-lint.log",
+      "sha256": "4ab38f75db700cd998b57adba2013d35b8e313560acaa34f2d155ab14421ab74"
+    },
+    "frontendUnit": {
+      "path": "/tmp/litellm-a04-result-frontend-unit.log",
+      "sha256": "50b2b6d0004a2a1e0d813c1b5e6568ccf446a0cc76966a789d71ca17d68b926a"
+    },
+    "frontendApplicationTypes": {
+      "path": "/tmp/litellm-a04-result-frontend-types.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "frontendBuild": {
+      "path": "/tmp/litellm-a04-result-frontend-build.log",
+      "sha256": "45c73b724fac9bfd2f9b36ea48a60407e7fd8d9f46c3ca8aa1f0a84feead3324"
+    },
+    "desktopFullTest": {
+      "path": "/tmp/litellm-a04-result-desktop-test.log",
+      "sha256": "1b49c85385729edd041ae4bde8228cde543ad0a23796a5ca80f0f4051cf548b6"
+    },
+    "desktopTaskRerun": {
+      "path": "/tmp/litellm-a04-result-desktop-task-regression.log",
+      "sha256": "05cd0b80151a8deed6e062f2486ebea42a5fe21bda43a1399202677dd00746c2"
+    },
+    "desktopRelease": {
+      "path": "/tmp/litellm-a04-result-desktop-release.log",
+      "sha256": "49f31bce06ea2a035b3ee95b3548f018f959f5fc8c19bcfedd2583bffe077088"
+    },
+    "desktopReference": {
+      "path": "/tmp/litellm-a04-result-desktop-reference.log",
+      "sha256": "7287952dfa33075c4ef096df4522ef84d48d9707183b90c0333635b271df7b3d"
+    },
+    "desktopCodexVerifiers": {
+      "path": "/tmp/litellm-a04-result-desktop-verifiers.log",
+      "sha256": "390e46167838742a68e63dc03b23c625827cab63b9641903f7684ebd52382eb9"
+    }
+  },
+  "sources": {
+    "desktop-app/src/main/index.ts": "9e72b30daf2754204cd283e4971353451107ccd2c04258f6f5ba40c778cbdcc9",
+    "desktop-app/src/main/taskExecution/ExecutionIdentity.ts": "fc16f0776e66041c5bce399f47dcaefaa759927585845a94ffd9fcf3979fcab6",
+    "desktop-app/src/main/taskExecution/NativeDiagnosticBootstrap.test.ts": "b9e9850b2d0840ad92596754cae3a0f47518c2d06a51a27abc457a1cd21f3ac7",
+    "desktop-app/src/main/taskExecution/NativeDiagnosticBootstrap.ts": "ce2205de9c74fd93fc682d51a27b702ec2ba0124d4ebf7ad5ebe97129b8a947d",
+    "desktop-app/src/main/taskExecution/NativeDiagnosticCaseExecutor.test.ts": "960e52446fed781aa1165af93614989f4faa224a3c46ead8cc46c3fa2ccfc021",
+    "desktop-app/src/main/taskExecution/NativeDiagnosticCaseExecutor.ts": "c3d80cd12e18ac63a87bf656a898ed227cc223af5abc3ebcdc41067561663576",
+    "desktop-app/src/main/taskExecution/NativeDiagnosticCaseJournal.test.ts": "89f6de2754977984d7c8fe7979b69d61bf8b743ce1d1a12a9bb5966bec444668",
+    "desktop-app/src/main/taskExecution/NativeDiagnosticCaseJournal.ts": "a4cde066252637487e56b0175f7c557cc61f7bcee523b07f229658311b82fd7d",
+    "desktop-app/src/main/taskExecution/NativeDiagnosticCaseProof.ts": "a3544b8acdc0cca4c99f2291370b16032b826e067e91a93b6adeab74b8e148db",
+    "desktop-app/src/main/taskExecution/NativeDiagnosticConfirmation.ts": "e283a33507deffe8814726468e46d2fb17b27679a2471787bee56a19fc0fe999",
+    "desktop-app/src/main/taskExecution/NativeDiagnosticHoldProof.ts": "2c2f73dd60827348ea1a94fe545cb3874e0d73a9eaa021d868aab8c1293b8bc2",
+    "desktop-app/src/main/taskExecution/NativeDiagnosticKeyClaim.test.ts": "44d374574228e28c3323e33045d4f4a6aed5fce525e13a208c03984c3d682f44",
+    "desktop-app/src/main/taskExecution/NativeDiagnosticKeyClaim.ts": "6cd63e2705858b3115dbf89db1341eea5411058b94f95f56d46d98eee5c8411b",
+    "desktop-app/src/main/taskExecution/NativeDiagnosticKeyDelivery.test.ts": "b62f487d32a5fee70cb57202d919322f531cbebaeaae4c51d18d703737c9d1e8",
+    "desktop-app/src/main/taskExecution/NativeDiagnosticKeyDelivery.ts": "527a9738f87d6edb0bb40cdaf655c1753c9fdd1e3acedb0455c7144a8fe0840c",
+    "desktop-app/src/main/taskExecution/NativeDiagnosticOutcomeProof.test.ts": "d1440716f905d41cdd3755a215d2f0e85808695f6ce9b24161148c5c2e83fa32",
+    "desktop-app/src/main/taskExecution/NativeDiagnosticOutcomeProof.ts": "619b503ba427306ba0c968414766547643e69cc80867d4d7a2f9ded3e57c58cb",
+    "desktop-app/src/main/taskExecution/NativeDiagnosticReporter.test.ts": "78eadac31bef7e65285ac3c91a07e50e1b2a2d9cf278fefca112e77aefbd6ba9",
+    "desktop-app/src/main/taskExecution/NativeDiagnosticReporter.ts": "cfe3013199a96b11b8f796151c910f2872741827096292f8a773ba1c1f8e2603",
+    "desktop-app/src/main/taskExecution/NativeDiagnosticResultIdentity.test.ts": "754be5c53dad6a3a9d80a09bae9b53980e71c04c1d2d3abd304cda48a0e1c580",
+    "desktop-app/src/main/taskExecution/NativeDiagnosticRuntime.test.ts": "db337e800fe10f94f396dd9001f4b0e153b9e3103beef51eb9d8a5c1205301cf",
+    "desktop-app/src/main/taskExecution/NativeDiagnosticRuntime.ts": "6d08db9df8ae7306bd7695526f07b99663161f960aa760d146a7e9ca5439f489",
+    "desktop-app/src/main/taskExecution/NativeDiagnosticService.test.ts": "8d7a68787d5583cc93ffa4c240d93c1bda4dfbaab40cc21982615e6c5d009878",
+    "desktop-app/src/main/taskExecution/NativeDiagnosticService.ts": "fd97d3342039b999f347df220d02921b8a70f447b66ed13dac75020e4c0906ff",
+    "desktop-app/src/main/taskExecution/NativeDiagnosticSuiteRunner.test.ts": "e05e9a059a03444fadb1663b5f664a072615441cba1cbe9880dd797d9bb6b8c3",
+    "desktop-app/src/main/taskExecution/NativeDiagnosticSuiteRunner.ts": "97e828e849700ee390038a3598a97dd778605cd93974fd67d724bcdf3838a259",
+    "desktop-app/src/main/taskExecution/NativeDiagnosticSuiteState.ts": "56d13c95e8f44ac18c8315ec7be10e6950ff65c533b2f42076469773d570863d",
+    "desktop-app/src/shared/modelDiagnosticApi.ts": "f02d757b09603a29d0246e77ff754bdd1a3b96d7d1fcc5169884cfa51267a197",
+    "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/EnterpriseGateFilter.java": "61adad162a091ccea89e5b4e88579269ec8b68c778578bdaf02515dda4312531",
+    "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/model/DesktopNativeDiagnosticCaseConfirmationController.java": "71b0912a362e17e137ba93e9530cb719a0b46fdadc99b24729e4a7ed7f0ca4db",
+    "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/model/DesktopNativeDiagnosticCaseConfirmationService.java": "09fec7127cf4c4b34845c5934afeef4627f5f9a44165176c0bdf69cdd217f5c2",
+    "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/model/DesktopNativeDiagnosticResultController.java": "aedc9f4e658088dc5ca450cd7035a11f2606199a1ea2b8d7b1c2e13cdc14447b",
+    "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/model/DesktopNativeDiagnosticResultService.java": "ec3971b49fce3d22c39de1d712913273580a60ce3e6491248c454fb8452b81a9",
+    "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/model/NativeDiagnosticCaseConfirmationProof.java": "3e29f3b2b90e1a75e219b8d243a9593a301bb634fd4abfabf0a3c4c1f52c1b6b",
+    "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/model/NativeDiagnosticSuiteOutcome.java": "653735d61e2a6925c920f6a40c599c7af608fca21ce448a41d9d882a17e811f1",
+    "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/model/NativeModelCheckHandler.java": "e8d29fb2bfe1c1f77202f1fea77ad38decfb2dedae27580d8383791df0c3dd97",
+    "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/model/NativeModelCheckReadService.java": "eb344ce318cd8df45c7ead2ad23031e46b36a83a1ccbdbe81d0cbe901dedb8a1",
+    "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/model/NativeModelDiagnosticPreflightService.java": "0f2429c96875de84435ace0e941c71fc8b89fa50f6888f7cb19e6ddf85c5be1b",
+    "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/model/NativeModelDiagnosticSuite.java": "9b0f5ecf89208c9ec0ec6c459430cdada02c6e8d911ac399d38c3e79eb77e948",
+    "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/EnterpriseContractIT.java": "b7a949db66c4de0d22040e89582e9143f25b7c1ae6503fa61b23a7b258715523",
+    "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/NativeBaselineIT.java": "b3d2b4ae755f630ecc2e0aee281ad80e4b6ba643393163de494a57c002dd2442",
+    "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/model/DesktopNativeDiagnosticCaseConfirmationTest.java": "4943559b65b0e23667641b451d30271689ff92b42a8f22f98cb5103c58e0b094",
+    "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/model/DesktopNativeDiagnosticResultControllerTest.java": "c3cbb21bd37518236451260c3f4ff40bf1ca7accd25482f1ffc77294e7fe7137",
+    "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/model/DesktopNativeDiagnosticResultIT.java": "ea71f44b2e14b9e8d59d9ddfb6074acafbb4ddff107c39fee827c615721a8f08",
+    "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/model/NativeDiagnosticSuiteOutcomeTest.java": "9a7f745edf799b60fb7eb8c393d46ad0f2c7833dcfdf89322aaae80b5cb61d99",
+    "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/model/NativeModelCheckHandlerTest.java": "b326ab32cb8d31ab6f6b52dc0a52403652428a9e6c0871cd3491001f45f20292",
+    "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/model/NativeModelCheckIntentIT.java": "8085a9aaafcb14a76d1557387b29dd074bd38ffedc43468d1487f1604a44b8ba",
+    "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/model/NativeModelDiagnosticPreflightServiceTest.java": "ba0db0eea99084be424f093cc64ea1ff62047d80f6fcb866648c825391fe6045",
+    "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/model/NativeModelDiagnosticSuiteTest.java": "2f064529c93a10a97229709d526f7203c5bbcdb2d4b6a5fb27672c79b2d148f2",
+    "management/database/enterprise/migrations/V011__native_diagnostic_results.sql": "5c175b86811dcb26a5c1a9a395f1e41fae3abc80b31e21e1d071797a8994d3be",
+    "management/frontend/src/api/enterprise/aiTypes.ts": "d7bcfe82521f1b91a47708801c60dc3759342011096f2674f8b640359160512d",
+    "management/frontend/src/pages/admin/ai-catalog/OperationDetail.tsx": "d5767a478bf270d486b993d5f56eb2ef88289dd8ee685f51db1b8da569cf97a4",
+    "management/frontend/tests/fixtures/enterprise.ts": "f87f981e66247f694066d73cb0c3540e55513f42dfbc67089415de2c00319e42",
+    "management/scripts/verify-enterprise-database.sh": "cf8f90d414b4bf1ebdce79684265ebd5e1c33d08bb5bd8c43848a3dabde1c23a",
+    "management/testing/fixtures/native-diagnostic-outcome-v1.json": "d114c4b90843c7d83d60ab49796b917a27104e17bacdae5791739701ab27783f",
+    "docs/specs/litellm-a04-implementation-plan.md": "151e1dfa77081ffcc303bde1447faf472e6df08d3c54c91624bf8f90b40cb61e",
+    "docs/specs/litellm-a04-development-20261021.md": "9679a762b7098046b0d9bd8271533a7c9d7d08a435fea9fb411d9a312035b01e",
+    "docs/specs/litellm-a04-t01-contract-checklist.md": "5d566f26d571e9d19adea4e767e51759889becb20ce7ea49d595477b792c676c",
+    "docs/specs/litellm-management-frontend-design.md": "c3cbb4e66718805f7a0306dca0d8463278f40ab7f0a1e7f9f2fb117b7dc71d09"
+  }
+}

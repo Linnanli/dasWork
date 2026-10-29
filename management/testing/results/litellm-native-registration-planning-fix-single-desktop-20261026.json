@@ -1,0 +1,308 @@
+{
+  "schemaVersion": 1,
+  "generatedAt": "2026-10-26T11:52:28.263946+08:00",
+  "scope": "Targeted single ordinary native SSE on current rebuilt Main and original V2 admission under unchanged deadlines; no key rotation in this diagnostic",
+  "status": "CURRENT_BUILD_SINGLE_REAL_DESKTOP_PASSED",
+  "checks": {
+    "selected10TestsPassed": true,
+    "runtimeAndConfigurationFrozen": true,
+    "productionClassesFrozen": true,
+    "originalContainersExact": true,
+    "testComposeRemoved": true,
+    "oneRealOrdinarySse": true,
+    "sevenDiagnosticCallsSeparatelyCounted": true,
+    "oneOriginalProofAndNoV1Hold": true,
+    "oneCommittedAdmissionAndCount": true,
+    "oneFinishedOriginalRequest": true,
+    "originalGenerationClosedBeforeReload": true,
+    "strictReloadNoModelEffects": true,
+    "desktopTurnAndResourcesClosed": true,
+    "realQualificationAndPermission": true
+  },
+  "run": {
+    "startedAt": "2026-10-26T11:43:33.422091+08:00",
+    "cwd": "/Users/nallylin/Documents/code/dasCowork/management/backend",
+    "command": [
+      "./mvnw",
+      "-o",
+      "-B",
+      "-ntp",
+      "-Pdev,gen,integration-tests",
+      "-pl",
+      "ruoyi-admin",
+      "-am",
+      "verify",
+      "-Dtest=NativeRequestRegistrationControllerTest",
+      "-Dsurefire.failIfNoSpecifiedTests=false",
+      "-Dit.test=NativeDiagnosticWorkbenchIT",
+      "-Dfailsafe.failIfNoSpecifiedTests=false",
+      "-Ddaswork.native.desktop-diagnostic=true",
+      "-Ddaswork.native.desktop-diagnostic-litellm=true",
+      "-Ddaswork.native.desktop-diagnostic-worker=true",
+      "-Ddaswork.native.desktop-diagnostic-compose=true",
+      "-Ddaswork.native.desktop-diagnostic-subjects=true",
+      "-Ddaswork.native.desktop-diagnostic-ingress=true",
+      "-Ddaswork.native.desktop-diagnostic-pid=true",
+      "-Ddaswork.native.desktop-diagnostic-process-profile=true",
+      "-Ddaswork.native.desktop-diagnostic-configuration=true",
+      "-Ddaswork.native.desktop-diagnostic-admission=true",
+      "-Ddaswork.native.desktop-diagnostic-activation=true",
+      "-Ddaswork.native.desktop-diagnostic-employee=true",
+      "-Ddaswork.native.desktop-diagnostic-atomic-admission=true",
+      "-Ddaswork.native.desktop-diagnostic-linux-cli-path=/tmp/litellm-a04-linux-collector-tools-20261022/docker",
+      "-Ddaswork.native.desktop-diagnostic-linux-cli-sha256=6c066cf4c3fe6d7475fef6d708d5daa83bfa16eeed77c901ef6de1046684f741",
+      "-Ddaswork.native.desktop-java.node=/Users/nallylin/.nvm/versions/node/v22.23.2/bin/node",
+      "-Ddaswork.native.desktop-diagnostic-rotation=false",
+      "-Ddaswork.native.desktop-diagnostic-rotation-chain=false",
+      "-Ddaswork.native.admission-profile=true"
+    ],
+    "purpose": "Targeted single-request admission CPU/JDBC/PG wait diagnostic; rotation disabled, original assertions/deadlines retained. R8 registration planning fix V042 on freshly rebuilt current Main/app-server V2: two original five-minute key expiries, two adoptions, three native SSE requests and atomic admissions, closure, automatic cleanup and strict reload; original two-second deadlines and PF08 retained; no paid provider calls",
+    "parentPid": 20666,
+    "mavenPid": 21839,
+    "exitCode": 0,
+    "finishedAt": "2026-10-26T11:48:24.598165+08:00"
+  },
+  "verification": {
+    "runtimeInputs": 2254,
+    "configurationInputs": 50,
+    "inputsUnchanged": true,
+    "configurationInputsUnchanged": true,
+    "productionClasses": 746,
+    "productionClassesSameAsBefore": true,
+    "productionClassesSameAsProofOriginComponents": true,
+    "containersBefore": 28,
+    "containersAfter": 28,
+    "originalContainersPreserved": true,
+    "containerIdsUnchanged": true,
+    "results": [
+      {
+        "name": "org.dromara.web.enterprise.gateway.NativeRequestRegistrationControllerTest",
+        "tests": "9",
+        "failures": "0",
+        "errors": "0",
+        "skipped": "0",
+        "time": "2.754",
+        "timestamp": null,
+        "path": "/tmp/litellm-native-admission-wait-diagnostic-20261026/target-reports/TEST-org.dromara.web.enterprise.gateway.NativeRequestRegistrationControllerTest.xml",
+        "sha256": "1caa94d1ea486836cc5037c926c576f71c7846611fa7638bc75ad0f4590c127a"
+      },
+      {
+        "name": "org.dromara.web.enterprise.gateway.NativeDiagnosticWorkbenchIT",
+        "tests": "1",
+        "failures": "0",
+        "errors": "0",
+        "skipped": "0",
+        "time": "270.458",
+        "timestamp": null,
+        "path": "/tmp/litellm-native-admission-wait-diagnostic-20261026/target-reports/TEST-org.dromara.web.enterprise.gateway.NativeDiagnosticWorkbenchIT.xml",
+        "sha256": "bd043b46da702e7533e7c74dd1c9a02099537ddfcdd4730e7c3fcc33a69c736e"
+      }
+    ],
+    "missingCurrentReports": [],
+    "exitCode": 0,
+    "metadataCorrection": "Initial archive command supplied incorrect test names; original verification retained; added fresh matching XML without changing raw results."
+  },
+  "observedChain": {
+    "ordinarySseRequests": 1,
+    "diagnosticNativeRequests": 7,
+    "mainRequestProofs": 1,
+    "finalAdmissions": 1,
+    "consumedCalls": 1,
+    "requestHolds": [
+      {
+        "id": "2ec1f1bc-3d57-48f9-8bf9-44014ada76e5",
+        "state": "UPSTREAM_FINISHED",
+        "send_claimed_at": "2026-10-26 11:47:42.516753+08",
+        "owner": "{\"taskId\": \"240945aa-35c7-40c9-b877-3ff30611ae93\", \"leaseId\": \"ea60203a-1c5c-4d2e-bf0d-b361d92114db\", \"bindingId\": \"40314d18-8886-4360-8ae5-f5e78e7a093a\", \"expiresAt\": \"2026-10-26T03:49:23.915411Z\", \"publicKey\": \"MCowBQYDK2VwAyEAZz+cUU5envNJ6uECk2WGMetv6HmGejbGV0Qx9rBy+FU=\", \"generation\": \"1\", \"sessionRef\": \"8e393f55-e3de-46c6-8e8e-bde7a69f9e9f\", \"authVersion\": \"1\", \"policyEpoch\": \"5\", \"taskVersion\": \"2\", \"credentialId\": \"900663c8-6cc1-4708-8b37-38f24bf5388c\", \"enterpriseId\": \"cf09a128-81f3-410a-b480-2c407fb5e29c\", \"leaseSequence\": \"1\", \"nativeThreadId\": \"01a17651-dbfb-7720-8116-23ada30243ff\", \"logicalRequestId\": \"aa71c85d-8998-48ec-a277-fad8c2058dbc\", \"processGeneration\": null, \"executionInstanceId\": \"7f95cc48-121a-47cd-b397-1213def52546\", \"proofKeyFingerprint\": \"1441cb1a4ba12125ae334d5938649940031568c046a8151bf2dfd99f871d1988\", \"nativeKeyFingerprint\": \"0e339fadbdeea5dbc545fb64f48b255cc6dc3eefcbbece175c556de4e45ec1a7\"}"
+      }
+    ],
+    "generationStates": [
+      {
+        "task_id": "240945aa-35c7-40c9-b877-3ff30611ae93",
+        "generation": 1,
+        "state": "CLOSED",
+        "native_turn_id": "01a17652-2b31-7a60-9da2-016c791eb3a6"
+      }
+    ],
+    "mainChecks": [
+      {
+        "actualOriginalClosureAcceptedBeforeReload": true
+      },
+      {
+        "actualMainV2RequestProofs": 1,
+        "legacyHoldCalls": 0
+      },
+      {
+        "loginToOriginalWorkbench": true,
+        "backendModelSelectedInOriginalSelector": true,
+        "reloadCreatedNoModelEffects": true
+      }
+    ],
+    "sourceRefreshFailures": []
+  },
+  "admissionProfile": {
+    "transaction": {
+      "kind": "TRANSACTION",
+      "startedAt": "2026-10-26T03:47:41.212744Z",
+      "finishedAt": "2026-10-26T03:47:43.132126Z",
+      "durationMillis": 1919,
+      "thread": "qtp1404708351-52",
+      "postgresBackendPid": 558,
+      "queryCount": 116,
+      "queryMillis": 1515,
+      "threadCpuMillis": 159,
+      "callers": [
+        "org.dromara.web.enterprise.EnterpriseStore.tx:47",
+        "org.dromara.web.enterprise.gateway.NativeRequestAdmissionStore.admit:29",
+        "org.dromara.web.enterprise.gateway.GatewayRequestRegistrationController.admit:39",
+        "org.dromara.web.enterprise.gateway.GatewayServiceFilter.doFilterInternal:22"
+      ],
+      "outcome": "commit"
+    },
+    "waitSamples": 92,
+    "waitStates": [
+      {
+        "state": [
+          "idle in transaction",
+          "Client",
+          "ClientRead"
+        ],
+        "samples": 25
+      },
+      {
+        "state": [
+          "active",
+          null,
+          null
+        ],
+        "samples": 64
+      },
+      {
+        "state": [
+          "idle in transaction",
+          null,
+          null
+        ],
+        "samples": 3
+      }
+    ],
+    "blockers": {}
+  },
+  "interpretation": [
+    "Actual admission succeeded in 1919 ms, close to the original 2-second transport deadline; no stability/percentile conclusion.",
+    "92 sampled PG states had no lock wait; cannot extrapolate this to unprofiled R9/R11.",
+    "Credential setup and all original first-read/ordinary assertions retained."
+  ],
+  "notVerified": [
+    "two natural credential expiries and successor adoption",
+    "complete desktop test suite",
+    "formal licensed enterprise budget and real supplier charging"
+  ],
+  "paidProviderCalls": 0,
+  "artifacts": [
+    {
+      "path": "/tmp/litellm-native-admission-wait-diagnostic-20261026/configuration-inputs-after.json",
+      "sha256": "46ed54b203f277edbf897a0364a26fe0d9b38ea5ba18374592ed571bcf5a4eb0"
+    },
+    {
+      "path": "/tmp/litellm-native-admission-wait-diagnostic-20261026/configuration-inputs-before.json",
+      "sha256": "46ed54b203f277edbf897a0364a26fe0d9b38ea5ba18374592ed571bcf5a4eb0"
+    },
+    {
+      "path": "/tmp/litellm-native-admission-wait-diagnostic-20261026/containers-after.txt",
+      "sha256": "ade8d8efe67148ab90c9c911ef50c46bd1c9fc25f662ddd07c624e26a2057cca"
+    },
+    {
+      "path": "/tmp/litellm-native-admission-wait-diagnostic-20261026/containers-before.txt",
+      "sha256": "ade8d8efe67148ab90c9c911ef50c46bd1c9fc25f662ddd07c624e26a2057cca"
+    },
+    {
+      "path": "/tmp/litellm-native-admission-wait-diagnostic-20261026/inputs-after.json",
+      "sha256": "e339eeffc1bebba00e91f61f1032a79b25171bfeb0b607bbd1de0572b614b2c4"
+    },
+    {
+      "path": "/tmp/litellm-native-admission-wait-diagnostic-20261026/inputs-before.json",
+      "sha256": "e339eeffc1bebba00e91f61f1032a79b25171bfeb0b607bbd1de0572b614b2c4"
+    },
+    {
+      "path": "/tmp/litellm-native-admission-wait-diagnostic-20261026/live-progress-sampler.jsonl",
+      "sha256": "73c2ff8caf141de85cb4c52a3a5a61248f7f2b6667329801369b4ad6bdb77f24"
+    },
+    {
+      "path": "/tmp/litellm-native-admission-wait-diagnostic-20261026/live-progress.jsonl",
+      "sha256": "541dfb06346b1f7f3439ba0d998370848f5c891ce412021b4817b61bc35bd213"
+    },
+    {
+      "path": "/tmp/litellm-native-admission-wait-diagnostic-20261026/maven.log",
+      "sha256": "49cb60a5b38fb85b6d3795dbdda9cad382d360d70fcb618206d8255ff20f832e"
+    },
+    {
+      "path": "/tmp/litellm-native-admission-wait-diagnostic-20261026/postgres-waits-live.jsonl",
+      "sha256": "9f21dc295d79c241e9b634791b2f58fce6c766cd1909d01066936062e1de1007"
+    },
+    {
+      "path": "/tmp/litellm-native-admission-wait-diagnostic-20261026/postgres-waits.jsonl",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "/tmp/litellm-native-admission-wait-diagnostic-20261026/production-classes-before.json",
+      "sha256": "e1ca22b5fec4912327597239e707102dfe8981220eaf664dea7c22262af52887"
+    },
+    {
+      "path": "/tmp/litellm-native-admission-wait-diagnostic-20261026/production-classes.json",
+      "sha256": "e1ca22b5fec4912327597239e707102dfe8981220eaf664dea7c22262af52887"
+    },
+    {
+      "path": "/tmp/litellm-native-admission-wait-diagnostic-20261026/run.json",
+      "sha256": "d7760c226852706ddb096490a52a24bd0e1d0b645aa11d98c9db040e2575084a"
+    },
+    {
+      "path": "/tmp/litellm-native-admission-wait-diagnostic-20261026/target-reports/TEST-org.dromara.web.enterprise.gateway.NativeDiagnosticWorkbenchIT.xml",
+      "sha256": "bd043b46da702e7533e7c74dd1c9a02099537ddfcdd4730e7c3fcc33a69c736e"
+    },
+    {
+      "path": "/tmp/litellm-native-admission-wait-diagnostic-20261026/target-reports/TEST-org.dromara.web.enterprise.gateway.NativeRequestRegistrationControllerTest.xml",
+      "sha256": "1caa94d1ea486836cc5037c926c576f71c7846611fa7638bc75ad0f4590c127a"
+    },
+    {
+      "path": "/tmp/litellm-native-admission-wait-diagnostic-20261026/target-reports/failsafe-summary.xml",
+      "sha256": "e0c771ee18c8d1143b6dae097cf32756c21852d1afa0ba39f0c991d6beb0f3c3"
+    },
+    {
+      "path": "/tmp/litellm-native-admission-wait-diagnostic-20261026/target-reports/native-diagnostic-workbench-credential-setup.json",
+      "sha256": "88d70d137827141c5f9d84b55ace120462497ba99709c916d18025a05e0e81e0"
+    },
+    {
+      "path": "/tmp/litellm-native-admission-wait-diagnostic-20261026/target-reports/native-diagnostic-workbench-employee-chat-node.json",
+      "sha256": "a6696ab2cc47beb757a4ccae05cbc615165bc907caa4ee048987649ba25f46a1"
+    },
+    {
+      "path": "/tmp/litellm-native-admission-wait-diagnostic-20261026/target-reports/native-diagnostic-workbench-employee-chat-node.log",
+      "sha256": "a6696ab2cc47beb757a4ccae05cbc615165bc907caa4ee048987649ba25f46a1"
+    },
+    {
+      "path": "/tmp/litellm-native-admission-wait-diagnostic-20261026/target-reports/native-diagnostic-workbench-employee-cleanup.json",
+      "sha256": "68a04218ca7495a70bc5c57ce88066c26191c47cdce1c96b9207f0b49c65de03"
+    },
+    {
+      "path": "/tmp/litellm-native-admission-wait-diagnostic-20261026/target-reports/native-diagnostic-workbench-employee-node.json",
+      "sha256": "0a38dd549f3915074226b88f614bb60f41e339f778039d4fc2a3f19d765bea95"
+    },
+    {
+      "path": "/tmp/litellm-native-admission-wait-diagnostic-20261026/target-reports/native-diagnostic-workbench-employee-node.log",
+      "sha256": "266d4efcc4d83c3a07aa6ae468856e4a227dcc57daa6a1532da4c909ef706ccf"
+    },
+    {
+      "path": "/tmp/litellm-native-admission-wait-diagnostic-20261026/target-reports/native-diagnostic-workbench-employee.json",
+      "sha256": "7db3cd563f84474340b9c7cf394aba8e289df6b43132ff787bcd26af66af1ea4"
+    },
+    {
+      "path": "/tmp/litellm-native-admission-wait-diagnostic-20261026/verification-before-test-name-correction.json",
+      "sha256": "74e65ed184dc324d4fe85397406b20e16134751f6988419997f6243265a703e4"
+    },
+    {
+      "path": "/tmp/litellm-native-admission-wait-diagnostic-20261026/verification.json",
+      "sha256": "1dce2e1f8dd6af821283828a6c18484c73b56b57732953f827fc7387fe1db3c1"
+    }
+  ]
+}

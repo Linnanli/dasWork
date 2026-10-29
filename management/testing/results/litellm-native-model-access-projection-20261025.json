@@ -1,0 +1,163 @@
+{
+  "schemaVersion": 1,
+  "date": "2026-10-25",
+  "status": "COMPONENT_PASS_FULL_PLAN_OPEN",
+  "goal": "按照litellm-a04-implementation-plan.md计划完成开发",
+  "scope": [
+    "PF01 D01 snapshot projection component",
+    "PF02 controlled native Team update and exact Key block/cleanup adapter",
+    "single-worker native auth/cache behavior"
+  ],
+  "environment": {
+    "coreSourceCommit": "246c0e126b6ef09654af058a9f0cb966ad78c18d",
+    "enterpriseTarget": "0.1.76",
+    "nativeProfile": "isolated fixed-source overlay, test-only simulated license",
+    "nativeImage": "daswork/litellm-native-source-contract:246c0e12",
+    "nativeImageId": "sha256:516d2342b735e60b327da1aca79a535305e17f3a21e325134e5e950a57c646e9",
+    "policyTestImage": "daswork/litellm-native-policy:246c0e12-renewed-execution-v1",
+    "policyTestImageId": "sha256:779b307fd8395c0603358670d7187bb258bc48a0875efe2cae3f2b2713d4d92b",
+    "policySource": "read-only mounted current workspace, not a deployed replacement image",
+    "nativeWorkers": 1,
+    "nativeModelResponse": "explicit LiteLLM mock_response with api_base http://127.0.0.1:1",
+    "supplierCalls": 0,
+    "formalLicenseAcceptance": false,
+    "formalCnyOrEnterpriseBudgetAcceptance": false,
+    "desktopOrMainEvidence": false,
+    "composeRedeployed": false
+  },
+  "finalTests": {
+    "javaUnit": {
+      "tests": 53,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "classes": {
+        "NativeModelPermissionProjectionTest": 7,
+        "ModelGrantEvaluatorTest": 2,
+        "NativeModelAccessContractTest": 3,
+        "NativeV1ContractsTest": 4,
+        "NativeV1AdminAdapterTest": 37
+      }
+    },
+    "pythonPolicy": {
+      "tests": 69,
+      "failures": 0,
+      "modules": [
+        "test_process",
+        "test_app",
+        "test_startup",
+        "test_policy"
+      ],
+      "network": "none"
+    },
+    "nativeIntegration": {
+      "tests": 1,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "test": "NativeV1EnterpriseDevelopmentIT#nativeTeamAndKeyRestrictionsRejectWarmKeysImmediatelyOnTheServingWorker",
+      "assertedRequests": 8
+    }
+  },
+  "assertedNativeCases": [
+    "both exact-route keys succeed to warm authentication cache",
+    "key A cannot call model B even when team permits both",
+    "team narrowed to B rejects already-warm key A immediately",
+    "key B remains usable after narrowing",
+    "empty D01 blocks team without models=[]",
+    "key A blocked by its exact stored fingerprint",
+    "restoring team scope does not revive blocked key A",
+    "unaffected key B remains usable after team restoration"
+  ],
+  "failureHistory": [
+    {
+      "log": "litellm-model-access-process-20261025.log",
+      "tests": 27,
+      "failures": 1,
+      "cause": "New outer ingress route did not yet require private master; downstream was an explicit fixture, not native authentication.",
+      "resolution": "Added private master boundary before unchanged native authentication; subsequent 27 and 69 tests passed."
+    },
+    {
+      "log": "litellm-model-access-final-20261025.log",
+      "tests": 53,
+      "failures": 1,
+      "cause": "Source was modified while javac was running, leaving old Batch bytecode without version/duplicate guards.",
+      "resolution": "Stopped source edits, triggered recompilation; javap showed Source.equals and HashSet.add, final 53 tests passed."
+    }
+  ],
+  "limitations": [
+    "Projection has no persisted desired/effective state or outbox consumer yet.",
+    "Adapter callers still need durable per-target write ownership and reconciliation.",
+    "No full department/user/existing/pending/rotating Key synchronization workflow.",
+    "Single-worker hot-cache denial does not prove fleet-wide cache invalidation or ACK.",
+    "No pending-Main revocation, restart, partial-failure or multi-worker proof.",
+    "Dynamic qualification expiry must still be checked for the selected model; calculated projection is not permanent runtime qualification.",
+    "Old per-request D01 and independent send-claim flow remain until replacement is complete.",
+    "PF03-PF08 and original L01-L23 gaps remain open."
+  ],
+  "sourceSha256": {
+    "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/gateway/NativeModelAccessContract.java": "9efde01e3b03666b5090c47995d5402d139fe1720064539d8149d9bb7f3c371d",
+    "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/gateway/NativeV1AdminAdapter.java": "eac81dcd7f6f9ccbf1e77be3a45e86c0c093ab2a0540bcb6f245cc22288e5f6b",
+    "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/model/NativeModelPermissionProjection.java": "e8e7d3d6b53c352650268c541908f9983cd01434579769263d5288652984dd99",
+    "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/gateway/NativeModelAccessContractTest.java": "7c695b18b465c11e5bc12bb57f8eab9fb56c4db11311e818edb87889f5309974",
+    "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/gateway/NativeV1AdminAdapterTest.java": "cb219b97631ca780a5924bfb46bd73a80ffb26c6a3ab36136815a15816e95ecc",
+    "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/gateway/NativeV1EnterpriseDevelopmentIT.java": "0cb9283b2d3b3087a250d19a7881410c579663a9e8d69ebba2c3a36b4a34b2f1",
+    "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/model/NativeModelPermissionProjectionTest.java": "b715c568ccfabeb26efd44e4fe18a14b0beee7bedbd0340ae215d8fd76ed1d6e",
+    "management/litellm-runtime/native-policy-v1/daswork_native_policy/process.py": "d7f20a20b0df89673872d4a05e2ae40f4776f169d008d489669b2bbb3cbaf001",
+    "management/litellm-runtime/native-policy-v1/tests/test_process.py": "16df9a7d57ca03c550f4947d5f717d1863d60da7808c99996ce49f2036c2d433"
+  },
+  "logs": {
+    "litellm-model-access-unit-20261025.log": {
+      "localPath": "/tmp/litellm-model-access-unit-20261025.log",
+      "sha256": "5d407a2371632ce1558bce3253ff3fed1cfc5758824beabc2bf3609a445c7980"
+    },
+    "litellm-model-access-process-20261025.log": {
+      "localPath": "/tmp/litellm-model-access-process-20261025.log",
+      "sha256": "654ceda01bb49a94b4af0a099274cb685f4b424bbc4d3cf63dbafff18e056cf4"
+    },
+    "litellm-model-access-process-r2-20261025.log": {
+      "localPath": "/tmp/litellm-model-access-process-r2-20261025.log",
+      "sha256": "b1d12f47c997c0177b96f5f6d1191774d2470b19994aa458c07fbeab24f1979b"
+    },
+    "litellm-model-access-native-20261025.log": {
+      "localPath": "/tmp/litellm-model-access-native-20261025.log",
+      "sha256": "b51e9f16dc81a3bdadbec52dc53dc17366ac7b5ff6e2d48f5df9809d78c7aacd"
+    },
+    "litellm-model-access-unit-r2-20261025.log": {
+      "localPath": "/tmp/litellm-model-access-unit-r2-20261025.log",
+      "sha256": "db523731bca4cd3e7d8c777950842acb40bc48419cbc074682dc4f794417e446"
+    },
+    "litellm-model-access-final-20261025.log": {
+      "localPath": "/tmp/litellm-model-access-final-20261025.log",
+      "sha256": "9bae67e49504a233727d65fb81c8d3718070171bfc4eb91a9b8cf700164efabc"
+    },
+    "litellm-model-access-final-r2-20261025.log": {
+      "localPath": "/tmp/litellm-model-access-final-r2-20261025.log",
+      "sha256": "35dcc127902d6df2d1093db116e66a4994e481cc6119ee8e4de6c032b55bd084"
+    },
+    "litellm-model-access-policy-final-20261025.log": {
+      "localPath": "/tmp/litellm-model-access-policy-final-20261025.log",
+      "sha256": "aa5a55f4d00a597c94d13c707c3ca4a8ab7ada3a25f6f4aa75b1cfd35fe55fb7"
+    }
+  },
+  "resourceAudit": {
+    "status": "PASS_RECORDED_CONTAINERS_ABSENT",
+    "observedAt": "2026-10-25T03:25:56.476879+00:00",
+    "scope": "read-only docker ps -a of recorded native/PG/auxiliary IDs and org.daswork.validation=pf-access-20261025 label; no audit or deletion of unrelated resources",
+    "remainingContainers": [],
+    "recordedContainerIds": [
+      "e9c2a3539ef946bfc1eba5def0adaacd4bf0fbda77bd7e7bcb8a17ead3ae77cc",
+      "255b589863722ee523f9e20937ea5c96b80f68cc1212d3aa3d23536d6bb178bc",
+      "3307fdc2044b5ccf7881755c9213e8e1ec99f720a76ceb35e2664298bd93a27f",
+      "e0e6a8123bf803d93ac134b40c0715f8725496c2f7cd0caf7ef8fe0e3121ae05",
+      "de67012ee0eb9a22c7870b6aa992617bc01d03c91939e780934242ba77607d8f"
+    ]
+  },
+  "artifactChecks": {
+    "markdownFiles": 4,
+    "localLinksChecked": 134,
+    "brokenLinks": 0,
+    "sourceHashesMatch": true,
+    "versionGuardBytecodeVerified": true
+  }
+}

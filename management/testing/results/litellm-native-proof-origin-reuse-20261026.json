@@ -1,0 +1,580 @@
+{
+  "schemaVersion": 1,
+  "generatedAt": "2026-10-25T23:34:26.181372+00:00",
+  "status": "COMPONENT_V2_FRESH_PROOF_ORIGIN_REUSE_AND_COMMIT_REGRESSIONS_PASSED",
+  "scope": "PF05 duplicate locked Desktop-origin reads inside V2 activation checks only",
+  "decision": {
+    "changedProductionInputs": [
+      "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/execution/ExecutionInstanceService.java",
+      "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/execution/NativeTurnActivationService.java"
+    ],
+    "freshSessionAndProofChecksPerPass": true,
+    "entryAndBeforeCommitPassesRetained": true,
+    "noCrossTransactionCache": true,
+    "existingVoidProofApiPreserved": true,
+    "v1ActivationUsesOriginalPath": true,
+    "rootControlAndOriginLocksRetained": true,
+    "deadlinesAndTaskCountersUnchanged": true
+  },
+  "rounds": {
+    "baseline": {
+      "run": {
+        "startedAt": "2026-10-26T07:20:37.527339+08:00",
+        "cwd": "/Users/nallylin/Documents/code/dasCowork/management/backend",
+        "command": [
+          "./mvnw",
+          "-o",
+          "-B",
+          "-ntp",
+          "-Pdev,gen,integration-tests",
+          "-pl",
+          "ruoyi-admin",
+          "-am",
+          "verify",
+          "-Dtest=NativeRequestRegistrationControllerTest",
+          "-Dsurefire.failIfNoSpecifiedTests=false",
+          "-Dit.test=NativeTurnActivationIT#businessAtomicAdmissionQueryObservation+businessAtomicAdmissionCandidatePermissionQueryObservation+businessAtomicAdmissionCurrentWithdrawalRollsBackEveryNewFact+businessAtomicAdmissionLateWithdrawalAfterActivationRollsBackTheEntireAdmission+businessAtomicAdmissionBeforeCommitQualificationFailureRollsBackCountActivationAndSend",
+          "-Dfailsafe.failIfNoSpecifiedTests=false"
+        ],
+        "purpose": "PF05 fresh proof-origin reuse baseline: actual committing JDBC first/candidate samples and current/late withdrawal including account disablement; production unchanged",
+        "parentPid": 64257,
+        "mavenPid": 65393,
+        "exitCode": 0,
+        "finishedAt": "2026-10-26T07:23:42.752437+08:00"
+      },
+      "verification": {
+        "runtimeInputs": 2251,
+        "configurationInputs": 50,
+        "inputsUnchanged": true,
+        "configurationInputsUnchanged": true,
+        "productionClasses": 746,
+        "containersBefore": 28,
+        "containersAfter": 28,
+        "originalContainersPreserved": true,
+        "containerIdsUnchanged": true,
+        "results": [
+          {
+            "name": "org.dromara.web.enterprise.gateway.NativeRequestRegistrationControllerTest",
+            "tests": "9",
+            "failures": "0",
+            "errors": "0",
+            "skipped": "0",
+            "time": "2.977",
+            "timestamp": null,
+            "path": "/tmp/litellm-native-proof-origin-baseline-r1-20261026/target-reports/TEST-org.dromara.web.enterprise.gateway.NativeRequestRegistrationControllerTest.xml",
+            "sha256": "dee0946319a42a44e7e94beb181869e317819708ccdf3f9df31e802bc0dfe0f3"
+          },
+          {
+            "name": "org.dromara.web.enterprise.gateway.NativeTurnActivationIT",
+            "tests": "20",
+            "failures": "0",
+            "errors": "0",
+            "skipped": "0",
+            "time": "140.489",
+            "timestamp": null,
+            "path": "/tmp/litellm-native-proof-origin-baseline-r1-20261026/target-reports/TEST-org.dromara.web.enterprise.gateway.NativeTurnActivationIT.xml",
+            "sha256": "8cd19a060b9a29c3ce5cb59767a1335fa6121fcb5e463df7ed247478eb853540"
+          }
+        ],
+        "missingCurrentReports": [],
+        "exitCode": 0
+      },
+      "testCounts": {
+        "tests": 29,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      }
+    },
+    "optimized": {
+      "run": {
+        "startedAt": "2026-10-26T07:24:36.751918+08:00",
+        "cwd": "/Users/nallylin/Documents/code/dasCowork/management/backend",
+        "command": [
+          "./mvnw",
+          "-o",
+          "-B",
+          "-ntp",
+          "-Pdev,gen,integration-tests",
+          "-pl",
+          "ruoyi-admin",
+          "-am",
+          "verify",
+          "-Dtest=NativeRequestRegistrationControllerTest",
+          "-Dsurefire.failIfNoSpecifiedTests=false",
+          "-Dit.test=NativeTurnActivationIT#businessAtomicAdmission*+businessRegistration*+businessBootstrapRejectsUnknownOrExpiredMainProof+businessBootstrapRejectsAProofBelongingToAnotherActualSession+businessBootstrapRejectsRevokedSession+businessBootstrapRejectsChangedAccountAuthenticationVersion+businessAuthorityUsesRealPgScopeAndMainConfirmationWithoutIndependentProof+businessAuthorityRetainsFirstSignedVersionAndCountsEachHttpRequestOnce+businessAuthorityRejectsRevokedSessionAtConfirmation+businessAuthorityRejectsGrantWithdrawalAfterConfirmation+businessSuccessorChainDiscoverySupportsTwoCandidatesWithoutGrantingSend+businessV2SentGoal*",
+          "-Dfailsafe.failIfNoSpecifiedTests=false"
+        ],
+        "purpose": "PF05 V2 reuse one fresh locked Desktop origin per activation pass; preserve entry/final proof, expired/foreign/revoked origins, legacy authority, registration, concurrency, UNKNOWN, candidate and Goal regressions",
+        "parentPid": 79285,
+        "mavenPid": 79686,
+        "exitCode": 0,
+        "finishedAt": "2026-10-26T07:33:50.707529+08:00"
+      },
+      "verification": {
+        "runtimeInputs": 2251,
+        "configurationInputs": 50,
+        "inputsUnchanged": true,
+        "configurationInputsUnchanged": true,
+        "productionClasses": 746,
+        "containersBefore": 28,
+        "containersAfter": 28,
+        "originalContainersPreserved": true,
+        "containerIdsUnchanged": true,
+        "results": [
+          {
+            "name": "org.dromara.web.enterprise.gateway.NativeRequestRegistrationControllerTest",
+            "tests": "9",
+            "failures": "0",
+            "errors": "0",
+            "skipped": "0",
+            "time": "2.723",
+            "timestamp": null,
+            "path": "/tmp/litellm-native-proof-origin-optimized-r1-20261026/target-reports/TEST-org.dromara.web.enterprise.gateway.NativeRequestRegistrationControllerTest.xml",
+            "sha256": "310b2dde8a282fb9fd5fddc3308eed894093c40782702feeceb7f5a551b441b7"
+          },
+          {
+            "name": "org.dromara.web.enterprise.gateway.NativeTurnActivationIT",
+            "tests": "63",
+            "failures": "0",
+            "errors": "0",
+            "skipped": "0",
+            "time": "495.797",
+            "timestamp": null,
+            "path": "/tmp/litellm-native-proof-origin-optimized-r1-20261026/target-reports/TEST-org.dromara.web.enterprise.gateway.NativeTurnActivationIT.xml",
+            "sha256": "f011b74463d12b8e882f9e47e6e15d4fd2047e38100a0846e5a537bfed41d70b"
+          }
+        ],
+        "missingCurrentReports": [],
+        "exitCode": 0
+      },
+      "testCounts": {
+        "tests": 72,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      }
+    }
+  },
+  "observations": {
+    "firstActivation": {
+      "beforeQueryCounts": [
+        82,
+        82,
+        82
+      ],
+      "afterQueryCounts": [
+        78,
+        78,
+        78
+      ],
+      "jdbcReductionPerSample": [
+        4,
+        4,
+        4
+      ],
+      "samples": {
+        "baseline": [
+          {
+            "duplicateMaySend": false,
+            "sqlTextOrParametersRecorded": false,
+            "nativePermissionEffectivenessFixture": true,
+            "consumedCalls": 1,
+            "sample": 1,
+            "transaction": {
+              "kind": "TRANSACTION",
+              "startedAt": "2026-10-25T23:21:46.154152Z",
+              "finishedAt": "2026-10-25T23:21:46.488368Z",
+              "durationMillis": 334,
+              "thread": "main",
+              "postgresBackendPid": 533,
+              "queryCount": 82,
+              "queryMillis": 259,
+              "callers": [
+                "org.dromara.web.enterprise.EnterpriseStore.tx:47",
+                "org.dromara.web.enterprise.gateway.NativeRequestAdmissionStore.admit:29",
+                "org.dromara.web.enterprise.gateway.NativeTurnActivationIT.businessAtomicAdmissionQueryObservation:3503"
+              ],
+              "outcome": "commit"
+            },
+            "qualificationFixture": true,
+            "actualSupplierCalls": 0,
+            "firstActivation": true
+          },
+          {
+            "duplicateMaySend": false,
+            "sqlTextOrParametersRecorded": false,
+            "nativePermissionEffectivenessFixture": true,
+            "consumedCalls": 1,
+            "sample": 2,
+            "transaction": {
+              "kind": "TRANSACTION",
+              "startedAt": "2026-10-25T23:21:51.614299Z",
+              "finishedAt": "2026-10-25T23:21:51.907527Z",
+              "durationMillis": 293,
+              "thread": "main",
+              "postgresBackendPid": 1007,
+              "queryCount": 82,
+              "queryMillis": 233,
+              "callers": [
+                "org.dromara.web.enterprise.EnterpriseStore.tx:47",
+                "org.dromara.web.enterprise.gateway.NativeRequestAdmissionStore.admit:29",
+                "org.dromara.web.enterprise.gateway.NativeTurnActivationIT.businessAtomicAdmissionQueryObservation:3503"
+              ],
+              "outcome": "commit"
+            },
+            "qualificationFixture": true,
+            "actualSupplierCalls": 0,
+            "firstActivation": true
+          },
+          {
+            "duplicateMaySend": false,
+            "sqlTextOrParametersRecorded": false,
+            "nativePermissionEffectivenessFixture": true,
+            "consumedCalls": 1,
+            "sample": 3,
+            "transaction": {
+              "kind": "TRANSACTION",
+              "startedAt": "2026-10-25T23:21:56.945845Z",
+              "finishedAt": "2026-10-25T23:21:57.203737Z",
+              "durationMillis": 257,
+              "thread": "main",
+              "postgresBackendPid": 1480,
+              "queryCount": 82,
+              "queryMillis": 205,
+              "callers": [
+                "org.dromara.web.enterprise.EnterpriseStore.tx:47",
+                "org.dromara.web.enterprise.gateway.NativeRequestAdmissionStore.admit:29",
+                "org.dromara.web.enterprise.gateway.NativeTurnActivationIT.businessAtomicAdmissionQueryObservation:3503"
+              ],
+              "outcome": "commit"
+            },
+            "qualificationFixture": true,
+            "actualSupplierCalls": 0,
+            "firstActivation": true
+          }
+        ],
+        "optimized": [
+          {
+            "transaction": {
+              "kind": "TRANSACTION",
+              "startedAt": "2026-10-25T23:26:45.710326Z",
+              "finishedAt": "2026-10-25T23:26:46.062470Z",
+              "durationMillis": 352,
+              "thread": "main",
+              "postgresBackendPid": 3853,
+              "queryCount": 78,
+              "queryMillis": 295,
+              "callers": [
+                "org.dromara.web.enterprise.EnterpriseStore.tx:47",
+                "org.dromara.web.enterprise.gateway.NativeRequestAdmissionStore.admit:29",
+                "org.dromara.web.enterprise.gateway.NativeTurnActivationIT.businessAtomicAdmissionQueryObservation:3503"
+              ],
+              "outcome": "commit"
+            },
+            "qualificationFixture": true,
+            "actualSupplierCalls": 0,
+            "firstActivation": true,
+            "duplicateMaySend": false,
+            "sqlTextOrParametersRecorded": false,
+            "nativePermissionEffectivenessFixture": true,
+            "consumedCalls": 1,
+            "sample": 1
+          },
+          {
+            "transaction": {
+              "kind": "TRANSACTION",
+              "startedAt": "2026-10-25T23:26:51.293879Z",
+              "finishedAt": "2026-10-25T23:26:51.570290Z",
+              "durationMillis": 276,
+              "thread": "main",
+              "postgresBackendPid": 4327,
+              "queryCount": 78,
+              "queryMillis": 219,
+              "callers": [
+                "org.dromara.web.enterprise.EnterpriseStore.tx:47",
+                "org.dromara.web.enterprise.gateway.NativeRequestAdmissionStore.admit:29",
+                "org.dromara.web.enterprise.gateway.NativeTurnActivationIT.businessAtomicAdmissionQueryObservation:3503"
+              ],
+              "outcome": "commit"
+            },
+            "qualificationFixture": true,
+            "actualSupplierCalls": 0,
+            "firstActivation": true,
+            "duplicateMaySend": false,
+            "sqlTextOrParametersRecorded": false,
+            "nativePermissionEffectivenessFixture": true,
+            "consumedCalls": 1,
+            "sample": 2
+          },
+          {
+            "transaction": {
+              "kind": "TRANSACTION",
+              "startedAt": "2026-10-25T23:26:56.185971Z",
+              "finishedAt": "2026-10-25T23:26:56.491857Z",
+              "durationMillis": 305,
+              "thread": "main",
+              "postgresBackendPid": 4801,
+              "queryCount": 78,
+              "queryMillis": 224,
+              "callers": [
+                "org.dromara.web.enterprise.EnterpriseStore.tx:47",
+                "org.dromara.web.enterprise.gateway.NativeRequestAdmissionStore.admit:29",
+                "org.dromara.web.enterprise.gateway.NativeTurnActivationIT.businessAtomicAdmissionQueryObservation:3503"
+              ],
+              "outcome": "commit"
+            },
+            "qualificationFixture": true,
+            "actualSupplierCalls": 0,
+            "firstActivation": true,
+            "duplicateMaySend": false,
+            "sqlTextOrParametersRecorded": false,
+            "nativePermissionEffectivenessFixture": true,
+            "consumedCalls": 1,
+            "sample": 3
+          }
+        ]
+      }
+    },
+    "candidateAdoption": {
+      "beforeQueryCounts": [
+        106,
+        106,
+        106
+      ],
+      "afterQueryCounts": [
+        102,
+        102,
+        102
+      ],
+      "jdbcReductionPerSample": [
+        4,
+        4,
+        4
+      ],
+      "samples": {
+        "baseline": [
+          {
+            "permissionIngressChecks": 1,
+            "duplicateMaySend": false,
+            "permissionGateProduction": true,
+            "sample": 1,
+            "actualSupplierCalls": 0,
+            "qualificationFixture": true,
+            "nativeAuthenticationObservationFixture": true,
+            "transaction": {
+              "kind": "TRANSACTION",
+              "startedAt": "2026-10-25T23:23:18.637980Z",
+              "finishedAt": "2026-10-25T23:23:19.166394Z",
+              "durationMillis": 528,
+              "thread": "main",
+              "postgresBackendPid": 8597,
+              "queryCount": 106,
+              "queryMillis": 400,
+              "callers": [
+                "org.dromara.web.enterprise.EnterpriseStore.tx:47",
+                "org.dromara.web.enterprise.gateway.NativeRequestAdmissionStore.admit:29",
+                "org.dromara.web.enterprise.gateway.NativeTurnActivationIT.businessAtomicAdmissionCandidatePermissionQueryObservation:3595"
+              ],
+              "outcome": "commit"
+            }
+          },
+          {
+            "permissionIngressChecks": 1,
+            "duplicateMaySend": false,
+            "permissionGateProduction": true,
+            "sample": 2,
+            "actualSupplierCalls": 0,
+            "qualificationFixture": true,
+            "nativeAuthenticationObservationFixture": true,
+            "transaction": {
+              "kind": "TRANSACTION",
+              "startedAt": "2026-10-25T23:23:28.181171Z",
+              "finishedAt": "2026-10-25T23:23:28.666579Z",
+              "durationMillis": 485,
+              "thread": "main",
+              "postgresBackendPid": 9074,
+              "queryCount": 106,
+              "queryMillis": 376,
+              "callers": [
+                "org.dromara.web.enterprise.EnterpriseStore.tx:47",
+                "org.dromara.web.enterprise.gateway.NativeRequestAdmissionStore.admit:29",
+                "org.dromara.web.enterprise.gateway.NativeTurnActivationIT.businessAtomicAdmissionCandidatePermissionQueryObservation:3595"
+              ],
+              "outcome": "commit"
+            }
+          },
+          {
+            "permissionIngressChecks": 1,
+            "duplicateMaySend": false,
+            "permissionGateProduction": true,
+            "sample": 3,
+            "actualSupplierCalls": 0,
+            "qualificationFixture": true,
+            "nativeAuthenticationObservationFixture": true,
+            "transaction": {
+              "kind": "TRANSACTION",
+              "startedAt": "2026-10-25T23:23:38.262660Z",
+              "finishedAt": "2026-10-25T23:23:38.953399Z",
+              "durationMillis": 690,
+              "thread": "main",
+              "postgresBackendPid": 9550,
+              "queryCount": 106,
+              "queryMillis": 537,
+              "callers": [
+                "org.dromara.web.enterprise.EnterpriseStore.tx:47",
+                "org.dromara.web.enterprise.gateway.NativeRequestAdmissionStore.admit:29",
+                "org.dromara.web.enterprise.gateway.NativeTurnActivationIT.businessAtomicAdmissionCandidatePermissionQueryObservation:3595"
+              ],
+              "outcome": "commit"
+            }
+          }
+        ],
+        "optimized": [
+          {
+            "nativeAuthenticationObservationFixture": true,
+            "transaction": {
+              "kind": "TRANSACTION",
+              "startedAt": "2026-10-25T23:31:51.113775Z",
+              "finishedAt": "2026-10-25T23:31:51.588292Z",
+              "durationMillis": 474,
+              "thread": "main",
+              "postgresBackendPid": 24868,
+              "queryCount": 102,
+              "queryMillis": 370,
+              "callers": [
+                "org.dromara.web.enterprise.EnterpriseStore.tx:47",
+                "org.dromara.web.enterprise.gateway.NativeRequestAdmissionStore.admit:29",
+                "org.dromara.web.enterprise.gateway.NativeTurnActivationIT.businessAtomicAdmissionCandidatePermissionQueryObservation:3595"
+              ],
+              "outcome": "commit"
+            },
+            "permissionIngressChecks": 1,
+            "duplicateMaySend": false,
+            "permissionGateProduction": true,
+            "sample": 1,
+            "actualSupplierCalls": 0,
+            "qualificationFixture": true
+          },
+          {
+            "nativeAuthenticationObservationFixture": true,
+            "transaction": {
+              "kind": "TRANSACTION",
+              "startedAt": "2026-10-25T23:32:02.441311Z",
+              "finishedAt": "2026-10-25T23:32:02.946923Z",
+              "durationMillis": 505,
+              "thread": "main",
+              "postgresBackendPid": 25353,
+              "queryCount": 102,
+              "queryMillis": 392,
+              "callers": [
+                "org.dromara.web.enterprise.EnterpriseStore.tx:47",
+                "org.dromara.web.enterprise.gateway.NativeRequestAdmissionStore.admit:29",
+                "org.dromara.web.enterprise.gateway.NativeTurnActivationIT.businessAtomicAdmissionCandidatePermissionQueryObservation:3595"
+              ],
+              "outcome": "commit"
+            },
+            "permissionIngressChecks": 1,
+            "duplicateMaySend": false,
+            "permissionGateProduction": true,
+            "sample": 2,
+            "actualSupplierCalls": 0,
+            "qualificationFixture": true
+          },
+          {
+            "nativeAuthenticationObservationFixture": true,
+            "transaction": {
+              "kind": "TRANSACTION",
+              "startedAt": "2026-10-25T23:32:13.777276Z",
+              "finishedAt": "2026-10-25T23:32:14.273659Z",
+              "durationMillis": 496,
+              "thread": "main",
+              "postgresBackendPid": 25839,
+              "queryCount": 102,
+              "queryMillis": 355,
+              "callers": [
+                "org.dromara.web.enterprise.EnterpriseStore.tx:47",
+                "org.dromara.web.enterprise.gateway.NativeRequestAdmissionStore.admit:29",
+                "org.dromara.web.enterprise.gateway.NativeTurnActivationIT.businessAtomicAdmissionCandidatePermissionQueryObservation:3595"
+              ],
+              "outcome": "commit"
+            },
+            "permissionIngressChecks": 1,
+            "duplicateMaySend": false,
+            "permissionGateProduction": true,
+            "sample": 3,
+            "actualSupplierCalls": 0,
+            "qualificationFixture": true
+          }
+        ]
+      }
+    }
+  },
+  "boundaries": {
+    "postgresAndRedis": "ACTUAL_ISOLATED_TESTCONTAINERS",
+    "qualificationAndNativePermissionSources": "EXPLICIT_TEST_FIXTURES",
+    "paidProviderCalls": 0,
+    "actualDesktopOrGatewayNewBuildPerformance": "NOT_EXERCISED",
+    "nativeBudgetOrCurrencyAcceptance": false,
+    "sameLoadPercentileAcceptance": false
+  },
+  "closedPerformanceItems": [],
+  "closedPlanItems": [],
+  "goalComplete": false,
+  "artifactSha256": {
+    "/tmp/litellm-native-proof-origin-baseline-r1-20261026/configuration-inputs-after.json": "46ed54b203f277edbf897a0364a26fe0d9b38ea5ba18374592ed571bcf5a4eb0",
+    "/tmp/litellm-native-proof-origin-baseline-r1-20261026/configuration-inputs-before.json": "46ed54b203f277edbf897a0364a26fe0d9b38ea5ba18374592ed571bcf5a4eb0",
+    "/tmp/litellm-native-proof-origin-baseline-r1-20261026/containers-after.txt": "ade8d8efe67148ab90c9c911ef50c46bd1c9fc25f662ddd07c624e26a2057cca",
+    "/tmp/litellm-native-proof-origin-baseline-r1-20261026/containers-before.txt": "ade8d8efe67148ab90c9c911ef50c46bd1c9fc25f662ddd07c624e26a2057cca",
+    "/tmp/litellm-native-proof-origin-baseline-r1-20261026/inputs-after.json": "d00cc6f4b69d80fbb3cf67da2e154d1d9bf1f4edeac9fff5fde4d3a68b65c673",
+    "/tmp/litellm-native-proof-origin-baseline-r1-20261026/inputs-before.json": "d00cc6f4b69d80fbb3cf67da2e154d1d9bf1f4edeac9fff5fde4d3a68b65c673",
+    "/tmp/litellm-native-proof-origin-baseline-r1-20261026/maven.log": "8baf93fdbb507f5644cb2a1b91a4f95283e9c02ccbd0425570240dee7f48c4ee",
+    "/tmp/litellm-native-proof-origin-baseline-r1-20261026/production-classes-before.json": "e6663c5f6e5edcae1fa5b645da4f3ab30a721f8994da8603607719a0e1eb783c",
+    "/tmp/litellm-native-proof-origin-baseline-r1-20261026/production-classes-same-as-previous.json": "975cd5892ed1261800a896a00f2e34b71667f87aec6c29c8f8cb58396d96622f",
+    "/tmp/litellm-native-proof-origin-baseline-r1-20261026/production-classes.json": "e6663c5f6e5edcae1fa5b645da4f3ab30a721f8994da8603607719a0e1eb783c",
+    "/tmp/litellm-native-proof-origin-baseline-r1-20261026/run.json": "105aecdc32c713f03496bba57cb4d0137a99a29e7c2bfd75f5012aaba1e54e76",
+    "/tmp/litellm-native-proof-origin-baseline-r1-20261026/source-snapshots/ExecutionInstanceService.java": "108b4e8a692be4916cb750909b9b27f77acd29f0d02f0a6370da4416df7f1c6b",
+    "/tmp/litellm-native-proof-origin-baseline-r1-20261026/source-snapshots/NativeTurnActivationIT.java": "85390d7d26c5468669367a7e280d89c6a6315905bead388c2920ae6887bddd11",
+    "/tmp/litellm-native-proof-origin-baseline-r1-20261026/source-snapshots/NativeTurnActivationService.java": "8c998c0ca4efc59c146166c266a17bbdef248ba470378650bfe83872c7f1f41f",
+    "/tmp/litellm-native-proof-origin-baseline-r1-20261026/source-snapshots/litellm-native-focused-archive-20261026.py": "fbc5cbf2a58c2439d505aa9c9de6b12d120e4832503daf483f70cad894c5b95c",
+    "/tmp/litellm-native-proof-origin-baseline-r1-20261026/source-snapshots/litellm-native-proof-origin-launch-20261026.py": "f5d303bf6f9b416629dc06dee2bb2c965ff257a3eb7356ba031ae31b3d6ef807",
+    "/tmp/litellm-native-proof-origin-baseline-r1-20261026/source-snapshots/litellm-native-proof-origin-report-20261026.py": "e31f022608453dfe9a1ff74ba87ff467a019a871104e1c7701bfe7046d4215d6",
+    "/tmp/litellm-native-proof-origin-baseline-r1-20261026/target-reports/TEST-org.dromara.web.enterprise.gateway.NativeRequestRegistrationControllerTest.xml": "dee0946319a42a44e7e94beb181869e317819708ccdf3f9df31e802bc0dfe0f3",
+    "/tmp/litellm-native-proof-origin-baseline-r1-20261026/target-reports/TEST-org.dromara.web.enterprise.gateway.NativeTurnActivationIT.xml": "8cd19a060b9a29c3ce5cb59767a1335fa6121fcb5e463df7ed247478eb853540",
+    "/tmp/litellm-native-proof-origin-baseline-r1-20261026/target-reports/failsafe-summary.xml": "692c9d8da1054016d31a7881907a36c04a26b9cfe8b1f29a7e3e2a1656032aea",
+    "/tmp/litellm-native-proof-origin-baseline-r1-20261026/target-reports/native-v2-atomic-admission-query-observation-1.json": "cad6f489004a0ef28d16df2c097b34c825d8978fb0a4acd81439d5e2a0d40e98",
+    "/tmp/litellm-native-proof-origin-baseline-r1-20261026/target-reports/native-v2-atomic-admission-query-observation-2.json": "224cd6c64de4337eca5370bf593a0e40981e8738aecc2f9543b8df9a3238db5e",
+    "/tmp/litellm-native-proof-origin-baseline-r1-20261026/target-reports/native-v2-atomic-admission-query-observation-3.json": "3f16febb903eb5c84f3c66096582a70fea22206a5091d16680cd6005ffdd5805",
+    "/tmp/litellm-native-proof-origin-baseline-r1-20261026/target-reports/native-v2-candidate-permission-query-observation-1.json": "de488613ed222e3373ca97f1d3ba12b6dd8558901560cc8c07b1c8c42232badb",
+    "/tmp/litellm-native-proof-origin-baseline-r1-20261026/target-reports/native-v2-candidate-permission-query-observation-2.json": "2c5ebfd69f807d439dc2beaa8f092cd1aa8f7d2d42e110bb16ee8d7b50fcf2b1",
+    "/tmp/litellm-native-proof-origin-baseline-r1-20261026/target-reports/native-v2-candidate-permission-query-observation-3.json": "51fdb28326e23fdb86121c964bf0cf2c6f2215a368cce25c3e0816ceee16a8e3",
+    "/tmp/litellm-native-proof-origin-baseline-r1-20261026/verification.json": "f195806a0fd5d67329458943e68797dfa732561a9620c13363c955db39627106",
+    "/tmp/litellm-native-proof-origin-optimized-r1-20261026/configuration-inputs-after.json": "46ed54b203f277edbf897a0364a26fe0d9b38ea5ba18374592ed571bcf5a4eb0",
+    "/tmp/litellm-native-proof-origin-optimized-r1-20261026/configuration-inputs-before.json": "46ed54b203f277edbf897a0364a26fe0d9b38ea5ba18374592ed571bcf5a4eb0",
+    "/tmp/litellm-native-proof-origin-optimized-r1-20261026/containers-after.txt": "ade8d8efe67148ab90c9c911ef50c46bd1c9fc25f662ddd07c624e26a2057cca",
+    "/tmp/litellm-native-proof-origin-optimized-r1-20261026/containers-before.txt": "ade8d8efe67148ab90c9c911ef50c46bd1c9fc25f662ddd07c624e26a2057cca",
+    "/tmp/litellm-native-proof-origin-optimized-r1-20261026/inputs-after.json": "330f7bde39a87b0b3771e12bbf1ab96dc33ff9edc892a0e27f0cf5d5d24a63aa",
+    "/tmp/litellm-native-proof-origin-optimized-r1-20261026/inputs-before.json": "330f7bde39a87b0b3771e12bbf1ab96dc33ff9edc892a0e27f0cf5d5d24a63aa",
+    "/tmp/litellm-native-proof-origin-optimized-r1-20261026/maven.log": "2e16eb606fbc737bb6334df0a0cbb663a59782b249a56efc19035f38b4de8c1c",
+    "/tmp/litellm-native-proof-origin-optimized-r1-20261026/production-class-differences.json": "0fc1d70fa69e3f31d854725d2d0eedf65d019d482a826f9d7d207cd6d001d13b",
+    "/tmp/litellm-native-proof-origin-optimized-r1-20261026/production-classes-before.json": "e6663c5f6e5edcae1fa5b645da4f3ab30a721f8994da8603607719a0e1eb783c",
+    "/tmp/litellm-native-proof-origin-optimized-r1-20261026/production-classes.json": "e1ca22b5fec4912327597239e707102dfe8981220eaf664dea7c22262af52887",
+    "/tmp/litellm-native-proof-origin-optimized-r1-20261026/run.json": "6040d100376fa537a040a3503991a1c4ee3e3cb931c6535c416cfc877fdb7ae0",
+    "/tmp/litellm-native-proof-origin-optimized-r1-20261026/source-snapshots/ExecutionInstanceService.java": "46cd27dcd9de0556d27e62440ae38df02de6d20c4b6cfe0664af0b5d981b428d",
+    "/tmp/litellm-native-proof-origin-optimized-r1-20261026/source-snapshots/NativeTurnActivationIT.java": "85390d7d26c5468669367a7e280d89c6a6315905bead388c2920ae6887bddd11",
+    "/tmp/litellm-native-proof-origin-optimized-r1-20261026/source-snapshots/NativeTurnActivationService.java": "2957e1f692f6998b3b56dba6bd6fc4172ad6ac08d543c75a8839852e305df217",
+    "/tmp/litellm-native-proof-origin-optimized-r1-20261026/source-snapshots/litellm-native-focused-archive-20261026.py": "fbc5cbf2a58c2439d505aa9c9de6b12d120e4832503daf483f70cad894c5b95c",
+    "/tmp/litellm-native-proof-origin-optimized-r1-20261026/source-snapshots/litellm-native-proof-origin-launch-20261026.py": "f5d303bf6f9b416629dc06dee2bb2c965ff257a3eb7356ba031ae31b3d6ef807",
+    "/tmp/litellm-native-proof-origin-optimized-r1-20261026/source-snapshots/litellm-native-proof-origin-report-20261026.py": "e31f022608453dfe9a1ff74ba87ff467a019a871104e1c7701bfe7046d4215d6",
+    "/tmp/litellm-native-proof-origin-optimized-r1-20261026/target-reports/TEST-org.dromara.web.enterprise.gateway.NativeRequestRegistrationControllerTest.xml": "310b2dde8a282fb9fd5fddc3308eed894093c40782702feeceb7f5a551b441b7",
+    "/tmp/litellm-native-proof-origin-optimized-r1-20261026/target-reports/TEST-org.dromara.web.enterprise.gateway.NativeTurnActivationIT.xml": "f011b74463d12b8e882f9e47e6e15d4fd2047e38100a0846e5a537bfed41d70b",
+    "/tmp/litellm-native-proof-origin-optimized-r1-20261026/target-reports/failsafe-summary.xml": "74340f5c9e2332192d41eb6384cf70ac000d66953dc767942d63316d4391f5d2",
+    "/tmp/litellm-native-proof-origin-optimized-r1-20261026/target-reports/native-v2-atomic-admission-query-observation-1.json": "b3e9a92ba4527c475a76f1fdc51246b5e2c5698942a59683c69054bf090c3d98",
+    "/tmp/litellm-native-proof-origin-optimized-r1-20261026/target-reports/native-v2-atomic-admission-query-observation-2.json": "1894279e5949af0b573c6294faf4ef1de4ae41a8bfdbb7c4584716e0395bdba0",
+    "/tmp/litellm-native-proof-origin-optimized-r1-20261026/target-reports/native-v2-atomic-admission-query-observation-3.json": "8d0aabf31f5ca5b0a8129c3b5fcca2d6cb76c6c77b46e72775fd21d3a2b2f38d",
+    "/tmp/litellm-native-proof-origin-optimized-r1-20261026/target-reports/native-v2-candidate-permission-query-observation-1.json": "c62659779e82b6785cce06fdacb2d1bc7101aed4f7b086e533510189d9fbe106",
+    "/tmp/litellm-native-proof-origin-optimized-r1-20261026/target-reports/native-v2-candidate-permission-query-observation-2.json": "5fdae56769adc9f0f3443a151e4145c8a2db309c8832d213160aa7bedb4141bf",
+    "/tmp/litellm-native-proof-origin-optimized-r1-20261026/target-reports/native-v2-candidate-permission-query-observation-3.json": "87dabe39c3fd1b4accb8325a7616e5a28e44c585bd2d0a1c898dcdd5eb0c383a",
+    "/tmp/litellm-native-proof-origin-optimized-r1-20261026/verification.json": "d48adc7cb08b0d13a4d4a7386a021ab284c4c082b0051c9deea22fa14814d25a"
+  }
+}

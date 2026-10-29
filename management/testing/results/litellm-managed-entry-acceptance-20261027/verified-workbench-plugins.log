@@ -1,0 +1,22 @@
+node:fs:1193
+  binding.rmdir(path);
+          ^
+
+Error: ENOTEMPTY: directory not empty, rmdir '/private/var/folders/wd/cvfh5tnd4ds4027l2dhdhzbr0000gn/T/daswork-original-workbench-EbfGXP/profile/accounts/f95b5d7cf532d344cf45b5b4a3b693abce490d6763105a8035806cfa0707b26b/codex/.tmp/plugins-clone-gHjAux/plugins'
+    at Object.rmdirSync (node:fs:1193:11)
+    at _rmdirSync (node:internal/fs/rimraf:261:21)
+    at rimrafSync (node:internal/fs/rimraf:194:7)
+    at node:internal/fs/rimraf:254:9
+    at Array.forEach (<anonymous>)
+    at _rmdirSync (node:internal/fs/rimraf:251:7)
+    at rimrafSync (node:internal/fs/rimraf:194:7)
+    at node:internal/fs/rimraf:254:9
+    at Array.forEach (<anonymous>)
+    at _rmdirSync (node:internal/fs/rimraf:251:7) {
+  errno: -66,
+  code: 'ENOTEMPTY',
+  syscall: 'rmdir',
+  path: '/private/var/folders/wd/cvfh5tnd4ds4027l2dhdhzbr0000gn/T/daswork-original-workbench-EbfGXP/profile/accounts/f95b5d7cf532d344cf45b5b4a3b693abce490d6763105a8035806cfa0707b26b/codex/.tmp/plugins-clone-gHjAux/plugins'
+}
+
+Node.js v22.23.2

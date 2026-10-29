@@ -1,9 +1,10 @@
-import { Alert, Button, Form, Input, Select, Space, Typography } from 'antd';
+import { Alert, Button, Checkbox, Form, Input, Select, Space, Typography } from 'antd';
 import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import type {
   AiAccepted,
   ModelView,
   NativeCostField,
+  NativeOffPeakWindow,
   NativeRevisionView,
   SourceFields
 } from '@/api/enterprise/aiTypes';
@@ -23,6 +24,11 @@ interface Values {
   costCatalogVersion: string;
   costCatalogDigest: string;
   rates: Record<CostName, { amount: string; zeroPriceReason?: string }>;
+  offPeakEnabled?: boolean;
+  offPeakRates: Values['rates'];
+  offPeakWindows: NativeOffPeakWindow[];
+  offPeakWeekdayTimezone: 'UTC' | 'Asia/Shanghai';
+  offPeakDates?: string[];
   source: SourceFields;
   effectiveAt: string;
 }
@@ -33,6 +39,15 @@ const fields: Array<{ name: CostName; label: string }> = [
 ];
 const pricePattern = /^(?:0|[1-9][0-9]{0,19})(?:\.[0-9]{1,18})?$/;
 const zero = (value?: string) => !!value && /^0(?:\.0+)?$/.test(value);
+const hourPattern = /^(?:[01][0-9]|2[0-3]):[0-5][0-9]-(?:[01][0-9]|2[0-3]):[0-5][0-9]$/;
+const nativeFields = (rates: Values['rates']): NativeCostField[] =>
+  fields.map(({ name }) => ({
+    name,
+    unit: 'CNY_PER_TOKEN',
+    amount: rates[name].amount,
+    sourceIndex: 0,
+    zeroPriceReason: zero(rates[name].amount) ? rates[name].zeroPriceReason!.trim() : null
+  }));
 const utcRule = {
   validator: async (_: unknown, value: string) => {
     if (!value?.endsWith('Z') || Number.isNaN(Date.parse(value)))
@@ -67,6 +82,8 @@ export default function NativePriceEditor({
   const invalidate = useAiAccess();
   const revisionId = Form.useWatch('modelRevision', form);
   const rates = Form.useWatch('rates', form);
+  const offPeakEnabled = Form.useWatch('offPeakEnabled', form);
+  const offPeakRates = Form.useWatch('offPeakRates', form);
   const revisions = useAiRead(`native-price-mappings:${model.id}:${page}`, () =>
     listAiNativeRevisions(model.id, { page, pageSize: 20 })
   );
@@ -137,13 +154,18 @@ export default function NativePriceEditor({
       costCatalogId: values.costCatalogId,
       costCatalogVersion: values.costCatalogVersion,
       costCatalogDigest: values.costCatalogDigest,
-      fields: fields.map(({ name }) => ({
-        name,
-        unit: 'CNY_PER_TOKEN' as const,
-        amount: values.rates[name].amount,
-        sourceIndex: 0,
-        zeroPriceReason: zero(values.rates[name].amount) ? values.rates[name].zeroPriceReason!.trim() : null
-      })),
+      fields: nativeFields(values.rates),
+      ...(values.offPeakEnabled
+        ? {
+            offPeakPricing: {
+              fields: nativeFields(values.offPeakRates),
+              windows: values.offPeakWindows,
+              weekdayTimezone: values.offPeakWeekdayTimezone,
+              ...(values.offPeakDates?.length ? { offPeakDates: values.offPeakDates } : {}),
+              sourceIndex: 0
+            }
+          }
+        : {}),
       sourceRefs: [{ ...values.source, sourceUrl: values.source.sourceUrl || null }],
       effectiveAt: values.effectiveAt
     };
@@ -185,8 +207,8 @@ export default function NativePriceEditor({
       />
       <Alert
         type="warning"
-        title="当前可声明输入、输出及缓存读取三项成本"
-        description="均按 CNY / token 原文提交，不换算、不补零。其他分层、缓存写入、工具或多模态费项尚不能在此登记，不能用三项声明替代完整成本核验。"
+        title="可登记固定单价和原生分时单价"
+        description="均按 CNY / token 原文提交，不换算、不补零。分层、缓存写入、工具或多模态费项尚不能在此登记，仍须核对全部适用费用。"
       />
       {command.feedback}
       {error && <Alert type="error" title={error} />}
@@ -265,6 +287,138 @@ export default function NativePriceEditor({
             )}
           </div>
         ))}
+        <Form.Item name="offPeakEnabled" valuePropName="checked">
+          <Checkbox>登记分时价格</Checkbox>
+        </Form.Item>
+        {offPeakEnabled && (
+          <>
+            <Alert
+              type="warning"
+              title="时段按 UTC 填写，星期按所选时区判断（周一为 1）"
+              description="请按价格依据填写三个分时单价、窗口及适用日期。指定日期全天使用分时价格，需网关支持此规则；不会自动推断节假日或调休。价格及日历依据仍需核验。"
+            />
+            <Form.Item
+              name="offPeakWeekdayTimezone"
+              label="分时星期和日期的时区"
+              initialValue="UTC"
+              preserve={false}
+              rules={[{ required: true }]}
+            >
+              <Select
+                virtual={false}
+                options={[
+                  { value: 'UTC', label: 'UTC' },
+                  { value: 'Asia/Shanghai', label: '北京时间（Asia/Shanghai）' }
+                ]}
+              />
+            </Form.Item>
+            <Form.Item
+              name="offPeakDates"
+              label="全天使用分时价格的日期"
+              preserve={false}
+              extra="可选，按所选时区填写 YYYY-MM-DD；日期依据写入下方冻结原文。"
+              rules={[{
+                validator: (_, dates?: string[]) => !dates || dates.length <= 366 && dates.every(date =>
+                  /^[0-9]{4}-[0-9]{2}-[0-9]{2}$/.test(date) && !date.startsWith('0000') &&
+                  !Number.isNaN(Date.parse(date + 'T00:00:00Z')) &&
+                  new Date(date + 'T00:00:00Z').toISOString().slice(0, 10) === date)
+                  ? Promise.resolve() : Promise.reject(new Error('请填写有效的 YYYY-MM-DD 日期，最多 366 个'))
+              }]}
+            >
+              <Select mode="tags" virtual={false} tokenSeparators={[',', '，', ' ']} />
+            </Form.Item>
+            {fields.map(({ name, label }) => (
+              <div key={`off-peak:${name}`}>
+                <Form.Item
+                  name={['offPeakRates', name, 'amount']}
+                  label={`分时${label}成本（CNY / token）`}
+                  preserve={false}
+                  rules={[
+                    { required: true },
+                    { pattern: pricePattern, message: '请输入非负十进制原文，最多 20 位整数、18 位小数' }
+                  ]}
+                >
+                  <Input inputMode="decimal" maxLength={39} placeholder="未知不能按零填写" />
+                </Form.Item>
+                {zero(offPeakRates?.[name]?.amount) && (
+                  <Form.Item
+                    name={['offPeakRates', name, 'zeroPriceReason']}
+                    label={`分时${label}零价依据`}
+                    preserve={false}
+                    rules={[{ required: true, whitespace: true, max: 500 }]}
+                  >
+                    <Input.TextArea rows={2} maxLength={500} />
+                  </Form.Item>
+                )}
+              </div>
+            ))}
+            <Form.List
+              name="offPeakWindows"
+              rules={[
+                {
+                  validator: async (_, windows: NativeOffPeakWindow[] | undefined) => {
+                    if (!windows?.length || windows.length > 64) throw new Error('请填写 1 至 64 个分时窗口');
+                  }
+                }
+              ]}
+            >
+              {(windows, { add, remove }, { errors }) => (
+                <>
+                  {windows.map(window => (
+                    <div key={window.key}>
+                      <Form.Item
+                        name={[window.name, 'hoursUtc']}
+                        label={`分时窗口 ${window.name + 1} 的 UTC 时段`}
+                        preserve={false}
+                        rules={[
+                          { required: true },
+                          {
+                            validator: async (_, hours: string[] | undefined) => {
+                              if (
+                                !hours?.length ||
+                                hours.length > 64 ||
+                                new Set(hours).size !== hours.length ||
+                                hours.some(hour => !hourPattern.test(hour))
+                              )
+                                throw new Error('请输入不重复的 HH:mm-HH:mm UTC 时段');
+                            }
+                          }
+                        ]}
+                      >
+                        <Select
+                          mode="tags"
+                          virtual={false}
+                          tokenSeparators={[',']}
+                          placeholder="例如 00:00-06:00，回车确认"
+                        />
+                      </Form.Item>
+                      <Form.Item
+                        name={[window.name, 'weekdays']}
+                        label={`分时窗口 ${window.name + 1} 的星期`}
+                        preserve={false}
+                        rules={[{ required: true, type: 'array', min: 1, max: 7 }]}
+                      >
+                        <Select
+                          mode="multiple"
+                          virtual={false}
+                          options={['周一', '周二', '周三', '周四', '周五', '周六', '周日'].map((day, index) => ({
+                            value: index + 1,
+                            label: `${day}（${index + 1}）`
+                          }))}
+                        />
+                      </Form.Item>
+                      <Button onClick={() => remove(window.name)}>删除分时窗口 {window.name + 1}</Button>
+                    </div>
+                  ))}
+                  <Form.ErrorList errors={errors} />
+                  <Button disabled={windows.length >= 64} onClick={() => add({ hoursUtc: [], weekdays: [] })}>
+                    添加分时窗口
+                  </Button>
+                </>
+              )}
+            </Form.List>
+          </>
+        )}
         <Typography.Paragraph>声明的成本目录身份与以下价格依据一并保存，实际目录仍需单独核对。</Typography.Paragraph>
         <Form.Item
           name="costCatalogId"
@@ -295,7 +449,7 @@ export default function NativePriceEditor({
         </Form.Item>
         <Form.Item
           name={['source', 'title']}
-          label="三项成本的共同依据标题"
+          label="成本及分时窗口的共同依据标题"
           rules={[{ required: true, whitespace: true, max: 80 }]}
         >
           <Input maxLength={80} />

@@ -48,20 +48,30 @@ public class EnterpriseGateFilter extends OncePerRequestFilter {
                     || ("GET".equals(request.getMethod()) && (path.matches("/desktop/ai/(tasks|operations)/[0-9a-fA-F-]{36}") || path.matches("/desktop/ai/tasks/[0-9a-fA-F-]{36}/execution-deadline")));
                 boolean nativeBootstrap = "GET".equals(request.getMethod()) && "/desktop/ai/native-bootstrap-config".equals(path);
                 boolean diagnosticBootstrap = "GET".equals(request.getMethod()) && "/desktop/ai/native-diagnostic-bootstrap".equals(path);
+                boolean diagnosticKey = ("GET".equals(request.getMethod()) && path.matches("/desktop/ai/native-diagnostic-keys/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"))
+                    || ("POST".equals(request.getMethod()) && path.matches("/desktop/ai/native-diagnostic-keys/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}:claim"));
                 boolean modelCatalog = "GET".equals(request.getMethod()) && "/desktop/ai/models".equals(path);
                 boolean generationControl = "POST".equals(request.getMethod()) && path.matches("/desktop/ai/tasks/[0-9a-fA-F-]{36}/generations(?:/challenges)?");
+                boolean replacementControl = ("POST".equals(request.getMethod()) && path.matches("/desktop/ai/tasks/[0-9a-fA-F-]{36}/generations/[1-9][0-9]*/credential-replacement(?:/challenges)?"))
+                    || ("POST".equals(request.getMethod()) && path.matches("/desktop/ai/tasks/[0-9a-fA-F-]{36}/generations/[1-9][0-9]*/replacement-key(?:/challenges|:issue|:claim)"))
+                    || ("GET".equals(request.getMethod()) && path.matches("/desktop/ai/(?:credential-replacements|replacement-key-operations)/[0-9a-fA-F-]{36}"));
                 boolean credentialControl = ("POST".equals(request.getMethod()) && path.matches("/desktop/ai/tasks/[0-9a-fA-F-]{36}/(?:credential-challenges|credential-cleanup-challenges|credentials:(?:issue|claim|revoke))"))
                     || ("GET".equals(request.getMethod()) && path.matches("/desktop/ai/(?:credential-operations|credential-cleanups)/[0-9a-fA-F-]{36}"));
                 boolean nativeHoldControl = ("GET".equals(request.getMethod()) && (path.equals("/desktop/ai/native-request-holds") || path.matches("/desktop/ai/native-request-holds/[0-9a-fA-F-]{36}")))
                     || ("POST".equals(request.getMethod()) && path.matches("/desktop/ai/native-request-holds/[0-9a-fA-F-]{36}:confirm"));
+                boolean nativeRegistrationControl = ("GET".equals(request.getMethod()) && (path.equals("/desktop/ai/native-request-registrations") || path.matches("/desktop/ai/native-request-registrations/[0-9a-fA-F-]{36}")))
+                    || ("POST".equals(request.getMethod()) && path.matches("/desktop/ai/native-request-registrations/[0-9a-fA-F-]{36}:prove"));
                 boolean diagnosticHoldRead = "GET".equals(request.getMethod()) && "/desktop/ai/native-diagnostic-holds".equals(path);
                 boolean diagnosticCaseConfirmation = ("POST".equals(request.getMethod()) && path.matches("/desktop/ai/native-diagnostic-holds/[0-9a-fA-F-]{36}:confirm"))
                     || ("GET".equals(request.getMethod()) && path.matches("/desktop/ai/native-diagnostic-holds/[0-9a-fA-F-]{36}/confirmation"));
-                if (!instanceProof && !taskMetadata && !nativeBootstrap && !diagnosticBootstrap && !modelCatalog && !generationControl && !credentialControl && !nativeHoldControl && !diagnosticHoldRead && !diagnosticCaseConfirmation && !request.getMethod().equals(DESKTOP_AUTH.get(path))) throw desktopRouteDenied();
+                boolean diagnosticResult = Set.of("GET", "POST").contains(request.getMethod())
+                    && path.matches("/desktop/ai/native-diagnostic-results/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}");
+                boolean diagnosticReadiness = "POST".equals(request.getMethod()) && "/desktop/ai/native-diagnostic-readiness".equals(path);
+                if (!instanceProof && !taskMetadata && !nativeBootstrap && !diagnosticBootstrap && !diagnosticKey && !modelCatalog && !generationControl && !replacementControl && !credentialControl && !nativeHoldControl && !nativeRegistrationControl && !diagnosticHoldRead && !diagnosticCaseConfirmation && !diagnosticResult && !diagnosticReadiness && !request.getMethod().equals(DESKTOP_AUTH.get(path))) throw desktopRouteDenied();
                 if (path.equals("/desktop/auth/login") || path.equals("/desktop/auth/reset-login")) { chain.doFilter(request, response); return; }
                 EnterpriseActor actor = sessions.resolve(request);
                 if (!EnterpriseActor.DESKTOP.equals(actor.audience())) throw new EnterpriseException("DESKTOP_SESSION_REQUIRED", 403, "此入口需要桌面会话");
-                if (instanceProof || taskMetadata || nativeBootstrap || diagnosticBootstrap || modelCatalog || generationControl || credentialControl || nativeHoldControl || diagnosticHoldRead || diagnosticCaseConfirmation) actor.requireDesktop();
+                if (instanceProof || taskMetadata || nativeBootstrap || diagnosticBootstrap || diagnosticKey || modelCatalog || generationControl || replacementControl || credentialControl || nativeHoldControl || nativeRegistrationControl || diagnosticHoldRead || diagnosticCaseConfirmation || diagnosticResult || diagnosticReadiness) actor.requireDesktop();
                 if (EnterpriseActor.CHANGE_PASSWORD.equals(actor.purpose()) && path.equals("/desktop/auth/own-password"))
                     throw new EnterpriseException("PASSWORD_CHANGE_REQUIRED", 403, "请先完成个人密码设置");
                 chain.doFilter(request, response); return;

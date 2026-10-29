@@ -293,6 +293,49 @@ class GatewayRequestHoldIT {
     }
     private static String messages(Throwable failure){var messages=new StringBuilder();for(Throwable cause=failure;cause!=null;cause=cause.getCause())messages.append(cause.getMessage()).append('\n');return messages.toString();}
     private static void sqlDenied(String expected,Runnable action){assertTrue(messages(assertThrows(RuntimeException.class,action::run)).contains(expected),expected);}
+    @Test void adminTraceReadsOriginalTaskGenerationAndRequestFactsWithoutNativeGuessesOrMutation() {
+        long adminId=900001;
+        long department=jdbc.queryForObject("select dept_id from sys_dept where parent_id=0",Long.class);
+        jdbc.update("insert into sys_user(user_id,user_name,nick_name,account_status,dept_id) values(?,'trace.fixture','只读管理员','ACTIVE',?)",adminId,department);
+        jdbc.update("insert into sys_user_role(user_id,role_id) select ?,role_id from sys_role where role_key='ENTERPRISE_ADMIN'",adminId);
+        try {
+            var admin=new EnterpriseActor(adminId,"trace.fixture",EnterpriseActor.ADMIN,EnterpriseActor.NORMAL,1,EnterpriseActor.WEB);
+            var reads=new org.dromara.web.enterprise.execution.AdminTaskTraceReadService(store);
+            Hold first=confirmed();assertTrue(holds.claim(principal,first.id()).maySend());holds.finish(principal,first.id(),false);
+            logicalRequest(uuid());Hold second=confirmed();
+            long history=count("enterprise_ai_native_request_hold_event");int confirmationCount=confirmations.get(),dispatchCount=dispatchChecks.get();
+            String taskId=first.owner().taskId();
+            var task=reads.task(admin,taskId);assertEquals(taskId,task.taskId());assertEquals("PARTIAL",task.evidenceStatus());
+            assertEquals("NOT_INTEGRATED",task.businessResultState());assertEquals("UNLINKED",task.nativeAssociationState());assertNull(task.watermark());
+            var generations=reads.generations(admin,taskId,1,20);assertEquals(1L,generations.total());
+            assertEquals("1",generations.items().getFirst().generation());assertEquals("RUNNING",generations.items().getFirst().state());
+            assertTrue(reads.generations(admin,taskId,2,20).items().isEmpty());
+            var page=reads.requests(admin,taskId,"1",1,20);assertEquals(2L,page.total());
+            assertEquals(Set.of(first.id(),second.id()),page.items().stream().map(org.dromara.web.enterprise.execution.AdminTaskTraceReadService.Request::requestId).collect(java.util.stream.Collectors.toSet()));
+            assertTrue(reads.requests(admin,taskId,"2",1,20).items().isEmpty());
+            assertTrue(reads.requests(admin,taskId,null,2,20).items().isEmpty());
+            var original=reads.request(admin,first.id());assertEquals("UNKNOWN",original.state());
+            assertEquals(first.owner().logicalRequestId(),original.logicalRequestId());assertEquals("UNLINKED",original.nativeAssociationState());
+            assertNull(original.nativeRequestId());assertNull(original.nativeCallId());assertEquals("NOT_INTEGRATED",original.businessResultState());
+            String payload=MAPPER.writeValueAsString(List.of(task,generations,page,original));
+            for(String value:List.of(first.ownerHash(),first.nonce(),first.requestDigest(),first.owner().nativeKeyFingerprint(),first.owner().publicKey(),
+                "\"owner\"","sessionRef","publicKey","fingerprint","messages","proxy_server_request","ciphertext")) assertFalse(payload.contains(value),value);
+            code("NOT_FOUND",()->reads.task(admin,uuid()));code("NOT_FOUND",()->reads.request(admin,first.owner().logicalRequestId()));
+            code("VALIDATION_ERROR",()->reads.requests(admin,taskId,"0",1,20));
+            code("VALIDATION_ERROR",()->reads.generations(admin,taskId,0,20));
+            for(var actor:List.of(new EnterpriseActor(1,"dept",EnterpriseActor.DEPARTMENT_ADMIN,EnterpriseActor.NORMAL,1,EnterpriseActor.WEB),
+                new EnterpriseActor(1,"employee",EnterpriseActor.EMPLOYEE,EnterpriseActor.NORMAL,1,EnterpriseActor.WEB),
+                new EnterpriseActor(adminId,"trace.fixture",EnterpriseActor.ADMIN,EnterpriseActor.NORMAL,1,EnterpriseActor.DESKTOP)))
+                code(EnterpriseActor.DESKTOP.equals(actor.audience())?"WEB_SESSION_REQUIRED":"FORBIDDEN",()->reads.task(actor,taskId));
+            assertEquals(history,count("enterprise_ai_native_request_hold_event"));assertEquals(confirmationCount,confirmations.get());assertEquals(dispatchCount,dispatchChecks.get());
+            assertEquals("UPSTREAM_FINISHED",holds.finish(principal,first.id(),true).state());
+            assertEquals("NOT_INTEGRATED",reads.request(admin,first.id()).businessResultState());
+            jdbc.update("update sys_user set auth_version=auth_version+1 where user_id=?",adminId);
+            code("AUTH_REVOKED",()->reads.task(admin,taskId));code("AUTH_REVOKED",()->reads.request(admin,first.id()));
+        } finally {
+            jdbc.update("delete from sys_user_role where user_id=?",adminId);jdbc.update("delete from sys_user where user_id=?",adminId);
+        }
+    }
     private void logicalRequest(String id){var values=new LinkedHashMap<>(EnterpriseStore.jsonMap(JSON.write(source.get())));values.put("logicalRequestId",id);source.set(JSON.read(JSON.write(values),Owner.class));}
     private Hold observe(){return holds.observe(principal,source.get().credentialId(),source.get().logicalRequestId(),source.get().nativeThreadId(),"turn-fixture","b".repeat(64));}
     private Hold confirmed(){Hold original=observe();return holds.confirm(principal,original.id(),sign(original,signingKey));}

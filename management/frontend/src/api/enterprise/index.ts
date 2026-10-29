@@ -13,7 +13,7 @@ export interface Person {
   id: string; login: string; name: string; departmentId: string; departmentCode: string; departmentName: string;
   jobNumber?: string; email?: string; role: EnterpriseRole; state: AccountStatus; version: number; updatedAt: string;
   phoneNumber?: string; gender?: string; remark?: string; avatar?: string; avatarUrl?: string; createdAt?: string; loginIp?: string; loginDate?: string; postIds: string[]; posts: PostVO[];
-  managementScopes: ManagementScope[]; models: IntegrationState; usage: IntegrationState; tasks: IntegrationState;
+  managementScopes: ManagementScope[]; models: IntegrationState | { state: 'QUERY_AVAILABLE' }; usage: IntegrationState; tasks: IntegrationState;
   lastAvailableEnterpriseAdmin?: boolean;
 }
 export interface WriteCommand { commandId: string; reason: string; expectedVersion?: number }

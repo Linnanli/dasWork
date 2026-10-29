@@ -50,7 +50,7 @@ public final class DesktopCredentialCleanupService {
             ExecutionProof.verify(proof.get("public_key").toString(),payload(challengeView(challenge,origin,proof)),signature);
             if(store.jdbc().update("update enterprise_ai_credential_cleanup_challenge set consumed_at=clock_timestamp() where id=?::uuid and consumed_at is null and expires_at>clock_timestamp()",id)!=1)
                 throw new EnterpriseException("CREDENTIAL_CLEANUP_CHALLENGE_EXPIRED",409,"清理挑战已到期");
-            var sources=store.jdbc().queryForList("select credential_id,delivery_id from enterprise_ai_credential_control_receipt where operation_id=?::uuid and task_id=?::uuid and state='ACCEPTED'",input.credentialOperationId(),input.taskId());
+            var sources=store.jdbc().queryForList("select * from enterprise_ai_credential_cleanup_source(?::uuid,?::uuid)",input.credentialOperationId(),input.taskId());
             String target=null,delivery=null;
             if(sources.size()==1){var source=sources.getFirst();target=source.get("credential_id").toString();delivery=source.get("delivery_id").toString();new GatewayCredentialRevocationService(store).revokeCommit(target,delivery);}
             store.jdbc().update("insert into enterprise_ai_credential_cleanup_receipt(operation_id,task_id,state,error_code,http_status,credential_id,delivery_id) values(?::uuid,?::uuid,?,?,?,?::uuid,?::uuid)",

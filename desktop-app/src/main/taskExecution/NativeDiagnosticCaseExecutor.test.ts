@@ -85,7 +85,120 @@ async function until(check: () => Promise<boolean>): Promise<void> {
   throw new Error('Timed out waiting for original diagnostic case')
 }
 
+const signatureHashFor = (caseId: string): string =>
+  (caseId === 'tools_request' ? 'a' : 'b').repeat(64)
+
 describe('Main diagnostic case turn ordering', () => {
+  it('confirms two independent requests around the actual tool boundary in one native turn', async () => {
+    const second = { ...hold, id: randomUUID(), logicalRequestId: randomUUID() }
+    let toolBoundary = false
+    const find = vi.fn().mockImplementation(async () => (toolBoundary ? second : hold))
+    const confirm = vi.fn().mockImplementation(async (observed, caseId, persistence) => {
+      await persistence.beforeSign(observed, caseId)
+      await persistence.beforePost(signatureHashFor(caseId))
+      return {
+        ...receipt,
+        id: randomUUID(),
+        caseId,
+        holdId: observed.id,
+        signatureHash: signatureHashFor(caseId)
+      }
+    })
+    const start = vi.fn(async (cb) => {
+      expect((await journal.read(operationId, 'tools_request'))?.state).toBe('RESERVED')
+      expect((await journal.read(operationId, 'tools_result'))?.state).toBe('RESERVED')
+      await cb.onKnownTurn('thread-1', 'turn-1')
+      await until(
+        async () => (await journal.read(operationId, 'tools_request'))?.state === 'CONFIRMED'
+      )
+      expect(find.mock.calls.length).toBe(1)
+      toolBoundary = true
+      await cb.onToolResult()
+      await until(
+        async () => (await journal.read(operationId, 'tools_result'))?.state === 'CONFIRMED'
+      )
+      cb.onTerminal()
+      return { id: 'turn-1', status: 'completed' }
+    })
+    const run = executor({ findNativeDiagnosticHold: find, confirmNativeDiagnosticCase: confirm })
+    const result = await run.runToolRoundTrip(
+      original,
+      new AbortController().signal,
+      () => {},
+      start
+    )
+    expect(result.request.nativeTurnId).toBe(result.result.nativeTurnId)
+    expect(result.request.hold?.id).not.toBe(result.result.hold?.id)
+    expect(confirm).toHaveBeenCalledTimes(2)
+    await expect(
+      run.runToolRoundTrip(original, new AbortController().signal, () => {}, start)
+    ).rejects.toThrow('already reserved')
+    expect(start).toHaveBeenCalledTimes(1)
+  })
+
+  it('does not substitute a completed plain response for a real tool round trip', async () => {
+    const confirm = vi.fn().mockImplementation(async (observed, caseId, persistence) => {
+      await persistence.beforeSign(observed, caseId)
+      await persistence.beforePost(receipt.signatureHash)
+      return { ...receipt, caseId }
+    })
+    await expect(
+      executor({
+        findNativeDiagnosticHold: vi.fn().mockResolvedValue(hold),
+        confirmNativeDiagnosticCase: confirm
+      }).runToolRoundTrip(
+        original,
+        new AbortController().signal,
+        () => {},
+        async (cb) => {
+          await cb.onKnownTurn('thread-1', 'turn-1')
+          await until(
+            async () => (await journal.read(operationId, 'tools_request'))?.state === 'CONFIRMED'
+          )
+          cb.onTerminal()
+          return { id: 'turn-1', status: 'completed' }
+        }
+      )
+    ).rejects.toThrow('round trip')
+    expect(confirm).toHaveBeenCalledTimes(1)
+    expect((await journal.read(operationId, 'tools_result'))?.state).toBe('UNKNOWN')
+  })
+
+  it('does not start the result monitor if request confirmation fails, and never restarts the turn', async () => {
+    const confirm = vi.fn().mockRejectedValue(new Error('confirmation unavailable'))
+    const start = vi.fn(async (cb) => {
+      await cb.onKnownTurn('thread-1', 'turn-1')
+      await cb.onToolResult()
+      throw new Error('unexpected continuation')
+    })
+    const run = executor({
+      findNativeDiagnosticHold: vi.fn().mockResolvedValue(hold),
+      confirmNativeDiagnosticCase: confirm
+    })
+    await expect(
+      run.runToolRoundTrip(original, new AbortController().signal, () => {}, start)
+    ).rejects.toThrow()
+    expect(confirm).toHaveBeenCalledTimes(1)
+    expect((await journal.read(operationId, 'tools_request'))?.state).toBe('UNKNOWN')
+    expect((await journal.read(operationId, 'tools_result'))?.state).toBe('UNKNOWN')
+    await expect(
+      run.runToolRoundTrip(original, new AbortController().signal, () => {}, start)
+    ).rejects.toThrow('already reserved')
+    expect(start).toHaveBeenCalledTimes(1)
+  })
+
+  it('refuses tool cases through the single-call executor', async () => {
+    const start = vi.fn()
+    await expect(
+      executor({}).run(
+        { ...original, caseId: 'tools_request' },
+        new AbortController().signal,
+        () => {},
+        start
+      )
+    ).rejects.toThrow('round trip')
+    expect(start).not.toHaveBeenCalled()
+  })
   it('reserves before turn/start, binds the actual callback, then confirms one observed case', async () => {
     const find = vi.fn().mockResolvedValueOnce(undefined).mockResolvedValue(hold)
     const confirm = vi.fn().mockImplementation(async (_hold, _caseId, persistence) => {

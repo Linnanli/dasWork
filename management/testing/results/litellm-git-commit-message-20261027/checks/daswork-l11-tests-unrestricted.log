@@ -1,0 +1,40 @@
+
+> daswork@1.0.0 pretest
+> npm run build:codex-app-server-client
+
+
+> daswork@1.0.0 build:codex-app-server-client
+> npm --prefix vendors/codex-app-server-client run build
+
+
+> @daswork/codex-app-server-client@0.1.0 build
+> node scripts/build.mjs && tsc -p tsconfig.build.json
+
+
+> daswork@1.0.0 test
+> vitest run && npm run test:release-contract && npm run test:reference-analysis && npm run test:codex-verifiers
+
+
+ RUN  v4.1.8 /Users/nallylin/Documents/code/dasCowork/desktop-app
+
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Switched to a new branch 'feature/preview'
+Switched to branch 'master'
+Switched to branch 'feature/preview'
+ ❯ |unit| src/main/localGit/reviewFileContent.test.ts (3 tests | 1 failed) 16983ms
+     × reads complete UTF-8 source files for inline unchanged-context expansion 5815ms
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+ ❯ |unit| src/renderer/src/components/right-workspace/files/FileWorkspace.test.tsx (11 tests | 1 failed) 12883ms
+     × renders code files with the Pierre file renderer 5749ms
+ ❯ |unit| src/renderer/src/App.test.tsx (124 tests | 2 failed) 89457ms
+     × renders every completed command and wait item in a historical commentary replay 9602ms
+     × shows thinking after the latest completed exploration despite earlier unphased text 4457ms
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package

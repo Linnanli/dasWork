@@ -1,0 +1,114 @@
+{
+  "status": "NO_STABLE_PLAN_CACHE_BENEFIT",
+  "archive": "/tmp/litellm-a04-send-claim-cache-profile-01-20261023",
+  "execution": {
+    "command": [
+      "./mvnw",
+      "-o",
+      "-B",
+      "-ntp",
+      "-Pdev,gen,integration-tests",
+      "-pl",
+      "ruoyi-admin",
+      "-am",
+      "verify",
+      "-Dtest=NativeCredentialCleanupWorkerTest",
+      "-Dsurefire.failIfNoSpecifiedTests=false",
+      "-Dit.test=NativeTurnActivationIT#businessGoalSendClaimPlanCacheObservation",
+      "-Dfailsafe.failIfNoSpecifiedTests=false",
+      "-Ddaswork.native.claim-cache-profile=true"
+    ],
+    "cwd": "/Users/nallylin/Documents/code/dasCowork/management/backend",
+    "startedAt": "2026-10-23T10:02:22.570154+00:00",
+    "exitCode": 0,
+    "durationSeconds": 74.497,
+    "finishedAt": "2026-10-23T10:03:37.069872+00:00"
+  },
+  "observation": {
+    "observations": [
+      {
+        "currentAuthorityMillis": 73,
+        "mode": "auto",
+        "durationMillis": 249
+      },
+      {
+        "currentAuthorityMillis": 63,
+        "mode": "auto",
+        "durationMillis": 232
+      },
+      {
+        "currentAuthorityMillis": 66,
+        "mode": "auto",
+        "durationMillis": 230
+      },
+      {
+        "currentAuthorityMillis": 53,
+        "mode": "auto",
+        "durationMillis": 194
+      },
+      {
+        "currentAuthorityMillis": 56,
+        "mode": "auto",
+        "durationMillis": 196
+      },
+      {
+        "currentAuthorityMillis": 55,
+        "mode": "force_generic_plan",
+        "durationMillis": 212
+      },
+      {
+        "currentAuthorityMillis": 77,
+        "mode": "force_custom_plan",
+        "durationMillis": 261
+      },
+      {
+        "currentAuthorityMillis": 85,
+        "mode": "force_generic_plan",
+        "durationMillis": 237
+      },
+      {
+        "currentAuthorityMillis": 62,
+        "mode": "force_custom_plan",
+        "durationMillis": 222
+      },
+      {
+        "currentAuthorityMillis": 57,
+        "mode": "auto",
+        "durationMillis": 223
+      }
+    ],
+    "modelQualificationFixture": true,
+    "rolledBackEveryClaim": true,
+    "productionFunctionDefinitionsChanged": false
+  },
+  "sourceAudit": {
+    "checked": 2326,
+    "changed": []
+  },
+  "independentCleanup": {
+    "observedAt": "2026-10-23T10:08:50.540397+00:00",
+    "scope": "EXACT_CONTAINERS_STARTED_BY_THIS_TEST_JVM",
+    "checks": [
+      {
+        "id": "6b12237504fbfa3dd66771a0ce467a3e1db787f09864749eeba4b9bb28f45e8a",
+        "exitCode": 1,
+        "absent": true
+      },
+      {
+        "id": "cddbbc1c4f5ebccbdfc23d0d29cf91290d88dfb1c494da463082db48ab1cf79e",
+        "exitCode": 1,
+        "absent": true
+      },
+      {
+        "id": "d956f8e9c74ed12592f06b686bc710794bb5e5db2ca7933caee860a78fd08ad0",
+        "exitCode": 1,
+        "absent": true
+      }
+    ],
+    "containerCount": 3,
+    "allAbsent": true
+  },
+  "productionPlannerChanges": false,
+  "supplierCallsAdded": 0,
+  "supplierCostCnyAdded": "0.00"
+}

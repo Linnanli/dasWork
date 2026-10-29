@@ -212,6 +212,7 @@ export type OperationKind =
   | 'BUDGET_ADJUST'
   | 'CREDENTIAL_REPLACE'
   | 'MODEL_CHECK'
+  | 'MODEL_ACTIVATE'
   | 'MODEL_REGISTER'
   | 'REVISION_RETIRE';
 export type OperationState =
@@ -268,6 +269,7 @@ export interface ImpactProposed {
   revision?: string;
   priceRevision?: string;
   checkId?: string;
+  rollback?: true;
   modelId?: string | null;
 }
 export interface ImpactRequest {
@@ -360,7 +362,10 @@ export interface NativeCatalogContract {
   contractVersion: 'LITELLM_NATIVE_V1';
   executionBackend: 'LITELLM_DB_API';
 }
-export interface NativeRevisionFields extends Omit<RevisionFields, 'providerId' | 'providerConfigVersion' | 'credentialVersion'> {
+export interface NativeRevisionFields extends Omit<
+  RevisionFields,
+  'providerId' | 'providerConfigVersion' | 'credentialVersion'
+> {
   providerId: string;
   providerConfigVersion: string;
   credentialVersion: string;
@@ -382,6 +387,17 @@ export interface NativeCostField {
   sourceIndex: number;
   zeroPriceReason?: string | null;
 }
+export interface NativeOffPeakWindow {
+  hoursUtc: string[];
+  weekdays: number[];
+}
+export interface NativeOffPeakPricing {
+  fields: NativeCostField[];
+  windows: NativeOffPeakWindow[];
+  sourceIndex: number;
+  weekdayTimezone?: 'UTC' | 'Asia/Shanghai';
+  offPeakDates?: string[];
+}
 export interface CreateNativePrice extends AiVersionCommand, NativeCatalogContract {
   modelRevision: string;
   currency: 'CNY';
@@ -391,6 +407,7 @@ export interface CreateNativePrice extends AiVersionCommand, NativeCatalogContra
   fields: NativeCostField[];
   sourceRefs: SourceInput[];
   effectiveAt: string;
+  offPeakPricing?: NativeOffPeakPricing;
 }
 export interface NativeCostObservationView {
   schemaVersion: 'LITELLM_NATIVE_COST_SAMPLE_V1';
@@ -427,6 +444,13 @@ export interface NativePriceView extends NativeCatalogContract {
   evidenceStatus: 'PROVIDED_UNVERIFIED' | 'UNKNOWN';
   missingFields: string[];
   nativeCostObservation: NativeCostObservationView | null;
+  offPeakPricing?: {
+    fields: Array<Omit<NativeCostField, 'sourceIndex'> & { sourceId: string }>;
+    windows: NativeOffPeakWindow[];
+    sourceId: string;
+    weekdayTimezone?: 'UTC' | 'Asia/Shanghai';
+    offPeakDates?: string[];
+  } | null;
 }
 
 /** Read-only prerequisites. BLOCKED never authorizes a paid check or activation. */
@@ -438,7 +462,13 @@ export interface NativeDiagnosticPreflight extends NativeCatalogContract {
   effectiveCostDigest: string | null;
   checkedAt: string;
   workerProjection: {
-    state: 'CURRENT_DECLARED' | 'CURRENT_DECLARED_MODEL_ADOPTED' | 'UNAVAILABLE';
+    state:
+      | 'CURRENT_DECLARED'
+      | 'CURRENT_DECLARED_MODEL_ADOPTED'
+      | 'CURRENT_DECLARED_CREDENTIAL_ADOPTED'
+      | 'CURRENT_DECLARED_PRICING_ADOPTED'
+      | 'CURRENT_DECLARED_CONFIGURATION_ADOPTED'
+      | 'UNAVAILABLE';
     declaredContainerProcesses: number;
     checkedAt: string | null;
     manifestSha256: string | null;
@@ -452,8 +482,41 @@ export interface NativeDiagnosticPreflight extends NativeCatalogContract {
     sourceSha256: string | null;
     budgetPathSha256: string | null;
   };
-  state: 'BLOCKED';
+  state: 'READY' | 'BLOCKED';
   blockedReasons: string[];
+}
+
+export interface CreateNativeModelCheck extends AiVersionCommand, NativeCatalogContract {
+  modelRevision: string;
+  priceRevision: string;
+  expiresAt: string;
+  maxBudgetCny: string;
+}
+
+export interface ActivateNativeModel extends AiVersionCommand, NativeCatalogContract {
+  modelRevision: string;
+  priceRevision: string;
+  checkId: string;
+  previewId: string;
+}
+
+/** Functional observations from the original Main report; qualification and fees have separate sources. */
+export interface NativeDiagnosticFunctionalResult {
+  state: 'PASSED' | 'FAILED' | 'CANCELLED' | 'EXPIRED' | 'UNKNOWN';
+  runtimeClosed: boolean;
+  receivedAt: string;
+  source: 'SIGNED_TRUSTED_MAIN_V1';
+  cases: Array<{
+    caseId: string;
+    state: 'PASSED' | 'FAILED' | 'CANCELLED' | 'EXPIRED' | 'UNKNOWN' | 'NOT_RUN';
+    reason: string | null;
+  }>;
+  sendClaimCount: number;
+  actualUpstreamSendCount: 'UNKNOWN';
+  providerStopped: 'UNKNOWN';
+  costState: 'UNVERIFIED';
+  productionQualified: boolean;
+  qualificationBlockedReasons: string[];
 }
 
 /** Original diagnostic facts only; a call claim is not a completed inference or a qualification result. */
@@ -487,6 +550,55 @@ export interface NativeModelCheckFacts extends NativeCatalogContract {
     source: 'LITELLM_KEY_LIST';
   } | null;
   callClaims: Array<{ caseId: string; ordinal: number; claimedAt: string }>;
+  functionalResult: NativeDiagnosticFunctionalResult | null;
+  reportBinding?: {
+    state: 'CURRENT' | 'CHANGED' | 'UNBOUND' | 'UNAVAILABLE';
+    reasonCode: string | null;
+  };
+}
+
+/** Whitelisted check-scoped facts. Original diagnostic subjects do not represent an employee or current authorization. */
+export interface NativeModelCheckKeyDiagnostic extends NativeCatalogContract {
+  purpose: 'MODEL_DIAGNOSTIC';
+  operationId: string;
+  checkId: string;
+  businessCredentialId: string;
+  plannedAt: string;
+  issuanceClaimedAt: string | null;
+  nativeCreatedAt: null;
+  expiresAt: string;
+  issuedSubjects: {
+    organizationId: string;
+    userId: string;
+    teamId: string;
+    ancestorTags: string[];
+    organizationVersion: string;
+    policyEpoch: string;
+  };
+  currentSubjectsState: 'NOT_OBSERVED';
+  issuedModel: {
+    modelId: string;
+    modelRevision: string;
+    priceRevision: string;
+    deploymentId: string;
+    route: string;
+    allowedEndpoints: string[];
+  };
+  currentModelBinding: NativeModelCheckFacts['reportBinding'] | null;
+  currentAuthorizationState: 'NOT_CHECKED';
+  operationState: OperationState;
+  operationPhase: string;
+  businessRevokedAt: null;
+  nativeObservation: {
+    visibility: NativeModelCheckFacts['keyVisibility'];
+    identityState: NativeModelCheckFacts['keyIdentityState'];
+    expiresAt: string | null;
+    observedAt: string | null;
+    source: 'LITELLM_KEY_LIST' | null;
+  };
+  cleanup: { state: NativeModelCheckFacts['keyCleanupState']; sendClaimedAt: string | null };
+  reasonCodes: string[];
+  asOf: string;
 }
 
 /** Explicit live readback for one original call claim; never a settled charge or check result. */

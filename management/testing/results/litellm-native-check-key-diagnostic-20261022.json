@@ -1,0 +1,135 @@
+{
+  "status": "PARTIAL",
+  "overallGoalComplete": false,
+  "task": "L22 check-scoped execution credential diagnostic projection",
+  "incrementStatus": "PASS",
+  "scope": "Admin Web local read only for the selected A04 native model check. No new native API read, issuance, claim, inference, cleanup or revocation action.",
+  "changedSourceSha256": {
+    "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/model/NativeModelCheckKeyDiagnostic.java": "443803db2393ee0d2717a9594546973bcdb5f21fb54809860ded3d85d8695a64",
+    "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/model/NativeModelCheckReadService.java": "7d06f89f2a7f69105ea4e401d87b48fdc5ce6cf601b856a9be5cfff20bf30834",
+    "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/model/NativeModelCheckReadController.java": "72f04ddfd29686ce0a7aa0ffa657e3610a1ca5e5ebd5005024b9bd99dd6cf2c1",
+    "management/frontend/src/api/enterprise/aiTypes.ts": "d263a4af72b95342f0055409633aa474ad772f075a7d58ba6cd4cec14a77ace6",
+    "management/frontend/src/api/enterprise/ai.ts": "40ba86bd7ee751b43eefd123dfad2772810bf2f8bf71c3ef809c63859324b6aa",
+    "management/frontend/src/pages/admin/ai-catalog/OperationDetail.tsx": "6a7fd6bce33d8ee85a0626ef87b923f347dbe048cec3b0f827c6e9ff91279727",
+    "management/frontend/src/pages/admin/ai-catalog/NativeModelCheckKeyDiagnostic.tsx": "d59ef4f6495e421b1abf0ef3805e0b505947686ad0b7ffec4dae5cd487abd55d"
+  },
+  "results": {
+    "javaUnit": {
+      "tests": 9,
+      "failures": 0,
+      "errors": 0,
+      "attempt": 2
+    },
+    "postgresOriginalJournal": {
+      "tests": 1,
+      "failures": 0,
+      "errors": 0,
+      "attempt": 3,
+      "nativeAndOperationReadAuthority": "explicit fixture; original SQL source constraints and current admin check retained"
+    },
+    "chromium": {
+      "tests": 1,
+      "failures": 0,
+      "errors": 0,
+      "attempt": 2,
+      "nativeCheckAndKeyResponses": "explicit response fixtures; actual Java login/catalog/PG/Redis shell; DB key claims remain zero"
+    },
+    "frontend": [
+      "source lint",
+      "source types",
+      "test types",
+      "test lint",
+      "production build"
+    ]
+  },
+  "failuresRetained": [
+    "Attempt01 Java: new diagnostic/controller 7 passed; old spend facts 2 errors due to missing current-binding query fixture.",
+    "Attempt02 Java: all 9 unit passed; integration stopped at stale migration count 14 vs installed 18.",
+    "Attempt01 browser: functional test passed, command failed because run label a04k2201 was not eight hex digits. Fixture cleanup ran; independent label audit empty. Attempt02 used a04c2202 and passed fully.",
+    "Initial frontend setup command could not resolve max in child PATH; corrected to installed explicit binary."
+  ],
+  "boundaries": [
+    "Issued subjects are a dedicated diagnostic identity, not an employee.",
+    "Current subjects and execution authorization remain unverified; binding comparison does not grant execution.",
+    "Native created/revoked time has no source and stays null. Observed absence does not prove no prior execution.",
+    "Latest UNKNOWN/MISSING/conflicting/unacknowledged identity cannot return an older matched Key expiry.",
+    "No live LiteLLM or real supplier run in this increment. No Desktop/app-server changes.",
+    "Task credential projection, A09, CSV and full MF10 remain open.",
+    "Only one of the two NativeModelCheckIntentIT methods was run; both migration count assertions updated to V018."
+  ],
+  "binary": {
+    "path": "/Users/nallylin/Documents/code/dasCowork/management/backend/ruoyi-admin/target/ruoyi-admin.jar",
+    "sha256": "2eecdd7a73b950254ceafc5b34a6f8f45bf17d9d3aed964a058634e9429f1571",
+    "size": 144142499
+  },
+  "resourceAudit": "Two browser labels empty for containers/networks/volumes; four recorded backend containers absent. Backend inventory is not exhaustive.",
+  "cost": {
+    "supplierCalls": 0,
+    "addedCny": "0.00",
+    "cumulativeCapCny": "1.00",
+    "capReset": false
+  },
+  "evidence": [
+    {
+      "path": "/tmp/litellm-a04-check-key-backend-attempt-01-20261022/manifest.json",
+      "sha256": "3165bb58ce19a0cded730f18e52f9f91ac66c0eb68115ceeea8de3604dcf05e5",
+      "entries": 262
+    },
+    {
+      "path": "/tmp/litellm-a04-check-key-backend-attempt-02-20261022/manifest.json",
+      "sha256": "a016b81bedaaa687ab89c1ff25139103b6c9a293f5dbe17d4e1b0200d40d85a3",
+      "entries": 284
+    },
+    {
+      "path": "/tmp/litellm-a04-check-key-backend-attempt-03-20261022/manifest.json",
+      "sha256": "228dc722a6b3417a7ff298f4651ed5d655844ed3ae6a47888b66b9e4f7378f8e",
+      "entries": 252
+    },
+    {
+      "path": "/tmp/litellm-a04-check-key-browser-attempt-01-20261022/manifest.json",
+      "sha256": "0a877a21810f334d7e354d371e37af3cf39078ae2f2f2c3e203442253ea59b6a",
+      "entries": 69
+    },
+    {
+      "path": "/tmp/litellm-a04-check-key-browser-attempt-02-20261022/manifest.json",
+      "sha256": "c39eb9d36c2475349a35d2246c605035ffb0eee93f56edcc49fc62c99e4e9969",
+      "entries": 69
+    },
+    {
+      "path": "/tmp/litellm-a04-check-key-frontend-build-20261022-02.log",
+      "sha256": "0ba708f45882762f7a40edcf4da4ecdc2d0ce8be7b663f375b79f4391909e34f"
+    },
+    {
+      "path": "/tmp/litellm-a04-check-key-frontend-lint-20261022-02.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "/tmp/litellm-a04-check-key-frontend-setup-20261022-01.log",
+      "sha256": "62363d64b44ffb70fdb8c7577444c783daad72b0c510269b9658e9c649285c15"
+    },
+    {
+      "path": "/tmp/litellm-a04-check-key-frontend-setup-20261022-02.log",
+      "sha256": "4989baf704fb66d498e4c88e95dc46e7646e923402c4cffa573579cb3a09db98"
+    },
+    {
+      "path": "/tmp/litellm-a04-check-key-frontend-test-lint-20261022-01.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "/tmp/litellm-a04-check-key-frontend-test-types-20261022-01.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "/tmp/litellm-a04-check-key-frontend-types-20261022-02.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "/tmp/litellm-a04-check-key-resource-audit-20261022-01.json",
+      "sha256": "f09b535019cdeb4c24f1bcbac1bf5ae2dfe1062227a666cf213c6f64285813f4"
+    },
+    {
+      "path": "/tmp/litellm-a04-check-key-resource-audit-20261022-02.json",
+      "sha256": "0c0f9a0cb4d728348603286576695b9b029cc1bdaf957e13ddd66da048231b3c"
+    }
+  ]
+}

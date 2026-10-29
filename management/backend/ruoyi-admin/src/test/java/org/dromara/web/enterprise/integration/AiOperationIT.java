@@ -42,10 +42,12 @@ class AiOperationIT {
     private AiImpactService impacts;
     private AiImpactService credentialImpacts;
     private final AtomicInteger performs = new AtomicInteger();
+    private final AtomicInteger continuationDelay = new AtomicInteger();
     private final AiOperationHandler handler = new AiOperationHandler() {
         public ExecutionBackend executionBackend() { return ExecutionBackend.LITELLM_DB_API; }
         public Set<Kind> kinds() { return Set.of(Kind.CREDENTIAL_REPLACE); }
         public Set<String> allowedActions(AiOperationService.Snapshot op) { return Set.of("RECONCILE", "RETRY", "CLEANUP", "CANCEL"); }
+        public int continuationDelaySeconds(AiOperationService.Work work, Transition transition) { return continuationDelay.get(); }
         public Transition perform(AiOperationService.Work work, LeaseControl lease) {
             assertFalse(org.springframework.transaction.support.TransactionSynchronizationManager.isActualTransactionActive());
             lease.requireCurrent(); performs.incrementAndGet();
@@ -93,7 +95,7 @@ class AiOperationIT {
                     java.util.stream.IntStream.range(0, 25).mapToObj(i -> new ImpactItem(ImpactType.MODEL, String.valueOf(i + 1), "模型" + i, List.of())).toList(), List.of("NOT_CONNECTED"), List.of());
             }
         };
-        impacts = new AiImpactService(store, json, digest, List.of(impactSource)); performs.set(0);
+        impacts = new AiImpactService(store, json, digest, List.of(impactSource)); performs.set(0); continuationDelay.set(0);
     }
     @Test void concurrentAcceptanceReturnsOneReceiptOperationAndOutbox() {
         String commandId = UUID.randomUUID().toString();
@@ -195,6 +197,31 @@ class AiOperationIT {
         assertEquals(1, performs.get());
         assertEquals(State.UNKNOWN, operations.get(actor, work.operation().id()).state());
         assertTrue(operations.claim(UUID.randomUUID()).isEmpty());
+    }
+    @Test void runningPollIsDelayedButExplicitCancelDoesNotWaitForThePoll() {
+        String id = accept(UUID.randomUUID().toString()).get("operationId").toString();
+        var work = operations.claim(UUID.randomUUID()).orElseThrow();
+        continuationDelay.set(30);
+        operations.finish(work, new AiOperationHandler.Transition(State.RUNNING, Phase.VERIFYING_NATIVE,
+            CleanupState.NOT_REQUIRED, null, null, false), () -> { });
+        assertTrue(operations.claim(UUID.randomUUID()).isEmpty());
+        assertEquals(1, jdbc.queryForObject("""
+            select count(*) from enterprise_ai_integration_outbox
+            where operation_id=?::uuid and state='PENDING' and next_attempt_at>now()+interval '20 seconds'
+            """, Integer.class, id));
+        operations.cancel(actor, id, new CancelRequest(UUID.randomUUID().toString(), "取消等待", operations.get(actor, id).version()));
+        var cancel = operations.claim(UUID.randomUUID()).orElseThrow();
+        assertEquals(WorkAction.CANCEL, cancel.action());
+        assertEquals(id, cancel.operation().id());
+    }
+
+    @Test void invalidContinuationDelayCannotConsumeTheCurrentLease() {
+        accept(UUID.randomUUID().toString());
+        var work = operations.claim(UUID.randomUUID()).orElseThrow();
+        continuationDelay.set(61);
+        assertThrows(IllegalStateException.class, () -> operations.finish(work, new AiOperationHandler.Transition(
+            State.RUNNING, Phase.VERIFYING_NATIVE, CleanupState.NOT_REQUIRED, null, null, false), () -> fail("invalid schedule")));
+        operations.requireLease(work);
     }
     @org.junit.jupiter.params.ParameterizedTest
     @org.junit.jupiter.params.provider.ValueSource(booleans={false,true})

@@ -28,12 +28,21 @@ public class GatewayServiceConfiguration {
     @Bean GatewayServiceIdentity gatewayServiceIdentity(EnterpriseStore store){return new GatewayServiceIdentity(store);}
     @Bean
     NativeBusinessRequestAuthority nativeBusinessRequestAuthority(EnterpriseStore store,EnterpriseSessions sessions,ExecutionInstanceService instances,
-        ExecutionAdmissionPolicy admission,DesktopModelCatalogService catalog,TaskExecutionLimitService limits,NativeTurnActivationService activation,AiJson json){
-        return new NativeBusinessRequestAuthority(store,sessions,instances,admission,catalog,limits,activation,json);
+        ExecutionAdmissionPolicy admission,DesktopModelCatalogService catalog,TaskExecutionLimitService limits,NativeTurnActivationService activation,AiJson json,
+        org.dromara.web.enterprise.model.NativeModelPermissionEffectivenessService permissions){
+        return new NativeBusinessRequestAuthority(store,sessions,instances,admission,catalog,limits,activation,json,permissions);
     }
     @Bean GatewayRequestHoldStore gatewayRequestHoldStore(EnterpriseStore store,AiJson json,GatewayServiceIdentity identities,ObjectProvider<GatewayRequestHoldStore.Authority> authority){
         // Absence denies admission; multiple authorities are a configuration error, never arbitrarily selected.
         return new GatewayRequestHoldStore(store,json,identities,authority.getIfAvailable());
+    }
+    @Bean NativeRequestRegistrationStore nativeRequestRegistrationStore(EnterpriseStore store,AiJson json,GatewayServiceIdentity identities,
+        EnterpriseSessions sessions,ExecutionInstanceService instances){return new NativeRequestRegistrationStore(store,json,identities,sessions,instances);}
+    @Bean NativeRequestAdmissionStore nativeRequestAdmissionStore(EnterpriseStore store,AiJson json,GatewayServiceIdentity identities,
+        TaskExecutionLimitService limits,NativeBusinessRequestAuthority authority){return new NativeRequestAdmissionStore(store,json,identities,limits,authority);}
+    @Bean NativeCredentialReplacementIntentService nativeCredentialReplacementIntents(EnterpriseStore store,
+        NativeBusinessRequestAuthority authority,ObjectProvider<NativeKeyBindingResolver> resolver,GatewayCredentialOwnership ownership){
+        return new NativeCredentialReplacementIntentService(store,authority,new GatewayBindingLeaseService(store),resolver.getIfUnique(),ownership);
     }
     @Bean FilterRegistrationBean<GatewayServiceFilter> gatewayServiceFilter(GatewayTlsTransport transport,GatewayServiceIdentity identities){
         var result=new FilterRegistrationBean<>(new GatewayServiceFilter(transport,identities));result.setName("gatewayServiceGate");result.addUrlPatterns("/*");

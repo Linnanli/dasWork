@@ -9,9 +9,18 @@ import { useEnterpriseStore } from '@/stores/enterpriseStore';
 import { Feedback, roleLabels, statusLabels } from '@/pages/admin/common';
 import DeliveryModal from '@/pages/admin/DeliveryModal';
 import PersonModal, { type PersonAction } from '@/pages/admin/PersonModal';
+import { budgetIdentityKey } from '@/pages/admin/budgets/useBudgetRead';
+import PersonAiPanel from './PersonAiPanel';
 import type { PeopleNavigationState } from './navigation';
 
 export default function UserDetailPage() {
+  const { id } = useParams<{ id: string }>();
+  const generation = useEnterpriseStore(state => state.generation);
+  const identity = useEnterpriseStore(state => state.identity);
+  return <UserDetailContent key={`${generation}:${budgetIdentityKey(identity)}:${id}`} />;
+}
+
+function UserDetailContent() {
   const { id } = useParams<{ id: string }>();
   const [params, setParams] = useSearchParams();
   const location = useLocation();
@@ -79,7 +88,10 @@ export default function UserDetailPage() {
   </>;
   const items = [
     { key: 'basic', label: '基础资料', children: details }, { key: 'scope', label: '角色与管理范围', children: scope },
-    { key: 'models', label: '有效模型与预算', children: <Alert type="info" title="模型与预算尚未接入" description="当前状态：NOT_INTEGRATED。W03 接入真实授权与预算服务后显示有效结果、继承来源及截至时间。" /> },
+    { key: 'models', label: '有效模型与预算', children: <PersonAiPanel personId={person.id} onUnavailable={code => {
+      setPerson(undefined); setDelivery(undefined); setAction(undefined); setStatus(code);
+      setError(code === 404 ? '人员不存在或已移出管理范围，请重新读取' : '人员查看权限已失效，请重新读取');
+    }} /> },
     { key: 'usage', label: '模型使用统计', children: <Alert type="info" title="模型使用统计尚未接入" description="当前状态：NOT_INTEGRATED。当前没有真实 usage/费用数据，不能据此判断无使用或零费用。" /> },
     ...(canWrite ? [{ key: 'audit', label: '管理操作历史', children: <AuditPanel id={person.id} nonce={nonce} /> }] : [])
   ];

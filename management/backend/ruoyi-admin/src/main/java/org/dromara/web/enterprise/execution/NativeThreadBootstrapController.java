@@ -16,8 +16,8 @@ public final class NativeThreadBootstrapController {
     public NativeThreadBootstrapController(NativeThreadBootstrapService service){this.service=service;}
     @GetMapping public R<Map<String,Object>> current(@RequestParam Map<String,String> input,HttpServletRequest request){
         var fields=Set.of("schemaVersion","creationOperationId","clientTaskId","executionInstanceId");AiJson.query(fields);
-        if(!input.keySet().equals(fields)||!"1".equals(input.get("schemaVersion"))
+        if(!input.keySet().equals(fields)||!Set.of("1","2").contains(input.get("schemaVersion"))
             ||request.getParameterMap().values().stream().anyMatch(values->values.length!=1))throw AiJson.invalid();
-        return R.ok(service.current(new NativeThreadBootstrapService.Input(1,input.get("creationOperationId"),input.get("clientTaskId"),input.get("executionInstanceId"))));
+        return R.ok(service.current(new NativeThreadBootstrapService.Input(Integer.parseInt(input.get("schemaVersion")),input.get("creationOperationId"),input.get("clientTaskId"),input.get("executionInstanceId"))));
     }
 }

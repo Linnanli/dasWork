@@ -31,6 +31,8 @@ export default defineConfig({
         { path: '/admin/models', component: './admin/ai-catalog' },
         { path: '/admin/budgets', component: './admin/budgets' },
         { path: '/admin/native-subjects', component: './admin/native-subjects' },
+        { path: '/admin/task-keys', component: './admin/task-keys' },
+        { path: '/admin/traces', component: './admin/task-keys' },
         { path: '/admin/*', component: './error/404' }
       ]
     },

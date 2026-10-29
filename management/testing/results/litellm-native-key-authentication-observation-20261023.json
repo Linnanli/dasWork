@@ -1,0 +1,205 @@
+{
+  "schemaVersion": 1,
+  "recordedAt": "2026-10-22T17:43:17.421834+00:00",
+  "status": "DEVELOPMENT_SCOPED_CHECKS_PASSED",
+  "planItem": "L09",
+  "implemented": [
+    "Retain an immutable native post-auth observation bound to the actual held request, native key fingerprint, gateway, thread/turn and digests.",
+    "A separately signed, issued and claimed first candidate can be HELD through the trusted post-auth path while all original current business sources remain valid.",
+    "Owner-scoped Main discovery includes that retained first candidate; discovery grants no adoption or send permission.",
+    "Commit-time business recheck, immutable facts, deferred candidate authentication requirement and explicit candidate confirmation/send refusal."
+  ],
+  "notImplemented": [
+    "Main automatic renewal/issue/claim, private channel update and native bearer cache switch.",
+    "Main-signed candidate adoption, atomic withdrawal of old key new-request rights and native cleanup.",
+    "Repeated adoption chain, long tool/compaction/restart/resume and every managed model entry acceptance."
+  ],
+  "evidenceBoundary": {
+    "real": [
+      "PostgreSQL 17 migrations, business scope/current grants, task limits and retained request state",
+      "Ed25519 signing and owner discovery",
+      "Redis 7.4 encrypted one-time candidate delivery",
+      "Original mTLS HTTP post-auth/hold/confirmation/one-send regression"
+    ],
+    "explicitMocks": [
+      "Native key creation/lookup/delete API responses and desktop login transport in business fixtures",
+      "Existing native model/price/subject and runtime qualification setup"
+    ],
+    "notExercised": [
+      "Actual LiteLLM enterprise license or supplier model",
+      "Electron/Main candidate adoption or desktop rotation",
+      "Shared Docker Compose upgrade",
+      "Full backend or Desktop suite"
+    ],
+    "independentOsProcessProof": false,
+    "gatewayObservationTrust": "Existing registered private mTLS post-auth hook contract"
+  },
+  "tests": {
+    "surefire-reports": {
+      "distinct": 10,
+      "passed": 10,
+      "failed": 0
+    },
+    "failsafe-reports": {
+      "distinct": 51,
+      "passed": 51,
+      "failed": 0
+    }
+  },
+  "attempts": [
+    {
+      "path": "/tmp/litellm-a04-key-adoption-observation-attempt-01-20261023",
+      "outcome": {
+        "exitCode": 0,
+        "startedAt": "2026-10-22T17:32:39.422717+00:00",
+        "finishedAt": "2026-10-22T17:42:46.306424+00:00"
+      },
+      "testSuites": [
+        {
+          "category": "surefire-reports",
+          "class": "org.dromara.web.enterprise.execution.DesktopReplacementKeyProofTest",
+          "tests": 3,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0,
+          "failedCases": []
+        },
+        {
+          "category": "surefire-reports",
+          "class": "org.dromara.web.enterprise.execution.DesktopCredentialAuditMetadataTest",
+          "tests": 2,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0,
+          "failedCases": []
+        },
+        {
+          "category": "surefire-reports",
+          "class": "org.dromara.web.enterprise.gateway.NativeCredentialApiAdapterTest",
+          "tests": 5,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0,
+          "failedCases": []
+        },
+        {
+          "category": "failsafe-reports",
+          "class": "org.dromara.web.enterprise.NativeBaselineIT",
+          "tests": 18,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0,
+          "failedCases": []
+        },
+        {
+          "category": "failsafe-reports",
+          "class": "org.dromara.web.enterprise.gateway.NativeTurnActivationIT",
+          "tests": 33,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0,
+          "failedCases": []
+        }
+      ],
+      "resources": {
+        "checkedAt": "2026-10-22T17:43:07.987494+00:00",
+        "source": "Exact container IDs from this attempt build log; daemon errors are not absence",
+        "containers": [
+          {
+            "id": "011eaa784bd828306f050977a27bd74589ac35d61f36ea049eb43465ccd2e403",
+            "state": "ABSENT",
+            "exitCode": 1,
+            "output": "",
+            "error": "Error response from daemon: No such container: 011eaa784bd828306f050977a27bd74589ac35d61f36ea049eb43465ccd2e403"
+          },
+          {
+            "id": "92b2d0486be4fca8410bda7a43870fde087036170fed595c5f9f9e1af238ee5e",
+            "state": "ABSENT",
+            "exitCode": 1,
+            "output": "",
+            "error": "Error response from daemon: No such container: 92b2d0486be4fca8410bda7a43870fde087036170fed595c5f9f9e1af238ee5e"
+          },
+          {
+            "id": "9ddb21aa746c7d64b09cd279dd1c621f2b0b998bd6dfa56880acd9b63bd95996",
+            "state": "ABSENT",
+            "exitCode": 1,
+            "output": "",
+            "error": "Error response from daemon: No such container: 9ddb21aa746c7d64b09cd279dd1c621f2b0b998bd6dfa56880acd9b63bd95996"
+          },
+          {
+            "id": "a2a0faa3b5fcb4dea5ca0ed3148b675a3e56cef7673f3d53d547a78676c8f869",
+            "state": "ABSENT",
+            "exitCode": 1,
+            "output": "",
+            "error": "Error response from daemon: No such container: a2a0faa3b5fcb4dea5ca0ed3148b675a3e56cef7673f3d53d547a78676c8f869"
+          },
+          {
+            "id": "daf0b3bcfa8929bba795267aec3860057069b03c3523d28b5518f991024d8d4d",
+            "state": "ABSENT",
+            "exitCode": 1,
+            "output": "",
+            "error": "Error response from daemon: No such container: daf0b3bcfa8929bba795267aec3860057069b03c3523d28b5518f991024d8d4d"
+          }
+        ],
+        "allAbsent": true,
+        "sharedEnvironmentWritten": false,
+        "supplierCalls": 0,
+        "incrementalCostCny": "0.00",
+        "cumulativeCapCny": "1.00"
+      },
+      "binary": {
+        "jarSha256": "25ccf2ee5a5c42a975ae06329977a2d88fb921f95ce913fb371af314cb25cef7",
+        "classes": 697
+      }
+    }
+  ],
+  "sourceEvidence": {
+    "before": "/tmp/litellm-a04-key-adoption-observation-before-20261023",
+    "testedSnapshot": "/tmp/litellm-a04-key-adoption-observation-attempt-01-20261023",
+    "frozenFilesPerAttempt": [
+      469
+    ],
+    "changedFiles": [
+      "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/gateway/GatewayRequestHoldStore.java",
+      "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/gateway/NativeBusinessRequestAuthority.java",
+      "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/NativeBaselineIT.java",
+      "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/gateway/NativeTurnActivationIT.java",
+      "management/database/enterprise/migrations/V023__native_authenticated_request_observation.sql"
+    ],
+    "unchangedAppliedMigrations": "V001–V022, exact SHA-256 comparison of all 22 files",
+    "finalBinary": {
+      "jarSha256": "25ccf2ee5a5c42a975ae06329977a2d88fb921f95ce913fb371af314cb25cef7",
+      "classes": 697
+    }
+  },
+  "cost": {
+    "supplierCallsAdded": 0,
+    "incrementalCny": "0.00",
+    "cumulativeCapCny": "1.00",
+    "capReset": false
+  },
+  "remainingGateStatus": {
+    "L09": "OPEN",
+    "G01": "OPEN",
+    "G02": "OPEN"
+  },
+  "documentationVerification": "See final-document snapshot referenced in finalDocuments.path",
+  "finalDocuments": {
+    "path": "/tmp/litellm-a04-key-adoption-observation-final-documents-20261023",
+    "files": 6,
+    "reportIncluded": true,
+    "verification": {
+      "localFileLinksChecked": 512,
+      "missingLocalFileLinks": 0,
+      "allHistoricalAnchorsChecked": false,
+      "newSection216Exists": true,
+      "scopedGitDiffCheck": "PASS",
+      "incrementalAddedLineWhitespace": "PASS",
+      "testedSourceFilesStillIdentical": 468,
+      "documentOnlySourceSnapshotException": [
+        "management/database/enterprise/README.md"
+      ],
+      "productionClassHashesStillIdentical": 697
+    }
+  }
+}

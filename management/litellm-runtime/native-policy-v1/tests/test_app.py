@@ -109,18 +109,25 @@ class ApplicationTests(unittest.IsolatedAsyncioTestCase):
 
 class ExecutionDeadlineTests(unittest.IsolatedAsyncioTestCase):
     """Real ASGI/admission ownership; business replies and native execution are fixtures."""
-    async def run_deadline(self, mode, *, complete=False, owner_seconds=0.45, hold_seconds=None):
+    async def run_deadline(self, mode, *, complete=False, owner_seconds=None, hold_seconds=None):
         from datetime import datetime, timedelta, timezone
         from types import SimpleNamespace
         from test_admission import ControlFixture, HEADERS, owner_hash
         from daswork_native_policy.admission import HoldAdmission
         control = ControlFixture()
+        # Test post-send cancellation from an authenticated execution receipt,
+        # after admission. A subsecond owner window started before setup/GC can
+        # legitimately expire without any send, which is a different behavior.
+        owner_window = 60 if owner_seconds is None else owner_seconds
+        if owner_seconds is None:
+            control.mutate_execution = lambda value: value.update(expiresAt=(
+                datetime.now(timezone.utc) + timedelta(seconds=0.25)).isoformat(timespec="microseconds").replace("+00:00", "Z"))
         def cap(value):
             now = datetime.now(timezone.utc)
             instant = lambda t: t.isoformat(timespec="microseconds").replace("+00:00", "Z")
-            value["owner"]["expiresAt"] = instant(now + timedelta(seconds=owner_seconds))
+            value["owner"]["expiresAt"] = instant(now + timedelta(seconds=owner_window))
             value["ownerHash"] = owner_hash(value["owner"])
-            value["expiresAt"] = instant(now + timedelta(seconds=hold_seconds or owner_seconds))
+            value["expiresAt"] = instant(now + timedelta(seconds=hold_seconds or min(8, owner_window)))
         control.mutate_observation = cap
         policy = NativePolicy(DenialFixture(), HoldAdmission(control))
         callbacks = []
@@ -245,14 +252,24 @@ class ExecutionDeadlineTests(unittest.IsolatedAsyncioTestCase):
             value["ownerHash"] = owner_hash(value["owner"])
         control.mutate_observation = cap
         policy = NativePolicy(DenialFixture(), HoldAdmission(control))
-        requests, messages, writers = [], [], []
+        requests, warmup_requests, messages, writers = [], [], [], []
         disconnected, cancelled = asyncio.Event(), asyncio.Event()
         async def provider(reader, writer):
             writers.append(writer)
             try:
                 header = await reader.readuntil(b"\r\n\r\n")
                 length = next(int(line.split(b":", 1)[1]) for line in header.split(b"\r\n") if line.lower().startswith(b"content-length:"))
-                await reader.readexactly(length)
+                body = json.loads(await reader.readexactly(length))
+                if body.get("input") == "explicit local warmup":
+                    warmup_requests.append(header.split(b"\r\n", 1)[0])
+                    response = json.dumps({"id": "resp_local_warmup", "object": "response", "created_at": 1,
+                        "model": "fixture", "status": "completed", "output": [], "parallel_tool_calls": True,
+                        "tool_choice": "auto", "tools": [],
+                        "usage": {"input_tokens": 1, "output_tokens": 0, "total_tokens": 1}}).encode()
+                    writer.write(b"HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: "
+                        + str(len(response)).encode() + b"\r\nConnection: close\r\n\r\n" + response)
+                    await writer.drain()
+                    return
                 requests.append(header.split(b"\r\n", 1)[0])
                 # No response: only the owned execution deadline can cancel this call.
                 await reader.read()
@@ -281,11 +298,31 @@ class ExecutionDeadlineTests(unittest.IsolatedAsyncioTestCase):
         async def send(message):
             messages.append(message)
         try:
+            # This case verifies cancellation after a real send. Cold native import/client
+            # preparation can consume the entire 1.2 s lease before any send. Warm up
+            # the installed Router separately, before installing business callbacks;
+            # the warmup has its own exact count and is never an admitted request.
+            from litellm.litellm_core_utils.litellm_logging import Logging
+            from unittest.mock import patch
+            warmup_logged = asyncio.Event()
+            native_success = Logging.async_success_handler
+            async def observed_success(logger, *args, **kwargs):
+                result = await native_success(logger, *args, **kwargs)
+                warmup_logged.set()
+                return result
+            # The native success callback can be scheduled after a response has
+            # returned. Observe its real completion; do not skip it or use a sleep.
+            with patch.object(Logging, "async_success_handler", observed_success):
+                await asyncio.wait_for(router.aresponses(model="deadline-fixture", input="explicit local warmup", timeout=5), 10)
+                await asyncio.wait_for(warmup_logged.wait(), 10)
+            self.assertEqual(1, len(warmup_requests))
+            self.assertEqual([], requests)
+            self.assertEqual([], control.calls)
             await app({"type": "lifespan"}, receive, send)
             litellm.callbacks = callbacks
             messages.clear()
             await asyncio.wait_for(app({"type": "http", "method": "POST", "path": "/v1/responses", "headers": HEADERS}, receive, send), 4)
-            self.assertTrue(cancelled.is_set())
+            self.assertTrue(cancelled.is_set(), repr(messages))
             self.assertEqual(1, len(requests))
             await asyncio.wait_for(disconnected.wait(), 1)
             self.assertEqual(400, messages[0]["status"])
@@ -299,3 +336,63 @@ class ExecutionDeadlineTests(unittest.IsolatedAsyncioTestCase):
                 writer.close()
             server.close()
             await server.wait_closed()
+
+
+class RenewedExecutionLifecycleTests(unittest.IsolatedAsyncioTestCase):
+    async def run_renewed_stream(self, lose_authority=False):
+        from datetime import datetime, timedelta, timezone
+        from types import SimpleNamespace
+        from test_admission import ControlFixture, HEADERS, owner_hash
+        from daswork_native_policy.admission import HoldAdmission
+        control = ControlFixture()
+        started = datetime.now(timezone.utc)
+        instant = lambda value: value.isoformat(timespec="microseconds").replace("+00:00", "Z")
+        def original(value):
+            value["owner"]["expiresAt"] = instant(started + timedelta(seconds=3.5))
+            value["ownerHash"] = owner_hash(value["owner"])
+            value["expiresAt"] = instant(started + timedelta(seconds=3))
+        def execution(value):
+            value["authorityExpiresAt"] = instant(started + timedelta(seconds=7))
+            if (datetime.now(timezone.utc)-started).total_seconds() > 1.5:
+                value.update(leaseSequence="2", expiresAt=instant(started + timedelta(seconds=6)))
+                if lose_authority:
+                    value["maySend"] = True
+        control.mutate_observation, control.mutate_execution = original, execution
+        policy = NativePolicy(DenialFixture(), HoldAdmission(control))
+        callbacks, messages, captured_values = [], [], []
+        cancelled = asyncio.Event()
+        async def native(scope, receive, send):
+            if scope["type"] == "lifespan":
+                await send({"type":"lifespan.startup.complete"})
+                return
+            await receive()
+            captured_values.append(current_request())
+            await policy.async_pre_call_hook(SimpleNamespace(api_key=FINGERPRINT), None, {}, "aresponses")
+            await policy.async_pre_call_deployment_hook({}, "aresponses")
+            await send({"type":"http.response.start", "status":200, "headers":[(b"content-type",b"text/event-stream")]})
+            try:
+                await asyncio.sleep(4.2)
+                await send({"type":"http.response.body", "body":b"original stream completed"})
+            except asyncio.CancelledError:
+                cancelled.set()
+                raise
+        app = PolicyApplication(native,policy,lambda:callbacks,lambda:KEY,ProcessControl())
+        async def receive():return {"type":"http.request","body":b"{}"}
+        async def send(message):messages.append(message)
+        await app({"type":"lifespan"},receive,send)
+        messages.clear()
+        await asyncio.wait_for(app({"type":"http","method":"POST","path":"/v1/responses","headers":HEADERS},receive,send),8)
+        self.assertEqual(1,sum(path.endswith(":claim") for _,path,_ in control.calls))
+        self.assertTrue(captured_values[0].execution_watch_task.done())
+        self.assertEqual(lose_authority,cancelled.is_set())
+        self.assertEqual(not lose_authority,control.calls[-1][2]["transportFinished"])
+        if lose_authority:
+            self.assertIn(SOURCE_UNAVAILABLE.encode(),messages[-1]["body"])
+            self.assertNotIn(b"original stream completed",b"".join(m.get("body",b"") for m in messages))
+        else:
+            self.assertEqual(2,captured_values[0].execution_lease_sequence)
+            self.assertEqual(b"original stream completed",messages[-1]["body"])
+    async def test_original_stream_continues_past_old_key_deadline_after_actual_renewal_read(self):
+        await self.run_renewed_stream()
+    async def test_lost_renewal_source_closes_original_sse_and_retains_single_send(self):
+        await self.run_renewed_stream(True)

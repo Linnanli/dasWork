@@ -166,7 +166,7 @@ test('真实浏览器贯通凭据、原生映射和价格候选，保留未核�
   await dialog.getByLabel('成本目录标识', { exact: true }).fill(catalog.catalogId);
   await dialog.getByLabel('成本目录版本', { exact: true }).fill(catalog.catalogVersion);
   await dialog.getByLabel('成本目录内容摘要（SHA256）', { exact: true }).fill(catalog.catalogSha256);
-  await dialog.getByLabel('三项成本的共同依据标题', { exact: true }).fill('合成浏览器价格依据');
+  await dialog.getByLabel('成本及分时窗口的共同依据标题', { exact: true }).fill('合成浏览器价格依据');
   await dialog.getByLabel('冻结的价格依据原文', { exact: true }).fill('仅用于隔离浏览器联调，不证明实际人民币定价。');
   await dialog.getByLabel('价格依据链接', { exact: true }).fill('https://offline-contract.invalid/pricing');
   await dialog.getByLabel('依据采集时间（UTC）', { exact: true }).fill('2026-10-01T00:00:00Z');

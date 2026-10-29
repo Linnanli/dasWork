@@ -18,15 +18,38 @@ import static org.dromara.web.enterprise.gateway.NativeV1Contracts.*;
 
 /** Read-only, current-source check for a separately provisioned diagnostic principal and its parent budgets. */
 public final class NativeDiagnosticSubjectResolver {
+    /** Local control identity only. Native budgets remain the only amount and spend authority. */
+    public record BudgetControl(String subjectRef,String version,String operationId) { }
     public record Resolution(KeyBinding binding,BigDecimal maxCheckBudgetCny,String sourceSha256,
-                             List<NativeSubjectService.Mapping> budgetSubjects) {
-        public Resolution {budgetSubjects=List.copyOf(budgetSubjects);}
+                             List<NativeSubjectService.Mapping> budgetSubjects,List<BudgetControl> budgetControls) {
+        public Resolution {budgetSubjects=List.copyOf(budgetSubjects);budgetControls=List.copyOf(budgetControls);}
+
+        /** Partial/legacy sources have no current budget-control proof. */
+        public Resolution(KeyBinding binding,BigDecimal maxCheckBudgetCny,String sourceSha256,
+                          List<NativeSubjectService.Mapping> budgetSubjects) {
+            this(binding,maxCheckBudgetCny,sourceSha256,budgetSubjects,List.of());
+        }
+
+        /** Complete business path, including each current budget control; never a reservation or balance check. */
+        public boolean budgetPathVerified() {
+            if(binding==null || budgetSubjects.size()!=binding.ancestorTags().size()+1
+                || budgetControls.size()!=budgetSubjects.size())return false;
+            for(int i=0;i<budgetSubjects.size();i++) {
+                var mapping=budgetSubjects.get(i);var control=budgetControls.get(i);
+                if(!mapping.id().equals(control.subjectRef()) || control.version()==null
+                    || !control.version().matches("[1-9][0-9]*") || mapping.budgetId()==null
+                    || !"VERIFIED".equals(mapping.state()) || !binding.organizationId().equals(mapping.organizationId())
+                    || i==0 && (mapping.subject()!=Subject.ORGANIZATION || !binding.organizationId().equals(mapping.nativeId()))
+                    || i>0 && (mapping.subject()!=Subject.DEPARTMENT || !binding.ancestorTags().get(i-1).equals(mapping.nativeId())))return false;
+            }
+            return true;
+        }
 
         /** Stable identity of the business budget path verified before the original check was accepted. */
         public String budgetPathSha256() {
             try {
                 MessageDigest digest=MessageDigest.getInstance("SHA-256");
-                field(digest,"DASWORK_DIAGNOSTIC_BUDGET_PATH_V1");
+                field(digest,"DASWORK_DIAGNOSTIC_BUDGET_PATH_V2");
                 field(digest,Integer.toString(budgetSubjects.size()));
                 for(var mapping:budgetSubjects) {
                     field(digest,mapping.contractVersion());field(digest,mapping.id());
@@ -36,6 +59,10 @@ public final class NativeDiagnosticSubjectResolver {
                     field(digest,mapping.initialLimit()==null?null:mapping.initialLimit().stripTrailingZeros().toPlainString());
                     field(digest,mapping.initialResetAt());field(digest,mapping.createdAt());
                     field(digest,mapping.state());field(digest,mapping.version());
+                }
+                field(digest,Integer.toString(budgetControls.size()));
+                for(var control:budgetControls) {
+                    field(digest,control.subjectRef());field(digest,control.version());field(digest,control.operationId());
                 }
                 return HexFormat.of().formatHex(digest.digest());
             }catch(NoSuchAlgorithmException unavailable){throw new IllegalStateException(unavailable);}
@@ -68,13 +95,16 @@ public final class NativeDiagnosticSubjectResolver {
         KeyBinding binding=before.binding();
         nativeApi.verifyDiagnosticUser(binding.userId(),binding.organizationId(),binding.teamId());
         nativeApi.verifyTeam(binding.teamId(),binding.organizationId());
+        var budgets=new ArrayList<NativeV1AdminAdapter.BudgetObservation>();
         for(var mapping:before.budgetSubjects()) {
             var observation=nativeApi.observeBudget(mapping.subject(),mapping.nativeId());
-            if(!Objects.equals(mapping.budgetId(),observation.budgetId()) || !"1mo".equals(observation.duration())
-                || observation.resetAt()==null || !observation.resetAt().isAfter(Instant.now()))throw unavailable();
+            requireCurrentBudget(mapping,observation);
+            budgets.add(observation);
         }
         Resolution after=store.tx(this::snapshot);
         if(!before.equals(after))throw unavailable();
+        // A long ancestry read must not return its early observations as fresh facts.
+        for(int i=0;i<budgets.size();i++)requireCurrentBudget(after.budgetSubjects().get(i),budgets.get(i));
         return after;
     }
 
@@ -110,7 +140,41 @@ public final class NativeDiagnosticSubjectResolver {
         if(collisions==null || collisions!=0)throw unavailable();
         var binding=new KeyBinding(organization.nativeId(),configured.userId(),configured.teamId(),tags,
             organizationVersion,EnterpriseStore.number(control.get("policy_epoch")));
-        return new Resolution(binding,configured.maxCheckBudgetCny(),source.sha256(),budgets);
+        var budgetControls=new ArrayList<BudgetControl>();
+        for(var mapping:budgets) {
+            var rows=store.jdbc().queryForList("""
+                select c.version,c.operation_id,o.state,i.send_state
+                from enterprise_ai_native_budget_control c
+                left join enterprise_ai_native_budget_intent i on i.operation_id=c.operation_id and i.subject_ref=c.subject_ref
+                left join enterprise_ai_operation o on o.id=i.operation_id
+                where c.subject_ref=?::uuid
+                """,mapping.id());
+            if(rows.size()!=1)throw budgetUnavailable();
+            var row=rows.getFirst();
+            // An unresolved write cannot be treated as the current diagnostic budget source.
+            if(row.get("operation_id")!=null && !("SUCCEEDED".equals(row.get("state"))
+                || "CANCELLED".equals(row.get("state")) && "NOT_STARTED".equals(row.get("send_state"))))
+                throw budgetUnavailable();
+            budgetControls.add(new BudgetControl(mapping.id(),row.get("version").toString(),
+                row.get("operation_id")==null?null:row.get("operation_id").toString()));
+        }
+        return new Resolution(binding,configured.maxCheckBudgetCny(),source.sha256(),budgets,budgetControls);
+    }
+
+    private static void requireCurrentBudget(NativeSubjectService.Mapping mapping,NativeV1AdminAdapter.BudgetObservation value) {
+        Instant now=Instant.now();
+        if(value==null || value.subject()!=mapping.subject() || !mapping.nativeId().equals(value.nativeId())
+            || !Objects.equals(mapping.budgetId(),value.budgetId()) || !"1mo".equals(value.duration())
+            || value.asOf()==null || value.asOf().isAfter(now.plusSeconds(5)) || value.asOf().isBefore(now.minusSeconds(30))
+            || !nextReset(value.asOf()).equals(value.resetAt()) || !nextReset(now).equals(value.resetAt())
+            || value.limit()==null && mapping.subject()==Subject.ORGANIZATION
+            || value.limit()!=null && (value.limit().signum()<=0 || value.limit().scale()>18
+                || value.limit().precision()-value.limit().scale()>20)
+            || value.spend()!=null && value.spend().signum()<0)throw budgetUnavailable();
+    }
+
+    private static EnterpriseException budgetUnavailable() {
+        return new EnterpriseException("NATIVE_DIAGNOSTIC_BUDGET_UNAVAILABLE",503,"诊断原生预算、当前周期或调整状态尚未核验");
     }
 
     private static EnterpriseException unavailable() {

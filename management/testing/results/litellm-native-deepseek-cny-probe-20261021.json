@@ -1,0 +1,125 @@
+{
+  "allApplicableFeesQualified": false,
+  "checkedAt": "2026-10-21",
+  "currency": "CNY",
+  "fixtureModelInfo": {
+    "cache_read_input_token_cost": 4e-08,
+    "input_cost_per_token": 2e-06,
+    "key": "offline-deepseek-cny",
+    "mode": "chat",
+    "off_peak_pricing": {
+      "cache_read_input_token_cost": 2e-08,
+      "hours_utc": [
+        "10:00-01:00",
+        "04:00-06:00"
+      ],
+      "input_cost_per_token": 1e-06,
+      "output_cost_per_token": 4e-06,
+      "weekday_timezone": "Asia/Shanghai",
+      "windows": [
+        {
+          "hours_utc": "00:00-00:00",
+          "weekdays": [
+            6,
+            7
+          ]
+        }
+      ]
+    },
+    "output_cost_per_token": 8e-06
+  },
+  "knownGaps": [
+    "CN_PUBLIC_HOLIDAY_RULE_UNSUPPORTED",
+    "JAVA_PRICE_INPUT_HAS_NO_OFF_PEAK_BLOCK",
+    "FULL_EFFECTIVE_COST_AND_SUPPLIER_BILL_NOT_VERIFIED",
+    "SEARCH_FETCH_APPLICABILITY_NOT_VERIFIED"
+  ],
+  "licenseChecksModified": false,
+  "licenseMock": false,
+  "model": "deepseek-flash",
+  "nativeCostSourceSha256": "59e3c3e0416c62a7f6efb0b2a1c45719c6af0281dbbdf7b0ba147cf37b5a89ee",
+  "paidInferenceCalls": 0,
+  "productionQualified": false,
+  "results": [
+    {
+      "at": "2026-10-21T09:00:00+08:00",
+      "caseId": "weekday_peak_start",
+      "expectedCny": 0.002408,
+      "expectedOffPeak": false,
+      "matched": true,
+      "nativeCny": 0.002408,
+      "nativeOffPeak": false
+    },
+    {
+      "at": "2026-10-21T12:00:00+08:00",
+      "caseId": "weekday_noon_start",
+      "expectedCny": 0.001204,
+      "expectedOffPeak": true,
+      "matched": true,
+      "nativeCny": 0.001204,
+      "nativeOffPeak": true
+    },
+    {
+      "at": "2026-10-21T14:00:00+08:00",
+      "caseId": "weekday_afternoon_start",
+      "expectedCny": 0.002408,
+      "expectedOffPeak": false,
+      "matched": true,
+      "nativeCny": 0.002408,
+      "nativeOffPeak": false
+    },
+    {
+      "at": "2026-10-21T18:00:00+08:00",
+      "caseId": "weekday_peak_end",
+      "expectedCny": 0.001204,
+      "expectedOffPeak": true,
+      "matched": true,
+      "nativeCny": 0.001204,
+      "nativeOffPeak": true
+    },
+    {
+      "at": "2026-10-21T08:59:00+08:00",
+      "caseId": "weekday_early_morning",
+      "expectedCny": 0.001204,
+      "expectedOffPeak": true,
+      "matched": true,
+      "nativeCny": 0.001204,
+      "nativeOffPeak": true
+    },
+    {
+      "at": "2026-10-24T10:00:00+08:00",
+      "caseId": "weekend_peak_hour",
+      "expectedCny": 0.001204,
+      "expectedOffPeak": true,
+      "matched": true,
+      "nativeCny": 0.001204,
+      "nativeOffPeak": true
+    },
+    {
+      "at": "2026-10-01T10:00:00+08:00",
+      "caseId": "holiday_peak_hour",
+      "expectedCny": 0.001204,
+      "expectedOffPeak": true,
+      "matched": false,
+      "nativeCny": 0.002408,
+      "nativeOffPeak": false
+    }
+  ],
+  "schemaVersion": 1,
+  "scope": "OFFLINE_NATIVE_COST_FUNCTION",
+  "supplierSource": "https://api-docs.deepseek.com/zh-cn/quick_start/pricing/",
+  "syntheticUsage": {
+    "cacheHitTokens": 200,
+    "inputTokens": 1000,
+    "outputTokens": 100
+  },
+  "versions": {
+    "litellm": "1.106.0",
+    "litellm-enterprise": "0.1.76"
+  },
+  "runtimeImage": {
+    "tag": "daswork/litellm-native-runtime:246c0e12-cost-replay-v1",
+    "id": "sha256:d28bef044eefe86d97ea3ffa3669e62ca15e2dd063ad63497864b4a10195ef12"
+  },
+  "scriptSha256": "dc57910d938c3071a4f8a97985039d6f38f5c82afaa9ae6b9ab454adac8db4c1"
+}

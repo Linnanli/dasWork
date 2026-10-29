@@ -365,66 +365,6 @@ describe('CodexChatRuntimeService', () => {
     expect(port.messages).toContainEqual({ type: 'error', error: '当前模型授权已失效' })
   })
 
-  it('generates an isolated native commit subject in the trusted local cwd', async () => {
-    const streamText = vi.fn(async () => ({
-      toUIMessageStream: () =>
-        (async function* () {
-          yield {
-            type: 'text-delta',
-            id: 'commit-subject',
-            delta: 'Update local review flow'
-          } as never
-        })()
-    }))
-    const resolveExistingThreadTarget = vi.fn(async () => ({
-      hostId: 'local',
-      cwd: '/repo',
-      workspaceRoots: ['/repo']
-    }))
-    nativeDriverState.listModels.mockResolvedValue([
-      { id: 'gpt-test', displayName: 'Test', inputModalities: [], isDefault: true }
-    ])
-    const service = new CodexChatRuntimeService({
-      projectService: { resolveExistingThreadTarget } as never,
-      runDriver: streamText
-    })
-
-    await expect(
-      service.generateCommitMessage({
-        target: {
-          conversationId: 'conversation-1',
-          threadId: 'thread-1',
-          hostId: 'local',
-          cwd: '/repo',
-          gitRoot: '/repo'
-        },
-        changeSummary: 'Staged changes:\n review.ts | 2 +-'
-      })
-    ).resolves.toBe('Update local review flow')
-
-    expect(resolveExistingThreadTarget).toHaveBeenCalledWith({
-      conversationId: 'conversation-1',
-      threadId: 'thread-1',
-      allowActiveProjectFallback: false
-    })
-    expect(streamText).toHaveBeenCalledWith(
-      expect.objectContaining({
-        modelId: 'gpt-test',
-        executionTarget: { cwd: '/repo', runtimeWorkspaceRoots: ['/repo'] },
-        ephemeral: true,
-        approvalSettings: {
-          approvalPolicy: 'never',
-          approvalsReviewer: 'user',
-          sandbox: 'workspace-write',
-          sandboxPolicy: {}
-        },
-        request: expect.objectContaining({
-          body: expect.not.objectContaining({ threadId: expect.anything() })
-        })
-      })
-    )
-  })
-
   it('resolves renderer composer mode into an explicit app-server collaboration mode', async () => {
     const port = new FakePort()
     const streamText = vi.fn(async (input: RuntimeRunDriverInput) => {

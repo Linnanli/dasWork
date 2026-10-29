@@ -1,0 +1,13 @@
+[
+  {
+    "case": "queued-follow-up",
+    "exitCode": 1,
+    "durationSeconds": 36.63,
+    "failures": [
+      "expect(received).toBe(expected) // Object.is equality\n\nExpected: 1\nReceived: 0\n\nCall Log:\n- Timeout 20000ms exceeded while waiting on the predicate",
+      "ORIGINAL_NATIVE_PROCESS_STILL_LIVE"
+    ],
+    "resourcesClosed": false,
+    "stats": null
+  }
+]

@@ -1,0 +1,206 @@
+{
+  "schemaVersion": 1,
+  "recordedAt": "2026-10-22T18:09:59.909827+00:00",
+  "status": "DEVELOPMENT_SCOPED_CHECKS_PASSED",
+  "planItem": "L09",
+  "implemented": [
+    "Reuse the actual retained request Main signature to adopt the separately signed, issued and claimed first candidate.",
+    "Retain immutable exact-scope adoption and withdraw the predecessor new-request authority in the same PostgreSQL transaction.",
+    "Allow the adopted candidate to authenticate/confirm/send actual requests after predecessor native cleanup, without rewriting generation preparation or task limits.",
+    "Retain old in-flight completion and original lost-reply facts; concurrent adoption is once only and late withdrawal/audit failure rolls back all state.",
+    "Require candidate adoption by deferred PostgreSQL constraints, and cover an actual subsequent GOAL turn."
+  ],
+  "notImplemented": [
+    "Main automatic renewal/issue/claim, private channel update and native bearer cache switch.",
+    "Repeated adoption chain and automatic/end-of-task adopted candidate native cleanup integration.",
+    "Long tool/compaction/restart/resume and every managed model entry acceptance."
+  ],
+  "evidenceBoundary": {
+    "real": [
+      "PostgreSQL 17 fresh install/upgrade/rollback, current business grants, task limits and retained request/adoption state",
+      "Actual Main-contract Ed25519 confirmation and owner discovery through Java components",
+      "Redis 7.4 encrypted one-time candidate delivery",
+      "Original mTLS HTTP post-auth/hold/confirmation/one-send regression"
+    ],
+    "explicitMocks": [
+      "Native key creation/lookup/delete API responses and desktop login transport in business fixtures",
+      "Existing native model/price/subject and runtime qualification setup"
+    ],
+    "notExercised": [
+      "Actual LiteLLM enterprise license or supplier model",
+      "Electron/Main automatic candidate adoption or desktop rotation",
+      "Shared Docker Compose upgrade",
+      "Full backend or Desktop suite"
+    ],
+    "independentOsProcessProof": false,
+    "gatewayObservationTrust": "Existing registered private mTLS post-auth hook contract",
+    "nativeCleanup": "Adoption commits business revocation with native cleanup PENDING; the isolated regression invokes the existing explicit reconciler and checks its deletion acknowledgment. No automatic cleanup worker is asserted."
+  },
+  "tests": {
+    "surefire-reports": {
+      "distinct": 10,
+      "passed": 10,
+      "failed": 0
+    },
+    "failsafe-reports": {
+      "distinct": 65,
+      "passed": 65,
+      "failed": 0
+    }
+  },
+  "attempts": [
+    {
+      "path": "/tmp/litellm-a04-key-adoption-attempt-01-20261023",
+      "outcome": {
+        "exitCode": 0,
+        "startedAt": "2026-10-22T17:54:02.770361+00:00",
+        "finishedAt": "2026-10-22T18:09:21.913366+00:00"
+      },
+      "testSuites": [
+        {
+          "category": "surefire-reports",
+          "class": "org.dromara.web.enterprise.execution.DesktopReplacementKeyProofTest",
+          "tests": 3,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0,
+          "failedCases": []
+        },
+        {
+          "category": "surefire-reports",
+          "class": "org.dromara.web.enterprise.execution.DesktopCredentialAuditMetadataTest",
+          "tests": 2,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0,
+          "failedCases": []
+        },
+        {
+          "category": "surefire-reports",
+          "class": "org.dromara.web.enterprise.gateway.NativeCredentialApiAdapterTest",
+          "tests": 5,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0,
+          "failedCases": []
+        },
+        {
+          "category": "failsafe-reports",
+          "class": "org.dromara.web.enterprise.NativeBaselineIT",
+          "tests": 19,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0,
+          "failedCases": []
+        },
+        {
+          "category": "failsafe-reports",
+          "class": "org.dromara.web.enterprise.gateway.NativeTurnActivationIT",
+          "tests": 46,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0,
+          "failedCases": []
+        }
+      ],
+      "resources": {
+        "checkedAt": "2026-10-22T18:09:51.764263+00:00",
+        "source": "Exact container IDs from this attempt build log; daemon errors are not absence",
+        "containers": [
+          {
+            "id": "47617a71d1289ed8d91dc33787a427f8116e91ee9207e3bdc1e05736a9396342",
+            "state": "ABSENT",
+            "exitCode": 1,
+            "output": "",
+            "error": "Error response from daemon: No such container: 47617a71d1289ed8d91dc33787a427f8116e91ee9207e3bdc1e05736a9396342"
+          },
+          {
+            "id": "566d2cb1add3d1b71682b584ae102603b0f2cd44695fde8327e7f6c3c05a455b",
+            "state": "ABSENT",
+            "exitCode": 1,
+            "output": "",
+            "error": "Error response from daemon: No such container: 566d2cb1add3d1b71682b584ae102603b0f2cd44695fde8327e7f6c3c05a455b"
+          },
+          {
+            "id": "8832b8d1bc9bb8e45a97461f029932977296b0231a501355ca1dcf11b5c4164b",
+            "state": "ABSENT",
+            "exitCode": 1,
+            "output": "",
+            "error": "Error response from daemon: No such container: 8832b8d1bc9bb8e45a97461f029932977296b0231a501355ca1dcf11b5c4164b"
+          },
+          {
+            "id": "a04b46b2a01be7325e3d4d787b6925fea9e953d853a5b10568a45d4519ca2edf",
+            "state": "ABSENT",
+            "exitCode": 1,
+            "output": "",
+            "error": "Error response from daemon: No such container: a04b46b2a01be7325e3d4d787b6925fea9e953d853a5b10568a45d4519ca2edf"
+          },
+          {
+            "id": "a0c8b22d4f161aeaa04fc021f3b93e98725f0e30f1420d86b4e5461d1e605bd7",
+            "state": "ABSENT",
+            "exitCode": 1,
+            "output": "",
+            "error": "Error response from daemon: No such container: a0c8b22d4f161aeaa04fc021f3b93e98725f0e30f1420d86b4e5461d1e605bd7"
+          }
+        ],
+        "allAbsent": true,
+        "sharedEnvironmentWritten": false,
+        "supplierCalls": 0,
+        "incrementalCostCny": "0.00",
+        "cumulativeCapCny": "1.00"
+      },
+      "binary": {
+        "jarSha256": "067e60cfcfad5e0a017ada84f3e1d901934e4274266ff1d5ef5bf44c4344edeb",
+        "classes": 697
+      }
+    }
+  ],
+  "sourceEvidence": {
+    "before": "/tmp/litellm-a04-key-adoption-before-20261023",
+    "testedSnapshot": "/tmp/litellm-a04-key-adoption-attempt-01-20261023",
+    "frozenFilesPerAttempt": [
+      470
+    ],
+    "changedFiles": [
+      "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/gateway/NativeBusinessRequestAuthority.java",
+      "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/NativeBaselineIT.java",
+      "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/gateway/NativeTurnActivationIT.java",
+      "management/database/enterprise/migrations/V024__native_credential_adoption.sql"
+    ],
+    "unchangedAppliedMigrations": "V001–V023, exact SHA-256 comparison of all 23 files",
+    "finalBinary": {
+      "jarSha256": "067e60cfcfad5e0a017ada84f3e1d901934e4274266ff1d5ef5bf44c4344edeb",
+      "classes": 697
+    }
+  },
+  "cost": {
+    "supplierCallsAdded": 0,
+    "incrementalCny": "0.00",
+    "cumulativeCapCny": "1.00",
+    "capReset": false
+  },
+  "remainingGateStatus": {
+    "L09": "OPEN",
+    "G01": "OPEN",
+    "G02": "OPEN"
+  },
+  "documentationVerification": "See final-document snapshot referenced in finalDocuments.path",
+  "finalDocuments": {
+    "path": "/tmp/litellm-a04-key-adoption-final-documents-20261023",
+    "files": 6,
+    "reportIncluded": true,
+    "verification": {
+      "localFileLinksChecked": 520,
+      "missingLocalFileLinks": 0,
+      "allHistoricalAnchorsChecked": false,
+      "newSection217Exists": true,
+      "scopedGitDiffCheck": "PASS",
+      "incrementalAddedLineWhitespace": "PASS",
+      "testedSourceFilesStillIdentical": 469,
+      "documentOnlySourceSnapshotException": [
+        "management/database/enterprise/README.md"
+      ],
+      "productionClassHashesStillIdentical": 697
+    }
+  }
+}

@@ -1,0 +1,70 @@
+{
+  "checkedAt": "2026-10-28T02:40:17.439849+00:00",
+  "scope": "Final fixture syntax/format/lint and verifier contracts after full Desktop baseline",
+  "files": {
+    "desktop-app/scripts/fixtures/workbench-termination-assertions.mjs": "f35941e284cd2c7a3c47c48391ee243aea7db239bfb3cc31de8d74e53175fefc",
+    "desktop-app/scripts/fixtures/workbench-native-java-fixture.mjs": "ff683e4c98b70a8005e38add45ffe9ccade8e42bff213687f2733d13c216e0f8",
+    "desktop-app/scripts/verify-workbench-native-chat.mjs": "8a014070420ca2df34af7503efa3972c569f5a560474713319f2135eecd4aa39"
+  },
+  "checks": [
+    {
+      "command": [
+        "node",
+        "--check",
+        "scripts/fixtures/workbench-termination-assertions.mjs"
+      ],
+      "exitCode": 0,
+      "output": ""
+    },
+    {
+      "command": [
+        "node",
+        "--check",
+        "scripts/fixtures/workbench-native-java-fixture.mjs"
+      ],
+      "exitCode": 0,
+      "output": ""
+    },
+    {
+      "command": [
+        "node",
+        "--check",
+        "scripts/verify-workbench-native-chat.mjs"
+      ],
+      "exitCode": 0,
+      "output": ""
+    },
+    {
+      "command": [
+        "npx",
+        "prettier",
+        "--check",
+        "scripts/fixtures/workbench-termination-assertions.mjs",
+        "scripts/fixtures/workbench-native-java-fixture.mjs",
+        "scripts/verify-workbench-native-chat.mjs"
+      ],
+      "exitCode": 0,
+      "output": "Checking formatting...\nAll matched files use Prettier code style!\n"
+    },
+    {
+      "command": [
+        "npx",
+        "eslint",
+        "scripts/fixtures/workbench-termination-assertions.mjs",
+        "scripts/fixtures/workbench-native-java-fixture.mjs",
+        "scripts/verify-workbench-native-chat.mjs"
+      ],
+      "exitCode": 0,
+      "output": ""
+    },
+    {
+      "command": [
+        "npm",
+        "run",
+        "test:codex-verifiers"
+      ],
+      "exitCode": 0,
+      "output": "\n> daswork@1.0.0 test:codex-verifiers\n> node --test scripts/tests/verify-codex-native-runtime-boundaries.node-test.mjs scripts/tests/verify-codex-app-server-protocol-contract.node-test.mjs scripts/tests/verify-bundled-plugins.node-test.mjs scripts/tests/verify-app-tools-release-gates.node-test.mjs scripts/tests/native-request-hold.node-test.mjs\n\nTAP version 13\n# Subtest: object order does not change identity; arrays and every scalar do\nok 1 - object order does not change identity; arrays and every scalar do\n  ---\n  duration_ms: 14.051597\n  type: 'test'\n  ...\n# Subtest: unauthenticated and cross-task traffic never creates an attempt\nok 2 - unauthenticated and cross-task traffic never creates an attempt\n  ---\n  duration_ms: 35.043687\n  type: 'test'\n  ...\n# Subtest: unsigned and wrong-key confirmations cannot claim\nok 3 - unsigned and wrong-key confirmations cannot claim\n  ---\n  duration_ms: 32.341773\n  type: 'test'\n  ...\n# Subtest: signed confirmation binds every immutable challenge field\nok 4 - signed confirmation binds every immutable challenge field\n  ---\n  duration_ms: 13.14374\n  type: 'test'\n  ...\n# Subtest: duplicate canonical body preserves the original attempt before and after sending\nok 5 - duplicate canonical body preserves the original attempt before and after sending\n  ---\n  duration_ms: 5.953533\n  type: 'test'\n  ...\n# Subtest: expiry cannot restart the waiting period or accept late confirmation\nok 6 - expiry cannot restart the waiting period or accept late confirmation\n  ---\n  duration_ms: 40.526198\n  type: 'test'\n  ...\n# Subtest: logout between confirmation and dispatch closes the original slot\nok 7 - logout between confirmation and dispatch closes the original slot\n  ---\n  duration_ms: 4.627663\n  type: 'test'\n  ...\n# Subtest: UNKNOWN keeps the consumed dispatch slot closed\nok 8 - UNKNOWN keeps the consumed dispatch slot closed\n  ---\n  duration_ms: 5.840106\n  type: 'test'\n  ...\n# Subtest: a distinct tool continuation is held as a separate attempt\nok 9 - a distinct tool continuation is held as a separate attempt\n  ---\n  duration_ms: 5.84569\n  type: 'test'\n  ...\n# Subtest: every current scope field is rechecked after a valid confirmation\nok 10 - every current scope field is rechecked after a valid confirmation\n  ---\n  duration_ms: 102.384833\n  type: 'test'\n  ...\n# Subtest: authentication failure closes pending calls and new bodies even after Key rotation\nok 11 - authentication failure closes pending calls and new bodies even after Key rotation\n  ---\n  duration_ms: 35.344811\n  type: 'test'\n  ...\n# Subtest: authentication failure after sending keeps UNKNOWN and closes the generation\nok 12 - authentication failure after sending keeps UNKNOWN and closes the generation\n  ---\n  duration_ms: 13.162681\n  type: 'test'\n  ...\n# Subtest: release-gate specification has immutable coverage definitions\nok 13 - release-gate specification has immutable coverage definitions\n  ---\n  duration_ms: 159.614743\n  type: 'test'\n  ...\n# Subtest: verifies an evidence report only when it binds to the requested commit and source report\nok 14 - verifies an evidence report only when it binds to the requested commit and source report\n  ---\n  duration_ms: 73.425384\n  type: 'test'\n  ...\n# Subtest: requires an ordered, SHA-bound live trace for each live OfficeCLI gate\nok 15 - requires an ordered, SHA-bound live trace for each live OfficeCLI gate\n  ---\n  duration_ms: 168.147907\n  type: 'test'\n  ...\n# Subtest: produces verifier-consumable AT-E2E evidence from a canonical R07 trace fixture\nok 16 - produces verifier-consumable AT-E2E evidence from a canonical R07 trace fixture\n  ---\n  duration_ms: 11348.035166\n  type: 'test'\n  ...\n# Subtest: rejects missing evidence, mutable coverage claims, commit mismatch, asset mismatch, duplicate evidence, and expired evidence\nok 17 - rejects missing evidence, mutable coverage claims, commit mismatch, asset mismatch, duplicate evidence, and expired evidence\n  ---\n  duration_ms: 155.975613\n  type: 'test'\n  ...\n# Subtest: verify-bundled-plugins accepts the pinned repository resources\nok 18 - verify-bundled-plugins accepts the pinned repository resources\n  ---\n  duration_ms: 580.340013\n  type: 'test'\n  ...\n# Subtest: sync-daswork-app-tools-bundle regenerates only the repository-owned lock\nok 19 - sync-daswork-app-tools-bundle regenerates only the repository-owned lock\n  ---\n  duration_ms: 889.050921\n  type: 'test'\n  ...\n# Subtest: verify-bundled-plugins fails closed for public release before independent review\nok 20 - verify-bundled-plugins fails closed for public release before independent review\n  ---\n  duration_ms: 309.827953\n  type: 'test'\n  ...\n# Subtest: verify-bundled-plugins rejects any allowlist drift\nok 21 - verify-bundled-plugins rejects any allowlist drift\n  ---\n  duration_ms: 821.703781\n  type: 'test'\n  ...\n# Subtest: verify-bundled-plugins rejects pinned SHA drift\nok 22 - verify-bundled-plugins rejects pinned SHA drift\n  ---\n  duration_ms: 1089.234401\n  type: 'test'\n  ...\n# Subtest: verify-bundled-plugins rejects reference-project provenance\nok 23 - verify-bundled-plugins rejects reference-project provenance\n  ---\n  duration_ms: 1214.269441\n  type: 'test'\n  ...\n# Subtest: verify-bundled-plugins rejects the known proprietary server digest\nok 24 - verify-bundled-plugins rejects the known proprietary server digest\n  ---\n  duration_ms: 1420.16903\n  type: 'test'\n  ...\n# Subtest: accepts the pinned generated protocol and runtime evidence\nok 25 - accepts the pinned generated protocol and runtime evidence\n  ---\n  duration_ms: 2140.083886\n  type: 'test'\n  ...\n# Subtest: rejects a manifest whose generator version diverges from the lockfile\nok 26 - rejects a manifest whose generator version diverges from the lockfile\n  ---\n  duration_ms: 36.423118\n  type: 'test'\n  ...\n# Subtest: native runtime production roots satisfy the boundary rules\nok 27 - native runtime production roots satisfy the boundary rules\n  ---\n  duration_ms: 1874.21102\n  type: 'test'\n  ...\n# Subtest: rejects a second generated protocol tree\nok 28 - rejects a second generated protocol tree\n  ---\n  duration_ms: 885.302362\n  type: 'test'\n  ...\n# Subtest: rejects an accidental AI SDK stream call in the main runtime\nok 29 - rejects an accidental AI SDK stream call in the main runtime\n  ---\n  duration_ms: 79.450774\n  type: 'test'\n  ...\n# Subtest: rejects a generic app-server request surface in renderer-facing source\nok 30 - rejects a generic app-server request surface in renderer-facing source\n  ---\n  duration_ms: 257.571328\n  type: 'test'\n  ...\n# Subtest: rejects a legacy provider import in renderer-facing JavaScript\nok 31 - rejects a legacy provider import in renderer-facing JavaScript\n  ---\n  duration_ms: 427.326416\n  type: 'test'\n  ...\n# Subtest: classifies production, tests, and compatibility fixtures across source extensions\nok 32 - classifies production, tests, and compatibility fixtures across source extensions\n  ---\n  duration_ms: 70.179268\n  type: 'test'\n  ...\n# Subtest: does not let test files satisfy production rule scanning\nok 33 - does not let test files satisfy production rule scanning\n  ---\n  duration_ms: 311.238758\n  type: 'test'\n  ...\n# Subtest: rejects scanner config that omits a production root\nok 34 - rejects scanner config that omits a production root\n  ---\n  duration_ms: 221.492427\n  type: 'test'\n  ...\n# Subtest: rejects scanner config that omits a source extension\nok 35 - rejects scanner config that omits a source extension\n  ---\n  duration_ms: 337.843634\n  type: 'test'\n  ...\n1..35\n# tests 35\n# suites 0\n# pass 35\n# fail 0\n# cancelled 0\n# skipped 0\n# todo 0\n# duration_ms 21001.708981\n"
+    }
+  ]
+}

@@ -1,7 +1,4 @@
-import {
-  nativeChatContinuationSource,
-  requireNativeChatContinuationCapacity
-} from './NativeChatContinuation'
+import { nativeChatContinuationSource } from './NativeChatContinuation'
 import { generationClosureIntentSchema } from './GenerationClosure'
 import { generationLifecycleIntentSchema } from './GenerationLifecycle'
 import { NativeChatJournal } from './NativeChatJournal'
@@ -22,6 +19,8 @@ import {
   nativeChatWorkflowSchema,
   nativeChatStepIds,
   nativeChatTextHash,
+  gitCommitMessageBindingSchema,
+  type GitCommitMessageBinding,
   type NativeChatPhase,
   type NativeChatSnapshot
 } from './NativeChatWorkflow'
@@ -29,9 +28,14 @@ import type { UIMessageChunk } from 'ai'
 import type { CodexHistoryClient } from '@daswork/codex-app-server-client'
 import { NativeMessageStream } from './NativeMessageStream'
 import { NativeExecution } from './NativeExecution'
+import { CredentialRotationRunner } from './CredentialRotationRunner'
 import { nativeTurnIntentSchema, type LocalNativeTurn } from './NativeTurn'
 import { createHash, randomUUID } from 'node:crypto'
 import { z } from 'zod'
+import {
+  workbenchExecutionRecoverySchema,
+  type WorkbenchExecutionRecovery
+} from '../../shared/codexIpcApi'
 import {
   enterpriseTaskViewSchema,
   enterpriseTaskPrepareSchema,
@@ -58,6 +62,7 @@ import {
 import type { DesktopGenerationReceipt } from './DesktopGenerationProof'
 import type { DesktopCredentialReceipt } from './DesktopCredentialProof'
 import type { DesktopCredentialCleanupReceipt } from './DesktopCredentialCleanupProof'
+import type { CredentialReplacementDelivery } from './CredentialReplacementDelivery'
 import {
   enterpriseCredentialDeliveryMetadataSchema,
   type CredentialDeliveryMetadata
@@ -87,7 +92,21 @@ export type CredentialRecipient = {
     material: Uint8Array,
     signal: AbortSignal
   ): Promise<void>
+  replace?(
+    original: CredentialClaimScope,
+    evidence: CredentialReplacementDelivery,
+    material: Uint8Array,
+    signal: AbortSignal
+  ): Promise<CredentialClaimScope>
   invalidate(scope: CredentialClaimScope): Promise<void>
+}
+type ActiveCredentialRecipient = {
+  scope: CredentialClaimScope
+  expiresAt: number
+  recipient: CredentialRecipient
+  controller: AbortController
+  timer: ReturnType<typeof setTimeout>
+  rearm(scope: CredentialClaimScope, expiresAt: number): void
 }
 
 class TaskError extends Error {
@@ -141,15 +160,7 @@ export class TaskService {
       operation: Promise<NativeChatSnapshot>
     }
   >()
-  private recipients = new Map<
-    string,
-    {
-      scope: CredentialClaimScope
-      recipient: CredentialRecipient
-      controller: AbortController
-      timer: ReturnType<typeof setTimeout>
-    }
-  >()
+  private recipients = new Map<string, ActiveCredentialRecipient>()
   constructor(
     private readonly store: ThreadOwnerStore,
     private readonly native: NativeThreadHost,
@@ -210,7 +221,11 @@ export class TaskService {
     this.requireCurrent(context)
     return owners
       .filter(
-        (owner) => this.belongs(context, owner) && owner.nativeThreadId && owner.bootstrap?.receipt
+        (owner) =>
+          this.belongs(context, owner) &&
+          !owner.chatWorkflow?.gitCommitMessage &&
+          owner.nativeThreadId &&
+          owner.bootstrap?.receipt
       )
       .map((owner) => ({
         threadId: owner.nativeThreadId!,
@@ -228,10 +243,85 @@ export class TaskService {
       (entry) => this.belongs(context, entry) && entry.nativeThreadId === threadId
     )
     this.requireCurrent(context)
-    if (!owner?.bootstrap?.receipt) throw new TaskError('NOT_FOUND')
+    if (!owner?.bootstrap?.receipt || owner.chatWorkflow?.gitCommitMessage)
+      throw new TaskError('NOT_FOUND')
     const result = await this.native.withHistory(threadId, owner.bootstrap, operation)
     this.requireCurrent(context)
     return result
+  }
+  /** Cold Main reads the original business journal and GET receipts; it cannot resurrect a turn. */
+  async readWorkbenchExecution(threadId: string): Promise<WorkbenchExecutionRecovery | undefined> {
+    const { context, owner } = await this.workbenchExecutionOwner(threadId)
+    if (!(await this.verifySession())) throw new TaskError('AUTH_UNAVAILABLE')
+    this.requireCurrent(context)
+    const workflow = this.currentChatWorkflow(owner)!
+    if (this.chatWorkflows.get(workflow.requestId)?.context === context) return undefined
+    let observation: WorkbenchExecutionRecovery['observation'] = 'CURRENT'
+    try {
+      const turn = owner.nativeTurns?.find(
+        (entry) => entry.intent.operationId === workflow.turnOperationId
+      )
+      if (
+        turn &&
+        !owner.generationClosures?.some(
+          (entry) =>
+            entry.intent.preparationOperationId === workflow.preparationOperationId &&
+            entry.receipt?.state === 'ACCEPTED'
+        )
+      ) {
+        await new NativeExecution(this.store, this.native, this.identity).recover(
+          owner.operationId,
+          turn.intent.operationId
+        )
+        this.requireCurrent(context)
+      }
+      const cleanup = owner.credentialCleanups?.find(
+        (entry) => entry.intent.operationId === owner.chatStop?.cleanupOperationId
+      )
+      if (cleanup && cleanup.observedCleanupState !== 'CONFIRMED')
+        await this.recoverCleanup(context, owner, cleanup)
+    } catch {
+      this.requireCurrent(context)
+      observation = 'UNAVAILABLE'
+      console.warn('[workbench-task] ORIGINAL_EXECUTION_STATUS_UNAVAILABLE')
+    }
+    const snapshot = await this.readNativeChatOwner(context, owner, workflow.requestId)
+    this.requireCurrent(context)
+    if (snapshot.closure?.state === 'CLOSED' || snapshot.phase === 'REJECTED') return undefined
+    return workbenchExecutionRecoverySchema.parse({
+      phase: snapshot.phase,
+      observation,
+      closure: snapshot.closure?.state ?? null,
+      credentialCleanup: snapshot.stop?.credentialCleanupState ?? null,
+      upstreamStopState: 'UNKNOWN',
+      costSettlementState: 'UNKNOWN'
+    })
+  }
+  /** Existing conversation Stop also works when the RAM run was lost with Main. */
+  async stopWorkbenchThread(threadId: string): Promise<void> {
+    const { context, owner } = await this.workbenchExecutionOwner(threadId)
+    const workflow = this.currentChatWorkflow(owner)!
+    this.requireCurrent(context)
+    await this.stopNativeChat({
+      requestId:
+        owner.chatStop?.requestId ?? this.chatControlOperationId(workflow.requestId, 'stop'),
+      workflowRequestId: workflow.requestId
+    })
+  }
+  private async workbenchExecutionOwner(
+    threadId: string
+  ): Promise<{ context: OwnerContext; owner: LocalThreadOwner }> {
+    z.string().min(1).max(128).parse(threadId)
+    const context = this.context
+    if (!context) throw new TaskError('AUTH_UNAVAILABLE')
+    this.requireCurrent(context)
+    const owner = (await this.load()).find(
+      (entry) => this.belongs(context, entry) && entry.nativeThreadId === threadId
+    )
+    this.requireCurrent(context)
+    if (!owner?.chatWorkflow || owner.chatWorkflow.gitCommitMessage)
+      throw new TaskError('NOT_FOUND')
+    return { context, owner }
   }
   /** Main-only steering keeps the current account, workflow, generation and actual turn. */
   async steerWorkbench(
@@ -247,7 +337,7 @@ export class TaskService {
       (entry) => this.belongs(context, entry) && entry.nativeThreadId === threadId
     )
     this.requireCurrent(context)
-    if (!owner) throw new TaskError('NOT_FOUND')
+    if (!owner || owner.chatWorkflow?.gitCommitMessage) throw new TaskError('NOT_FOUND')
     this.requireWorkflowCurrent(context, owner)
     const workflow = this.currentChatWorkflow(owner)
     const turn = owner.nativeTurns?.find(
@@ -323,7 +413,7 @@ export class TaskService {
         this.requireCurrent(context)
         if (!(await this.verifySession())) throw new TaskError('AUTH_UNAVAILABLE')
         this.requireCurrent(context)
-        const owners = await this.load()
+        const owners = await this.load(input.requestId)
         this.requireCurrent(context)
         if (action === 'create') {
           const requestId = z.string().uuid().parse(input.requestId)
@@ -421,6 +511,197 @@ export class TaskService {
   ): Promise<NativeChatSnapshot> {
     return this.runNativeChat(raw, undefined, onChunk, onReserved, workbench)
   }
+  /** Text-only generation uses the same workflow, isolated native workspace and no native environment/tools. */
+  startGitCommitMessage(
+    raw: { requestId: string; text: string },
+    binding: GitCommitMessageBinding,
+    onChunk: (chunk: UIMessageChunk) => void,
+    onReserved: (snapshot: NativeChatSnapshot, fresh: boolean) => void
+  ): Promise<NativeChatSnapshot> {
+    return this.runNativeChat(
+      raw,
+      undefined,
+      onChunk,
+      onReserved,
+      undefined,
+      gitCommitMessageBindingSchema.parse(binding)
+    )
+  }
+  private async gitCommitMessageOwner(
+    requestId: string,
+    repositoryHash: string
+  ): Promise<LocalThreadOwner> {
+    z.string().uuid().parse(requestId)
+    const context = this.context
+    if (!context || !(await this.verifySession())) throw new TaskError('AUTH_UNAVAILABLE')
+    this.requireCurrent(context)
+    const owner = (await this.load()).find((entry) => entry.operationId === requestId)
+    this.requireCurrent(context)
+    if (
+      !owner?.chatWorkflow?.gitCommitMessage ||
+      owner.chatWorkflow.gitCommitMessage.repositoryHash !== repositoryHash
+    )
+      throw new TaskError('NOT_FOUND')
+    this.requireOwner(context, owner)
+    return owner
+  }
+  async listGitCommitMessages(repositoryHash: string): Promise<NativeChatSnapshot[]> {
+    const context = this.context
+    if (!context || !(await this.verifySession())) throw new TaskError('AUTH_UNAVAILABLE')
+    this.requireCurrent(context)
+    const owners = await this.load()
+    this.requireCurrent(context)
+    return owners
+      .filter(
+        (owner) =>
+          this.belongs(context, owner) &&
+          owner.chatWorkflow?.gitCommitMessage?.repositoryHash === repositoryHash
+      )
+      .slice(-5)
+      .reverse()
+      .map((owner) => this.nativeChatSnapshot(owner))
+  }
+  /** Original native history only, including after restart. Never starts/resumes a turn or commits Git. */
+  async readGitCommitMessage(
+    requestId: string,
+    repositoryHash: string
+  ): Promise<{
+    snapshot: NativeChatSnapshot
+    text?: string
+    archived: boolean | null
+    credentialCleanupState: 'UNCONFIRMED' | 'PENDING' | 'CONFIRMED'
+  }> {
+    let owner = await this.gitCommitMessageOwner(requestId, repositoryHash)
+    const context = this.context!
+    const snapshot = await this.readNativeChat({ requestId })
+    let cleanup = owner.credentialCleanups?.find(
+      (entry) => entry.intent.credentialOperationId === owner.chatWorkflow!.issueOperationId
+    )
+    if (cleanup && cleanup.observedCleanupState !== 'CONFIRMED') {
+      await this.executeControl('credentialCleanupStatus', {
+        requestId: cleanup.intent.operationId,
+        clientTaskId: owner.clientTaskId
+      })
+      owner = await this.gitCommitMessageOwner(requestId, repositoryHash)
+      cleanup = owner.credentialCleanups?.find(
+        (entry) => entry.intent.credentialOperationId === owner.chatWorkflow!.issueOperationId
+      )
+    }
+    const result = {
+      snapshot,
+      archived: false,
+      credentialCleanupState: cleanup?.observedCleanupState ?? 'UNCONFIRMED'
+    } as {
+      snapshot: NativeChatSnapshot
+      text?: string
+      archived: boolean | null
+      credentialCleanupState: 'UNCONFIRMED' | 'PENDING' | 'CONFIRMED'
+    }
+    if (!owner.nativeThreadId || !owner.bootstrap?.receipt) return result
+    await this.native.withHistory(owner.nativeThreadId, owner.bootstrap, async (client) => {
+      const archived = await client.listThreads({ archived: true, limit: 100 })
+      result.archived = archived.data.some((entry) => entry.id === owner.nativeThreadId)
+        ? true
+        : archived.nextCursor
+          ? null
+          : false
+      const history = await client.listTurns(owner.nativeThreadId!, { limit: 2, itemsView: 'full' })
+      this.requireCurrent(context)
+      // A Git generation owns exactly one immutable input and one turn; never infer a replacement.
+      if (history.nextCursor || history.data.length !== 1) return
+      const turn = history.data[0]
+      const original = owner.nativeTurns?.find(
+        (entry) => entry.intent.operationId === owner.chatWorkflow!.turnOperationId
+      )
+      if (original?.nativeTurnId && turn.id !== original.nativeTurnId) return
+      const users = turn.items.filter((item) => item.type === 'userMessage')
+      const input = users
+        .flatMap((item) =>
+          item.type === 'userMessage'
+            ? item.content.flatMap((part) => (part.type === 'text' ? [part.text] : []))
+            : []
+        )
+        .join('\n')
+      if (users.length !== 1 || nativeChatTextHash(input) !== owner.chatWorkflow!.textHash) return
+      if (turn.status === 'completed' && turn.itemsView === 'full') {
+        const messages = turn.items.filter((item) => item.type === 'agentMessage')
+        const final = messages.filter(
+          (item) => item.type === 'agentMessage' && item.phase === 'final_answer'
+        )
+        result.text = (final.length ? final : messages)
+          .map((item) => (item.type === 'agentMessage' ? item.text : ''))
+          .join('\n')
+      }
+    })
+    this.requireCurrent(context)
+    return result
+  }
+  async stopGitCommitMessage(
+    requestId: string,
+    repositoryHash: string
+  ): Promise<NativeChatSnapshot> {
+    const owner = await this.gitCommitMessageOwner(requestId, repositoryHash)
+    return this.stopNativeChat({
+      requestId: owner.chatStop?.requestId ?? this.chatControlOperationId(requestId, 'stop'),
+      workflowRequestId: requestId
+    })
+  }
+  /** Stable UUIDv5 identities make concurrent Stop and original finalization share one cleanup. */
+  private chatControlOperationId(requestId: string, action: 'stop' | 'cleanup'): string {
+    const bytes = createHash('sha1')
+      .update(Buffer.from('45eb8ebaa5f54f28b7876e31b03f69f4', 'hex'))
+      .update(`${requestId}:${action}`)
+      .digest()
+      .subarray(0, 16)
+    bytes[6] = (bytes[6] & 0x0f) | 0x50
+    bytes[8] = (bytes[8] & 0x3f) | 0x80
+    const hex = bytes.toString('hex')
+    return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`
+  }
+  /** Runs only as part of the original generation, never from a status/read request. */
+  async finishGitCommitMessage(requestId: string, repositoryHash: string): Promise<void> {
+    let owner = await this.gitCommitMessageOwner(requestId, repositoryHash)
+    const active = this.chatWorkflows.get(requestId)
+    if (active) await active.done
+    owner = await this.gitCommitMessageOwner(requestId, repositoryHash)
+    const workflow = owner.chatWorkflow!
+    try {
+      await this.withdrawTurnClaim(workflow.claimOperationId)
+      if (
+        owner.credentialOperations?.some(
+          (entry) => entry.intent.operationId === workflow.issueOperationId
+        )
+      ) {
+        const cleanupId =
+          owner.chatStop?.cleanupOperationId ??
+          owner.credentialCleanups?.find(
+            (entry) => entry.intent.credentialOperationId === workflow.issueOperationId
+          )?.intent.operationId ??
+          this.chatControlOperationId(requestId, 'cleanup')
+        const cleanup = await this.executeControl('cleanupCredential', {
+          requestId: cleanupId,
+          clientTaskId: owner.clientTaskId,
+          credentialRequestId: workflow.issueOperationId
+        })
+        if (!cleanup.ok) throw new TaskError('NATIVE_UNAVAILABLE')
+      }
+    } finally {
+      if (owner.bootstrap) await this.native.abortCreation(owner.bootstrap)
+    }
+    const phase = this.nativeChatSnapshot(owner).phase
+    if (
+      !['COMPLETED', 'FAILED', 'INTERRUPTED', 'REJECTED'].includes(phase) ||
+      !owner.nativeThreadId ||
+      !owner.bootstrap?.receipt
+    )
+      return
+    const context = this.context!
+    await this.native.withHistory(owner.nativeThreadId, owner.bootstrap, async (client) => {
+      this.requireCurrent(context)
+      await client.archiveThread(owner.nativeThreadId!)
+      this.requireCurrent(context)
+    })
+  }
   /** Explicit subsequent input only. Replays never resume effects after an unknown result. */
   continueNativeChat(
     raw: { requestId: string; workflowRequestId: string; text: string },
@@ -449,8 +730,9 @@ export class TaskService {
     raw: { requestId: string; text: string },
     predecessorRequestId: string | undefined,
     onChunk?: (chunk: UIMessageChunk) => void,
-    onReserved?: (snapshot: NativeChatSnapshot) => void,
-    workbench?: WorkbenchChatOptions
+    onReserved?: (snapshot: NativeChatSnapshot, fresh: boolean) => void,
+    workbench?: WorkbenchChatOptions,
+    gitCommitMessage?: GitCommitMessageBinding
   ): Promise<NativeChatSnapshot> {
     const input = nativeChatStartSchema.parse(raw),
       context = this.context
@@ -459,7 +741,7 @@ export class TaskService {
       this.requireCurrent(context)
       if (!(await this.verifySession())) throw new TaskError('AUTH_UNAVAILABLE')
       this.requireCurrent(context)
-      const owners = await this.load()
+      const owners = await this.load(input.requestId)
       this.requireCurrent(context)
       const original = owners.find((entry) =>
         nativeChatWorkflows(entry).some((workflow) => workflow.requestId === input.requestId)
@@ -475,10 +757,11 @@ export class TaskService {
         if (
           workflow.textHash !== nativeChatTextHash(input.text) ||
           workflow.executionMode !== (workbench?.context.goalContinuous ? 'GOAL' : undefined) ||
+          JSON.stringify(workflow.gitCommitMessage) !== JSON.stringify(gitCommitMessage) ||
           continuation?.predecessor.workflowRequestId !== predecessorRequestId
         )
           throw new TaskError('INVALID_REQUEST')
-        onReserved?.(this.nativeChatSnapshot(original, workflow))
+        onReserved?.(this.nativeChatSnapshot(original, workflow), false)
         return { fresh: false as const, owner: original, context, workflow }
       }
       if (owners.some((entry) => this.controlOperationIds(entry).includes(input.requestId)))
@@ -498,6 +781,7 @@ export class TaskService {
         sessionRef: context.sessionRef,
         textHash: nativeChatTextHash(input.text),
         ...(workbench?.context.goalContinuous ? { executionMode: 'GOAL' } : {}),
+        ...(gitCommitMessage ? { gitCommitMessage } : {}),
         preparationOperationId: randomUUID(),
         issueOperationId: randomUUID(),
         claimOperationId: randomUUID(),
@@ -508,14 +792,14 @@ export class TaskService {
         const permanent = owners.find((entry) =>
           nativeChatWorkflows(entry).some((value) => value.requestId === predecessorRequestId)
         )
-        if (!permanent?.chatWorkflow) throw new TaskError('NOT_FOUND')
+        if (!permanent?.chatWorkflow || permanent.chatWorkflow.gitCommitMessage)
+          throw new TaskError('NOT_FOUND')
         this.requireOwner(context, permanent)
         if (
           this.currentChatWorkflow(permanent)!.requestId !== predecessorRequestId ||
           nativeChatWorkflows(permanent).some((entry) => this.chatWorkflows.has(entry.requestId))
         )
           throw new TaskError('NATIVE_UNAVAILABLE')
-        requireNativeChatContinuationCapacity(permanent)
         const source = nativeChatContinuationSource(permanent)
         const result = await this.store.reserveNativeChatContinuation(permanent.operationId, {
           workflow,
@@ -556,7 +840,7 @@ export class TaskService {
         done: operation
       })
       this.chatJournals.set(input.requestId, { context, journal, operation })
-      onReserved?.(this.nativeChatSnapshot(owner, workflow))
+      onReserved?.(this.nativeChatSnapshot(owner, workflow), true)
       return { fresh: true as const, owner, context, workflow }
     })
     this.queue = reserved.catch(() => undefined)
@@ -572,6 +856,15 @@ export class TaskService {
           active.phase = value
         }
         try {
+          const requireBusinessModel = async (): Promise<void> => {
+            if (
+              gitCommitMessage &&
+              JSON.stringify(await this.catalog?.currentGenerationSelection()) !==
+                JSON.stringify(gitCommitMessage.selection)
+            )
+              throw new TaskError('NATIVE_UNAVAILABLE')
+          }
+          await requireBusinessModel()
           const creation = this.queue.then(async () => {
             const nativeContext = workbench && {
               ...workbench.context,
@@ -591,6 +884,7 @@ export class TaskService {
             this.requireCurrent(context)
           }
           phase('PREPARING')
+          await requireBusinessModel()
           const prepared = await this.executeControl(
             'prepare',
             {
@@ -620,6 +914,7 @@ export class TaskService {
           if (!claimed.ok || claimed.credentialControl?.materialState !== 'CONSUMED')
             throw new Error('Original claim unavailable')
           phase('STARTING')
+          await requireBusinessModel()
           await workbench?.requireModelCurrent()
           await this.startNativeTurn(
             {
@@ -681,7 +976,10 @@ export class TaskService {
     const owners = await this.load()
     this.requireCurrent(context)
     return owners
-      .filter((owner) => owner.chatWorkflow && this.belongs(context, owner))
+      .filter(
+        (owner) =>
+          owner.chatWorkflow && !owner.chatWorkflow.gitCommitMessage && this.belongs(context, owner)
+      )
       .map((owner) => this.nativeChatSnapshot(owner))
   }
   /** Renderer business admission acknowledges only the durable original reservation, never a successful inference. */
@@ -711,20 +1009,39 @@ export class TaskService {
   /** Owner-checked ordered metadata only. Reconcile original receipts with GET; never resume execution. */
   async readNativeChatHistory(raw: {
     requestId: string
-  }): Promise<{ clientTaskId: string; snapshots: NativeChatSnapshot[] }> {
+    beforeGeneration?: string
+    limit?: number
+  }): Promise<{
+    clientTaskId: string
+    snapshots: NativeChatSnapshot[]
+    nextBeforeGeneration: string | null
+  }> {
     const context = this.context
-    const selected = await this.readNativeChat(raw)
+    const selected = await this.readNativeChat({ requestId: raw.requestId })
     if (!context) throw new TaskError('AUTH_UNAVAILABLE')
     this.requireCurrent(context)
     const owner = (await this.load()).find((entry) => entry.clientTaskId === selected.clientTaskId)
     this.requireCurrent(context)
     if (!owner?.chatWorkflow) throw new TaskError('OWNER_UNAVAILABLE')
     this.requireOwner(context, owner)
+    const page = await this.store.readHistoryPage(
+      owner.operationId,
+      raw.beforeGeneration,
+      raw.limit
+    )
+    this.requireCurrent(context)
     return {
       clientTaskId: owner.clientTaskId,
-      snapshots: nativeChatWorkflows(owner).map((workflow) =>
-        this.nativeChatSnapshot(owner, workflow)
-      )
+      snapshots: page.entries
+        .map((entry) => {
+          this.requireOwner(context, entry.owner)
+          const workflow = nativeChatWorkflows(entry.owner).find(
+            (value) => value.requestId === entry.workflowRequestId
+          )!
+          return this.nativeChatSnapshot(entry.owner, workflow)
+        })
+        .reverse(),
+      nextBeforeGeneration: page.nextBeforeGeneration
     }
   }
   /** Read-only UI baseline. No native history, credential recovery or workflow advancement. */
@@ -793,7 +1110,9 @@ export class TaskService {
       profile: 'MAIN_NATIVE_CHAT_STOP_V1',
       sessionRef: context.sessionRef,
       requestedAt: new Date().toISOString(),
-      cleanupOperationId: randomUUID()
+      cleanupOperationId: owner.chatWorkflow.gitCommitMessage
+        ? this.chatControlOperationId(owner.chatWorkflow.requestId, 'cleanup')
+        : randomUUID()
     })
     let stored: ReturnType<typeof nativeChatStopIntentSchema.parse>, fresh: boolean
     try {
@@ -844,12 +1163,19 @@ export class TaskService {
     this.requireCurrent(context)
     if (!(await this.verifySession())) throw new TaskError('AUTH_UNAVAILABLE')
     this.requireCurrent(context)
-    const owner = (await this.load()).find((entry) =>
+    const owner = (await this.load(input.requestId)).find((entry) =>
       nativeChatWorkflows(entry).some((workflow) => workflow.requestId === input.requestId)
     )
     this.requireCurrent(context)
     if (!owner?.chatWorkflow) throw new TaskError('NOT_FOUND')
     this.requireOwner(context, owner)
+    return this.readNativeChatOwner(context, owner, input.requestId)
+  }
+  private async readNativeChatOwner(
+    context: OwnerContext,
+    owner: LocalThreadOwner,
+    requestId: string
+  ): Promise<NativeChatSnapshot> {
     await Promise.allSettled([
       ...(owner.generationLifecycles ?? [])
         .filter((entry) => !entry.receipt)
@@ -870,12 +1196,14 @@ export class TaskService {
         })
     ])
     this.requireCurrent(context)
-    const latest = (await this.load()).find((entry) => entry.operationId === owner.operationId)
+    const latest = (await this.load(requestId)).find(
+      (entry) => entry.operationId === owner.operationId
+    )
     this.requireCurrent(context)
     if (!latest) throw new TaskError('OWNER_UNAVAILABLE')
     return this.nativeChatSnapshot(
       latest,
-      nativeChatWorkflows(latest).find((entry) => entry.requestId === input.requestId)!
+      nativeChatWorkflows(latest).find((entry) => entry.requestId === requestId)!
     )
   }
   private async reportGenerationLifecycle(
@@ -1366,12 +1694,13 @@ export class TaskService {
           Date.parse(claim.delivery!.expiresAt)
         )
       ).toISOString()
+      let authorityExpiresAt = Math.min(context.expiresAt, Date.parse(proof.expiresAt))
       const current = (): void => {
         this.requireWorkflowBootstrap(context, owner, bootstrap.receipt!)
         if (
           signal.aborted ||
           this.recipients.get(claim.intent.operationId) !== active ||
-          Date.parse(expiresAt) <= Date.now()
+          Math.min(authorityExpiresAt, active.expiresAt) <= Date.now()
         )
           throw new Error('Original turn authority changed')
       }
@@ -1405,10 +1734,14 @@ export class TaskService {
       expiresAt = new Date(
         Math.min(Date.parse(expiresAt), Date.parse(deadline.localExpiresAt))
       ).toISOString()
+      authorityExpiresAt = Math.min(authorityExpiresAt, Date.parse(deadline.localExpiresAt))
       current()
+      const atomicAdmission =
+        bootstrap.receipt.schemaVersion === 2 &&
+        bootstrap.receipt.requestAdmissionProfile === 'NATIVE_REQUEST_ATOMIC_ADMISSION_V2'
       const intent = nativeTurnIntentSchema.parse({
-        schemaVersion: 1,
-        profile: 'MAIN_NATIVE_TURN_V1',
+        schemaVersion: atomicAdmission ? 2 : 1,
+        profile: atomicAdmission ? 'MAIN_NATIVE_TURN_V2' : 'MAIN_NATIVE_TURN_V1',
         operationId: input.requestId,
         preparationOperationId: prepared.operationId,
         claimOperationId: claim.intent.operationId,
@@ -1418,6 +1751,8 @@ export class TaskService {
         executionInstanceId: proof.executionInstanceId,
         authVersion: bootstrap.receipt.authVersion,
         selection,
+        serverDeadline: deadline.original,
+        authorityExpiresAt: new Date(authorityExpiresAt).toISOString(),
         ...(this.currentChatWorkflow(owner)?.executionMode
           ? { executionMode: this.currentChatWorkflow(owner)!.executionMode }
           : {}),
@@ -1429,14 +1764,33 @@ export class TaskService {
           intent,
           nativeTurnId: null,
           state: 'STARTING',
-          confirmations: []
+          confirmations: [],
+          ...(atomicAdmission ? { registrations: [] } : {})
         }
       })
-      return { owner, intent, signal, current }
+      return { owner, intent, signal, current, active }
     })
     this.queue = reserved.catch(() => undefined)
     // Never hold the control queue for the duration of inference; logout and cleanup must withdraw rights immediately.
-    const operation = reserved.then(async ({ owner, intent, signal, current }) => {
+    const operation = reserved.then(async ({ owner, intent, signal, current, active }) => {
+      const rotationStop = new AbortController()
+      const rotation = new CredentialRotationRunner(this.store, this.identity).follow(
+        owner.operationId,
+        intent,
+        {
+          get scope() {
+            return active.scope
+          },
+          recipient: active.recipient,
+          current,
+          install: (scope, expiresAt) => {
+            current()
+            active.rearm(scope, expiresAt)
+          },
+          withdraw: () => this.withdrawTurnClaim(intent.claimOperationId)
+        },
+        AbortSignal.any([signal, rotationStop.signal])
+      )
       try {
         const stream = onChunk ? new NativeMessageStream(onChunk) : undefined
         const result = await execution.run(
@@ -1445,7 +1799,8 @@ export class TaskService {
           input.text,
           signal,
           current,
-          stream ? (event) => stream.write(event) : undefined
+          stream ? (event) => stream.write(event) : undefined,
+          () => active.expiresAt
         )
         if (result.state !== 'COMPLETED') await this.withdrawTurnClaim(intent.claimOperationId)
         return result
@@ -1453,16 +1808,32 @@ export class TaskService {
         await this.withdrawTurnClaim(intent.claimOperationId)
         throw error
       } finally {
-        // Only an actual persisted native terminal is reportable. Local abort/process loss remains UNKNOWN.
+        rotationStop.abort()
+        await rotation
+        if (active.scope.operationId !== intent.claimOperationId)
+          await this.withdrawTurnClaim(intent.claimOperationId)
         if (context)
-          this.trackBackground(
-            this.reportGenerationLifecycle(
-              context,
-              owner.operationId,
-              'NATIVE_TERMINAL',
-              intent.operationId
-            )
+          this.cleanupReplacementCredentials(
+            context,
+            owner.operationId,
+            intent.preparationOperationId
           )
+        // Only an actual persisted native terminal is reportable. Local abort/process loss remains UNKNOWN.
+        if (context) {
+          const reporting = this.reportGenerationLifecycle(
+            context,
+            owner.operationId,
+            'NATIVE_TERMINAL',
+            intent.operationId
+          )
+          this.trackBackground(reporting)
+          // A queued successor needs the original closure before the UI becomes ready.
+          // This waits outside the control queue; stop/logout can still withdraw authority.
+          if (owner.chatWorkflow)
+            await reporting.catch(() => {
+              console.warn('[workbench-task] NATIVE_TERMINAL_REPORT_FAILED')
+            })
+        }
       }
     })
     this.turns.add(operation)
@@ -1504,6 +1875,43 @@ export class TaskService {
     active.controller.abort()
     await active.recipient.invalidate(active.scope).catch(() => undefined)
     await this.markClaimCleanup(active.scope).catch(() => undefined)
+  }
+  private cleanupReplacementCredentials(
+    context: OwnerContext,
+    ownerOperationId: string,
+    preparationOperationId: string
+  ): void {
+    const cleanup = this.queue.then(async () => {
+      this.requireCurrent(context)
+      let owners = await this.load()
+      let owner = owners.find((entry) => entry.operationId === ownerOperationId)
+      const sources =
+        owner?.replacementKeyOperations?.filter(
+          (entry) =>
+            entry.intent.action === 'ISSUE' &&
+            owner?.credentialReplacements?.some(
+              (renewal) =>
+                renewal.intent.operationId === entry.intent.replacementOperationId &&
+                renewal.intent.preparationOperationId === preparationOperationId
+            )
+        ) ?? []
+      for (const source of sources) {
+        if (!owner) return
+        if (source.receipt?.state === 'REJECTED') continue
+        const existing = owner.credentialCleanups?.find(
+          (entry) => entry.intent.credentialOperationId === source.intent.operationId
+        )
+        await this.cleanupCredential(context, owner, owners, {
+          requestId: existing?.intent.operationId ?? randomUUID(),
+          clientTaskId: owner.clientTaskId,
+          credentialRequestId: source.intent.operationId
+        })
+        owners = await this.load()
+        owner = owners.find((entry) => entry.operationId === ownerOperationId)
+      }
+    })
+    this.queue = cleanup.catch(() => undefined)
+    this.trackBackground(cleanup)
   }
   async shutdown(): Promise<void> {
     this.closed = true
@@ -1577,7 +1985,7 @@ export class TaskService {
       bootstrap: continuation.bootstrap,
       layout: owner.bootstrap!,
       nativeThreadId: owner.nativeThreadId!,
-      prior: selected.prior,
+      closedPosition: selected.position,
       authorityExpiresAt: new Date(
         Math.min(context.expiresAt, Date.parse(proof.expiresAt))
       ).toISOString(),
@@ -1646,9 +2054,9 @@ export class TaskService {
     this.requireCurrent(context)
     if (!this.belongs(context, owner)) throw new TaskError('NOT_FOUND')
   }
-  private async load(): Promise<LocalThreadOwner[]> {
+  private async load(originalId?: string): Promise<LocalThreadOwner[]> {
     try {
-      return await this.store.read()
+      return await this.store.read(originalId)
     } catch {
       throw new TaskError('OWNER_UNAVAILABLE')
     }
@@ -1774,6 +2182,9 @@ export class TaskService {
       throw new TaskError('CATALOG_UNAVAILABLE')
     }
     this.requireWorkflowCurrent(context, owner)
+    const gitSelection = owner.chatWorkflow?.gitCommitMessage?.selection
+    if (gitSelection && JSON.stringify(selection) !== JSON.stringify(gitSelection))
+      throw new TaskError('CATALOG_UNAVAILABLE')
     try {
       const task = await this.identity.readCurrentTask(owner.receipt)
       this.requireWorkflowCurrent(context, owner)
@@ -1833,6 +2244,8 @@ export class TaskService {
       ...(owner.generationOperations ?? []).map((entry) => entry.intent.operationId),
       ...(owner.credentialOperations ?? []).map((entry) => entry.intent.operationId),
       ...(owner.credentialCleanups ?? []).map((entry) => entry.intent.operationId),
+      ...(owner.credentialReplacements ?? []).map((entry) => entry.intent.operationId),
+      ...(owner.replacementKeyOperations ?? []).map((entry) => entry.intent.operationId),
       ...(owner.nativeTurns ?? []).map((entry) => entry.intent.operationId),
       ...(owner.generationLifecycles ?? []).map((entry) => entry.intent.operationId),
       ...(owner.generationClosures ?? []).map((entry) => entry.intent.operationId)
@@ -1872,11 +2285,24 @@ export class TaskService {
     )
       throw new TaskError('INVALID_REQUEST')
     if ((owner.credentialCleanups?.length ?? 0) >= 128) throw new TaskError('OWNER_UNAVAILABLE')
-    const source = owner.credentialOperations?.find(
+    const originalSource = owner.credentialOperations?.find(
       (entry) => entry.intent.operationId === input.credentialRequestId
     )
+    const replacementSource = owner.replacementKeyOperations?.find(
+      (entry) => entry.intent.operationId === input.credentialRequestId
+    )
+    const source = originalSource ?? replacementSource
     if (!source || !owner.receipt) throw new TaskError('NOT_FOUND')
-    if (!source.receipt) await this.recoverCredential(context, owner, source, true)
+    await this.recoverReplacementCleanupSource(context, owner, input.credentialRequestId)
+    if (replacementSource?.receipt?.state === 'REJECTED') throw new TaskError('NOT_FOUND')
+    const preparationOperationId =
+      originalSource?.intent.preparationOperationId ??
+      owner.credentialReplacements?.find(
+        (entry) => entry.intent.operationId === replacementSource?.intent.replacementOperationId
+      )?.intent.preparationOperationId
+    if (!preparationOperationId) throw new TaskError('NOT_FOUND')
+    if (!source.receipt && originalSource)
+      await this.recoverCredential(context, owner, originalSource, true)
     this.requireCurrent(context)
     const proof = this.identity.currentProof
     if (
@@ -1890,7 +2316,7 @@ export class TaskService {
     for (const claim of owner.credentialOperations ?? []) {
       if (
         claim.intent.action !== 'CLAIM' ||
-        claim.intent.preparationOperationId !== source.intent.preparationOperationId ||
+        claim.intent.preparationOperationId !== preparationOperationId ||
         claim.materialState === 'NOT_RECEIVED'
       )
         continue
@@ -1899,6 +2325,7 @@ export class TaskService {
         this.recipients.delete(claim.intent.operationId)
         clearTimeout(active.timer)
         active.controller.abort()
+        await this.markClaimCleanup(active.scope)
         invalidations.push(
           Promise.resolve()
             .then(() => active.recipient.invalidate(active.scope))
@@ -1906,6 +2333,26 @@ export class TaskService {
         )
       }
       claim.materialState = 'CLEANUP_REQUIRED'
+    }
+    for (const claim of owner.replacementKeyOperations ?? []) {
+      if (
+        claim.intent.action !== 'CLAIM' ||
+        ['NOT_RECEIVED', 'CLEANUP_REQUIRED'].includes(claim.materialState ?? '') ||
+        !owner.credentialReplacements?.some(
+          (entry) =>
+            entry.intent.operationId === claim.intent.replacementOperationId &&
+            entry.intent.preparationOperationId === preparationOperationId
+        )
+      )
+        continue
+      await this.store.updateReplacementKeyOperation(
+        owner.operationId,
+        claim.intent.operationId,
+        (entry) =>
+          entry.materialState === 'NOT_RECEIVED'
+            ? entry
+            : { ...entry, materialState: 'CLEANUP_REQUIRED' }
+      )
     }
     await this.save(() => this.store.update(owner))
     this.requireCurrent(context)
@@ -1946,6 +2393,44 @@ export class TaskService {
       this.queue = this.queue.then(() => settled)
     }
   }
+  /** Recover original metadata only. A lost CLAIM response never restores one-use material rights. */
+  private async recoverReplacementCleanupSource(
+    context: OwnerContext,
+    owner: LocalThreadOwner,
+    operationId: string
+  ): Promise<void> {
+    const source = owner.replacementKeyOperations?.find(
+      (entry) => entry.intent.operationId === operationId
+    )
+    if (!source || source.receipt) return
+    try {
+      const receipt = await this.identity.readReplacementKeyOperation(source.intent, context.signal)
+      this.requireCurrent(context)
+      const updated = await this.store.updateReplacementKeyOperation(
+        owner.operationId,
+        operationId,
+        (previous) =>
+          previous.receipt
+            ? previous
+            : {
+                ...previous,
+                receipt,
+                ...(previous.intent.action === 'CLAIM'
+                  ? {
+                      materialState:
+                        receipt.state === 'REJECTED' ? 'NOT_RECEIVED' : 'CLEANUP_REQUIRED'
+                    }
+                  : {})
+              }
+      )
+      Object.assign(source, updated)
+      this.requireCurrent(context)
+    } catch (error) {
+      this.requireCurrent(context)
+      if (error instanceof TaskError) throw error
+      throw new TaskError('CREDENTIAL_UNCONFIRMED')
+    }
+  }
   private async recoverCleanup(
     context: OwnerContext,
     owner: LocalThreadOwner,
@@ -1953,6 +2438,11 @@ export class TaskService {
   ): Promise<EnterpriseTaskResult> {
     this.requireOwner(context, owner)
     try {
+      await this.recoverReplacementCleanupSource(
+        context,
+        owner,
+        operation.intent.credentialOperationId
+      )
       const receipt = await this.identity.readCredentialCleanup(operation.intent)
       this.requireCurrent(context)
       return await this.saveCleanup(context, owner, operation, receipt)
@@ -2127,6 +2617,23 @@ export class TaskService {
     const operation = owner?.credentialOperations?.find(
       (entry) => entry.intent.operationId === scope.operationId
     )
+    const replacement = owner?.replacementKeyOperations?.find(
+      (entry) => entry.intent.operationId === scope.operationId
+    )
+    if (
+      owner &&
+      replacement?.intent.action === 'CLAIM' &&
+      replacement.sessionRef === scope.sessionRef &&
+      replacement.intent.executionInstanceId === scope.executionInstanceId &&
+      !['NOT_RECEIVED', 'CLEANUP_REQUIRED'].includes(replacement.materialState ?? '')
+    ) {
+      await this.store.updateReplacementKeyOperation(
+        owner.operationId,
+        scope.operationId,
+        (entry) => ({ ...entry, materialState: 'CLEANUP_REQUIRED' })
+      )
+      return
+    }
     if (
       !owner ||
       !operation ||
@@ -2163,7 +2670,7 @@ export class TaskService {
         active.scope.executionInstanceId !== this.identity.currentProof?.executionInstanceId
       ) {
         operation.materialState = 'CLEANUP_REQUIRED'
-        if (active) {
+        if (active && !this.hasLiveReplacement(context, owner, operation)) {
           this.recipients.delete(operation.intent.operationId)
           clearTimeout(active.timer)
           active.controller.abort()
@@ -2188,7 +2695,7 @@ export class TaskService {
           receipt.credential.cleanupState !== 'NOT_REQUESTED')
       ) {
         const active = this.recipients.get(operation.intent.operationId)
-        if (active) {
+        if (active && !this.hasLiveReplacement(context, owner, operation)) {
           this.recipients.delete(operation.intent.operationId)
           clearTimeout(active.timer)
           active.controller.abort()
@@ -2211,6 +2718,37 @@ export class TaskService {
       if (error instanceof TaskError) throw error
       throw new TaskError('CREDENTIAL_UNCONFIRMED')
     }
+  }
+  /** The private live scope advances only after durable candidate consumption; old-key status is historical. */
+  private hasLiveReplacement(
+    context: OwnerContext,
+    owner: LocalThreadOwner,
+    original: LocalCredentialOperation
+  ): boolean {
+    const active = this.recipients.get(original.intent.operationId)
+    const prepared = owner.generationOperations?.find(
+      (entry) => entry.intent.operationId === original.intent.preparationOperationId
+    )?.receipt
+    if (!active || prepared?.state !== 'PREPARED') return false
+    const scope = active.scope,
+      p = prepared.preparation
+    return (
+      original.intent.action === 'CLAIM' &&
+      !active.controller.signal.aborted &&
+      active.expiresAt > Date.now() &&
+      scope.operationId !== original.intent.operationId &&
+      scope.credentialId !== p.credentialId &&
+      scope.deliveryId !== p.credentialDeliveryId &&
+      scope.enterpriseId === context.enterpriseId &&
+      scope.subjectId === context.subjectId &&
+      scope.sessionRef === context.sessionRef &&
+      scope.executionInstanceId === this.identity.currentProof?.executionInstanceId &&
+      scope.taskId === original.intent.taskId &&
+      scope.nativeThreadId === owner.nativeThreadId &&
+      scope.generation === p.generation &&
+      scope.bindingId === p.bindingId &&
+      scope.leaseId === p.lease.id
+    )
   }
   private async receiveCredential(
     context: OwnerContext,
@@ -2280,7 +2818,7 @@ export class TaskService {
       issue.sessionRef !== context.sessionRef
     )
       throw new TaskError('CREDENTIAL_UNCONFIRMED')
-    const scope: CredentialClaimScope = Object.freeze({
+    let scope: CredentialClaimScope = Object.freeze({
       operationId: input.requestId,
       enterpriseId: context.enterpriseId,
       subjectId: context.subjectId,
@@ -2302,6 +2840,8 @@ export class TaskService {
       ).toISOString()
     })
     const authority = new AbortController()
+    const rootOperationId = input.requestId
+    let live: ActiveCredentialRecipient | undefined
     let timer: ReturnType<typeof setTimeout> | undefined
     let deliveryExpiresAt = Number.POSITIVE_INFINITY
     const current = (signal?: AbortSignal): void => {
@@ -2316,7 +2856,7 @@ export class TaskService {
     }
     const expire = (): void => {
       authority.abort()
-      this.recipients.delete(scope.operationId)
+      this.recipients.delete(rootOperationId)
       const invalidation = Promise.resolve()
         .then(() => recipient.invalidate(scope))
         .catch(() => undefined)
@@ -2353,12 +2893,25 @@ export class TaskService {
       current()
       timer = setTimeout(expire, Date.parse(scope.expiresAt) - Date.now())
       timer.unref()
-      this.recipients.set(scope.operationId, {
+      live = {
         scope,
+        expiresAt: Date.parse(scope.expiresAt),
         recipient,
         controller: authority,
-        timer
-      })
+        timer,
+        rearm: (next, expiresAt) => {
+          current()
+          scope = next
+          deliveryExpiresAt = Math.min(expiresAt, Date.parse(next.expiresAt))
+          clearTimeout(timer)
+          timer = setTimeout(expire, Math.max(0, deliveryExpiresAt - Date.now()))
+          timer.unref()
+          live!.scope = scope
+          live!.expiresAt = deliveryExpiresAt
+          live!.timer = timer
+        }
+      }
+      this.recipients.set(rootOperationId, live)
       const result = await this.identity.claimCredential(
         {
           operationId: input.requestId,
@@ -2403,7 +2956,7 @@ export class TaskService {
             throw new Error('Original claim delivery mismatch')
           deliveryExpiresAt = Date.parse(delivery.expiresAt)
           current(signal)
-          const active = this.recipients.get(scope.operationId)
+          const active = this.recipients.get(rootOperationId)
           if (!active) throw new Error('Original recipient unavailable')
           clearTimeout(timer)
           timer = setTimeout(
@@ -2412,6 +2965,7 @@ export class TaskService {
           )
           timer.unref()
           active.timer = timer
+          active.expiresAt = Math.min(Date.parse(scope.expiresAt), deliveryExpiresAt)
           operation.receipt = receipt
           operation.delivery = delivery
           operation.materialState = 'CONSUMING'
@@ -2439,7 +2993,7 @@ export class TaskService {
       if (operation.materialState !== 'CONSUMED') {
         clearTimeout(timer)
         authority.abort()
-        this.recipients.delete(scope.operationId)
+        this.recipients.delete(rootOperationId)
         await recipient.invalidate(scope)
         this.requireWorkflowCurrent(context, owner)
       }
@@ -2447,7 +3001,7 @@ export class TaskService {
     } catch (error) {
       clearTimeout(timer)
       authority.abort()
-      this.recipients.delete(scope.operationId)
+      this.recipients.delete(rootOperationId)
       await recipient.invalidate(scope).catch(() => undefined)
       if (operation) await this.markClaimCleanup(scope).catch(() => undefined)
       this.requireWorkflowCurrent(context, owner)

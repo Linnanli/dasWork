@@ -10,7 +10,8 @@ import type {
   SidebarConversationRenamePayload,
   SidebarPreferences,
   ThreadGoalLoadResult,
-  ThreadGoalSummary
+  ThreadGoalSummary,
+  WorkbenchExecutionRecovery
 } from '../../shared/codexIpcApi'
 import type { ProjectState, ThreadProjectAssignment } from '../../shared/projects/projectTypes'
 import type { CodexExperimentalFeature } from '@daswork/codex-app-server-client'
@@ -42,6 +43,9 @@ export type ConversationApiServiceOptions = {
   projectStore: ConversationProjectStoreLike
   waitForConversationSettlement?: (conversationId: string) => Promise<void>
   onConversationArchived?: (conversationId: string) => Promise<void> | void
+  readExecutionRecovery?: (
+    conversationId: string
+  ) => Promise<WorkbenchExecutionRecovery | undefined>
 }
 
 export type ObservedStartedThread = {
@@ -216,10 +220,11 @@ export class ConversationApiService {
     // This is intentionally a point-in-time read. The renderer immediately
     // attaches to any active main-process run and replays the missing events.
     // Waiting here would turn a refresh into a silent full-turn delay.
-    const [projectState, thread, threadGoalResult] = await Promise.all([
+    const [projectState, thread, threadGoalResult, executionRecovery] = await Promise.all([
       this.options.projectStore.getState(),
       this.options.threadClient.readThreadWithFullTurns(input.conversationId),
-      this.loadConversationGoal(input.conversationId)
+      this.loadConversationGoal(input.conversationId),
+      this.options.readExecutionRecovery?.(input.conversationId)
     ])
     const messages = normalizeLocalMediaUrls(thread.messages ?? [])
 
@@ -231,7 +236,8 @@ export class ConversationApiService {
       historyRevision: thread.updatedAt ?? null,
       projectAssignment: resolveAssignment(projectState, thread),
       cwd: thread.cwd,
-      threadGoalResult
+      threadGoalResult,
+      ...(executionRecovery ? { executionRecovery } : {})
     }
   }
 

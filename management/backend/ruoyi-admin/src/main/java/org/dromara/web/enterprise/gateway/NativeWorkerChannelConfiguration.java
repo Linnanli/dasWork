@@ -25,14 +25,16 @@ public class NativeWorkerChannelConfiguration {
         @Value("${enterprise.ai.native-management.admin-trust-store-password:}") String trustPassword,
         @Value("${enterprise.ai.native-management.admin-master-key:}") String master) {
         if(file.isEmpty() && pin.isEmpty())
-            return new NativeWorkerChannelService(maps::currentMaps,null,List.of());
+            return new NativeWorkerChannelService(maps::observeCurrentMaps,null,List.of());
         char[] password=trustPassword.toCharArray(),secret=master.toCharArray();
         var channels=new ArrayList<NativeWorkerChannelService.Channel>();
         try {
             require(fleet.configured());
             byte[] raw=pinned(file,pin);
             var hosts=fleet.manifest().hosts().stream().map(NativeFleetContracts.Host::hostId).collect(java.util.stream.Collectors.toSet());
-            var document=NativeWorkerChannelService.parse(raw,json,fleet.manifestHash(),hosts);
+            var images=fleet.manifest().hosts().stream().flatMap(h->h.services().stream()).map(NativeFleetContracts.Service::imageDigest)
+                .collect(java.util.stream.Collectors.toSet());
+            var document=NativeWorkerChannelService.parse(raw,json,fleet.manifestHash(),hosts,images);
             var keys=KeyStore.getInstance("PKCS12");
             try(var input=Files.newInputStream(Path.of(trustStore))){keys.load(input,password);}
             var managers=TrustManagerFactory.getInstance(TrustManagerFactory.getDefaultAlgorithm());managers.init(keys);
@@ -40,9 +42,10 @@ public class NativeWorkerChannelConfiguration {
             for(var spec:document.channels()) {
                 var transport=new LiteLlmAdminAdapter(URI.create(spec.origin()),tls,spec.certificateSha256(),secret,json);
                 channels.add(new NativeWorkerChannelService.Channel(spec,
-                    NativeWorkerChannelService.probe(new NativeProcessApiAdapter(transport),transport)));
+                    NativeWorkerChannelService.probe(new NativeProcessApiAdapter(transport),transport,
+                        new NativeV1AdminAdapter(transport,json,java.time.Clock.systemUTC()))));
             }
-            return new NativeWorkerChannelService(maps::currentMaps,document,channels);
+            return new NativeWorkerChannelService(maps::observeCurrentMaps,document,channels);
         }catch(Exception failure){
             for(var channel:channels)channel.probe().close();
             throw new IllegalStateException("Native worker channel configuration unavailable");

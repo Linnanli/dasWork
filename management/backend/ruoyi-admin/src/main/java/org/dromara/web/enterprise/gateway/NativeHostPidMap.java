@@ -9,12 +9,18 @@ import static org.dromara.web.enterprise.gateway.NativeFleetCodec.*;
 /** Signed Linux host-local PID translation; process membership and retirement remain unverified. */
 public final class NativeHostPidMap {
     public static final String KIND="DASWORK_LITELLM_HOST_LOCAL_PID_MAP_V1";
+    public static final String KIND_V2="DASWORK_LITELLM_HOST_LOCAL_PID_MAP_V2";
     public static final String SIGNATURE="DASWORK_LITELLM_HOST_LOCAL_PID_MAP_SIGNATURE_V1";
+    public static final String SIGNATURE_V2="DASWORK_LITELLM_HOST_LOCAL_PID_MAP_SIGNATURE_V2";
     public static final String SCOPE="HOST_LOCAL_PROCFS_METADATA_ONLY";
     public static final List<String> GAPS=List.of("FLEET_COMPLETENESS_NOT_ATTESTED","NATIVE_WORKER_CHANNELS_NOT_CONNECTED",
         "PROCESS_HISTORY_NOT_CONNECTED","PROVIDER_AND_FEES_NOT_RECONCILED","HOST_LOCAL_PROCFS_NOT_INDEPENDENTLY_ATTESTED");
     private NativeHostPidMap() { }
-    public record Process(Long engineHostPid,Long parentEngineHostPid,Long pidNamespaceInode,Long namespacePid,Long hostStartTicks) { }
+    public record Process(Long engineHostPid,Long parentEngineHostPid,Long pidNamespaceInode,Long namespacePid,Long hostStartTicks,
+        @com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL) String executableName,
+        @com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL) String executableSha256) {
+        public Process(Long pid,Long parent,Long inode,Long namespace,Long ticks){this(pid,parent,inode,namespace,ticks,null,null);}
+    }
     public record Container(String containerId,Long entryEngineHostPid,List<Process> processes) { }
     public record Document(Integer schemaVersion,String kind,String scope,String captureId,String censusSha256,
         String censusCaptureId,String sourceSnapshotSha256,String manifestSha256,String hostBindingSha256,
@@ -26,7 +32,9 @@ public final class NativeHostPidMap {
 
     static Document parse(byte[] raw,AiJson json) {
         var d=read(raw,MAX_SNAPSHOT,json,Document.class);
-        require(d!=null && Objects.equals(d.schemaVersion(),1) && KIND.equals(d.kind()) && SCOPE.equals(d.scope()));
+        require(d!=null && (Objects.equals(d.schemaVersion(),1) && KIND.equals(d.kind())
+            || Objects.equals(d.schemaVersion(),2) && KIND_V2.equals(d.kind())) && SCOPE.equals(d.scope()));
+        boolean binaries=Objects.equals(d.schemaVersion(),2);
         var object=read(raw,MAX_SNAPSHOT,json,Map.class);
         require(object.keySet().equals(Set.of("schemaVersion","kind","scope","captureId","censusSha256",
             "censusCaptureId","sourceSnapshotSha256","manifestSha256","hostBindingSha256","hostId",
@@ -51,10 +59,11 @@ public final class NativeHostPidMap {
             require(rawProcesses.size()==c.processes().size());
             var ordered=new ArrayList<Long>();
             for(int j=0;j<c.processes().size();j++) {
-                require(rawProcesses.get(j) instanceof Map<?,?> row
-                    && row.keySet().equals(Set.of("engineHostPid","parentEngineHostPid","pidNamespaceInode",
-                        "namespacePid","hostStartTicks")));
+                var fields=new HashSet<>(Set.of("engineHostPid","parentEngineHostPid","pidNamespaceInode","namespacePid","hostStartTicks"));
+                if(binaries)fields.addAll(Set.of("executableName","executableSha256"));
+                require(rawProcesses.get(j) instanceof Map<?,?> row && row.keySet().equals(fields));
                 var p=c.processes().get(j);
+                if(binaries){match(p.executableName(),"[A-Za-z0-9_.-]{1,128}");match(p.executableSha256(),HEX);}
                 range(p.engineHostPid(),1,Integer.MAX_VALUE);range(p.parentEngineHostPid(),0,Integer.MAX_VALUE);
                 range(p.pidNamespaceInode(),1,Long.MAX_VALUE);range(p.namespacePid(),1,Integer.MAX_VALUE);
                 range(p.hostStartTicks(),1,Long.MAX_VALUE);
@@ -93,8 +102,12 @@ public final class NativeHostPidMap {
         require(!start.isBefore(sourceFinish) && !finish.isAfter(sourceFinish.plusSeconds(300)));
     }
     static byte[] signaturePayload(String collector,String digest) {
+        return signaturePayload(collector,digest,1);
+    }
+    static byte[] signaturePayload(String collector,String digest,int version) {
         match(collector,"[A-Za-z0-9][A-Za-z0-9_.-]{0,63}");match(digest,HEX);
-        return (SIGNATURE+"\n"+collector+"\n"+digest+"\n").getBytes(StandardCharsets.US_ASCII);
+        require(version==1 || version==2);
+        return ((version==1?SIGNATURE:SIGNATURE_V2)+"\n"+collector+"\n"+digest+"\n").getBytes(StandardCharsets.US_ASCII);
     }
     private static void range(Long value,long low,long high){require(value!=null && value>=low && value<=high);}
 }

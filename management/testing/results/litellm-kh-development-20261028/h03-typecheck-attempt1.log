@@ -1,0 +1,4 @@
+
+> daswork@1.0.0 typecheck:node
+> tsc --noEmit -p tsconfig.node.json --composite false
+

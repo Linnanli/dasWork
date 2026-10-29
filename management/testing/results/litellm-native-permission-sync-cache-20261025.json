@@ -1,0 +1,945 @@
+{
+  "schemaVersion": 1,
+  "date": "2026-10-25",
+  "round": "production-permission-sync-native-warm-authentication-cache-r4",
+  "recordedAt": "2026-10-25T08:19:34.246950+00:00",
+  "status": "PASS",
+  "scope": "Production grant preview/save -> D01 calculation -> production persistent Team sync consumer -> actual fixed native HTTPS handler and warmed native authentication; one worker, explicit positive metadata fixtures.",
+  "tests": {
+    "currentRound": {
+      "tests": 8,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "suites": [
+        {
+          "name": "org.dromara.web.enterprise.model.NativeModelPermissionProjectionTest",
+          "phase": "unit",
+          "tests": 7,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0,
+          "cases": [
+            {
+              "name": "mixedSourceVersionsAndDuplicateSubjectsCannotBecomeOneBatch",
+              "seconds": 0.064,
+              "status": "PASS"
+            },
+            {
+              "name": "disabledOrUnqualifiedModelCannotAppearEvenWhenAllGrantsAllowIt",
+              "seconds": 0.004,
+              "status": "PASS"
+            },
+            {
+              "name": "departmentProjectionUsesEveryAncestorAndEmployeeRestrictionRemainsSeparate",
+              "seconds": 0.029,
+              "status": "PASS"
+            },
+            {
+              "name": "aKeyRemainsBoundToExactlyItsSelectedModelAndPriceRevision",
+              "seconds": 0.005,
+              "status": "PASS"
+            },
+            {
+              "name": "departmentMoveAndAccountDisableRecomputeTheAffectedEmployee",
+              "seconds": 0.004,
+              "status": "PASS"
+            },
+            {
+              "name": "emptyExplicitScopeBlocksAllDescendantsAndInheritanceAddsNoRestriction",
+              "seconds": 0.004,
+              "status": "PASS"
+            },
+            {
+              "name": "missingOrAmbiguousBindingsPreventPublishingAnIncompleteProjection",
+              "seconds": 0.003,
+              "status": "PASS"
+            }
+          ],
+          "xml": {
+            "path": "/tmp/litellm-permission-sync-cache-r4-evidence-20261025/TEST-org.dromara.web.enterprise.model.NativeModelPermissionProjectionTest.xml",
+            "sha256": "11decfcf2baf057f31be581fec85623bab769c152285716277972bf427c01607",
+            "bytes": 85609
+          }
+        },
+        {
+          "name": "org.dromara.web.enterprise.model.ModelGrantIT",
+          "phase": "integration",
+          "tests": 1,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0,
+          "cases": [
+            {
+              "name": "productionPermissionSyncUpdatesNativeWarmKeyRestrictionsWithoutWaitingForTtl",
+              "seconds": 60.85,
+              "status": "PASS"
+            }
+          ],
+          "xml": {
+            "path": "/tmp/litellm-permission-sync-cache-r4-evidence-20261025/TEST-org.dromara.web.enterprise.model.ModelGrantIT.xml",
+            "sha256": "46f58901047b8985aef6f21dbc4099d3c4e43ab2189466910433582362d0b87b",
+            "bytes": 89013
+          }
+        }
+      ]
+    },
+    "firstRound": {
+      "status": "FAILED_FIXTURE_PREPARATION",
+      "sourceStable": true,
+      "sourceChanged": [],
+      "productionClasses": 722,
+      "productionClassesUnchanged": true,
+      "suites": [
+        {
+          "name": "org.dromara.web.enterprise.model.NativeModelPermissionProjectionTest",
+          "phase": "unit",
+          "tests": 7,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0,
+          "xml": "/tmp/litellm-permission-sync-cache-r1-evidence-20261025/TEST-org.dromara.web.enterprise.model.NativeModelPermissionProjectionTest.xml",
+          "cases": [
+            {
+              "name": "mixedSourceVersionsAndDuplicateSubjectsCannotBecomeOneBatch",
+              "status": "PASS"
+            },
+            {
+              "name": "disabledOrUnqualifiedModelCannotAppearEvenWhenAllGrantsAllowIt",
+              "status": "PASS"
+            },
+            {
+              "name": "departmentProjectionUsesEveryAncestorAndEmployeeRestrictionRemainsSeparate",
+              "status": "PASS"
+            },
+            {
+              "name": "aKeyRemainsBoundToExactlyItsSelectedModelAndPriceRevision",
+              "status": "PASS"
+            },
+            {
+              "name": "departmentMoveAndAccountDisableRecomputeTheAffectedEmployee",
+              "status": "PASS"
+            },
+            {
+              "name": "emptyExplicitScopeBlocksAllDescendantsAndInheritanceAddsNoRestriction",
+              "status": "PASS"
+            },
+            {
+              "name": "missingOrAmbiguousBindingsPreventPublishingAnIncompleteProjection",
+              "status": "PASS"
+            }
+          ]
+        },
+        {
+          "name": "org.dromara.web.enterprise.model.ModelGrantIT",
+          "phase": "integration",
+          "tests": 26,
+          "failures": 0,
+          "errors": 1,
+          "skipped": 0,
+          "xml": "/tmp/litellm-permission-sync-cache-r1-evidence-20261025/TEST-org.dromara.web.enterprise.model.ModelGrantIT.xml",
+          "cases": [
+            {
+              "name": "staleCalculatedPermissionsCannotBeReadAsCurrentOrReplayedOverNewerSources",
+              "status": "PASS"
+            },
+            {
+              "name": "organizationEventsRecalculateMovedAndDisabledUsers",
+              "status": "PASS"
+            },
+            {
+              "name": "concurrentBackgroundWorkersPublishOneQualificationLossBatch",
+              "status": "PASS"
+            },
+            {
+              "name": "eligibilityBaselineTracksUnassignedModelsWithoutRepeatedlyRebuildingTheOrganization",
+              "status": "PASS"
+            },
+            {
+              "name": "providerDisableFencesPendingChecksWithoutPretendingTheyAreCancelled",
+              "status": "PASS"
+            },
+            {
+              "name": "permissionProjectionConsumesRealGrantEventsWithoutAcknowledgingNativeEffectiveness",
+              "status": "PASS"
+            },
+            {
+              "name": "missingGrantsAreExplicitOrInheritedAndUnconnectedQualificationNeverPermitsAccess",
+              "status": "PASS"
+            },
+            {
+              "name": "modelDisableClearsDefaultRetainsAuthorizationAndNewRepeatedDisableAdvancesEpoch",
+              "status": "PASS"
+            },
+            {
+              "name": "qualificationChangesMayProduceNewDesiredScopesWithoutReusingAnOldEpochAsPermanentAuthority",
+              "status": "PASS"
+            },
+            {
+              "name": "concurrentCalculationWorkersPublishOneCompleteBatch",
+              "status": "PASS"
+            },
+            {
+              "name": "backgroundPollingDetectsQualificationExpiryAndRecoveryWithoutAnOrganizationOrGrantEvent",
+              "status": "PASS"
+            },
+            {
+              "name": "personReadUsesCurrentD01AndNeverTreatsMissingQualificationAsAvailable",
+              "status": "PASS"
+            },
+            {
+              "name": "productionPermissionSyncUpdatesNativeWarmKeyRestrictionsWithoutWaitingForTtl",
+              "status": "ERROR"
+            },
+            {
+              "name": "firstCalculationIncludesRetainedNativeSubjectsMissingFromTheCurrentDirectory",
+              "status": "PASS"
+            },
+            {
+              "name": "persistedIntersectionDenialAndExplicitEmptyHaveRealOriginReasons",
+              "status": "PASS"
+            },
+            {
+              "name": "scopedPersonReadHidesAncestorsAndRejectsScopeLossAndStaleOrNonWebActors",
+              "status": "PASS"
+            },
+            {
+              "name": "normalizedIdempotenceAndFirstSaveConcurrencyDoNotBumpEpochTwice",
+              "status": "PASS"
+            },
+            {
+              "name": "parentNarrowingPreservesStoredAllowsAndRestorationPreviewShowsGainsAndDefaultLoss",
+              "status": "PASS"
+            },
+            {
+              "name": "receiptFailureRollsBackHeadAndScopesBeforeRetry",
+              "status": "PASS"
+            },
+            {
+              "name": "deletedSubjectsRemainEmptyRevocationTargetsAcrossRestartAndSubsequentChanges",
+              "status": "PASS"
+            },
+            {
+              "name": "dbRejectsOverlapInheritanceAllowsAndNonexistentSubjectsAndPolicyRecomputesMovedUsers",
+              "status": "PASS"
+            },
+            {
+              "name": "permissionWorkerCoalescesEventsAndResumesAfterDependencyFailureWithoutFullReadsWhenIdle",
+              "status": "PASS"
+            },
+            {
+              "name": "eligibilityBaselineAndScopesRejectMutationAndRoutesOutsideTheCalculatedUniverse",
+              "status": "PASS"
+            },
+            {
+              "name": "backgroundPollingTreatsNullInvalidAndFailedQualificationSourcesAsDeniedInsteadOfKeepingOldAllows",
+              "status": "PASS"
+            },
+            {
+              "name": "projectionDatabaseRejectsMutationAppendAndPartialPublication",
+              "status": "PASS"
+            },
+            {
+              "name": "previewIsBoundToActorContentCurrentControlAndOrganizationAndRollbackIncludesOutbox",
+              "status": "PASS"
+            }
+          ]
+        },
+        {
+          "name": "org.dromara.web.enterprise.gateway.NativeExecutionCredentialIT",
+          "phase": "integration",
+          "tests": 21,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0,
+          "xml": "/tmp/litellm-permission-sync-cache-r1-evidence-20261025/TEST-org.dromara.web.enterprise.gateway.NativeExecutionCredentialIT.xml",
+          "cases": [
+            {
+              "name": "permissionSyncDatabaseRejectsRewrittenIntentResendAndFalseMatchedObservation",
+              "status": "PASS"
+            },
+            {
+              "name": "permissionSyncObsoleteUnsentPlanAndChangedChannelNeverAcquireWriteAuthority",
+              "status": "PASS"
+            },
+            {
+              "name": "permissionSyncLostWriteReplySurvivesServiceReconstructionWithoutAnotherPost",
+              "status": "PASS"
+            },
+            {
+              "name": "permissionSyncRecoveredOriginalProcessSuccessAllowsNewVersionWithoutRepeatingOldPost",
+              "status": "PASS"
+            },
+            {
+              "name": "permissionSyncLateObserverCannotReleaseOrRewriteAnotherWorkersClaim",
+              "status": "PASS"
+            },
+            {
+              "name": "permissionSyncPlansCurrentMappingsAndWritesOnlyOnceOutsidePg",
+              "status": "PASS"
+            },
+            {
+              "name": "permissionSyncUnavailableRecoveryCapabilityDoesNotPermanentlyClaimOrUseLegacyWrite",
+              "status": "PASS"
+            },
+            {
+              "name": "permissionStatusKeyCleanupKeepsEarlierBatchAndSeparatesUnsentTerminationFromDeletion",
+              "status": "PASS"
+            },
+            {
+              "name": "permissionSyncConcurrentWorkersShareOnePostAndSchedulerFailureDoesNotLoseIntent",
+              "status": "PASS"
+            },
+            {
+              "name": "permissionStatusAcknowledgedMatchedReadsStillDoNotConfirmFleetOrRetryWrites",
+              "status": "PASS"
+            },
+            {
+              "name": "permissionSyncUnknownOriginalResultNeverChangesItsPersistedProcessOrAcknowledgesReadback",
+              "status": "PASS"
+            },
+            {
+              "name": "permissionSyncEmptyAndRemovedDepartmentNeverPublishesUnrestrictedModels",
+              "status": "PASS"
+            },
+            {
+              "name": "permissionSyncUnchangedProjectionReadsCurrentNativeStateWithoutAnotherPost",
+              "status": "PASS"
+            },
+            {
+              "name": "permissionSyncUnknownOriginalCannotBeRetriedOrSupersededByMatchingReadback",
+              "status": "PASS"
+            },
+            {
+              "name": "permissionStatusMissingProjectionDoesNotCalculateOrContactNativeServices",
+              "status": "PASS"
+            },
+            {
+              "name": "permissionStatusStaleProjectionRetainsOriginalVersionUntilNewCalculation",
+              "status": "PASS"
+            },
+            {
+              "name": "permissionStatusRequiresCurrentWebAdministratorAndStrictExistingSubject",
+              "status": "PASS"
+            },
+            {
+              "name": "permissionStatusCurrentSourceIsNotNativeWriteOrFleetEffectiveness",
+              "status": "PASS"
+            },
+            {
+              "name": "permissionStatusRetainsOlderUnknownOriginalEvenWhenItsReadbackMatches",
+              "status": "PASS"
+            },
+            {
+              "name": "permissionSyncAcknowledgedWriteRetainsItsReplyWhenReadbackFailsAndOnlyQueriesOnRecovery",
+              "status": "PASS"
+            },
+            {
+              "name": "permissionSyncObsoleteAcknowledgedMismatchDoesNotKeepPollingAheadOfCurrentWork",
+              "status": "PASS"
+            }
+          ]
+        }
+      ],
+      "tests": {
+        "tests": 54,
+        "failures": 0,
+        "errors": 1,
+        "skipped": 0
+      },
+      "cause": "New test directly marked a native subject VERIFIED without every original step observed; actual production PG guard correctly refused before native startup.",
+      "cleanup": {
+        "owned": [
+          "08d5e70c11a7cdd2e8de28aae6b5f7f0ea85daee52aa116a9ddbc7160706bd18",
+          "35b0cffa74ecdd5066bb967d0c8aa8abca9435a2605cb0909a1b5ce941e8ff5d",
+          "6f1b8cb84828d76b541468a6c3184945f7f41dff5fa949e76ebff072944d452b",
+          "964595d2a1ca1fe0144597a21c5797c29e1fba18451781f584b2db68e55662aa",
+          "e32dbae2303015363b2a61ecd5c7281cb623cf70e57cf5287fc268027c2d947d"
+        ],
+        "remainingOwned": [],
+        "missingPreexisting": []
+      }
+    },
+    "firstRoundArtifact": {
+      "path": "/tmp/litellm-permission-sync-cache-r1-evidence-20261025/round.json",
+      "sha256": "bcb8fc54c276b74bf691d5f64dba28923825e151f4624adc9139b0515496bac3",
+      "bytes": 9697
+    },
+    "secondRound": {
+      "tests": 8,
+      "failures": 0,
+      "errors": 1,
+      "skipped": 0,
+      "suites": [
+        {
+          "name": "org.dromara.web.enterprise.model.NativeModelPermissionProjectionTest",
+          "phase": "unit",
+          "tests": 7,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0,
+          "cases": [
+            {
+              "name": "mixedSourceVersionsAndDuplicateSubjectsCannotBecomeOneBatch",
+              "seconds": 0.292,
+              "status": "PASS"
+            },
+            {
+              "name": "disabledOrUnqualifiedModelCannotAppearEvenWhenAllGrantsAllowIt",
+              "seconds": 0.008,
+              "status": "PASS"
+            },
+            {
+              "name": "departmentProjectionUsesEveryAncestorAndEmployeeRestrictionRemainsSeparate",
+              "seconds": 0.032,
+              "status": "PASS"
+            },
+            {
+              "name": "aKeyRemainsBoundToExactlyItsSelectedModelAndPriceRevision",
+              "seconds": 0.005,
+              "status": "PASS"
+            },
+            {
+              "name": "departmentMoveAndAccountDisableRecomputeTheAffectedEmployee",
+              "seconds": 0.005,
+              "status": "PASS"
+            },
+            {
+              "name": "emptyExplicitScopeBlocksAllDescendantsAndInheritanceAddsNoRestriction",
+              "seconds": 0.004,
+              "status": "PASS"
+            },
+            {
+              "name": "missingOrAmbiguousBindingsPreventPublishingAnIncompleteProjection",
+              "seconds": 0.003,
+              "status": "PASS"
+            }
+          ],
+          "xml": {
+            "path": "/tmp/litellm-permission-sync-cache-r2-evidence-20261025/TEST-org.dromara.web.enterprise.model.NativeModelPermissionProjectionTest.xml",
+            "sha256": "0296d60b7937fe0e3885c18cdbbaf174581b5001bb9b48d682143cf79b19ac8d",
+            "bytes": 85609
+          }
+        },
+        {
+          "name": "org.dromara.web.enterprise.model.ModelGrantIT",
+          "phase": "integration",
+          "tests": 1,
+          "failures": 0,
+          "errors": 1,
+          "skipped": 0,
+          "cases": [
+            {
+              "name": "productionPermissionSyncUpdatesNativeWarmKeyRestrictionsWithoutWaitingForTtl",
+              "seconds": 59.207,
+              "status": "ERROR"
+            }
+          ],
+          "xml": {
+            "path": "/tmp/litellm-permission-sync-cache-r2-evidence-20261025/TEST-org.dromara.web.enterprise.model.ModelGrantIT.xml",
+            "sha256": "1939f9806e85c33731beb961a893be7de7fe28ab58c469ff36fe67d51bf6b490",
+            "bytes": 89729
+          }
+        }
+      ]
+    },
+    "secondRoundArtifact": {
+      "path": "/tmp/litellm-permission-sync-cache-r2-evidence-20261025/round.json",
+      "sha256": "57067b8f786359c13949cc1c899b4498d362deb663477ac9c39264516b62c157",
+      "bytes": 20580
+    },
+    "thirdRound": {
+      "tests": 8,
+      "failures": 1,
+      "errors": 0,
+      "skipped": 0,
+      "suites": [
+        {
+          "name": "org.dromara.web.enterprise.model.NativeModelPermissionProjectionTest",
+          "phase": "unit",
+          "tests": 7,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0,
+          "cases": [
+            {
+              "name": "mixedSourceVersionsAndDuplicateSubjectsCannotBecomeOneBatch",
+              "seconds": 0.063,
+              "status": "PASS"
+            },
+            {
+              "name": "disabledOrUnqualifiedModelCannotAppearEvenWhenAllGrantsAllowIt",
+              "seconds": 0.004,
+              "status": "PASS"
+            },
+            {
+              "name": "departmentProjectionUsesEveryAncestorAndEmployeeRestrictionRemainsSeparate",
+              "seconds": 0.022,
+              "status": "PASS"
+            },
+            {
+              "name": "aKeyRemainsBoundToExactlyItsSelectedModelAndPriceRevision",
+              "seconds": 0.004,
+              "status": "PASS"
+            },
+            {
+              "name": "departmentMoveAndAccountDisableRecomputeTheAffectedEmployee",
+              "seconds": 0.003,
+              "status": "PASS"
+            },
+            {
+              "name": "emptyExplicitScopeBlocksAllDescendantsAndInheritanceAddsNoRestriction",
+              "seconds": 0.008,
+              "status": "PASS"
+            },
+            {
+              "name": "missingOrAmbiguousBindingsPreventPublishingAnIncompleteProjection",
+              "seconds": 0.003,
+              "status": "PASS"
+            }
+          ],
+          "xml": {
+            "path": "/tmp/litellm-permission-sync-cache-r3-evidence-20261025/TEST-org.dromara.web.enterprise.model.NativeModelPermissionProjectionTest.xml",
+            "sha256": "089d1a499578357277c21574c8b73721f24dbc6594235d76f9e787721eb28c63",
+            "bytes": 85609
+          }
+        },
+        {
+          "name": "org.dromara.web.enterprise.model.ModelGrantIT",
+          "phase": "integration",
+          "tests": 1,
+          "failures": 1,
+          "errors": 0,
+          "skipped": 0,
+          "cases": [
+            {
+              "name": "productionPermissionSyncUpdatesNativeWarmKeyRestrictionsWithoutWaitingForTtl",
+              "seconds": 63.534,
+              "status": "FAIL"
+            }
+          ],
+          "xml": {
+            "path": "/tmp/litellm-permission-sync-cache-r3-evidence-20261025/TEST-org.dromara.web.enterprise.model.ModelGrantIT.xml",
+            "sha256": "8410d4c6964b71e879a6c148e1a7ddd3e65b05cad0c3682ec55937466812bcbc",
+            "bytes": 89977
+          }
+        }
+      ]
+    },
+    "thirdRoundArtifact": {
+      "path": "/tmp/litellm-permission-sync-cache-r3-evidence-20261025/round.json",
+      "sha256": "9676b3bac4b07593eb2a95560b4db29a46d6ad434413ac77d4348d4338eb4477",
+      "bytes": 31243
+    },
+    "finalDistinctAcrossFourRounds": {
+      "tests": 54,
+      "passed": 54,
+      "failed": 0
+    },
+    "singleAllPassedRun": false
+  },
+  "sourceManifest": {
+    "path": "/tmp/litellm-permission-sync-cache-r4-20261025-source-sha256.json",
+    "sha256": "d802c942a965227a2e7ec5efec16bc9117abd8bd24bd19543dbd190179916093",
+    "bytes": 85507
+  },
+  "sourceFileCount": 470,
+  "sourceStableDuringTests": true,
+  "changedDuringTests": [],
+  "productionSourcesChanged": false,
+  "log": {
+    "path": "/tmp/litellm-permission-sync-cache-r4-evidence-20261025/litellm-permission-sync-cache-java-r4-20261025.log",
+    "sha256": "e8c271367e89609cbdd45f4c807145564c8c430c37b326b8f25538da2074870d",
+    "bytes": 43482
+  },
+  "nativeArtifacts": [
+    {
+      "path": "/tmp/litellm-permission-sync-cache-r4-evidence-20261025/native.log",
+      "sha256": "2cb178d865ca061ff08ad3e7a130d494da0405550b3ef13f50cd08a72682603f",
+      "bytes": 10568
+    },
+    {
+      "path": "/tmp/litellm-permission-sync-cache-r4-evidence-20261025/requests.json",
+      "sha256": "624dfb8a98013cfe1a9b389c03073bab8799c97690737dc712167ae0547caf96",
+      "bytes": 2836
+    },
+    {
+      "path": "/tmp/litellm-permission-sync-cache-r4-evidence-20261025/runtime.json",
+      "sha256": "9921db98713d648cb9dea193e2a56561d098009b3b653558eaafcde6c8062a96",
+      "bytes": 420
+    }
+  ],
+  "nativeRuntime": {
+    "nativePostgresContainerId": "1fea0811db68baef6898f7d154748e6360e8a221d02aefffe9cc78d270c77050",
+    "nativeContainerId": "9d2b1a4934a152bfecd71e380f589064a36f5480f854c9a4c1b9504dc5a057f1",
+    "processId": "ee56aa5d-c70c-4e53-adde-b5a1b93afd13",
+    "licenseOverride": true,
+    "imageId": "sha256:8ddb622049bb651c866e1ddb1ef4ba85ea10f44e84dae40201e42d242d981b03",
+    "paidCalls": 0,
+    "boundary": "TEST_ONLY_REJECT_AFTER_ACTUAL_NATIVE_AUTHENTICATION"
+  },
+  "nativeRequests": {
+    "requests": [
+      {
+        "durationMs": 424,
+        "expectedNativeAuthentication": true,
+        "route": "dw-model-100-r1-p1",
+        "status": 400,
+        "authenticationBoundaryReached": true
+      },
+      {
+        "durationMs": 174,
+        "expectedNativeAuthentication": true,
+        "route": "dw-model-101-r1-p1",
+        "status": 400,
+        "authenticationBoundaryReached": true
+      },
+      {
+        "durationMs": 175,
+        "expectedNativeAuthentication": true,
+        "route": "dw-model-100-r1-p1",
+        "status": 400,
+        "authenticationBoundaryReached": true
+      },
+      {
+        "durationMs": 199,
+        "expectedNativeAuthentication": true,
+        "route": "dw-model-100-r1-p1",
+        "status": 400,
+        "authenticationBoundaryReached": true
+      },
+      {
+        "durationMs": 156,
+        "expectedNativeAuthentication": true,
+        "route": "dw-model-101-r1-p1",
+        "status": 400,
+        "authenticationBoundaryReached": true
+      },
+      {
+        "durationMs": 149,
+        "expectedNativeAuthentication": true,
+        "route": "dw-model-100-r1-p1",
+        "status": 400,
+        "authenticationBoundaryReached": true
+      },
+      {
+        "durationMs": 149,
+        "expectedNativeAuthentication": false,
+        "route": "dw-model-101-r1-p1",
+        "status": 403,
+        "authenticationBoundaryReached": false
+      },
+      {
+        "durationMs": 168,
+        "expectedNativeAuthentication": false,
+        "route": "dw-model-100-r1-p1",
+        "status": 403,
+        "authenticationBoundaryReached": false
+      },
+      {
+        "durationMs": 157,
+        "expectedNativeAuthentication": true,
+        "route": "dw-model-101-r1-p1",
+        "status": 400,
+        "authenticationBoundaryReached": true
+      },
+      {
+        "durationMs": 148,
+        "expectedNativeAuthentication": true,
+        "route": "dw-model-100-r1-p1",
+        "status": 400,
+        "authenticationBoundaryReached": true
+      },
+      {
+        "durationMs": 203,
+        "expectedNativeAuthentication": false,
+        "route": "dw-model-101-r1-p1",
+        "status": 400,
+        "authenticationBoundaryReached": false
+      },
+      {
+        "durationMs": 158,
+        "expectedNativeAuthentication": true,
+        "route": "dw-model-100-r1-p1",
+        "status": 400,
+        "authenticationBoundaryReached": true
+      }
+    ],
+    "nativeSpendObservation": {
+      "records": 12,
+      "nonZeroSpendRecords": 0,
+      "spend": "0",
+      "totalTokens": 0,
+      "successfulRecords": 0,
+      "statuses": [
+        "failure"
+      ]
+    },
+    "boundary": "AUTHENTICATION_ONLY_NOT_SUCCESSFUL_CHAT_OR_MAIN",
+    "nativeWrites": 3,
+    "acceptedAtFixture": 9,
+    "authenticationObservations": [
+      {
+        "route": "dw-model-100-r1-p1",
+        "nativeAuthenticationCachePresent": true,
+        "explicitTestLicense": true
+      },
+      {
+        "route": "dw-model-101-r1-p1",
+        "nativeAuthenticationCachePresent": true,
+        "explicitTestLicense": true
+      },
+      {
+        "route": "dw-model-100-r1-p1",
+        "nativeAuthenticationCachePresent": true,
+        "explicitTestLicense": true
+      },
+      {
+        "route": "dw-model-100-r1-p1",
+        "nativeAuthenticationCachePresent": true,
+        "explicitTestLicense": true
+      },
+      {
+        "route": "dw-model-101-r1-p1",
+        "nativeAuthenticationCachePresent": true,
+        "explicitTestLicense": true
+      },
+      {
+        "route": "dw-model-100-r1-p1",
+        "nativeAuthenticationCachePresent": true,
+        "explicitTestLicense": true
+      },
+      {
+        "route": "dw-model-101-r1-p1",
+        "nativeAuthenticationCachePresent": true,
+        "explicitTestLicense": true
+      },
+      {
+        "route": "dw-model-100-r1-p1",
+        "nativeAuthenticationCachePresent": true,
+        "explicitTestLicense": true
+      },
+      {
+        "route": "dw-model-100-r1-p1",
+        "nativeAuthenticationCachePresent": true,
+        "explicitTestLicense": true
+      }
+    ],
+    "modelDispatches": 0,
+    "fullFleetEffectiveness": "UNVERIFIED"
+  },
+  "build": {
+    "productionClassCount": 722,
+    "unchangedFromAuthenticatedWaitRound": true,
+    "classManifest": {
+      "path": "/tmp/litellm-permission-sync-cache-r4-evidence-20261025/compiled-sha256.json",
+      "sha256": "9cb37283b6c1e21b1a146e2fddb32c4930b2faf187cc92e4ecf388f366dcd622",
+      "bytes": 105427
+    },
+    "bootJar": {
+      "path": "/Users/nallylin/Documents/code/dasCowork/management/backend/ruoyi-admin/target/ruoyi-admin.jar",
+      "sha256": "04bb7e5b4bc8847f47742cc0726ddef47f86801c0fc4acc621cabe90323409a5",
+      "bytes": 144422679
+    },
+    "bootJarClassesMatch": true
+  },
+  "cleanup": {
+    "ownedContainerIds": [
+      "05be1fec9957b786d5c20e9f337e768b3ca6f95c94037dc4e75864ea5b0acf79",
+      "1fea0811db68baef6898f7d154748e6360e8a221d02aefffe9cc78d270c77050",
+      "47d58df68cc09385ff863dde4f6a68ad46dc8b405fb5d01cb4fcac471869a427",
+      "9d2b1a4934a152bfecd71e380f589064a36f5480f854c9a4c1b9504dc5a057f1"
+    ],
+    "remainingOwned": [],
+    "preexistingCount": 28,
+    "missingPreexisting": [],
+    "allFourRoundsOwnedContainerIds": [
+      "05be1fec9957b786d5c20e9f337e768b3ca6f95c94037dc4e75864ea5b0acf79",
+      "08d5e70c11a7cdd2e8de28aae6b5f7f0ea85daee52aa116a9ddbc7160706bd18",
+      "0cef1b1257964fedc743402377678d6d778e2f4f77e3a5ef0d3cb9552a5e1b07",
+      "1dbe008cb87a58ee05bbc06e00f1d8b5d055035353f88c49a2c9ca76a75826a1",
+      "1fea0811db68baef6898f7d154748e6360e8a221d02aefffe9cc78d270c77050",
+      "35b0cffa74ecdd5066bb967d0c8aa8abca9435a2605cb0909a1b5ce941e8ff5d",
+      "47d58df68cc09385ff863dde4f6a68ad46dc8b405fb5d01cb4fcac471869a427",
+      "4f73cfc09838ced3ff75257788d8963ae3c3ce7f5d786293d43d5aad7bbcc4a4",
+      "6f1b8cb84828d76b541468a6c3184945f7f41dff5fa949e76ebff072944d452b",
+      "842d17498243cf574695f6c46191a8ba069cbd59b605265154c6c819222f6b7f",
+      "964595d2a1ca1fe0144597a21c5797c29e1fba18451781f584b2db68e55662aa",
+      "9d2b1a4934a152bfecd71e380f589064a36f5480f854c9a4c1b9504dc5a057f1",
+      "af4f561b919af4c0aca0ea593ba521119f0eeb76c28aea4c40b23183863bf431",
+      "b31cf092cab6cade500f61c4fe7ce97ab9069e397cbb863cd8ae3391cd01da7a",
+      "e0b96291ce71f09aed4e0a7cc03fe1ebe67293e072e98e962b16148215696202",
+      "e32dbae2303015363b2a61ecd5c7281cb623cf70e57cf5287fc268027c2d947d",
+      "e45667ec95cfdb1f0802d492ce9b7425cbf1fac01a67a66c1d7bd4f7491b719f"
+    ],
+    "allFourRoundsRemainingOwned": []
+  },
+  "cleanupArtifact": {
+    "path": "/tmp/litellm-permission-sync-cache-r4-evidence-20261025/cleanup.json",
+    "sha256": "55790f8d6a67fe919af090b21ed902593ddff8bce4b45a97ed97f52ad2cb008a",
+    "bytes": 1701
+  },
+  "earlierRoundArtifacts": [
+    {
+      "path": "/tmp/litellm-permission-sync-cache-r1-evidence-20261025/TEST-org.dromara.web.enterprise.gateway.NativeExecutionCredentialIT.xml",
+      "sha256": "4d6f3ad27c77af56f4ccf3c4beae4135167866bbd0465022439533f6e2488c58",
+      "bytes": 93077
+    },
+    {
+      "path": "/tmp/litellm-permission-sync-cache-r1-evidence-20261025/TEST-org.dromara.web.enterprise.model.ModelGrantIT.xml",
+      "sha256": "727b88ff4c52b148f6daf8c4236f24877bf0838641f48b999ceeaee4d15a9998",
+      "bytes": 94557
+    },
+    {
+      "path": "/tmp/litellm-permission-sync-cache-r1-evidence-20261025/TEST-org.dromara.web.enterprise.model.NativeModelPermissionProjectionTest.xml",
+      "sha256": "bd37b72cc873480ae4a246cb73c27ed6831ac37c7f7961749d2f5672218575fb",
+      "bytes": 85594
+    },
+    {
+      "path": "/tmp/litellm-permission-sync-cache-r1-evidence-20261025/compiled-sha256.json",
+      "sha256": "9cb37283b6c1e21b1a146e2fddb32c4930b2faf187cc92e4ecf388f366dcd622",
+      "bytes": 105427
+    },
+    {
+      "path": "/tmp/litellm-permission-sync-cache-r1-evidence-20261025/litellm-permission-sync-cache-java-r1-20261025.log",
+      "sha256": "f6fef27530b04f973a1dcb0942fd73c78b4a695d82dd12b91be417c98d711a7a",
+      "bytes": 50902
+    },
+    {
+      "path": "/tmp/litellm-permission-sync-cache-r1-evidence-20261025/litellm-permission-sync-cache-r1-20261025-source-sha256.json",
+      "sha256": "5b1c261fb26f3197fa4b6b48e1bc89972f130c5f27207dc96641b6028d8fe44b",
+      "bytes": 85507
+    },
+    {
+      "path": "/tmp/litellm-permission-sync-cache-r1-evidence-20261025/round.json",
+      "sha256": "bcb8fc54c276b74bf691d5f64dba28923825e151f4624adc9139b0515496bac3",
+      "bytes": 9697
+    },
+    {
+      "path": "/tmp/litellm-permission-sync-cache-r2-evidence-20261025/TEST-org.dromara.web.enterprise.model.ModelGrantIT.xml",
+      "sha256": "1939f9806e85c33731beb961a893be7de7fe28ab58c469ff36fe67d51bf6b490",
+      "bytes": 89729
+    },
+    {
+      "path": "/tmp/litellm-permission-sync-cache-r2-evidence-20261025/TEST-org.dromara.web.enterprise.model.NativeModelPermissionProjectionTest.xml",
+      "sha256": "0296d60b7937fe0e3885c18cdbbaf174581b5001bb9b48d682143cf79b19ac8d",
+      "bytes": 85609
+    },
+    {
+      "path": "/tmp/litellm-permission-sync-cache-r2-evidence-20261025/cleanup.json",
+      "sha256": "d160340876707607ccba391bc1dea285b2e1fadcbdfb198cea0501c2d8e42106",
+      "bytes": 398
+    },
+    {
+      "path": "/tmp/litellm-permission-sync-cache-r2-evidence-20261025/compiled-sha256.json",
+      "sha256": "9cb37283b6c1e21b1a146e2fddb32c4930b2faf187cc92e4ecf388f366dcd622",
+      "bytes": 105427
+    },
+    {
+      "path": "/tmp/litellm-permission-sync-cache-r2-evidence-20261025/litellm-permission-sync-cache-java-r2-20261025.log",
+      "sha256": "cb142feb950ba7bb4768a8c9aba78c60573edc7081432001f1e8d794c2af38e1",
+      "bytes": 45313
+    },
+    {
+      "path": "/tmp/litellm-permission-sync-cache-r2-evidence-20261025/native.log",
+      "sha256": "eb2a097d1f2bc315103391ce216954a10e4c2c7d0b57edcd831003774bb5c7d3",
+      "bytes": 5885
+    },
+    {
+      "path": "/tmp/litellm-permission-sync-cache-r2-evidence-20261025/requests.json",
+      "sha256": "1b1c550fd0f78492398d8733770ce3955add67679061a6c35d615b05ffcb7d90",
+      "bytes": 205
+    },
+    {
+      "path": "/tmp/litellm-permission-sync-cache-r2-evidence-20261025/round.json",
+      "sha256": "57067b8f786359c13949cc1c899b4498d362deb663477ac9c39264516b62c157",
+      "bytes": 20580
+    },
+    {
+      "path": "/tmp/litellm-permission-sync-cache-r2-evidence-20261025/runtime.json",
+      "sha256": "691817529fc26006d9914432a9c6d4c2d68cdf12c3fd7044236bca13c5f4dd58",
+      "bytes": 421
+    },
+    {
+      "path": "/tmp/litellm-permission-sync-cache-r3-evidence-20261025/TEST-org.dromara.web.enterprise.model.ModelGrantIT.xml",
+      "sha256": "8410d4c6964b71e879a6c148e1a7ddd3e65b05cad0c3682ec55937466812bcbc",
+      "bytes": 89977
+    },
+    {
+      "path": "/tmp/litellm-permission-sync-cache-r3-evidence-20261025/TEST-org.dromara.web.enterprise.model.NativeModelPermissionProjectionTest.xml",
+      "sha256": "089d1a499578357277c21574c8b73721f24dbc6594235d76f9e787721eb28c63",
+      "bytes": 85609
+    },
+    {
+      "path": "/tmp/litellm-permission-sync-cache-r3-evidence-20261025/cleanup.json",
+      "sha256": "66e6ec7801c5eb48b5fa4ad463f20383487afad31c8e92d734fb3dd5a1b6082a",
+      "bytes": 398
+    },
+    {
+      "path": "/tmp/litellm-permission-sync-cache-r3-evidence-20261025/compiled-sha256.json",
+      "sha256": "9cb37283b6c1e21b1a146e2fddb32c4930b2faf187cc92e4ecf388f366dcd622",
+      "bytes": 105427
+    },
+    {
+      "path": "/tmp/litellm-permission-sync-cache-r3-evidence-20261025/litellm-permission-sync-cache-java-r3-20261025.log",
+      "sha256": "d38faa2d846e24b37444c1666ed3aa013ab374ad911c4874e2a4b3440c2bed62",
+      "bytes": 45570
+    },
+    {
+      "path": "/tmp/litellm-permission-sync-cache-r3-evidence-20261025/native.log",
+      "sha256": "324d3ea0ee141e1bafed4364865d74a80ac40d1d3c7f0b3f851c262123fa9c83",
+      "bytes": 10568
+    },
+    {
+      "path": "/tmp/litellm-permission-sync-cache-r3-evidence-20261025/requests.json",
+      "sha256": "aa121d923531a4d34533e6e365973c8ac82b53bc255ec37cc90ecd01c06c4246",
+      "bytes": 2699
+    },
+    {
+      "path": "/tmp/litellm-permission-sync-cache-r3-evidence-20261025/round.json",
+      "sha256": "9676b3bac4b07593eb2a95560b4db29a46d6ad434413ac77d4348d4338eb4477",
+      "bytes": 31243
+    },
+    {
+      "path": "/tmp/litellm-permission-sync-cache-r3-evidence-20261025/runtime.json",
+      "sha256": "3c072cd2f013181079f9138e44e0169455344eb1c8ad1fc944d026574a347f5c",
+      "bytes": 420
+    }
+  ],
+  "contracts": {
+    "ancestorNarrowingReachesDirectAndDescendantTeams": true,
+    "unaffectedTeamRetainsNativeAccess": true,
+    "emptyBusinessScopeBlocksWithoutNativeUnrestrictedModelsArray": true,
+    "nativeWrites": 3,
+    "actualNativeAuthenticationRequests": 12,
+    "authenticatedBoundaryReached": 9,
+    "nativePermissionDenialsBeforeBoundary": 3,
+    "paidProviderCalls": 0,
+    "paidCnyDelta": "0.00",
+    "nativeLicenseCheckReplacedByExplicitFixture": true,
+    "servingFleetState": "UNVERIFIED"
+  },
+  "boundaries": [
+    "Positive business admission is explicitly replaced by a rejecting test-only AuthenticationBoundary; no real Main/Codex, successful chat or final atomic admission is claimed.",
+    "Native HTTP authentication and Team permission checks, TLS, native Team handler/cache and production Java Team sync consumer are unmodified; LicenseCheck.is_premium is explicitly mocked only in this isolated test.",
+    "Business model qualification, provider/price references and Java/native subject provisioning are explicit positive fixtures.",
+    "Three actual native generated single-route Keys are authentication fixtures, not business-issued credentials; production old-Key cleanup/adoption is not exercised.",
+    "One fixed serving worker with local native cache; Redis cache fanout, multiple workers/replicas, restart and complete serving-set readiness remain open.",
+    "First round fixture preparation was refused by the original-step PG guard; second round native Key generation was correctly refused for unlicensed tags; third round reached every expected permission/cache result but incorrectly expected no native SpendLogs rows. All failures are preserved; only test fixtures/assertions changed. Fourth round checks actual nonzero spend, successful native records and dispatch count instead of suppressing failure logs.",
+    "No provider inference or paid request; no shared Compose redeploy, timeout increase, old D01 removal or independent send-permit removal."
+  ],
+  "fullPlanCompleted": false,
+  "goal": "按照litellm-a04-implementation-plan.md计划完成开发",
+  "workingDirectory": "/Users/nallylin/Documents/code/dasCowork/management/backend",
+  "command": "PATH=\"/usr/local/bin:$PATH\" ./mvnw -o -B -ntp -Pdev,gen,integration-tests -pl ruoyi-admin -am verify -Dtest=NativeModelPermissionProjectionTest -Dsurefire.failIfNoSpecifiedTests=false '-Dit.test=ModelGrantIT#productionPermissionSyncUpdatesNativeWarmKeyRestrictionsWithoutWaitingForTtl' -Dfailsafe.failIfNoSpecifiedTests=false -Ddaswork.native.permission-sync-cache=true -Ddaswork.native.permission-sync-image=daswork/litellm-native-policy:246c0e12-permission-recovery-20261025 -Ddaswork.native.permission-sync-image-id=sha256:8ddb622049bb651c866e1ddb1ef4ba85ea10f44e84dae40201e42d242d981b03",
+  "changedTestSources": [
+    "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/model/ModelGrantIT.java",
+    "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/gateway/NativePermissionSyncCacheFixture.java",
+    "management/backend/ruoyi-admin/src/test/resources/enterprise/litellm-native-permission-sync-fixture.py"
+  ],
+  "remaining": [
+    "PF01/PF02 full serving-set/cache effectiveness, restart/failure/extra native grants, old/candidate Key cleanup, current-version issuance/adoption gates",
+    "PF03/PF04 final atomic admission and simplified registration/Main confirmation; PF05-PF08 queries, locks, monitoring and reuse",
+    "Full L01-L23 product/acceptance including licensed enterprise budgets and actual supplier CNY billing"
+  ]
+}

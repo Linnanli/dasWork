@@ -55,6 +55,28 @@ class TaskExecutionLimitIT {
         assertEquals(first.limits(),current.limits());assertEquals(0,current.consumedCalls());assertEquals(0,current.unresolvedConsumedCalls());assertTrue(current.activeTimeUpperBoundMillis()>=first.activeTimeUpperBoundMillis());
         assertEquals(1,count("enterprise_ai_task_execution_limit"));assertEquals(1,count("enterprise_ai_task_generation_clock"));
     }
+    @Test void frozenEmptyTaskHasNoManufacturedGenerationOrExecutionTime(){
+        limits=new TaskExecutionLimitService(store,"3","120","2");store.tx(()->{limits.freezeConfigured(task);return null;});
+        var current=limits.snapshot(task);assertNull(current.currentGeneration());assertNull(current.currentThread());
+        assertEquals(1,current.pointerVersion());assertEquals(0,current.activeTimeUpperBoundMillis());assertFalse(current.priorExecutionUnresolved());
+        assertEquals(0,current.consumedCalls());assertEquals(0,current.heldCalls());assertEquals(0,current.releasedCalls());
+        assertEquals(0,current.knownFailuresAfterLastSuccess());assertEquals(0,current.unresolvedConsumedCalls());assertNotNull(current.asOf());
+        code("TASK_PRIOR_EXECUTION_UNRESOLVED",()->store.tx(()->limits.capActiveDeadlineCommit(task,Instant.now().plusSeconds(5))));
+        assertEquals(0,count("enterprise_ai_generation"));assertEquals(0,count("enterprise_ai_task_generation_clock"));
+    }
+    @Test void repeatedSnapshotUsesOnePgMomentAndSeesClockWithdrawalWithinTheSameTransaction(){
+        open("3","120","2");store.tx(()->{
+            var first=limits.snapshotCommit(task);
+            try{Thread.sleep(25);}catch(InterruptedException interrupted){Thread.currentThread().interrupt();throw new IllegalStateException(interrupted);}
+            jdbc.update("update enterprise_ai_task_generation_clock set state='UNKNOWN' where task_id=?::uuid",task);
+            var second=limits.snapshotCommit(task);assertTrue(second.asOf().isAfter(first.asOf()));assertTrue(second.priorExecutionUnresolved());
+            var opened=EnterpriseStore.instant(jdbc.queryForObject("select opened_at from enterprise_ai_task_generation_clock where task_id=?::uuid",java.sql.Timestamp.class,task));
+            long micros=java.time.Duration.between(opened,second.asOf()).toNanos()/1000;
+            assertEquals((micros+999)/1000,second.activeTimeUpperBoundMillis());assertTrue(second.activeTimeUpperBoundMillis()>first.activeTimeUpperBoundMillis());
+            code("TASK_PRIOR_EXECUTION_UNRESOLVED",()->limits.capActiveDeadlineCommit(task,second.asOf().plusSeconds(5)));
+            return null;
+        });
+    }
     @Test void closedMetadataRetainsUnknownClockAndCannotAuthorizeAnotherGenerationOrPointer(){
         open("3","120","3");jdbc.update("update enterprise_ai_generation set state='CLOSED' where task_id=?::uuid",task);var closed=limits.snapshot(task);assertTrue(closed.priorExecutionUnresolved());
         sqlDenied("TASK_PRIOR_EXECUTION_UNRESOLVED",()->generation(2,"another-native"));assertEquals(1,count("enterprise_ai_generation"));

@@ -253,6 +253,15 @@ public class EnterpriseSessions {
 
     /** Rechecks live token storage before entering the short PG commit check. No Redis call runs with a PG lock. */
     public DesktopOrigin requireDesktopOrigin(long userId, long authVersion, String reference) {
+        return desktopOrigin(userId, authVersion, reference, true);
+    }
+
+    /** Live token plus current PG observation only; it cannot authorize a new business effect. */
+    public DesktopOrigin readDesktopOrigin(long userId, long authVersion, String reference) {
+        return desktopOrigin(userId, authVersion, reference, false);
+    }
+
+    private DesktopOrigin desktopOrigin(long userId, long authVersion, String reference, boolean locked) {
         org.dromara.web.enterprise.integration.AiJson.uuid(reference);
         String token = RedisUtils.getCacheObject("enterprise:desktop-origin:" + reference);
         if (token == null || RedisUtils.hasKey(logoutKey(token))) throw unauthorized();
@@ -265,7 +274,7 @@ public class EnterpriseSessions {
                 || !reference.equals(session.get("enterpriseDesktopOrigin"))
                 || !EnterpriseActor.DESKTOP.equals(audienceFromSession(session.get("enterpriseAudience"), StpUtil.getLoginDeviceTypeByToken(token)))
                 || !Instant.now().isBefore(Instant.ofEpochSecond(EnterpriseStore.number(session.get("enterpriseExpiresAt"))))) throw unauthorized();
-            return store.tx(() -> checkDesktopOrigin(userId, authVersion, reference, EnterpriseActor.NORMAL, tokenFingerprint(token)));
+            return store.tx(() -> checkDesktopOrigin(userId, authVersion, reference, EnterpriseActor.NORMAL, tokenFingerprint(token), locked));
         } catch (NotLoginException | NumberFormatException failure) { throw unauthorized(); }
     }
 
@@ -274,26 +283,50 @@ public class EnterpriseSessions {
         return checkDesktopOrigin(userId, authVersion, reference, EnterpriseActor.NORMAL, null);
     }
 
+    /** Current read observation only. It cannot replace the locked check for a new execution or other availability-increasing commit. */
+    public DesktopOrigin readDesktopOriginCommit(long userId, long authVersion, String reference) {
+        return checkDesktopOrigin(userId, authVersion, reference, EnterpriseActor.NORMAL, null, false);
+    }
+
     private DesktopOrigin checkDesktopOrigin(long userId, long authVersion, String reference, String purpose, String fingerprint) {
+        return checkDesktopOrigin(userId, authVersion, reference, purpose, fingerprint, true);
+    }
+
+    private DesktopOrigin checkDesktopOrigin(long userId, long authVersion, String reference, String purpose, String fingerprint, boolean locked) {
         if (!org.springframework.transaction.support.TransactionSynchronizationManager.isActualTransactionActive())
             throw new IllegalStateException("桌面会话提交核对必须在事务中执行");
         if (userId <= 0) throw unauthorized();
         try { org.dromara.web.enterprise.integration.AiJson.uuid(reference); } catch (EnterpriseException malformed) { throw unauthorized(); }
-        if (!"READY".equals(store.lockInstance().get("state"))) throw unauthorized();
+        if (locked && !"READY".equals(store.lockInstance().get("state"))) throw unauthorized();
+        // Commit checks lock the origin before sampling PG time. Continuation observations
+        // read committed state without waiting for those locks; both re-read the account and role.
         var rows = store.jdbc().queryForList("""
-            select s.*,i.public_id from enterprise_ai_desktop_session s
-            join enterprise_ai_desktop_identity i using(instance_id) where s.ref=?::uuid for update of s
-            """, reference);
+            with origin as materialized (
+                select s.*,i.public_id from enterprise_ai_desktop_session s
+                join enterprise_ai_desktop_identity i using(instance_id)
+                join enterprise_instance root on root.id=s.instance_id and root.state='READY'
+                where s.ref=?::uuid
+            """ + (locked ? " for update of s" : "") + """
+            )
+            select
+            """ + EnterpriseStore.USER_COLUMNS + """
+                ,o.public_id,o.revoked_at as origin_revoked_at,o.actor_id as origin_actor_id,
+                o.auth_version as origin_auth_version,o.purpose as origin_purpose,
+                o.token_fingerprint as origin_token_fingerprint,o.expires_at as origin_expires_at,
+                o.credential_generation as origin_credential_generation,clock_timestamp() as origin_checked_at
+            from origin o left join sys_user u on u.user_id=? and u.del_flag='0'
+            """, reference, userId);
         if (rows.size() != 1) throw unauthorized();
         var origin = rows.getFirst();
-        if (origin.get("revoked_at") != null || EnterpriseStore.number(origin.get("actor_id")) != userId
-            || EnterpriseStore.number(origin.get("auth_version")) != authVersion || !purpose.equals(origin.get("purpose"))
-            || (fingerprint != null && !fingerprint.equals(origin.get("token_fingerprint")))
-            || !databaseNow().isBefore(EnterpriseStore.instant(origin.get("expires_at")))) throw unauthorized();
-        Map<String, Object> user = desktopUser(userId);
-        store.requireCurrentActor(new EnterpriseActor(userId, user.get("user_name").toString(), user.get("role_key").toString(), purpose, authVersion, EnterpriseActor.DESKTOP));
-        requireDesktopPurpose(user, purpose, EnterpriseStore.number(origin.get("credential_generation")));
-        return new DesktopOrigin(reference, origin.get("public_id").toString(), userId, authVersion, purpose, EnterpriseStore.instant(origin.get("expires_at")));
+        if (origin.get("origin_revoked_at") != null || EnterpriseStore.number(origin.get("origin_actor_id")) != userId
+            || EnterpriseStore.number(origin.get("origin_auth_version")) != authVersion || !purpose.equals(origin.get("origin_purpose"))
+            || (fingerprint != null && !fingerprint.equals(origin.get("origin_token_fingerprint")))
+            || !EnterpriseStore.instant(origin.get("origin_checked_at")).isBefore(EnterpriseStore.instant(origin.get("origin_expires_at")))
+            || origin.get("user_id") == null) throw unauthorized();
+        EnterpriseStore.requireUserConfiguration(origin);
+        EnterpriseStore.requireCurrentActor(new EnterpriseActor(userId, origin.get("user_name").toString(), origin.get("role_key").toString(), purpose, authVersion, EnterpriseActor.DESKTOP), origin);
+        requireDesktopPurpose(origin, purpose, EnterpriseStore.number(origin.get("origin_credential_generation")));
+        return new DesktopOrigin(reference, origin.get("public_id").toString(), userId, authVersion, purpose, EnterpriseStore.instant(origin.get("origin_expires_at")));
     }
 
     private void requireDesktopPurpose(Map<String, Object> user, String purpose, long generation) {

@@ -1,0 +1,1068 @@
+{
+  "schemaVersion": 1,
+  "date": "2026-10-25",
+  "recordedAt": "2026-10-25T10:59:56.663237+00:00",
+  "status": "PASS",
+  "fullPlanCompleted": false,
+  "commands": {
+    "final": "./mvnw -o -B -ntp -Pdev,gen,integration-tests -pl ruoyi-admin -am verify -Dtest=NativeModelPermissionProjectionTest -Dsurefire.failIfNoSpecifiedTests=false -Dit.test=NativeDiagnosticWorkbenchIT -Dfailsafe.failIfNoSpecifiedTests=false -Ddaswork.native.desktop-diagnostic=true -Ddaswork.native.desktop-diagnostic-litellm=true -Ddaswork.native.desktop-diagnostic-worker=true -Ddaswork.native.desktop-diagnostic-compose=true -Ddaswork.native.desktop-diagnostic-subjects=true -Ddaswork.native.desktop-diagnostic-ingress=true -Ddaswork.native.desktop-diagnostic-pid=true -Ddaswork.native.desktop-diagnostic-process-profile=true -Ddaswork.native.desktop-diagnostic-configuration=true -Ddaswork.native.desktop-diagnostic-admission=true -Ddaswork.native.desktop-diagnostic-activation=true -Ddaswork.native.desktop-diagnostic-employee=true -Ddaswork.native.desktop-diagnostic-linux-cli-path=/tmp/litellm-a04-linux-collector-tools-20261022/docker -Ddaswork.native.desktop-diagnostic-linux-cli-sha256=6c066cf4c3fe6d7475fef6d708d5daa83bfa16eeed77c901ef6de1046684f741 -Ddaswork.native.desktop-java.node=/Users/nallylin/.nvm/versions/node/v22.23.2/bin/node",
+    "desktopBuild": "npm --prefix desktop-app run build"
+  },
+  "scope": "Actual owned Compose deployment collector/Ed25519/PID/process/ingress sources, production permission calculation/synchronization/authentication gate, ordinary employee Key lifecycle and actual Electron/app-server SSE; isolated license, login, model creation/CNY review and local Provider fixtures remain.",
+  "runs": [
+    {
+      "archive": "/tmp/litellm-permission-compose-r1-20261025",
+      "suites": [
+        {
+          "name": "org.dromara.web.enterprise.gateway.NativeDiagnosticWorkbenchIT",
+          "tests": 1,
+          "failures": 0,
+          "errors": 1,
+          "skipped": 0,
+          "timeSeconds": 349.812,
+          "cases": [
+            {
+              "name": "actualWorkbenchClaimsOneKeyConfirmsSevenNativeCallsAndStoresOriginalSignedReport",
+              "status": "FAIL"
+            }
+          ]
+        },
+        {
+          "name": "org.dromara.web.enterprise.gateway.NativeV1AdminAdapterTest",
+          "tests": 48,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0,
+          "timeSeconds": 20.604,
+          "cases": [
+            {
+              "name": "changedKeyIdentityCannotBeBlockedAndReadbackMustRetainOriginalBinding",
+              "status": "PASS"
+            },
+            {
+              "name": "claimedAdjustmentDoesNotSendAcrossAnExpiredCycle",
+              "status": "PASS"
+            },
+            {
+              "name": "originalTeamPostAcknowledgementIsSeparateFromFailedReadback",
+              "status": "PASS"
+            },
+            {
+              "name": "unexpectedKeyAccessGroupsOrAliasesCannotOverrideManagedModelScope",
+              "status": "PASS"
+            },
+            {
+              "name": "trackedTeamReceiptRejectsDifferentProcessIntentTokenScopeAndStaleOrFalseSuccess",
+              "status": "PASS"
+            },
+            {
+              "name": "trackedTeamUnknownAbsenceAndRunningAreNeverWriteAcknowledgements",
+              "status": "PASS"
+            },
+            {
+              "name": "acceptedWriteWithLostResponseRemainsUnknownAndIsSentOnce",
+              "status": "PASS"
+            },
+            {
+              "name": "spendTimingKeepsNativeIntegerZeroAndFallbackWithoutDerivingTtftOrErasingTheLog",
+              "status": "PASS"
+            },
+            {
+              "name": "nativeCreateRedirectAndLostResponseNeverRepeatPost",
+              "status": "PASS"
+            },
+            {
+              "name": "numericStringsFromNativeBudgetAreRejected",
+              "status": "PASS"
+            },
+            {
+              "name": "trackedTeamLostReplyOnlyQueriesOriginalAndDoesNotCallLegacyPost",
+              "status": "PASS"
+            },
+            {
+              "name": "teamProjectionUpdatesOnlyModelsAndBlockedAndEmptyProjectionOmitsModels",
+              "status": "PASS"
+            },
+            {
+              "name": "keyCreateChecksNativePrincipalsAllTagsAndOnlyDeliversTemporaryMaterial",
+              "status": "PASS"
+            },
+            {
+              "name": "budgetInitializationRetainsNumericProtocolWithRealPublicPresentationModule",
+              "status": "PASS"
+            },
+            {
+              "name": "largeBindingEpochsRemainNumericOnNativeKeyWire",
+              "status": "PASS"
+            },
+            {
+              "name": "executionSpendRejectsForeignSubjectsAndAbsentRowsStayAbsent",
+              "status": "PASS"
+            },
+            {
+              "name": "malformedAcceptedKeyReplyRemainsUnknownAndNeverDeliversMaterial",
+              "status": "PASS"
+            },
+            {
+              "name": "processTeamReadRejectsDifferentProcessChallengeOwnerExtrasAndStaleData",
+              "status": "PASS"
+            },
+            {
+              "name": "tagReadDoesNotInventSpendFromItsBudgetAndRemovalSendsExplicitNullOnly",
+              "status": "PASS"
+            },
+            {
+              "name": "missingAncestorOrChangedPrincipalPreventsPlaintextDeliveryWithoutRetry",
+              "status": "PASS"
+            },
+            {
+              "name": "slowNativeCreateCannotExtendAbsoluteDeadlineOrRetry",
+              "status": "PASS"
+            },
+            {
+              "name": "userInitializationCannotCreateAnImplicitKey",
+              "status": "PASS"
+            },
+            {
+              "name": "executionSpendUsesOriginalEmployeeKeyAndNativeExpiryWithoutAWrite",
+              "status": "PASS"
+            },
+            {
+              "name": "authenticationTeamRejectsUnreviewedSourcesWrongOwnerAndStaleOrManagementReceipts",
+              "status": "PASS"
+            },
+            {
+              "name": "diagnosticUserReadbackRequiresDedicatedOrganizationTeamAndNoUserWideBudget",
+              "status": "PASS"
+            },
+            {
+              "name": "limitChangeRetainsSixtySpentAndRejectsReadbackThatClearsIt",
+              "status": "PASS"
+            },
+            {
+              "name": "executionSpendRejectsUnboundLookupInputsBeforeNetworkAccess",
+              "status": "PASS"
+            },
+            {
+              "name": "authenticationTeamSnapshotUsesSeparatePinnedContractAndNeverSendsExpectedRoutes",
+              "status": "PASS"
+            },
+            {
+              "name": "processTeamReadPinsChallengeOwnerAndActualReadTimeWithoutLegacyFallback",
+              "status": "PASS"
+            },
+            {
+              "name": "nativeCallsCannotRunInsideAnOwnerTransaction",
+              "status": "PASS"
+            },
+            {
+              "name": "wrongCertificatePinRejectsBeforeAnyNativeCreate",
+              "status": "PASS"
+            },
+            {
+              "name": "trackedTeamWriteRequiresReviewedReadyProcessAndBindsOriginalReceipt",
+              "status": "PASS"
+            },
+            {
+              "name": "exactKeyCanBeBlockedObservedAndCleanedButNeverDeliveredAgain",
+              "status": "PASS"
+            },
+            {
+              "name": "originalTeamPostLostResponseDoesNotRetryOrStartReadback",
+              "status": "PASS"
+            },
+            {
+              "name": "diagnosticSpendLogUsesExactNativeFiltersAndKeepsRawCurrencyUnverified",
+              "status": "PASS"
+            },
+            {
+              "name": "diagnosticKeyUsesIndependentAliasNativeCapAndFixedSubject",
+              "status": "PASS"
+            },
+            {
+              "name": "diagnosticExpiryAndLostResponseNeverRepeatIssuance",
+              "status": "PASS"
+            },
+            {
+              "name": "claimedAdjustmentSendsOnlyOneEntityMutationWithoutHiddenReads",
+              "status": "PASS"
+            },
+            {
+              "name": "unexpectedNativeTeamScopePreventsAnyWrite",
+              "status": "PASS"
+            },
+            {
+              "name": "teamReadbackMismatchAndLostWriteReplyRemainUnknownWithoutRetry",
+              "status": "PASS"
+            },
+            {
+              "name": "tagManagementPreflightRequiresRouterInfoAndPerformsNoWrites",
+              "status": "PASS"
+            },
+            {
+              "name": "diagnosticSpendLogRejectsAmbiguousOrDriftedRowsAndDoesNotInterpretAbsenceAsSpend",
+              "status": "PASS"
+            },
+            {
+              "name": "authenticationTeamDeadlineIsBoundedWithoutRetryOrReadFallback",
+              "status": "PASS"
+            },
+            {
+              "name": "diagnosticReadbackRejectsBudgetPurposeAndPrincipalDriftWithoutDeliveringSecret",
+              "status": "PASS"
+            },
+            {
+              "name": "policyOwnedCallIdFindsTheNativeRequestWithoutAcceptingAnotherClientCallId",
+              "status": "PASS"
+            },
+            {
+              "name": "historicalChatDiagnosticCannotIssueANewKeyThroughTheAdapter",
+              "status": "PASS"
+            },
+            {
+              "name": "diagnosticDeleteUsesOnlyPreviouslyVerifiedFingerprint",
+              "status": "PASS"
+            },
+            {
+              "name": "lostKeyBlockReplyIsNotRetriedEvenWhenWriteWasApplied",
+              "status": "PASS"
+            }
+          ]
+        },
+        {
+          "name": "org.dromara.web.enterprise.gateway.NativeWorkerChannelConfigurationTest",
+          "tests": 3,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0,
+          "timeSeconds": 10.849,
+          "cases": [
+            {
+              "name": "emptyConfigurationKeepsReadOnlyChannelInventoryUnavailable",
+              "status": "PASS"
+            },
+            {
+              "name": "pinnedFileBuildsChannelsAndRejectsChangedOrLinkedInputs",
+              "status": "PASS"
+            },
+            {
+              "name": "springConnectsPinnedV2WorkerAuthorityToHistoricalIngress",
+              "status": "PASS"
+            }
+          ]
+        },
+        {
+          "name": "org.dromara.web.enterprise.gateway.NativeWorkerChannelServiceTest",
+          "tests": 13,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0,
+          "timeSeconds": 0.138,
+          "cases": [
+            {
+              "name": "teamAuthenticationRequiresMatchingNativeObjectsOnEveryDeclaredWorker",
+              "status": "PASS"
+            },
+            {
+              "name": "allDeclaredContainersRequireDistinctStableProcessChannels",
+              "status": "PASS"
+            },
+            {
+              "name": "teamInspectionCannotBorrowAMissingChannelChangedSignedMapOrBusinessTransaction",
+              "status": "PASS"
+            },
+            {
+              "name": "pinnedDocumentRequiresExactFieldsUniqueEndpointsAndDeclaredHost",
+              "status": "PASS"
+            },
+            {
+              "name": "missingChannelProcessRestartOrSourceChangeFailsClosed",
+              "status": "PASS"
+            },
+            {
+              "name": "everyDeclaredProcessMustResolveTheOriginalCredentialContentAndKeyVersion",
+              "status": "PASS"
+            },
+            {
+              "name": "aDeadlineCannotTurnPartialWorkerObservationIntoSuccess",
+              "status": "PASS"
+            },
+            {
+              "name": "oneWorkerAndExactPrismaChildAreObservedWithoutDroppingAnyProcess",
+              "status": "PASS"
+            },
+            {
+              "name": "missingUnknownReparentedOrChangedHelperNeverQualifiesAsSingleWorker",
+              "status": "PASS"
+            },
+            {
+              "name": "emptyPermissionRequiresNativeBlockedAndAProcessRestartAfterCacheReadIsRejected",
+              "status": "PASS"
+            },
+            {
+              "name": "modelAdoptionRequiresTheExpectedRouterRowInEveryDeclaredProcess",
+              "status": "PASS"
+            },
+            {
+              "name": "prismaProfileRequiresExplicitV2ImageAndExactPinnedFields",
+              "status": "PASS"
+            },
+            {
+              "name": "everyDeclaredProcessMustLoadTheEntireFrozenPriceSnapshot",
+              "status": "PASS"
+            }
+          ]
+        },
+        {
+          "name": "org.dromara.web.enterprise.model.NativeModelPermissionProjectionTest",
+          "tests": 7,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0,
+          "timeSeconds": 0.463,
+          "cases": [
+            {
+              "name": "mixedSourceVersionsAndDuplicateSubjectsCannotBecomeOneBatch",
+              "status": "PASS"
+            },
+            {
+              "name": "disabledOrUnqualifiedModelCannotAppearEvenWhenAllGrantsAllowIt",
+              "status": "PASS"
+            },
+            {
+              "name": "departmentProjectionUsesEveryAncestorAndEmployeeRestrictionRemainsSeparate",
+              "status": "PASS"
+            },
+            {
+              "name": "aKeyRemainsBoundToExactlyItsSelectedModelAndPriceRevision",
+              "status": "PASS"
+            },
+            {
+              "name": "departmentMoveAndAccountDisableRecomputeTheAffectedEmployee",
+              "status": "PASS"
+            },
+            {
+              "name": "emptyExplicitScopeBlocksAllDescendantsAndInheritanceAddsNoRestriction",
+              "status": "PASS"
+            },
+            {
+              "name": "missingOrAmbiguousBindingsPreventPublishingAnIncompleteProjection",
+              "status": "PASS"
+            }
+          ]
+        }
+      ],
+      "sourceManifest": "/tmp/litellm-permission-compose-r1-20261025/source-sha256.json",
+      "sourceArchive": "/tmp/litellm-permission-compose-r1-20261025/sources",
+      "cleanup": {
+        "remainingOwnedContainers": [],
+        "missingPreexistingContainers": [],
+        "preexistingContainers": 28
+      },
+      "sourceRefreshObservations": [],
+      "sourceRefreshShutdownCancellations": []
+    },
+    {
+      "archive": "/tmp/litellm-permission-compose-r2-20261025",
+      "suites": [
+        {
+          "name": "org.dromara.web.enterprise.gateway.NativeDiagnosticWorkbenchIT",
+          "tests": 1,
+          "failures": 0,
+          "errors": 1,
+          "skipped": 0,
+          "timeSeconds": 267.198,
+          "cases": [
+            {
+              "name": "actualWorkbenchClaimsOneKeyConfirmsSevenNativeCallsAndStoresOriginalSignedReport",
+              "status": "FAIL"
+            }
+          ]
+        },
+        {
+          "name": "org.dromara.web.enterprise.model.NativeModelPermissionProjectionTest",
+          "tests": 7,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0,
+          "timeSeconds": 0.155,
+          "cases": [
+            {
+              "name": "mixedSourceVersionsAndDuplicateSubjectsCannotBecomeOneBatch",
+              "status": "PASS"
+            },
+            {
+              "name": "disabledOrUnqualifiedModelCannotAppearEvenWhenAllGrantsAllowIt",
+              "status": "PASS"
+            },
+            {
+              "name": "departmentProjectionUsesEveryAncestorAndEmployeeRestrictionRemainsSeparate",
+              "status": "PASS"
+            },
+            {
+              "name": "aKeyRemainsBoundToExactlyItsSelectedModelAndPriceRevision",
+              "status": "PASS"
+            },
+            {
+              "name": "departmentMoveAndAccountDisableRecomputeTheAffectedEmployee",
+              "status": "PASS"
+            },
+            {
+              "name": "emptyExplicitScopeBlocksAllDescendantsAndInheritanceAddsNoRestriction",
+              "status": "PASS"
+            },
+            {
+              "name": "missingOrAmbiguousBindingsPreventPublishingAnIncompleteProjection",
+              "status": "PASS"
+            }
+          ]
+        }
+      ],
+      "sourceManifest": "/tmp/litellm-permission-compose-r2-20261025/source-sha256.json",
+      "sourceArchive": "/tmp/litellm-permission-compose-r2-20261025/sources",
+      "cleanup": {
+        "gatewayProject": "daswork-native-workbench-a3fdede7",
+        "pending": {
+          "daswork-native-workbench-a2f49687.containers": "",
+          "daswork-native-workbench-a2f49687.networks": "",
+          "daswork-native-workbench-a2f49687.volumes": "",
+          "daswork-native-workbench-a3fdede7.containers": "",
+          "daswork-native-workbench-a3fdede7.networks": "",
+          "daswork-native-workbench-a3fdede7.volumes": ""
+        },
+        "project": "daswork-native-workbench-a2f49687",
+        "ownedContainerIds": [
+          "0d1abeaceb2dd4a10472017cf3982bb1c3ece09f9754574c1caf8f9bbdf0c7b1",
+          "eb9d1b2f10c117218ed2d754ea03a877352850090e74e66f3c1cd886686865b1",
+          "51cc2c29266389551f1373909b19fe8b7cbf6beece081924210e5c6fbd09d3de",
+          "d407b09a930116e1d2088798a69a82a2f4621176f233c963d5f213e0c2d7b798",
+          "5e8c38ab4dd8b67e85482c48c78780a15d7e92e0fbeb51e8cbf48561b7e51aba",
+          "9c126525f3363d86b287bc453b9aea7cae9fd1cf8075ad1d642f3fd5d1524f1b",
+          "471b6ae4ba6b3d735750caa5824da2045c684993f212dd0752af6a1098bff91a",
+          "2010c10f10e95e03bc3e9dea67eacdc01a5139474a89e4a2e9753036c43a13f2",
+          "0ad119bf58dfc23bc78dec31f29ff54d841e6b2ba237dba2fdd3dffc66173a68",
+          "69492a9b71c12fb26ae7ab6ef071e9205382d230901dbcaf7b5c86ef8e8fa0ab"
+        ],
+        "finishedAt": "2026-10-25T10:49:38.895627Z",
+        "remainingOwnedContainers": [],
+        "missingPreexistingContainers": []
+      },
+      "sourceRefreshObservations": [],
+      "sourceRefreshShutdownCancellations": []
+    },
+    {
+      "archive": "/tmp/litellm-permission-compose-r3-20261025",
+      "suites": [
+        {
+          "name": "org.dromara.web.enterprise.gateway.NativeDiagnosticWorkbenchIT",
+          "tests": 1,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0,
+          "timeSeconds": 271.375,
+          "cases": [
+            {
+              "name": "actualWorkbenchClaimsOneKeyConfirmsSevenNativeCallsAndStoresOriginalSignedReport",
+              "status": "PASS"
+            }
+          ]
+        },
+        {
+          "name": "org.dromara.web.enterprise.model.NativeModelPermissionProjectionTest",
+          "tests": 7,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0,
+          "timeSeconds": 0.185,
+          "cases": [
+            {
+              "name": "mixedSourceVersionsAndDuplicateSubjectsCannotBecomeOneBatch",
+              "status": "PASS"
+            },
+            {
+              "name": "disabledOrUnqualifiedModelCannotAppearEvenWhenAllGrantsAllowIt",
+              "status": "PASS"
+            },
+            {
+              "name": "departmentProjectionUsesEveryAncestorAndEmployeeRestrictionRemainsSeparate",
+              "status": "PASS"
+            },
+            {
+              "name": "aKeyRemainsBoundToExactlyItsSelectedModelAndPriceRevision",
+              "status": "PASS"
+            },
+            {
+              "name": "departmentMoveAndAccountDisableRecomputeTheAffectedEmployee",
+              "status": "PASS"
+            },
+            {
+              "name": "emptyExplicitScopeBlocksAllDescendantsAndInheritanceAddsNoRestriction",
+              "status": "PASS"
+            },
+            {
+              "name": "missingOrAmbiguousBindingsPreventPublishingAnIncompleteProjection",
+              "status": "PASS"
+            }
+          ]
+        }
+      ],
+      "sourceManifest": "/tmp/litellm-permission-compose-r3-20261025/source-sha256.json",
+      "sourceArchive": "/tmp/litellm-permission-compose-r3-20261025/sources",
+      "cleanup": {
+        "project": "daswork-native-workbench-dd12d644",
+        "ownedContainerIds": [
+          "8d0aa54475ca3d3f153f8a304d7715e6e892504a91a6c04f39e0d8b55be1fa70",
+          "78c3a438750fb40c86ae315b9dbdc5b5420962e2cef84396fdec005798d1eb7b",
+          "10b0ebe90d9dd9ffcbf5c62cc9a3b44d67e8fd8b27d38affce821ef2849a3181",
+          "a3ea4a7c5448931821ce4e2404d852cf76ab5321a8820e6a975d988cc21f1f99",
+          "0dcf09c5c3bdc0bccb1c799691ec96879dc3ff56f101202b03d74e16bf57a3ed",
+          "1958af85b9908755ff6515bf81afd5a84ff6c09692c502df936993856922c0bf",
+          "c811686a514c1cde7d136c69eb61b5098a253f4b66ac03b7030d10b74e347adf",
+          "554fd9979c39aa9b158bc2d67ea9903f4f107554866c34e58c469901223da144",
+          "f1bb10259597dcb97a7401d21aedfcb7aad6c056c513df9cdd25d337be40f482",
+          "7f16249305b1951aaa0accfa24edf9f6b5b639bdef9e9c57a739532a4b0b5096",
+          "fbc18e7c39683fb4e8d069ae56d9a1851479c0b81f1e5ca73eb536f98b17c9ee",
+          "94bfe0c890c2ee2ea4400dca677230cb38864c70d4b885568cedb2a7da42b884"
+        ],
+        "finishedAt": "2026-10-25T10:56:17.373003Z",
+        "gatewayProject": "daswork-native-workbench-6dcb0a95",
+        "pending": {
+          "daswork-native-workbench-dd12d644.containers": "",
+          "daswork-native-workbench-dd12d644.networks": "",
+          "daswork-native-workbench-dd12d644.volumes": "",
+          "daswork-native-workbench-6dcb0a95.containers": "",
+          "daswork-native-workbench-6dcb0a95.networks": "",
+          "daswork-native-workbench-6dcb0a95.volumes": ""
+        },
+        "remainingOwnedContainers": [],
+        "missingPreexistingContainers": []
+      },
+      "sourceRefreshObservations": [
+        {
+          "startedAt": "2026-10-25T10:55:14.378234Z",
+          "outcome": "REFRESHED",
+          "usableUntil": "2026-10-25T10:56:30.663888Z",
+          "finishedAt": "2026-10-25T10:55:35.597673Z",
+          "durationMillis": 21219
+        },
+        {
+          "startedAt": "2026-10-25T10:55:40.605211Z",
+          "outcome": "SHUTDOWN_CANCELLED",
+          "causes": [
+            {
+              "type": "java.lang.InterruptedException",
+              "frames": [
+                "org.dromara.web.enterprise.gateway.NativeDiagnosticComposeEnvironment.docker(NativeDiagnosticComposeEnvironment.java:186)",
+                "org.dromara.web.enterprise.gateway.NativeDiagnosticEnginePidCollector.collect(NativeDiagnosticEnginePidCollector.java:96)",
+                "org.dromara.web.enterprise.gateway.NativeDiagnosticComposeEnvironment.observeEnginePid(NativeDiagnosticComposeEnvironment.java:105)",
+                "org.dromara.web.enterprise.gateway.NativeDiagnosticWorkbenchRuntime.refreshServingEvidence(NativeDiagnosticWorkbenchRuntime.java:208)",
+                "org.dromara.web.enterprise.gateway.NativeDiagnosticWorkbenchEmployee.lambda$run$10(NativeDiagnosticWorkbenchEmployee.java:193)"
+              ]
+            }
+          ],
+          "finishedAt": "2026-10-25T10:55:49.861616Z",
+          "durationMillis": 9256
+        }
+      ],
+      "sourceRefreshShutdownCancellations": [
+        "InterruptedException"
+      ]
+    }
+  ],
+  "initialFailures": [
+    {
+      "status": "FAIL",
+      "reason": "Initial compilation read employee source before final wiring edit; later class timestamp caused Maven incremental testCompile to skip it. Source hashes were stable during verify, but test class did not contain final native-management property or calculation worker wiring. This run cannot prove current source integration.",
+      "frozenInputChangesDuringVerify": [],
+      "compiledEmployeeHasNativeManagementProperty": false,
+      "compiledEmployeeHasCalculationBean": false,
+      "supplierCalls": 0,
+      "upstreamFixtureCalls": 7
+    },
+    {
+      "status": "FAIL",
+      "reason": "Workbench runtime used legacy two-argument probe factory; actual Team writes/readbacks succeeded but Team authentication getter was not configured. Production NativeWorkerChannelConfiguration already uses three-argument factory. No source restriction or expiry was relaxed.",
+      "teamWrites": 3,
+      "authenticationObservations": 14,
+      "unknown": 13,
+      "pendingAtShutdown": 1,
+      "employeeUpstreamCalls": 0,
+      "supplierCalls": 0
+    }
+  ],
+  "finalRun": {
+    "tests": 8,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  "finalEvidence": {
+    "permissionAuthorityMocked": false,
+    "workers": [
+      "org.dromara.web.enterprise.model.NativeModelPermissionWorker",
+      "org.dromara.web.enterprise.model.NativeModelPermissionSyncWorker"
+    ],
+    "beforeSynchronization": "NATIVE_PERMISSION_NOT_EFFECTIVE",
+    "teamWrites": [
+      {
+        "id": "1756f505-833f-4859-bc1a-9d5831981997",
+        "batch_id": "9b6a1580-e201-4cbe-b6e8-412a205b20cb",
+        "subject_id": 100,
+        "send_state": "SEND_CLAIMED",
+        "write_ack_at": "2026-10-25 18:55:04.062182+08",
+        "read_state": "MATCHED",
+        "sender_process_id": "415b35f8-739f-483f-a001-3984dfe5ca78",
+        "reader_process_id": "415b35f8-739f-483f-a001-3984dfe5ca78"
+      },
+      {
+        "id": "c4b51280-6ca1-4934-9896-40596b847389",
+        "batch_id": "9b6a1580-e201-4cbe-b6e8-412a205b20cb",
+        "subject_id": 101,
+        "send_state": "SEND_CLAIMED",
+        "write_ack_at": "2026-10-25 18:55:06.581043+08",
+        "read_state": "MATCHED",
+        "sender_process_id": "415b35f8-739f-483f-a001-3984dfe5ca78",
+        "reader_process_id": "415b35f8-739f-483f-a001-3984dfe5ca78"
+      },
+      {
+        "id": "c14f4ad4-a21e-4025-8691-e6a46b1486d4",
+        "batch_id": "9b6a1580-e201-4cbe-b6e8-412a205b20cb",
+        "subject_id": 102,
+        "send_state": "SEND_CLAIMED",
+        "write_ack_at": "2026-10-25 18:55:08.963565+08",
+        "read_state": "MATCHED",
+        "sender_process_id": "415b35f8-739f-483f-a001-3984dfe5ca78",
+        "reader_process_id": "415b35f8-739f-483f-a001-3984dfe5ca78"
+      }
+    ],
+    "authenticationObservationCount": 15,
+    "authenticationMatchedCount": 15,
+    "credentialReceipts": [
+      {
+        "action": "ISSUE",
+        "state": "ACCEPTED",
+        "error_code": null,
+        "http_status": 200
+      },
+      {
+        "action": "CLAIM",
+        "state": "ACCEPTED",
+        "error_code": null,
+        "http_status": 200
+      }
+    ],
+    "requestHolds": [
+      {
+        "id": "822a7fad-bef2-477b-a76e-952c37d02ced",
+        "state": "UPSTREAM_FINISHED",
+        "send_claimed_at": "2026-10-25 18:55:43.016525+08",
+        "owner": "{\"taskId\": \"f7d46155-ca69-430d-98bd-755e408b49ef\", \"leaseId\": \"75005fa6-fcb3-402f-abe7-8d66cc8b8980\", \"bindingId\": \"a32eaf23-03bc-429b-9381-e16554015558\", \"expiresAt\": \"2026-10-25T10:57:28.903801Z\", \"publicKey\": \"MCowBQYDK2VwAyEAZOJHsM27mmLBuYEqejILkZe0TjQFK+emMV6h599BACk=\", \"generation\": \"1\", \"sessionRef\": \"85957032-dcc4-4756-85b7-a3130b948cb1\", \"authVersion\": \"1\", \"policyEpoch\": \"5\", \"taskVersion\": \"2\", \"credentialId\": \"7603df38-e8a5-40bd-824f-5968e941721e\", \"enterpriseId\": \"0d2e0745-5ae1-4a96-82b4-5ba17f6fbb80\", \"leaseSequence\": \"1\", \"nativeThreadId\": \"01a172b3-7646-77c0-8b43-410aa4ab792e\", \"logicalRequestId\": \"b3ac952f-6d43-4f3d-a63c-2acc8df03d10\", \"processGeneration\": null, \"executionInstanceId\": \"fe430126-7aee-4696-b8fa-56bba5a01103\", \"proofKeyFingerprint\": \"651f9bb306b80b23f4a71f0a4af8291612e8ff62c9060a417485f13b5b6d85db\", \"nativeKeyFingerprint\": \"a3e5d79d3e8142e3f1b5ac50cff65d44900aaffd18d5b40b767b86cb0e539c49\"}"
+      }
+    ],
+    "generationStates": [
+      {
+        "task_id": "f7d46155-ca69-430d-98bd-755e408b49ef",
+        "generation": 1,
+        "state": "CLOSED",
+        "native_turn_id": "01a172b3-a51a-7a60-8435-7bfffd5fdfe5"
+      }
+    ],
+    "originalSpendLog": {
+      "rawAmount": "0.00003",
+      "source": "LITELLM_SPEND_LOGS_V2",
+      "log": {
+        "requestId": "resp_bGl0ZWxsbTpjdXN0b21fbGxtX3Byb3ZpZGVyOm9wZW5haTttb2RlbF9pZDo3YjhiNWUzMC1kYjdiLTQyMWItOTI3Ny1kMGQwY2I1NDgxODQ7cmVzcG9uc2VfaWQ6cmVzcG9uc2UtMDljZjk4M2UtNjE0NC00OWI5LTk5OTAtM2VhMTdkZGQwODgz",
+        "litellmCallId": "b3ac952f-6d43-4f3d-a63c-2acc8df03d10",
+        "keyFingerprint": "a3e5d79d3e8142e3f1b5ac50cff65d44900aaffd18d5b40b767b86cb0e539c49",
+        "deploymentId": "7b8b5e30-db7b-421b-9277-d0d0cb548184",
+        "route": "dw-model-100-r1-p1",
+        "rawSpend": 3e-05,
+        "currencyEvidence": "UNVERIFIED",
+        "startedAt": "2026-10-25T10:55:39.394Z",
+        "endedAt": "2026-10-25T10:55:44.327Z",
+        "status": "success",
+        "observedAt": "2026-10-25T10:55:49.321799Z",
+        "requestDurationMs": 4932
+      }
+    },
+    "completedTurns": 1,
+    "desktopResourcesClosed": true,
+    "fixtureUpstreamCalls": 8,
+    "sourceRefreshFailures": [],
+    "keyCleanups": {
+      "7603df38-e8a5-40bd-824f-5968e941721e": {
+        "id": "7603df38-e8a5-40bd-824f-5968e941721e",
+        "bindingId": "a32eaf23-03bc-429b-9381-e16554015558",
+        "leaseId": "75005fa6-fcb3-402f-abe7-8d66cc8b8980",
+        "deliveryId": "0b7aeb1c-b6f5-42ed-896d-e8551ff74e89",
+        "state": "REVOKED",
+        "version": 5,
+        "fingerprint": "a3e5d79d3e8142e3f1b5ac50cff65d44900aaffd18d5b40b767b86cb0e539c49",
+        "nativeExpiresAt": "2026-10-25T11:00:31.923Z",
+        "cleanupState": "CONFIRMED"
+      }
+    }
+  },
+  "identity": {
+    "frozenSources": 2318,
+    "sourceChangesDuringFinalRun": [],
+    "enterpriseClasses": 729,
+    "productionClassChangesSincePriorGateRegression": [],
+    "jarClassMismatch": [],
+    "jarSha256": "0a1572a09148aeeefc3524fa843a60f7f6d23a4b9ce1dceb7ed22ee77a8ea0d3",
+    "nativeImageId": "sha256:5161c05bbe7d179ddf56dc523e0e7b255293361919523640e62466ef1e88b334",
+    "frozenInputsDescription": "Each round preserves 2318 Java/SQL/config/Desktop inputs and source copies. R1 final Java source was not reflected in an already-running compile; compiled class evidence and failure retained. No source change occurred during verification."
+  },
+  "cleanup": {
+    "project": "daswork-native-workbench-dd12d644",
+    "ownedContainerIds": [
+      "8d0aa54475ca3d3f153f8a304d7715e6e892504a91a6c04f39e0d8b55be1fa70",
+      "78c3a438750fb40c86ae315b9dbdc5b5420962e2cef84396fdec005798d1eb7b",
+      "10b0ebe90d9dd9ffcbf5c62cc9a3b44d67e8fd8b27d38affce821ef2849a3181",
+      "a3ea4a7c5448931821ce4e2404d852cf76ab5321a8820e6a975d988cc21f1f99",
+      "0dcf09c5c3bdc0bccb1c799691ec96879dc3ff56f101202b03d74e16bf57a3ed",
+      "1958af85b9908755ff6515bf81afd5a84ff6c09692c502df936993856922c0bf",
+      "c811686a514c1cde7d136c69eb61b5098a253f4b66ac03b7030d10b74e347adf",
+      "554fd9979c39aa9b158bc2d67ea9903f4f107554866c34e58c469901223da144",
+      "f1bb10259597dcb97a7401d21aedfcb7aad6c056c513df9cdd25d337be40f482",
+      "7f16249305b1951aaa0accfa24edf9f6b5b639bdef9e9c57a739532a4b0b5096",
+      "fbc18e7c39683fb4e8d069ae56d9a1851479c0b81f1e5ca73eb536f98b17c9ee",
+      "94bfe0c890c2ee2ea4400dca677230cb38864c70d4b885568cedb2a7da42b884"
+    ],
+    "finishedAt": "2026-10-25T10:56:17.373003Z",
+    "gatewayProject": "daswork-native-workbench-6dcb0a95",
+    "pending": {
+      "daswork-native-workbench-dd12d644.containers": "",
+      "daswork-native-workbench-dd12d644.networks": "",
+      "daswork-native-workbench-dd12d644.volumes": "",
+      "daswork-native-workbench-6dcb0a95.containers": "",
+      "daswork-native-workbench-6dcb0a95.networks": "",
+      "daswork-native-workbench-6dcb0a95.volumes": ""
+    },
+    "remainingOwnedContainers": [],
+    "missingPreexistingContainers": []
+  },
+  "artifacts": {
+    "/tmp/litellm-permission-compose-r1-20261025/native-diagnostic-workbench-employee-node.json": "eb8828a7acba340d408d9fe20357afea400b0829d93d1309d592626c992d2d78",
+    "/tmp/litellm-permission-compose-r1-20261025/native-diagnostic-workbench-employee-node.log": "266d4efcc4d83c3a07aa6ae468856e4a227dcc57daa6a1532da4c909ef706ccf",
+    "/tmp/litellm-permission-compose-r1-20261025/native-diagnostic-workbench-employee-cleanup.json": "8b30c667e74765f10c636c02efe24b7335f07040a304188e20a4b00fa1530136",
+    "/tmp/litellm-permission-compose-r1-20261025/TEST-org.dromara.web.enterprise.gateway.NativeV1AdminAdapterTest.xml": "b3c6260d126ceb5da3a466fa8df2384b05496b86582c2a5bca21be1e71499fe4",
+    "/tmp/litellm-permission-compose-r1-20261025/NativeDiagnosticWorkbenchEmployee$HttpConfiguration.class": "d4e5dbcd2b53651dfdb989e2a69867b89026d0dc40987e3aeee86eb60fd62028",
+    "/tmp/litellm-permission-compose-r1-20261025/before-containers.json": "cc4a5d3f198014cc47059886ba12b3b192e5b8b581fc05925c5a37ee9092da7e",
+    "/tmp/litellm-permission-compose-r1-20261025/TEST-org.dromara.web.enterprise.gateway.NativeWorkerChannelServiceTest.xml": "94c0fe229eaf3cd5e1d558f97d0d8ec4cd2249eca9083562ede754d9a7dd799d",
+    "/tmp/litellm-permission-compose-r1-20261025/TEST-org.dromara.web.enterprise.gateway.NativeDiagnosticWorkbenchIT.xml": "a2480e5533e9434c207bee83330f457ed5a9582a3201733bbc9dd897226da200",
+    "/tmp/litellm-permission-compose-r1-20261025/source-sha256.json": "39ac68966e92cc92d8769dff834574ffd1ae0059543a34e046db6e5d095d7ac5",
+    "/tmp/litellm-permission-compose-r1-20261025/cleanup.json": "c89c9115c56d1dfe2419977ce38a38e8457f6bb6da73f8e54f75434d63f9bad0",
+    "/tmp/litellm-permission-compose-r1-20261025/java.log": "7bd116ea858f5865e861874ccd467eda3640bb53af9367b20a165e0a7578de3e",
+    "/tmp/litellm-permission-compose-r1-20261025/failure-analysis.json": "6acfe1f20fda95fffdfff2023a250593c5082d0afcd80c7ef6bcef209038b2c5",
+    "/tmp/litellm-permission-compose-r1-20261025/NativeDiagnosticWorkbenchEmployee$1.class": "c531dbaca76a93a7bc02df84337ed1aa4072a0e248be4915bcc517af59301123",
+    "/tmp/litellm-permission-compose-r1-20261025/desktop-build-sha256.json": "25bf262d6ae141485c848bcc0eff83655790206f5421ae78b27bac4b72334b2b",
+    "/tmp/litellm-permission-compose-r1-20261025/NativeDiagnosticWorkbenchEmployee$3.class": "20c65b88e7dc5dbf294c1eb5065f63236c5e8cd7a7fda99ce2a685a17f9ca661",
+    "/tmp/litellm-permission-compose-r1-20261025/NativeDiagnosticWorkbenchEmployee.class": "705283017498c153e742ef778e38e08a82b6617c6544cabb0e3baeb5d3ef0c1d",
+    "/tmp/litellm-permission-compose-r1-20261025/NativeDiagnosticWorkbenchEmployee$4.class": "310fe230471a919cafea9ac198a585a02e3c34a6b824365e65c4f829b4afb35f",
+    "/tmp/litellm-permission-compose-r1-20261025/TEST-org.dromara.web.enterprise.model.NativeModelPermissionProjectionTest.xml": "2e8f1712ce8320ec1b7b77ead550c211eb71527f886ccc76fce7c92169b2c4d8",
+    "/tmp/litellm-permission-compose-r1-20261025/TEST-org.dromara.web.enterprise.gateway.NativeWorkerChannelConfigurationTest.xml": "884e1ea22ce3263867091c6180b00caba27feb21dde213d53ae21a6d3a167ea0",
+    "/tmp/litellm-permission-compose-r1-20261025/native-diagnostic-workbench-employee.json": "7b8bacc930106990b3f1fa294fade3869868e020e11ef4d953116c64cbee65c7",
+    "/tmp/litellm-permission-compose-r1-20261025/live-native.log": "fb16d9a22373ec91a464e68601920216287ea8f536b1faa674a09709dcd08466",
+    "/tmp/litellm-permission-compose-r1-20261025/NativeDiagnosticWorkbenchEmployee$2.class": "0ccb52337553b1e06ab45d4cecb8ff646b86e5521a16d52f32b62389bdbcff1b",
+    "/tmp/litellm-permission-compose-r1-20261025/live-containers.json": "8314d776a1f8f33ffd8d15e5c40cbf1d2b0316f4e9e979c0a68a26dc78e5f7f6",
+    "/tmp/litellm-permission-compose-r1-20261025/captures/daswork-native-workbench-53c8efe0-engine-pid-8888940915827247834/capture-b6c6221b-aa45-4834-b838-b5d4f9806139/java-worker-topology.json": "2d46b1e8d77f49c8733a0b23fd1399bdf8c65134d1d84ba45bff4edfb992961d",
+    "/tmp/litellm-permission-compose-r1-20261025/captures/daswork-native-workbench-53c8efe0-engine-pid-8888940915827247834/capture-b6c6221b-aa45-4834-b838-b5d4f9806139/direct-ingress.json": "bb42f311af22bf3cee453b1a696c0e3759347a9def4e557521ac489cfa6fe4f1",
+    "/tmp/litellm-permission-compose-r1-20261025/captures/daswork-native-workbench-53c8efe0-engine-pid-8888940915827247834/capture-b6c6221b-aa45-4834-b838-b5d4f9806139/host-pid-map.json": "d77c42bb46ef422517e75bfc5c1f82e5df43c6cb5e957d2eb9094e4dfce0d82f",
+    "/tmp/litellm-permission-compose-r1-20261025/captures/daswork-native-workbench-53c8efe0-engine-pid-8888940915827247834/capture-b6c6221b-aa45-4834-b838-b5d4f9806139/direct-ingress.signature.json": "1e1414ff384f9ea6b65243aa6debd20f0f4b02fc1fc598af5fabfa7a45970d47",
+    "/tmp/litellm-permission-compose-r1-20261025/captures/daswork-native-workbench-53c8efe0-engine-pid-8888940915827247834/capture-b6c6221b-aa45-4834-b838-b5d4f9806139/host-pid-map.signature.json": "020e17a02715054e8c5df3249ecf3518a4521d0c7e77b475ec8193bde65aafb1",
+    "/tmp/litellm-permission-compose-r1-20261025/captures/daswork-native-workbench-53c8efe0-engine-pid-8888940915827247834/capture-b6c6221b-aa45-4834-b838-b5d4f9806139/capture.json": "cb08f659a6164a1c2ecb0b3555688e42c508be8962a08e8d94486f03b255dd39",
+    "/tmp/litellm-permission-compose-r1-20261025/captures/daswork-native-workbench-53c8efe0-engine-pid-8888940915827247834/capture-b6c6221b-aa45-4834-b838-b5d4f9806139/collector.log": "13ec4f97081fb0f13b2f313ff6afee9c5c609dc52dd82d3f180391a441ad7295",
+    "/tmp/litellm-permission-compose-r1-20261025/captures/daswork-native-workbench-53c8efe0-engine-pid-8888940915827247834/capture-b6c6221b-aa45-4834-b838-b5d4f9806139/cleanup.json": "12407362a1c97e33ed9d83b0549fbb9bd0b196ca694c7716d97b0a477e33569c",
+    "/tmp/litellm-permission-compose-r1-20261025/captures/daswork-native-workbench-53c8efe0-engine-pid-8888940915827247834/capture-b6c6221b-aa45-4834-b838-b5d4f9806139/host-observation.json": "685e5d442b4e39f291f818b53f97adf0add0fe8fb3a98a7c9d8df2bec70859c1",
+    "/tmp/litellm-permission-compose-r1-20261025/captures/daswork-native-workbench-53c8efe0-engine-pid-8888940915827247834/capture-b6c6221b-aa45-4834-b838-b5d4f9806139/java-source-receipts.json": "fb0ee1ea750d587c1eb5696d6aa716fb9b3d959c6c53c7b18412d4cc51dc232d",
+    "/tmp/litellm-permission-compose-r1-20261025/captures/daswork-native-workbench-53c8efe0-engine-pid-8888940915827247834/capture-b6c6221b-aa45-4834-b838-b5d4f9806139/host-census.json": "60409ee3b751c935d2836602b0cf0175b9b4e7b04502bbbf3b19465de97bbe32",
+    "/tmp/litellm-permission-compose-r1-20261025/captures/daswork-native-workbench-53c8efe0-engine-pid-8888940915827247834/capture-b6c6221b-aa45-4834-b838-b5d4f9806139/process-binaries.json": "09d66663db2286b11e4c51db33778e25dddebf69d742b4a3f93e147b4c60fbb7",
+    "/tmp/litellm-permission-compose-r1-20261025/captures/daswork-native-workbench-53c8efe0-engine-pid-8888940915827247834/capture-b6c6221b-aa45-4834-b838-b5d4f9806139/host-observation.signature.json": "1d474571921297b0d98bbfb35cb6620ac9afc2ce52746bd068970564c152b738",
+    "/tmp/litellm-permission-compose-r1-20261025/captures/daswork-native-workbench-53c8efe0-engine-pid-8888940915827247834/capture-b6c6221b-aa45-4834-b838-b5d4f9806139/host-census.signature.json": "f592d35a110165c62a3db0567d4ddfed112d02e609c07fecdc564f68673e9b7b",
+    "/tmp/litellm-permission-compose-r1-20261025/captures/daswork-native-workbench-53c8efe0-engine-pid-8888940915827247834/capture-e4104a24-8d75-43c4-b41e-5b6effa0e470/java-worker-topology.json": "78197998e704051e426d335e23d4de2e294791927de25841a02e3ece64843a6c",
+    "/tmp/litellm-permission-compose-r1-20261025/captures/daswork-native-workbench-53c8efe0-engine-pid-8888940915827247834/capture-e4104a24-8d75-43c4-b41e-5b6effa0e470/direct-ingress.json": "4bdccc99a210e70be7f4c71f0403c54bdbbc81bec719f575a82693f2dce8a3bc",
+    "/tmp/litellm-permission-compose-r1-20261025/captures/daswork-native-workbench-53c8efe0-engine-pid-8888940915827247834/capture-e4104a24-8d75-43c4-b41e-5b6effa0e470/host-pid-map.json": "f9f8da252307835f2eaa45e34a630cd2703d66b6b5f4bb6eb4af0e9cbd1ef014",
+    "/tmp/litellm-permission-compose-r1-20261025/captures/daswork-native-workbench-53c8efe0-engine-pid-8888940915827247834/capture-e4104a24-8d75-43c4-b41e-5b6effa0e470/direct-ingress.signature.json": "02811c845805cff230c98314d90428b7bf07988501a2859a272b770283e5ee68",
+    "/tmp/litellm-permission-compose-r1-20261025/captures/daswork-native-workbench-53c8efe0-engine-pid-8888940915827247834/capture-e4104a24-8d75-43c4-b41e-5b6effa0e470/host-pid-map.signature.json": "89ba0cc23a59576d9509eb8e6c6b32be55d7b70bb0bf0436912d6a2747467d01",
+    "/tmp/litellm-permission-compose-r1-20261025/captures/daswork-native-workbench-53c8efe0-engine-pid-8888940915827247834/capture-e4104a24-8d75-43c4-b41e-5b6effa0e470/capture.json": "941499b73e7d1c1390795762b4260e0c181957b98cf7fda0822e83a2c7c63fbb",
+    "/tmp/litellm-permission-compose-r1-20261025/captures/daswork-native-workbench-53c8efe0-engine-pid-8888940915827247834/capture-e4104a24-8d75-43c4-b41e-5b6effa0e470/collector.log": "ba6fd8fa3602d605b5f4affda3ad925f174faadb419b2d8204237ae6e173f637",
+    "/tmp/litellm-permission-compose-r1-20261025/captures/daswork-native-workbench-53c8efe0-engine-pid-8888940915827247834/capture-e4104a24-8d75-43c4-b41e-5b6effa0e470/cleanup.json": "95092db97fd0d9940c2bc5a2a721a52f3fd0a247771dd44fbc17a6546f867b5d",
+    "/tmp/litellm-permission-compose-r1-20261025/captures/daswork-native-workbench-53c8efe0-engine-pid-8888940915827247834/capture-e4104a24-8d75-43c4-b41e-5b6effa0e470/host-observation.json": "d3664f9b75b2980175d40d428a4a0b2272e4fb38821dd66c7995be5012876e53",
+    "/tmp/litellm-permission-compose-r1-20261025/captures/daswork-native-workbench-53c8efe0-engine-pid-8888940915827247834/capture-e4104a24-8d75-43c4-b41e-5b6effa0e470/java-source-receipts.json": "a8fde5a675203a2553c4a8baa23b2b3c2cfe50a0d02811699692690a7ac4835a",
+    "/tmp/litellm-permission-compose-r1-20261025/captures/daswork-native-workbench-53c8efe0-engine-pid-8888940915827247834/capture-e4104a24-8d75-43c4-b41e-5b6effa0e470/host-census.json": "36f1347e012aaaa4b1839644efaa91452a937d906b877320a5524a054785d79a",
+    "/tmp/litellm-permission-compose-r1-20261025/captures/daswork-native-workbench-53c8efe0-engine-pid-8888940915827247834/capture-e4104a24-8d75-43c4-b41e-5b6effa0e470/process-binaries.json": "09d66663db2286b11e4c51db33778e25dddebf69d742b4a3f93e147b4c60fbb7",
+    "/tmp/litellm-permission-compose-r1-20261025/captures/daswork-native-workbench-53c8efe0-engine-pid-8888940915827247834/capture-e4104a24-8d75-43c4-b41e-5b6effa0e470/host-observation.signature.json": "ecb4b1a8bf688b8f3094bb2f7cc70b0f36495f7adc49c42cafd55753878c3b5d",
+    "/tmp/litellm-permission-compose-r1-20261025/captures/daswork-native-workbench-53c8efe0-engine-pid-8888940915827247834/capture-e4104a24-8d75-43c4-b41e-5b6effa0e470/host-census.signature.json": "fd05b504b88ff2b7d32167d44c661f365620ccbd6458d32bc52bcea2bda3b39b",
+    "/tmp/litellm-permission-compose-r1-20261025/captures/daswork-native-workbench-53c8efe0-engine-pid-8888940915827247834/input/trust.json": "9d5e25c6cd3493295327af3eee7323a8ec90c7580805f3dd73d7f1c41901cafe",
+    "/tmp/litellm-permission-compose-r1-20261025/captures/daswork-native-workbench-53c8efe0-engine-pid-8888940915827247834/input/host.json": "f440717d69b58f863530eff2e03fafffe96f234c035c3f68ea3843d29c25e6db",
+    "/tmp/litellm-permission-compose-r1-20261025/captures/daswork-native-workbench-53c8efe0-engine-pid-8888940915827247834/input/route.json": "1d3e6b8f4ff6e81d904339caf2a3b09dc36f3ed97ccf589295e225591a8f4199",
+    "/tmp/litellm-permission-compose-r1-20261025/captures/daswork-native-workbench-53c8efe0-engine-pid-8888940915827247834/input/fleet.json": "91213eddd84eb2a2de5a3fb4706f22a39165eef404aa65f4adc2d326288ed920",
+    "/tmp/litellm-permission-compose-r1-20261025/captures/daswork-native-workbench-53c8efe0-engine-pid-8888940915827247834/input/worker-channels.json": "6f185b67a498272d876fe7031d47b87d2dd87e053120708542a4afc96d4e7136",
+    "/tmp/litellm-permission-compose-r1-20261025/captures/daswork-native-workbench-53c8efe0-engine-pid-8888940915827247834/capture-a8810851-1f28-4764-9913-326e50dd4bea/java-worker-topology.json": "39d89cb13f7c41921d319bb4c83635b4265630da53e31dc47d2c54f9f73f5a1f",
+    "/tmp/litellm-permission-compose-r1-20261025/captures/daswork-native-workbench-53c8efe0-engine-pid-8888940915827247834/capture-a8810851-1f28-4764-9913-326e50dd4bea/direct-ingress.json": "67f1edbb5342b58de21553665c65f68b18593a6fd47e70fec5c044e7722d26f5",
+    "/tmp/litellm-permission-compose-r1-20261025/captures/daswork-native-workbench-53c8efe0-engine-pid-8888940915827247834/capture-a8810851-1f28-4764-9913-326e50dd4bea/host-pid-map.json": "63ae18b15b151c8d03f3edcc7208789497ed3609a6763154da945025ad8495cd",
+    "/tmp/litellm-permission-compose-r1-20261025/captures/daswork-native-workbench-53c8efe0-engine-pid-8888940915827247834/capture-a8810851-1f28-4764-9913-326e50dd4bea/direct-ingress.signature.json": "0f8815901bf8215a2293fb8d3c9da5e7e11b4bdb91eafed65d0afa84af581432",
+    "/tmp/litellm-permission-compose-r1-20261025/captures/daswork-native-workbench-53c8efe0-engine-pid-8888940915827247834/capture-a8810851-1f28-4764-9913-326e50dd4bea/host-pid-map.signature.json": "e65bb8d794340e7a8064b6d4bececf235093b2c518686ed5887cf43bd8369d6c",
+    "/tmp/litellm-permission-compose-r1-20261025/captures/daswork-native-workbench-53c8efe0-engine-pid-8888940915827247834/capture-a8810851-1f28-4764-9913-326e50dd4bea/capture.json": "0783bd6e8681f912ff1aeecca246938ca29a535655153534ce478e76238cb2fd",
+    "/tmp/litellm-permission-compose-r1-20261025/captures/daswork-native-workbench-53c8efe0-engine-pid-8888940915827247834/capture-a8810851-1f28-4764-9913-326e50dd4bea/collector.log": "63ec3b72754e38e30bafbea42390176852e58f8cbbbe565c8a9506a57fe19eb9",
+    "/tmp/litellm-permission-compose-r1-20261025/captures/daswork-native-workbench-53c8efe0-engine-pid-8888940915827247834/capture-a8810851-1f28-4764-9913-326e50dd4bea/cleanup.json": "ec36f9a089e2a793626d3ed1c80292378c096d2997e9917cba911cc23b0a66f7",
+    "/tmp/litellm-permission-compose-r1-20261025/captures/daswork-native-workbench-53c8efe0-engine-pid-8888940915827247834/capture-a8810851-1f28-4764-9913-326e50dd4bea/host-observation.json": "da6681cbbf1d2c94db4d732bc97a9fed3fbc0b62ee2eff76374712a7f0458c33",
+    "/tmp/litellm-permission-compose-r1-20261025/captures/daswork-native-workbench-53c8efe0-engine-pid-8888940915827247834/capture-a8810851-1f28-4764-9913-326e50dd4bea/java-source-receipts.json": "26f70f85d92c618ee90a06711e2c9683b2c5fe338c601b1560be7e8444e73cdb",
+    "/tmp/litellm-permission-compose-r1-20261025/captures/daswork-native-workbench-53c8efe0-engine-pid-8888940915827247834/capture-a8810851-1f28-4764-9913-326e50dd4bea/host-census.json": "f7f37e7faab055a3b6c4e21544cb1dc13d9812bc36f12b47e0c17bcc45d1f40b",
+    "/tmp/litellm-permission-compose-r1-20261025/captures/daswork-native-workbench-53c8efe0-engine-pid-8888940915827247834/capture-a8810851-1f28-4764-9913-326e50dd4bea/process-binaries.json": "09d66663db2286b11e4c51db33778e25dddebf69d742b4a3f93e147b4c60fbb7",
+    "/tmp/litellm-permission-compose-r1-20261025/captures/daswork-native-workbench-53c8efe0-engine-pid-8888940915827247834/capture-a8810851-1f28-4764-9913-326e50dd4bea/host-observation.signature.json": "4da65203732ce518a05426fa17dd60a0546698aa819329d0cfd1992091164fc0",
+    "/tmp/litellm-permission-compose-r1-20261025/captures/daswork-native-workbench-53c8efe0-engine-pid-8888940915827247834/capture-a8810851-1f28-4764-9913-326e50dd4bea/host-census.signature.json": "7b4bc07441b74d9c131950e1372a45c3262ead648f65e571e2499c3743c2ffcf",
+    "/tmp/litellm-permission-compose-r1-20261025/captures/daswork-native-workbench-53c8efe0-engine-pid-8888940915827247834/capture-44b6551b-c129-401d-8610-736493e93430/java-worker-topology.json": "02a3e560427fb8f3e048e443332cd17caa9c916bd21bbaed6b847a9bf6ba2098",
+    "/tmp/litellm-permission-compose-r1-20261025/captures/daswork-native-workbench-53c8efe0-engine-pid-8888940915827247834/capture-44b6551b-c129-401d-8610-736493e93430/direct-ingress.json": "e7c2fd134afd0a629cb01d1422568492f79bab8e4324a148fefbde1211860b1c",
+    "/tmp/litellm-permission-compose-r1-20261025/captures/daswork-native-workbench-53c8efe0-engine-pid-8888940915827247834/capture-44b6551b-c129-401d-8610-736493e93430/host-pid-map.json": "fb36c27cbc6f242e1491bd4c2012439710951d0da1ed880a3a7d89cd03f4cf79",
+    "/tmp/litellm-permission-compose-r1-20261025/captures/daswork-native-workbench-53c8efe0-engine-pid-8888940915827247834/capture-44b6551b-c129-401d-8610-736493e93430/direct-ingress.signature.json": "882f0826c62cb5c3b6e7ae5cd7959ea1701d33320b22b04341eeabed166d420e",
+    "/tmp/litellm-permission-compose-r1-20261025/captures/daswork-native-workbench-53c8efe0-engine-pid-8888940915827247834/capture-44b6551b-c129-401d-8610-736493e93430/host-pid-map.signature.json": "e0a2f001296aa00772f629af9384483c96440785cbba8c62c98d7beb3cdd4c62",
+    "/tmp/litellm-permission-compose-r1-20261025/captures/daswork-native-workbench-53c8efe0-engine-pid-8888940915827247834/capture-44b6551b-c129-401d-8610-736493e93430/capture.json": "81096e7c67a3589ef269026b6fb3d7c97d4b0f46d35040a54207b7b7b17ad167",
+    "/tmp/litellm-permission-compose-r1-20261025/captures/daswork-native-workbench-53c8efe0-engine-pid-8888940915827247834/capture-44b6551b-c129-401d-8610-736493e93430/collector.log": "511a3613a7072a9f13d8c565307bc153c912143119e2e53394b3ae703450100f",
+    "/tmp/litellm-permission-compose-r1-20261025/captures/daswork-native-workbench-53c8efe0-engine-pid-8888940915827247834/capture-44b6551b-c129-401d-8610-736493e93430/cleanup.json": "c2702c2f72f7d123793f6337832e515e9280131da69252678044f75a8ef9507f",
+    "/tmp/litellm-permission-compose-r1-20261025/captures/daswork-native-workbench-53c8efe0-engine-pid-8888940915827247834/capture-44b6551b-c129-401d-8610-736493e93430/host-observation.json": "ca03094797720f01677bc01aa54f6afa2f33843138f7b39f11d979c53389f70e",
+    "/tmp/litellm-permission-compose-r1-20261025/captures/daswork-native-workbench-53c8efe0-engine-pid-8888940915827247834/capture-44b6551b-c129-401d-8610-736493e93430/java-source-receipts.json": "dad47e5b8fb61a66aab4a2cc1094a0f80245a370adea02b7869f0403ae298e80",
+    "/tmp/litellm-permission-compose-r1-20261025/captures/daswork-native-workbench-53c8efe0-engine-pid-8888940915827247834/capture-44b6551b-c129-401d-8610-736493e93430/host-census.json": "5be025281a63802e5da6a51df15182ba5d5d4aa0f95f18e29f4d650b942cee15",
+    "/tmp/litellm-permission-compose-r1-20261025/captures/daswork-native-workbench-53c8efe0-engine-pid-8888940915827247834/capture-44b6551b-c129-401d-8610-736493e93430/process-binaries.json": "09d66663db2286b11e4c51db33778e25dddebf69d742b4a3f93e147b4c60fbb7",
+    "/tmp/litellm-permission-compose-r1-20261025/captures/daswork-native-workbench-53c8efe0-engine-pid-8888940915827247834/capture-44b6551b-c129-401d-8610-736493e93430/host-observation.signature.json": "00a12f20680e58ca3e457e3577f39383c3c4eb4e6173a88bccb171a96b1bd7fc",
+    "/tmp/litellm-permission-compose-r1-20261025/captures/daswork-native-workbench-53c8efe0-engine-pid-8888940915827247834/capture-44b6551b-c129-401d-8610-736493e93430/host-census.signature.json": "d5237f82cae5f55a1ac235ab1914512b43aecba5b0aa447b40d6b1c506707578",
+    "/tmp/litellm-permission-compose-r1-20261025/captures/daswork-native-workbench-53c8efe0-engine-pid-8888940915827247834/capture-b67e4ed1-5327-4a5a-9d54-579432d891da/java-worker-topology.json": "fe6e83c163bed18545170e8acbc736d3eaaa135ed9b3ae4b67cf944c6ad6917b",
+    "/tmp/litellm-permission-compose-r1-20261025/captures/daswork-native-workbench-53c8efe0-engine-pid-8888940915827247834/capture-b67e4ed1-5327-4a5a-9d54-579432d891da/direct-ingress.json": "0b948cf2076b65e67ea4c12643bdda12db44f60e7cd2abf0d61e76a753b64173",
+    "/tmp/litellm-permission-compose-r1-20261025/captures/daswork-native-workbench-53c8efe0-engine-pid-8888940915827247834/capture-b67e4ed1-5327-4a5a-9d54-579432d891da/host-pid-map.json": "d2e25a34667f6b66e5e2324762f39ebb6a18875e677eff4b7044855fcbe7c856",
+    "/tmp/litellm-permission-compose-r1-20261025/captures/daswork-native-workbench-53c8efe0-engine-pid-8888940915827247834/capture-b67e4ed1-5327-4a5a-9d54-579432d891da/direct-ingress.signature.json": "23de3b5735477ff3ec424685d7e075edb8c5d30bb20d47bd3df321b4b81f5671",
+    "/tmp/litellm-permission-compose-r1-20261025/captures/daswork-native-workbench-53c8efe0-engine-pid-8888940915827247834/capture-b67e4ed1-5327-4a5a-9d54-579432d891da/host-pid-map.signature.json": "fe64bd162917b4d005ea67dcbe9a0a19486b74e96322a526d4b4e1d5d033b89f",
+    "/tmp/litellm-permission-compose-r1-20261025/captures/daswork-native-workbench-53c8efe0-engine-pid-8888940915827247834/capture-b67e4ed1-5327-4a5a-9d54-579432d891da/capture.json": "d0512f989722a0c25952e80cbb1e8a2a5fc29f224289de2edf9e168303cafebc",
+    "/tmp/litellm-permission-compose-r1-20261025/captures/daswork-native-workbench-53c8efe0-engine-pid-8888940915827247834/capture-b67e4ed1-5327-4a5a-9d54-579432d891da/collector.log": "7b147ad867d54a39019d3d30fed3f6d1cc7abb912ef0298ba2df459c69a11ce8",
+    "/tmp/litellm-permission-compose-r1-20261025/captures/daswork-native-workbench-53c8efe0-engine-pid-8888940915827247834/capture-b67e4ed1-5327-4a5a-9d54-579432d891da/cleanup.json": "a3c222ef75110df764b1386e09a6328ea2e70b5dbe942a00a51015467a63ab92",
+    "/tmp/litellm-permission-compose-r1-20261025/captures/daswork-native-workbench-53c8efe0-engine-pid-8888940915827247834/capture-b67e4ed1-5327-4a5a-9d54-579432d891da/host-observation.json": "92693aa742e2fa1fa17634a7d0feef13a4882e7b05620bfd97cd26f62b6fa0e0",
+    "/tmp/litellm-permission-compose-r1-20261025/captures/daswork-native-workbench-53c8efe0-engine-pid-8888940915827247834/capture-b67e4ed1-5327-4a5a-9d54-579432d891da/java-source-receipts.json": "e3b592f74631af59ee4a321b221e75dd384c7cf38941cbe310bbb0da328afecc",
+    "/tmp/litellm-permission-compose-r1-20261025/captures/daswork-native-workbench-53c8efe0-engine-pid-8888940915827247834/capture-b67e4ed1-5327-4a5a-9d54-579432d891da/host-census.json": "d7473f92c6c278ec7a7e2442b8c28f524143ded101f8ffc2970a6d27f13439d5",
+    "/tmp/litellm-permission-compose-r1-20261025/captures/daswork-native-workbench-53c8efe0-engine-pid-8888940915827247834/capture-b67e4ed1-5327-4a5a-9d54-579432d891da/process-binaries.json": "09d66663db2286b11e4c51db33778e25dddebf69d742b4a3f93e147b4c60fbb7",
+    "/tmp/litellm-permission-compose-r1-20261025/captures/daswork-native-workbench-53c8efe0-engine-pid-8888940915827247834/capture-b67e4ed1-5327-4a5a-9d54-579432d891da/host-observation.signature.json": "a534d68bf5a4eee09e8fd4300a507d0e292512cfc125a48eb3337ce14722c93c",
+    "/tmp/litellm-permission-compose-r1-20261025/captures/daswork-native-workbench-53c8efe0-engine-pid-8888940915827247834/capture-b67e4ed1-5327-4a5a-9d54-579432d891da/host-census.signature.json": "1699e1d5f981e64dc5c5487a675f6eb6374a3f3742c61dbf84ae24f723e5972f",
+    "/tmp/litellm-permission-compose-r2-20261025/native-diagnostic-workbench-employee-node.json": "58cdef1f456d0ace5ccee8686a53a3418d3a3d018060f327c7aeb531395d2eee",
+    "/tmp/litellm-permission-compose-r2-20261025/native-diagnostic-workbench-employee-node.log": "266d4efcc4d83c3a07aa6ae468856e4a227dcc57daa6a1532da4c909ef706ccf",
+    "/tmp/litellm-permission-compose-r2-20261025/native-diagnostic-workbench-employee-cleanup.json": "b79d7f8bcd6ec891bb7658ff3225604c7925b8606760a5dcc3f3f0a43c25dd50",
+    "/tmp/litellm-permission-compose-r2-20261025/report.json": "2450d94a5e583366be7608cbb8270d3b009750822a7ad674543b980507ca224c",
+    "/tmp/litellm-permission-compose-r2-20261025/NativeDiagnosticWorkbenchEmployee$HttpConfiguration.class": "2c6bfa2648502bb3b1c15e8981e0d35810e1330185a069ceb08350f53912827c",
+    "/tmp/litellm-permission-compose-r2-20261025/before-containers.json": "cc4a5d3f198014cc47059886ba12b3b192e5b8b581fc05925c5a37ee9092da7e",
+    "/tmp/litellm-permission-compose-r2-20261025/TEST-org.dromara.web.enterprise.gateway.NativeDiagnosticWorkbenchIT.xml": "5747f0b5d5721f35b3940cd6830fc8056fbf2d3f8149464fc03aea180e6e5e2d",
+    "/tmp/litellm-permission-compose-r2-20261025/source-sha256.json": "b89ec08612b6a67fce47813770404093999611758ffa6e2de85ec1f6d7cf3d7a",
+    "/tmp/litellm-permission-compose-r2-20261025/cleanup.json": "a2c319c97319a59bd830a414af002dd3d463f7ed450d05a69eb7c8160e9207ca",
+    "/tmp/litellm-permission-compose-r2-20261025/java.log": "5753afa5bf7d702a93da4bd630c34a41f777de121886d6f6a0590a59db970c6f",
+    "/tmp/litellm-permission-compose-r2-20261025/failure-analysis.json": "cbc7b93fb4fd3cd9a6ddd4412ad4c93a2f6f79472e08a91288b57d1aa245c5bb",
+    "/tmp/litellm-permission-compose-r2-20261025/NativeDiagnosticWorkbenchEmployee$1.class": "c531dbaca76a93a7bc02df84337ed1aa4072a0e248be4915bcc517af59301123",
+    "/tmp/litellm-permission-compose-r2-20261025/desktop-build-sha256.json": "25bf262d6ae141485c848bcc0eff83655790206f5421ae78b27bac4b72334b2b",
+    "/tmp/litellm-permission-compose-r2-20261025/NativeDiagnosticWorkbenchEmployee$3.class": "20c65b88e7dc5dbf294c1eb5065f63236c5e8cd7a7fda99ce2a685a17f9ca661",
+    "/tmp/litellm-permission-compose-r2-20261025/NativeDiagnosticWorkbenchEmployee.class": "767c5023eb4dffd06ef59bac40d63ddff4c5b5da23b1c3a7d11d5c7296edaa73",
+    "/tmp/litellm-permission-compose-r2-20261025/NativeDiagnosticWorkbenchEmployee$4.class": "310fe230471a919cafea9ac198a585a02e3c34a6b824365e65c4f829b4afb35f",
+    "/tmp/litellm-permission-compose-r2-20261025/TEST-org.dromara.web.enterprise.model.NativeModelPermissionProjectionTest.xml": "236128c6bb82f10aa352217ac63d9097aab4e1cd77bd9b3bbdb533a9d95810ef",
+    "/tmp/litellm-permission-compose-r2-20261025/desktop-build.log": "cbc99faae6e31badf79b62e8019aadc363484bb2964aef8cbd17ca9a63d71394",
+    "/tmp/litellm-permission-compose-r2-20261025/native-diagnostic-workbench-employee.json": "7c1f60af3ab50c55a5f2ad41f2901754eba1297ceaf50885026249f4a56c34fe",
+    "/tmp/litellm-permission-compose-r2-20261025/compiled-sha256.json": "f5b119979dda11f95716a3cb7f9e5cbbbbb0f4ec3a3b167f1d92388a69326a0b",
+    "/tmp/litellm-permission-compose-r2-20261025/NativeDiagnosticWorkbenchEmployee$2.class": "0ccb52337553b1e06ab45d4cecb8ff646b86e5521a16d52f32b62389bdbcff1b",
+    "/tmp/litellm-permission-compose-r2-20261025/captures/daswork-native-workbench-a3fdede7-engine-pid-17333393260480148755/capture-f34d80c5-d4ff-496d-a7c6-7747eb9153b9/java-worker-topology.json": "62cb2fae7da3a311cf3971ef0ead9f960fee620554b9ce30dc1b62793c845d79",
+    "/tmp/litellm-permission-compose-r2-20261025/captures/daswork-native-workbench-a3fdede7-engine-pid-17333393260480148755/capture-f34d80c5-d4ff-496d-a7c6-7747eb9153b9/direct-ingress.json": "7c48aaec060b1d3566d8f76231a41a877f2315f6c3402ff3e7b9c7439478fdaa",
+    "/tmp/litellm-permission-compose-r2-20261025/captures/daswork-native-workbench-a3fdede7-engine-pid-17333393260480148755/capture-f34d80c5-d4ff-496d-a7c6-7747eb9153b9/host-pid-map.json": "59c7c01f78cf6fda1eea0e8c7a7acc290c6af6712886b84bb068c98d456001ab",
+    "/tmp/litellm-permission-compose-r2-20261025/captures/daswork-native-workbench-a3fdede7-engine-pid-17333393260480148755/capture-f34d80c5-d4ff-496d-a7c6-7747eb9153b9/direct-ingress.signature.json": "61e7c5f958f498a3e808b70313de09aca9438d18405e07c3a54645a2d751321d",
+    "/tmp/litellm-permission-compose-r2-20261025/captures/daswork-native-workbench-a3fdede7-engine-pid-17333393260480148755/capture-f34d80c5-d4ff-496d-a7c6-7747eb9153b9/host-pid-map.signature.json": "84a7f6b99b62a17632e1dbaefefde72d53a90a4a9809e5d0ca539dc921903804",
+    "/tmp/litellm-permission-compose-r2-20261025/captures/daswork-native-workbench-a3fdede7-engine-pid-17333393260480148755/capture-f34d80c5-d4ff-496d-a7c6-7747eb9153b9/capture.json": "f08568f97cc477e76f1dcef9bf8d0573a1c1531721218c720950246ecfe36656",
+    "/tmp/litellm-permission-compose-r2-20261025/captures/daswork-native-workbench-a3fdede7-engine-pid-17333393260480148755/capture-f34d80c5-d4ff-496d-a7c6-7747eb9153b9/collector.log": "c7650e68582138da962e5e30cc0127aec3ecc23b65ceab9b278e4fc0ac192d84",
+    "/tmp/litellm-permission-compose-r2-20261025/captures/daswork-native-workbench-a3fdede7-engine-pid-17333393260480148755/capture-f34d80c5-d4ff-496d-a7c6-7747eb9153b9/cleanup.json": "5a2d9170673562f98e65fc0bb33c27b9e2300df9a24c8b391770b0b2cbbe900e",
+    "/tmp/litellm-permission-compose-r2-20261025/captures/daswork-native-workbench-a3fdede7-engine-pid-17333393260480148755/capture-f34d80c5-d4ff-496d-a7c6-7747eb9153b9/host-observation.json": "b74593b03a759e4de612766647540d60f241f52a442249bdc759aaa2631fb80c",
+    "/tmp/litellm-permission-compose-r2-20261025/captures/daswork-native-workbench-a3fdede7-engine-pid-17333393260480148755/capture-f34d80c5-d4ff-496d-a7c6-7747eb9153b9/java-source-receipts.json": "2db8b17346701e4223090cfb63069105fa48f661eb2abc0a07dcc96d86e0ac1f",
+    "/tmp/litellm-permission-compose-r2-20261025/captures/daswork-native-workbench-a3fdede7-engine-pid-17333393260480148755/capture-f34d80c5-d4ff-496d-a7c6-7747eb9153b9/host-census.json": "82b64cdde6ec996c659e83592e8a9f6a3a72ac5206f05158822d7afdd2ad34d6",
+    "/tmp/litellm-permission-compose-r2-20261025/captures/daswork-native-workbench-a3fdede7-engine-pid-17333393260480148755/capture-f34d80c5-d4ff-496d-a7c6-7747eb9153b9/process-binaries.json": "acff57361a170413231373eb8bf1ab322124ee9a5d8723c9b9df0f7c8071ee8f",
+    "/tmp/litellm-permission-compose-r2-20261025/captures/daswork-native-workbench-a3fdede7-engine-pid-17333393260480148755/capture-f34d80c5-d4ff-496d-a7c6-7747eb9153b9/host-observation.signature.json": "f118d11509fb1853b7897ecef08791690f8076fc4cd62aae53e8408e077edc0f",
+    "/tmp/litellm-permission-compose-r2-20261025/captures/daswork-native-workbench-a3fdede7-engine-pid-17333393260480148755/capture-f34d80c5-d4ff-496d-a7c6-7747eb9153b9/host-census.signature.json": "a1868befddad530b324e212fa0de876112886d85f93cfabea4081f76d9d16688",
+    "/tmp/litellm-permission-compose-r2-20261025/captures/daswork-native-workbench-a3fdede7-engine-pid-17333393260480148755/input/trust.json": "0716a53ffe5c6dc5e3bd7c75c7a08c9eb7b68cea53b101326a2560b2a755ca82",
+    "/tmp/litellm-permission-compose-r2-20261025/captures/daswork-native-workbench-a3fdede7-engine-pid-17333393260480148755/input/host.json": "6ca7d61f01013d2442f929c305d379d82f6cf63cca4dfb3506a33ec5477eba61",
+    "/tmp/litellm-permission-compose-r2-20261025/captures/daswork-native-workbench-a3fdede7-engine-pid-17333393260480148755/input/route.json": "867e7ec88c3457763fa7ee58e23c9ce10ac34a198f8883703d3f5a0059cffd35",
+    "/tmp/litellm-permission-compose-r2-20261025/captures/daswork-native-workbench-a3fdede7-engine-pid-17333393260480148755/input/fleet.json": "c9db9b28d93e9f08305b44d4a18060b1a9dad4cacf95169c120ac499db224fa2",
+    "/tmp/litellm-permission-compose-r2-20261025/captures/daswork-native-workbench-a3fdede7-engine-pid-17333393260480148755/input/worker-channels.json": "56206c5eb81f4ee00cddffffbdcfcf6fcc9307de578853fda5d2c508d0a3dd22",
+    "/tmp/litellm-permission-compose-r2-20261025/captures/daswork-native-workbench-a3fdede7-engine-pid-17333393260480148755/capture-854e21f8-4611-4445-a2fb-bff3ba46a315/java-worker-topology.json": "f92aa435d369079c0cac3d96cd03280fb5d4d6e6b49537efed681b30b052dbaf",
+    "/tmp/litellm-permission-compose-r2-20261025/captures/daswork-native-workbench-a3fdede7-engine-pid-17333393260480148755/capture-854e21f8-4611-4445-a2fb-bff3ba46a315/direct-ingress.json": "0bba0b72f6d024b7ed17e50df8390271fcde81ab52bd5f062b1ff53767f369f9",
+    "/tmp/litellm-permission-compose-r2-20261025/captures/daswork-native-workbench-a3fdede7-engine-pid-17333393260480148755/capture-854e21f8-4611-4445-a2fb-bff3ba46a315/host-pid-map.json": "6f0b9b6dbef653e5c05c2b2158fd61d39660eaf52f3f36ed32f0c9e584d6e4a1",
+    "/tmp/litellm-permission-compose-r2-20261025/captures/daswork-native-workbench-a3fdede7-engine-pid-17333393260480148755/capture-854e21f8-4611-4445-a2fb-bff3ba46a315/direct-ingress.signature.json": "af2cae54271260426fcdf096617ac5129c029ee90cbb565c3226fba030d786ac",
+    "/tmp/litellm-permission-compose-r2-20261025/captures/daswork-native-workbench-a3fdede7-engine-pid-17333393260480148755/capture-854e21f8-4611-4445-a2fb-bff3ba46a315/host-pid-map.signature.json": "0e2ea299ac5a699777d60f0be42afe63343cdc6accce01a5c9e7e9f3ada4783d",
+    "/tmp/litellm-permission-compose-r2-20261025/captures/daswork-native-workbench-a3fdede7-engine-pid-17333393260480148755/capture-854e21f8-4611-4445-a2fb-bff3ba46a315/capture.json": "c8153c953fd8aa7c6ff15c4169aac88097ac50ef343d6040a962744f3ebbb5b5",
+    "/tmp/litellm-permission-compose-r2-20261025/captures/daswork-native-workbench-a3fdede7-engine-pid-17333393260480148755/capture-854e21f8-4611-4445-a2fb-bff3ba46a315/collector.log": "21ba5262104eef7fb6d1c64a098f8a883556b70ed3dd3560c1724fcef8e5f14f",
+    "/tmp/litellm-permission-compose-r2-20261025/captures/daswork-native-workbench-a3fdede7-engine-pid-17333393260480148755/capture-854e21f8-4611-4445-a2fb-bff3ba46a315/cleanup.json": "fd9274b33b055944258a00b6ea9c378b794678502682adfec4639d13e9c2642e",
+    "/tmp/litellm-permission-compose-r2-20261025/captures/daswork-native-workbench-a3fdede7-engine-pid-17333393260480148755/capture-854e21f8-4611-4445-a2fb-bff3ba46a315/host-observation.json": "a48e393004dac5f4b671cbe6b900a6b344fa37dae7bc0f9ae017293525d5abe8",
+    "/tmp/litellm-permission-compose-r2-20261025/captures/daswork-native-workbench-a3fdede7-engine-pid-17333393260480148755/capture-854e21f8-4611-4445-a2fb-bff3ba46a315/java-source-receipts.json": "22b815fd9f9f78acb13b031712e7dfb82e7b944d0efa021948d844af06e54298",
+    "/tmp/litellm-permission-compose-r2-20261025/captures/daswork-native-workbench-a3fdede7-engine-pid-17333393260480148755/capture-854e21f8-4611-4445-a2fb-bff3ba46a315/host-census.json": "7aa91a1dacc661e5c0233a26c05d04d53dd7f978772867e02ec3712156647e35",
+    "/tmp/litellm-permission-compose-r2-20261025/captures/daswork-native-workbench-a3fdede7-engine-pid-17333393260480148755/capture-854e21f8-4611-4445-a2fb-bff3ba46a315/process-binaries.json": "acff57361a170413231373eb8bf1ab322124ee9a5d8723c9b9df0f7c8071ee8f",
+    "/tmp/litellm-permission-compose-r2-20261025/captures/daswork-native-workbench-a3fdede7-engine-pid-17333393260480148755/capture-854e21f8-4611-4445-a2fb-bff3ba46a315/host-observation.signature.json": "a5b0de6363e5097e0a816ad80cebaa786878b0652592f15db1c7614c263147a0",
+    "/tmp/litellm-permission-compose-r2-20261025/captures/daswork-native-workbench-a3fdede7-engine-pid-17333393260480148755/capture-854e21f8-4611-4445-a2fb-bff3ba46a315/host-census.signature.json": "724e722406ce98c773865edfdaab5ddc9b79baaed31718cb7154294e72a77b30",
+    "/tmp/litellm-permission-compose-r2-20261025/captures/daswork-native-workbench-a3fdede7-engine-pid-17333393260480148755/capture-21a90160-d695-40b3-9a45-6d5569d316b8/java-worker-topology.json": "84c1769fd55914c38ebd9cb19f87b27f1098b5144f974c45692ccc51a668446f",
+    "/tmp/litellm-permission-compose-r2-20261025/captures/daswork-native-workbench-a3fdede7-engine-pid-17333393260480148755/capture-21a90160-d695-40b3-9a45-6d5569d316b8/direct-ingress.json": "27e75609d1711ef8069d780bd691d18364af1b49a8e22adea8d3b6e32234df97",
+    "/tmp/litellm-permission-compose-r2-20261025/captures/daswork-native-workbench-a3fdede7-engine-pid-17333393260480148755/capture-21a90160-d695-40b3-9a45-6d5569d316b8/host-pid-map.json": "bb604a5bab273fdeae16ba5ee3d779e769d69fd5fb6d08a4e3d516407246bd7d",
+    "/tmp/litellm-permission-compose-r2-20261025/captures/daswork-native-workbench-a3fdede7-engine-pid-17333393260480148755/capture-21a90160-d695-40b3-9a45-6d5569d316b8/direct-ingress.signature.json": "6e6580f1b8e76b98bf074a86412387b6f43614b71fbdd0651929ea76a53f0836",
+    "/tmp/litellm-permission-compose-r2-20261025/captures/daswork-native-workbench-a3fdede7-engine-pid-17333393260480148755/capture-21a90160-d695-40b3-9a45-6d5569d316b8/host-pid-map.signature.json": "e7ade56b0b7d966b03c566dc350afd5a47a6ca51711a2206740fd65e1001bf4a",
+    "/tmp/litellm-permission-compose-r2-20261025/captures/daswork-native-workbench-a3fdede7-engine-pid-17333393260480148755/capture-21a90160-d695-40b3-9a45-6d5569d316b8/capture.json": "0a1f79202aaa9d3da780bd8274dcfe0b1dc7de4c86a68ac7458e1019edea8e98",
+    "/tmp/litellm-permission-compose-r2-20261025/captures/daswork-native-workbench-a3fdede7-engine-pid-17333393260480148755/capture-21a90160-d695-40b3-9a45-6d5569d316b8/collector.log": "1209506e7d4d26cbd1d330f540133d400fdb9844f69a322c801e51c86b855be3",
+    "/tmp/litellm-permission-compose-r2-20261025/captures/daswork-native-workbench-a3fdede7-engine-pid-17333393260480148755/capture-21a90160-d695-40b3-9a45-6d5569d316b8/cleanup.json": "6e621d3541d698fc03476df2a40400bb0c1d3ff5311d7baca2eee38e5e151338",
+    "/tmp/litellm-permission-compose-r2-20261025/captures/daswork-native-workbench-a3fdede7-engine-pid-17333393260480148755/capture-21a90160-d695-40b3-9a45-6d5569d316b8/host-observation.json": "7ef39a17fd063372422d4f494c5104b8c375c9f56bede0a4bc6af63ea3ff58d8",
+    "/tmp/litellm-permission-compose-r2-20261025/captures/daswork-native-workbench-a3fdede7-engine-pid-17333393260480148755/capture-21a90160-d695-40b3-9a45-6d5569d316b8/java-source-receipts.json": "ea5420cd57d3caf43d4d985277d30e7a366ea050dc7fbbedd9c275b330041df2",
+    "/tmp/litellm-permission-compose-r2-20261025/captures/daswork-native-workbench-a3fdede7-engine-pid-17333393260480148755/capture-21a90160-d695-40b3-9a45-6d5569d316b8/host-census.json": "4137a4dda45dd89bcd7a04b35620674e752e988bebe55881a4bdba4ad7f940e4",
+    "/tmp/litellm-permission-compose-r2-20261025/captures/daswork-native-workbench-a3fdede7-engine-pid-17333393260480148755/capture-21a90160-d695-40b3-9a45-6d5569d316b8/process-binaries.json": "acff57361a170413231373eb8bf1ab322124ee9a5d8723c9b9df0f7c8071ee8f",
+    "/tmp/litellm-permission-compose-r2-20261025/captures/daswork-native-workbench-a3fdede7-engine-pid-17333393260480148755/capture-21a90160-d695-40b3-9a45-6d5569d316b8/host-observation.signature.json": "53ece1c93de4f433aa8b5e5dfc8b36896cea0e9f82dc25ed0a276520c5a2d95b",
+    "/tmp/litellm-permission-compose-r2-20261025/captures/daswork-native-workbench-a3fdede7-engine-pid-17333393260480148755/capture-21a90160-d695-40b3-9a45-6d5569d316b8/host-census.signature.json": "b6e65e4a60c42522bf2c4c645d3f5a805ca7b33f33039fa78df465b54f70e703",
+    "/tmp/litellm-permission-compose-r2-20261025/captures/daswork-native-workbench-a3fdede7-engine-pid-17333393260480148755/capture-00629693-383c-4538-8747-0be1290ea766/java-worker-topology.json": "ed1699a53858a85c735233d23b2a6b87a37097aacb4a8094733e923d01fb47e3",
+    "/tmp/litellm-permission-compose-r2-20261025/captures/daswork-native-workbench-a3fdede7-engine-pid-17333393260480148755/capture-00629693-383c-4538-8747-0be1290ea766/direct-ingress.json": "bd7b71f5a0952369bdc9b46c6bca813348aaf65d9f16ea936270c76855735e18",
+    "/tmp/litellm-permission-compose-r2-20261025/captures/daswork-native-workbench-a3fdede7-engine-pid-17333393260480148755/capture-00629693-383c-4538-8747-0be1290ea766/host-pid-map.json": "c70610380a253236691859fdebf8421c78011779cb6364faf16d71463215c794",
+    "/tmp/litellm-permission-compose-r2-20261025/captures/daswork-native-workbench-a3fdede7-engine-pid-17333393260480148755/capture-00629693-383c-4538-8747-0be1290ea766/direct-ingress.signature.json": "cd8e17487bbfcc1beb6e6a9784f372d7826e97935c5fd94f46a9011eccb98cbe",
+    "/tmp/litellm-permission-compose-r2-20261025/captures/daswork-native-workbench-a3fdede7-engine-pid-17333393260480148755/capture-00629693-383c-4538-8747-0be1290ea766/host-pid-map.signature.json": "4bec0236527c1f5080a93848261e90b7a770204b43bcbf6966b367b5d3b474b6",
+    "/tmp/litellm-permission-compose-r2-20261025/captures/daswork-native-workbench-a3fdede7-engine-pid-17333393260480148755/capture-00629693-383c-4538-8747-0be1290ea766/capture.json": "32e20cf2c083264695e9712ff07135f6383f9370b7be02c14c397a7d75406f34",
+    "/tmp/litellm-permission-compose-r2-20261025/captures/daswork-native-workbench-a3fdede7-engine-pid-17333393260480148755/capture-00629693-383c-4538-8747-0be1290ea766/collector.log": "ed2ba45b03abd66ea452ae3d557598c4eb1091bf10fb1d9a6f0cafc4a0cd639d",
+    "/tmp/litellm-permission-compose-r2-20261025/captures/daswork-native-workbench-a3fdede7-engine-pid-17333393260480148755/capture-00629693-383c-4538-8747-0be1290ea766/cleanup.json": "c49a969477ae7a7c085d5de44673af3b7425494eb50eeaf58f18448edecbfc74",
+    "/tmp/litellm-permission-compose-r2-20261025/captures/daswork-native-workbench-a3fdede7-engine-pid-17333393260480148755/capture-00629693-383c-4538-8747-0be1290ea766/host-observation.json": "a1cc295b5addc5061e2ab4632d31453489344b6e6f0fe77629410447c6301e27",
+    "/tmp/litellm-permission-compose-r2-20261025/captures/daswork-native-workbench-a3fdede7-engine-pid-17333393260480148755/capture-00629693-383c-4538-8747-0be1290ea766/java-source-receipts.json": "9a97b5ccfe7494b6e13e66cb441365d7f4e2d08555814da79e50151d9424bcc9",
+    "/tmp/litellm-permission-compose-r2-20261025/captures/daswork-native-workbench-a3fdede7-engine-pid-17333393260480148755/capture-00629693-383c-4538-8747-0be1290ea766/host-census.json": "67d77b5857505f0048170d7b02a04f76ee925e3656170debe0d75e68b98e7d41",
+    "/tmp/litellm-permission-compose-r2-20261025/captures/daswork-native-workbench-a3fdede7-engine-pid-17333393260480148755/capture-00629693-383c-4538-8747-0be1290ea766/process-binaries.json": "acff57361a170413231373eb8bf1ab322124ee9a5d8723c9b9df0f7c8071ee8f",
+    "/tmp/litellm-permission-compose-r2-20261025/captures/daswork-native-workbench-a3fdede7-engine-pid-17333393260480148755/capture-00629693-383c-4538-8747-0be1290ea766/host-observation.signature.json": "cceec2b74c40800e42e3f6df869784219c8772ba9c872941701caa5525ccd59f",
+    "/tmp/litellm-permission-compose-r2-20261025/captures/daswork-native-workbench-a3fdede7-engine-pid-17333393260480148755/capture-00629693-383c-4538-8747-0be1290ea766/host-census.signature.json": "544a3aab3dd046464e05509dcdf28af529524cb556fb16aa25f22bacecef8170",
+    "/tmp/litellm-permission-compose-r2-20261025/captures/daswork-native-workbench-a3fdede7-engine-pid-17333393260480148755/capture-6d6678e7-1be0-4673-8c11-6ed97ce1a3cc/java-worker-topology.json": "a17be53a3e7d64f726603f6ecaff70d33307bcf4047a01872842123ddfec7062",
+    "/tmp/litellm-permission-compose-r2-20261025/captures/daswork-native-workbench-a3fdede7-engine-pid-17333393260480148755/capture-6d6678e7-1be0-4673-8c11-6ed97ce1a3cc/direct-ingress.json": "953cd2f9a21976ebd2749de975f71cccc0715434757b57a6ce43b4a2eb0d975c",
+    "/tmp/litellm-permission-compose-r2-20261025/captures/daswork-native-workbench-a3fdede7-engine-pid-17333393260480148755/capture-6d6678e7-1be0-4673-8c11-6ed97ce1a3cc/host-pid-map.json": "ff8837f875ef2054fa99823814ad831ee12f3bfb77909cf33124270f338a8baf",
+    "/tmp/litellm-permission-compose-r2-20261025/captures/daswork-native-workbench-a3fdede7-engine-pid-17333393260480148755/capture-6d6678e7-1be0-4673-8c11-6ed97ce1a3cc/direct-ingress.signature.json": "98d881d72bb6cdfbb9420e3e8f299894d66cfb02e7260ece2b27798e94c77a68",
+    "/tmp/litellm-permission-compose-r2-20261025/captures/daswork-native-workbench-a3fdede7-engine-pid-17333393260480148755/capture-6d6678e7-1be0-4673-8c11-6ed97ce1a3cc/host-pid-map.signature.json": "588daf40b46ea3930f7d8c95687ff325f4328fcc4218940630b2a937ff1a50b7",
+    "/tmp/litellm-permission-compose-r2-20261025/captures/daswork-native-workbench-a3fdede7-engine-pid-17333393260480148755/capture-6d6678e7-1be0-4673-8c11-6ed97ce1a3cc/capture.json": "cdf8698b0748fb7de6e4288a34bfe1a748b72fe1210d2a0e8c2d520135c16425",
+    "/tmp/litellm-permission-compose-r2-20261025/captures/daswork-native-workbench-a3fdede7-engine-pid-17333393260480148755/capture-6d6678e7-1be0-4673-8c11-6ed97ce1a3cc/collector.log": "ecd6a199e8dda7757b5221e2d6424c63b78cb56bdc4b6f167b4e340ea867eeb0",
+    "/tmp/litellm-permission-compose-r2-20261025/captures/daswork-native-workbench-a3fdede7-engine-pid-17333393260480148755/capture-6d6678e7-1be0-4673-8c11-6ed97ce1a3cc/cleanup.json": "f141c765487a8043042473fa0247f5d42cc0336f3d5f292f66d02eb3b20094a6",
+    "/tmp/litellm-permission-compose-r2-20261025/captures/daswork-native-workbench-a3fdede7-engine-pid-17333393260480148755/capture-6d6678e7-1be0-4673-8c11-6ed97ce1a3cc/host-observation.json": "e93bba7514bd37058fb5a947905c18f76a147e7e9eb8ba526496b4283ba561bb",
+    "/tmp/litellm-permission-compose-r2-20261025/captures/daswork-native-workbench-a3fdede7-engine-pid-17333393260480148755/capture-6d6678e7-1be0-4673-8c11-6ed97ce1a3cc/java-source-receipts.json": "b28873c34dbab2e8dcfa2b254e7ac8029299c2ba651fa343e7811b1a6f7d650e",
+    "/tmp/litellm-permission-compose-r2-20261025/captures/daswork-native-workbench-a3fdede7-engine-pid-17333393260480148755/capture-6d6678e7-1be0-4673-8c11-6ed97ce1a3cc/host-census.json": "5580c3748564c9c2a9ddb46a8fce1c643e065c3f239004be08ed2667a9a00f9e",
+    "/tmp/litellm-permission-compose-r2-20261025/captures/daswork-native-workbench-a3fdede7-engine-pid-17333393260480148755/capture-6d6678e7-1be0-4673-8c11-6ed97ce1a3cc/process-binaries.json": "acff57361a170413231373eb8bf1ab322124ee9a5d8723c9b9df0f7c8071ee8f",
+    "/tmp/litellm-permission-compose-r2-20261025/captures/daswork-native-workbench-a3fdede7-engine-pid-17333393260480148755/capture-6d6678e7-1be0-4673-8c11-6ed97ce1a3cc/host-observation.signature.json": "18f4316dcc44fb5aab9a440595c31b628d66d181fa1c100d4ab2a8747edca4a9",
+    "/tmp/litellm-permission-compose-r2-20261025/captures/daswork-native-workbench-a3fdede7-engine-pid-17333393260480148755/capture-6d6678e7-1be0-4673-8c11-6ed97ce1a3cc/host-census.signature.json": "631aeda3c5fab597077b58a8429c7cf496635913182f36c1ddd7b9beb1f3634e",
+    "/tmp/litellm-permission-compose-r3-20261025/native-diagnostic-workbench-employee-node.json": "ae70d53ba4d8d8af4406d7f51d3cb5311a6ef7b34b84871899e63fe942d0a5b6",
+    "/tmp/litellm-permission-compose-r3-20261025/native-diagnostic-workbench-employee-node.log": "266d4efcc4d83c3a07aa6ae468856e4a227dcc57daa6a1532da4c909ef706ccf",
+    "/tmp/litellm-permission-compose-r3-20261025/native-diagnostic-workbench-employee-cleanup.json": "95faf9df4b0c7cc89d6e463d7441f77c0ab81926ef9d99dee79484847dd3c15c",
+    "/tmp/litellm-permission-compose-r3-20261025/NativeDiagnosticWorkbenchEmployee$HttpConfiguration.class": "2c6bfa2648502bb3b1c15e8981e0d35810e1330185a069ceb08350f53912827c",
+    "/tmp/litellm-permission-compose-r3-20261025/before-containers.json": "cc4a5d3f198014cc47059886ba12b3b192e5b8b581fc05925c5a37ee9092da7e",
+    "/tmp/litellm-permission-compose-r3-20261025/native-diagnostic-workbench-employee-chat-node.json": "985b5db88b2597bc2897827d9648e20868b48ae1534b09ac53286cddae0429fc",
+    "/tmp/litellm-permission-compose-r3-20261025/TEST-org.dromara.web.enterprise.gateway.NativeDiagnosticWorkbenchIT.xml": "282772b7dbc58cbfa284cb03a4a72cdfef43fb3da07b0ebbac55998365d60383",
+    "/tmp/litellm-permission-compose-r3-20261025/source-sha256.json": "01bf4c2d4a52676ab6c519ebfe32d54546dccc69a0f697532e31c2baa1af9027",
+    "/tmp/litellm-permission-compose-r3-20261025/cleanup.json": "c6ddf20fbf022bd96571ba37532937ccaf1020fba415dad799cf7a71e099e928",
+    "/tmp/litellm-permission-compose-r3-20261025/java.log": "1d978e56849fbd3ee75b39d3f267292d17158dc98c04f494a5c01118ac5b2d9d",
+    "/tmp/litellm-permission-compose-r3-20261025/NativeDiagnosticWorkbenchEmployee$1.class": "c531dbaca76a93a7bc02df84337ed1aa4072a0e248be4915bcc517af59301123",
+    "/tmp/litellm-permission-compose-r3-20261025/desktop-build-sha256.json": "25bf262d6ae141485c848bcc0eff83655790206f5421ae78b27bac4b72334b2b",
+    "/tmp/litellm-permission-compose-r3-20261025/NativeDiagnosticWorkbenchEmployee$3.class": "20c65b88e7dc5dbf294c1eb5065f63236c5e8cd7a7fda99ce2a685a17f9ca661",
+    "/tmp/litellm-permission-compose-r3-20261025/native-diagnostic-workbench-employee-chat-node.log": "985b5db88b2597bc2897827d9648e20868b48ae1534b09ac53286cddae0429fc",
+    "/tmp/litellm-permission-compose-r3-20261025/NativeDiagnosticWorkbenchEmployee.class": "767c5023eb4dffd06ef59bac40d63ddff4c5b5da23b1c3a7d11d5c7296edaa73",
+    "/tmp/litellm-permission-compose-r3-20261025/NativeDiagnosticWorkbenchEmployee$4.class": "310fe230471a919cafea9ac198a585a02e3c34a6b824365e65c4f829b4afb35f",
+    "/tmp/litellm-permission-compose-r3-20261025/TEST-org.dromara.web.enterprise.model.NativeModelPermissionProjectionTest.xml": "da6c5cf4b5a96278a1f3bd6c7061c52d9ba3ac395434d4f7ed2fb8e5216aeec1",
+    "/tmp/litellm-permission-compose-r3-20261025/desktop-build.log": "cbc99faae6e31badf79b62e8019aadc363484bb2964aef8cbd17ca9a63d71394",
+    "/tmp/litellm-permission-compose-r3-20261025/native-diagnostic-workbench-employee.json": "4b7e4fce76cb6832bda1e83496e67e965fdb7f1c16a61792f6addff29034f299",
+    "/tmp/litellm-permission-compose-r3-20261025/compiled-sha256.json": "f5b119979dda11f95716a3cb7f9e5cbbbbb0f4ec3a3b167f1d92388a69326a0b",
+    "/tmp/litellm-permission-compose-r3-20261025/NativeDiagnosticWorkbenchEmployee$2.class": "0ccb52337553b1e06ab45d4cecb8ff646b86e5521a16d52f32b62389bdbcff1b",
+    "/tmp/litellm-permission-compose-r3-20261025/captures/daswork-native-workbench-6dcb0a95-engine-pid-13604118831736643814/capture-7f45b8b4-e46a-47e8-9827-3d0496f43488/java-worker-topology.json": "676d5701cb0465f3f2aeaf593d5b74fe835c9a4f2df7852e5ea56bd435bdb7e5",
+    "/tmp/litellm-permission-compose-r3-20261025/captures/daswork-native-workbench-6dcb0a95-engine-pid-13604118831736643814/capture-7f45b8b4-e46a-47e8-9827-3d0496f43488/direct-ingress.json": "1e4c584d92d52bfc75ff7815f51e84f3f1a6e0b604b5e862fa92b330160ddd5e",
+    "/tmp/litellm-permission-compose-r3-20261025/captures/daswork-native-workbench-6dcb0a95-engine-pid-13604118831736643814/capture-7f45b8b4-e46a-47e8-9827-3d0496f43488/host-pid-map.json": "7e410a4d6d69645aee538371be97317a9c85986e20c0e9d99ec980044bf778b6",
+    "/tmp/litellm-permission-compose-r3-20261025/captures/daswork-native-workbench-6dcb0a95-engine-pid-13604118831736643814/capture-7f45b8b4-e46a-47e8-9827-3d0496f43488/direct-ingress.signature.json": "8a916cae009b88e6e1c22e61b11a8ac491b495947d7cf2baad4369f21faf2eb4",
+    "/tmp/litellm-permission-compose-r3-20261025/captures/daswork-native-workbench-6dcb0a95-engine-pid-13604118831736643814/capture-7f45b8b4-e46a-47e8-9827-3d0496f43488/host-pid-map.signature.json": "cf37933c72aec36ca0b1620febe244e2ed0a1dc230543877461984b0feeff66c",
+    "/tmp/litellm-permission-compose-r3-20261025/captures/daswork-native-workbench-6dcb0a95-engine-pid-13604118831736643814/capture-7f45b8b4-e46a-47e8-9827-3d0496f43488/capture.json": "08d8ea942c6678378457c80ed37f4a925ab0bd67b2f2cfb5a08b6c64051fa868",
+    "/tmp/litellm-permission-compose-r3-20261025/captures/daswork-native-workbench-6dcb0a95-engine-pid-13604118831736643814/capture-7f45b8b4-e46a-47e8-9827-3d0496f43488/collector.log": "924fd2cd4728fbd83dde4e06769652398a0b06b928ecbd963349311b127d1ce8",
+    "/tmp/litellm-permission-compose-r3-20261025/captures/daswork-native-workbench-6dcb0a95-engine-pid-13604118831736643814/capture-7f45b8b4-e46a-47e8-9827-3d0496f43488/cleanup.json": "b8418e46f109c2f2700afacee5920d43b7e7878e2a1023bf76f04ad8c0c25c2b",
+    "/tmp/litellm-permission-compose-r3-20261025/captures/daswork-native-workbench-6dcb0a95-engine-pid-13604118831736643814/capture-7f45b8b4-e46a-47e8-9827-3d0496f43488/host-observation.json": "8a42cb6e812dcd151d5ac273de885ee604133887a30209189da754731a86b110",
+    "/tmp/litellm-permission-compose-r3-20261025/captures/daswork-native-workbench-6dcb0a95-engine-pid-13604118831736643814/capture-7f45b8b4-e46a-47e8-9827-3d0496f43488/java-source-receipts.json": "8aa59b61a902d3e8ba7c997c10e14cf2a23c8b0fbf547126dcb2553605d40deb",
+    "/tmp/litellm-permission-compose-r3-20261025/captures/daswork-native-workbench-6dcb0a95-engine-pid-13604118831736643814/capture-7f45b8b4-e46a-47e8-9827-3d0496f43488/host-census.json": "6d8e9635ace81b903028aaf9c9e1e3653eb8723bffd43315fd2475f6d82dad01",
+    "/tmp/litellm-permission-compose-r3-20261025/captures/daswork-native-workbench-6dcb0a95-engine-pid-13604118831736643814/capture-7f45b8b4-e46a-47e8-9827-3d0496f43488/process-binaries.json": "7ce16224716a603e14d0d72025e598da2b119989ef11c87cd856dc391f9d13e0",
+    "/tmp/litellm-permission-compose-r3-20261025/captures/daswork-native-workbench-6dcb0a95-engine-pid-13604118831736643814/capture-7f45b8b4-e46a-47e8-9827-3d0496f43488/host-observation.signature.json": "c170fc75b2a6081f1ad983ab47a54c4ae82e45d925622b6dd5de3bafa3530efa",
+    "/tmp/litellm-permission-compose-r3-20261025/captures/daswork-native-workbench-6dcb0a95-engine-pid-13604118831736643814/capture-7f45b8b4-e46a-47e8-9827-3d0496f43488/host-census.signature.json": "bca389e0da603682ff937c428c5877f05b70767e1b453807b83d7cd2742f93f9",
+    "/tmp/litellm-permission-compose-r3-20261025/captures/daswork-native-workbench-6dcb0a95-engine-pid-13604118831736643814/capture-5cd6c68d-4692-43a1-bfea-3afa26caa963/java-worker-topology.json": "8823719c13a5571f38ddc36f43b3f2d77675abc64ed751dc36dbe498e2e8c70b",
+    "/tmp/litellm-permission-compose-r3-20261025/captures/daswork-native-workbench-6dcb0a95-engine-pid-13604118831736643814/capture-5cd6c68d-4692-43a1-bfea-3afa26caa963/direct-ingress.json": "636ffadc135a5fce50a5b110a0d4cc18ad498fa961afcc11c3507c9c216847c2",
+    "/tmp/litellm-permission-compose-r3-20261025/captures/daswork-native-workbench-6dcb0a95-engine-pid-13604118831736643814/capture-5cd6c68d-4692-43a1-bfea-3afa26caa963/host-pid-map.json": "45cf7a0c3cc44e72998ab973a4d0fc3e59b3d831d47df2a009f1c99450477dea",
+    "/tmp/litellm-permission-compose-r3-20261025/captures/daswork-native-workbench-6dcb0a95-engine-pid-13604118831736643814/capture-5cd6c68d-4692-43a1-bfea-3afa26caa963/direct-ingress.signature.json": "83c4a3b4ee4fca9bfb22a111703290cc5739c7eb803e16a270c21be38fc8ce88",
+    "/tmp/litellm-permission-compose-r3-20261025/captures/daswork-native-workbench-6dcb0a95-engine-pid-13604118831736643814/capture-5cd6c68d-4692-43a1-bfea-3afa26caa963/host-pid-map.signature.json": "802b2c998fde2f9d4fae9d37b26a8f70f0c021d28228260818c1f8407f7c326f",
+    "/tmp/litellm-permission-compose-r3-20261025/captures/daswork-native-workbench-6dcb0a95-engine-pid-13604118831736643814/capture-5cd6c68d-4692-43a1-bfea-3afa26caa963/capture.json": "d10a13fd69b135c8bae259e007a33cb4d6697646a430aff43c10707b42ceac40",
+    "/tmp/litellm-permission-compose-r3-20261025/captures/daswork-native-workbench-6dcb0a95-engine-pid-13604118831736643814/capture-5cd6c68d-4692-43a1-bfea-3afa26caa963/collector.log": "63830ac1595fb82c00c8022a6e8529ff0dacb899a49e90aa8884bc340aef5536",
+    "/tmp/litellm-permission-compose-r3-20261025/captures/daswork-native-workbench-6dcb0a95-engine-pid-13604118831736643814/capture-5cd6c68d-4692-43a1-bfea-3afa26caa963/cleanup.json": "d0a824dea07744d72b01515685820038a037f96b036c8e6e9c66a5e210c5c656",
+    "/tmp/litellm-permission-compose-r3-20261025/captures/daswork-native-workbench-6dcb0a95-engine-pid-13604118831736643814/capture-5cd6c68d-4692-43a1-bfea-3afa26caa963/host-observation.json": "6cb2d0bd5d708667fbf0fd4ff0da40aa3a5aa3b29fe14fef4b87c448db067b97",
+    "/tmp/litellm-permission-compose-r3-20261025/captures/daswork-native-workbench-6dcb0a95-engine-pid-13604118831736643814/capture-5cd6c68d-4692-43a1-bfea-3afa26caa963/java-source-receipts.json": "b5ec6994184e304fac266e6290006a522e5f7bd274101b06677f237b26659146",
+    "/tmp/litellm-permission-compose-r3-20261025/captures/daswork-native-workbench-6dcb0a95-engine-pid-13604118831736643814/capture-5cd6c68d-4692-43a1-bfea-3afa26caa963/host-census.json": "01daad293aa8d27797e8a079cea6e56968cd0361e09ff4b5fc20ee277509da61",
+    "/tmp/litellm-permission-compose-r3-20261025/captures/daswork-native-workbench-6dcb0a95-engine-pid-13604118831736643814/capture-5cd6c68d-4692-43a1-bfea-3afa26caa963/process-binaries.json": "7ce16224716a603e14d0d72025e598da2b119989ef11c87cd856dc391f9d13e0",
+    "/tmp/litellm-permission-compose-r3-20261025/captures/daswork-native-workbench-6dcb0a95-engine-pid-13604118831736643814/capture-5cd6c68d-4692-43a1-bfea-3afa26caa963/host-observation.signature.json": "03a4248bd0f30e01d278fd026d94c8de72dcc7ec31a1768cc468947521bfae6b",
+    "/tmp/litellm-permission-compose-r3-20261025/captures/daswork-native-workbench-6dcb0a95-engine-pid-13604118831736643814/capture-5cd6c68d-4692-43a1-bfea-3afa26caa963/host-census.signature.json": "30bb88ef51f84cdadb352329bd395d7c67f028cbdae31a11715765474246da75",
+    "/tmp/litellm-permission-compose-r3-20261025/captures/daswork-native-workbench-6dcb0a95-engine-pid-13604118831736643814/input/trust.json": "827418aed84bc0a65d6c1033efaa02f33dfb972d5c17110ba9adfed9545c86f7",
+    "/tmp/litellm-permission-compose-r3-20261025/captures/daswork-native-workbench-6dcb0a95-engine-pid-13604118831736643814/input/host.json": "38b5482055660de2be2a15612bcea36e9263009c065072e55d7a932b3f4ee22e",
+    "/tmp/litellm-permission-compose-r3-20261025/captures/daswork-native-workbench-6dcb0a95-engine-pid-13604118831736643814/input/route.json": "86971d3bbb599b87cabdbacb1fabd9bb5667ab2b7b20225455390f4de5950afe",
+    "/tmp/litellm-permission-compose-r3-20261025/captures/daswork-native-workbench-6dcb0a95-engine-pid-13604118831736643814/input/fleet.json": "39ef5ac1f325b247c7c2c050b68a3e166945292f8983904194ab9734d17ec5cf",
+    "/tmp/litellm-permission-compose-r3-20261025/captures/daswork-native-workbench-6dcb0a95-engine-pid-13604118831736643814/input/worker-channels.json": "493d6be4645a367ebd11ea70ccad0eb2786977aedb7d840b854fbf235c0dd89a",
+    "/tmp/litellm-permission-compose-r3-20261025/captures/daswork-native-workbench-6dcb0a95-engine-pid-13604118831736643814/capture-af12951c-740b-47ab-afa9-5b37f55abda7/java-worker-topology.json": "faaa030404c8dcd6b5ef25ea039615b4579f6a34006d97dad1c0bf86a71805bc",
+    "/tmp/litellm-permission-compose-r3-20261025/captures/daswork-native-workbench-6dcb0a95-engine-pid-13604118831736643814/capture-af12951c-740b-47ab-afa9-5b37f55abda7/direct-ingress.json": "0a821ccffe0b32ebc08fe4aef763e7b1bb70e929ba300988429d8e1d54c9ba03",
+    "/tmp/litellm-permission-compose-r3-20261025/captures/daswork-native-workbench-6dcb0a95-engine-pid-13604118831736643814/capture-af12951c-740b-47ab-afa9-5b37f55abda7/host-pid-map.json": "1c0186b123c172802903abd0676354fa5a485d4c86af3bab97a555641331b1bc",
+    "/tmp/litellm-permission-compose-r3-20261025/captures/daswork-native-workbench-6dcb0a95-engine-pid-13604118831736643814/capture-af12951c-740b-47ab-afa9-5b37f55abda7/direct-ingress.signature.json": "7689cc66a7e45d2a815f9dad82c736fe85b55f28acf7d159a43396b5c4f19280",
+    "/tmp/litellm-permission-compose-r3-20261025/captures/daswork-native-workbench-6dcb0a95-engine-pid-13604118831736643814/capture-af12951c-740b-47ab-afa9-5b37f55abda7/host-pid-map.signature.json": "521ea9d0ecebd4ea7c7c8386c3a6542d715c217e29b68b7abe3c601b908da241",
+    "/tmp/litellm-permission-compose-r3-20261025/captures/daswork-native-workbench-6dcb0a95-engine-pid-13604118831736643814/capture-af12951c-740b-47ab-afa9-5b37f55abda7/capture.json": "bb1a2c9cfeb97d3e9321d7b96e32bad6b3d585827cc4a21a230440f181ec5b1e",
+    "/tmp/litellm-permission-compose-r3-20261025/captures/daswork-native-workbench-6dcb0a95-engine-pid-13604118831736643814/capture-af12951c-740b-47ab-afa9-5b37f55abda7/collector.log": "0829142307e9e05abeb16618a33ebee2359fd8757f77564da5ac9694da5a3925",
+    "/tmp/litellm-permission-compose-r3-20261025/captures/daswork-native-workbench-6dcb0a95-engine-pid-13604118831736643814/capture-af12951c-740b-47ab-afa9-5b37f55abda7/cleanup.json": "8cd975f9d4ea45cc2dff9193ce7d85d9ae325ee2c788c105c4d3ad030200b31a",
+    "/tmp/litellm-permission-compose-r3-20261025/captures/daswork-native-workbench-6dcb0a95-engine-pid-13604118831736643814/capture-af12951c-740b-47ab-afa9-5b37f55abda7/host-observation.json": "078ca7f522c507dd52cdd0b7c78e6cd12f2488085699130b6c42f23284c20f70",
+    "/tmp/litellm-permission-compose-r3-20261025/captures/daswork-native-workbench-6dcb0a95-engine-pid-13604118831736643814/capture-af12951c-740b-47ab-afa9-5b37f55abda7/java-source-receipts.json": "89dbbef30517dead05edf338b4af7619686906e16684865728127e6c2e60c8e1",
+    "/tmp/litellm-permission-compose-r3-20261025/captures/daswork-native-workbench-6dcb0a95-engine-pid-13604118831736643814/capture-af12951c-740b-47ab-afa9-5b37f55abda7/host-census.json": "3cdb8f875f86ef6ef358e27f6d0ce1c0d097d55a0b55505a238f665e8e459bed",
+    "/tmp/litellm-permission-compose-r3-20261025/captures/daswork-native-workbench-6dcb0a95-engine-pid-13604118831736643814/capture-af12951c-740b-47ab-afa9-5b37f55abda7/process-binaries.json": "7ce16224716a603e14d0d72025e598da2b119989ef11c87cd856dc391f9d13e0",
+    "/tmp/litellm-permission-compose-r3-20261025/captures/daswork-native-workbench-6dcb0a95-engine-pid-13604118831736643814/capture-af12951c-740b-47ab-afa9-5b37f55abda7/host-observation.signature.json": "6dbb2bc3202c95ad9f32da68af73748de13eb85fbbfe4e351e4a184180255b47",
+    "/tmp/litellm-permission-compose-r3-20261025/captures/daswork-native-workbench-6dcb0a95-engine-pid-13604118831736643814/capture-af12951c-740b-47ab-afa9-5b37f55abda7/host-census.signature.json": "8c50a8c2278eb68632644d13ec36e42d6d8c05a5fab0e4f7ea1cb02a7d9b7dfa",
+    "/tmp/litellm-permission-compose-r3-20261025/captures/daswork-native-workbench-6dcb0a95-engine-pid-13604118831736643814/capture-ebc6d7e2-da70-49d3-8be3-2bfcfa79d885/java-worker-topology.json": "5d3716c299de845ed4cdbfb2e36987f17e89a93270a7b9f10420d1f662d1d67f",
+    "/tmp/litellm-permission-compose-r3-20261025/captures/daswork-native-workbench-6dcb0a95-engine-pid-13604118831736643814/capture-ebc6d7e2-da70-49d3-8be3-2bfcfa79d885/direct-ingress.json": "0860392779904b776c9044f56eec7804328e3f1411aca18d2e8769b70f93546c",
+    "/tmp/litellm-permission-compose-r3-20261025/captures/daswork-native-workbench-6dcb0a95-engine-pid-13604118831736643814/capture-ebc6d7e2-da70-49d3-8be3-2bfcfa79d885/host-pid-map.json": "5d160cdaa84228f93a01d7399272ad52d394db8115ac8916a662b1ea1ec7bdf3",
+    "/tmp/litellm-permission-compose-r3-20261025/captures/daswork-native-workbench-6dcb0a95-engine-pid-13604118831736643814/capture-ebc6d7e2-da70-49d3-8be3-2bfcfa79d885/direct-ingress.signature.json": "42b6546fa410028b7d9ccb30d67d1c01ebab7107b38fc20a54d06deb7de23f11",
+    "/tmp/litellm-permission-compose-r3-20261025/captures/daswork-native-workbench-6dcb0a95-engine-pid-13604118831736643814/capture-ebc6d7e2-da70-49d3-8be3-2bfcfa79d885/host-pid-map.signature.json": "bb4c8353f2c4a302e9802c8519a44784f1d9e1b14ff0d1897eee2a8c54320209",
+    "/tmp/litellm-permission-compose-r3-20261025/captures/daswork-native-workbench-6dcb0a95-engine-pid-13604118831736643814/capture-ebc6d7e2-da70-49d3-8be3-2bfcfa79d885/capture.json": "c818ce22f6b0366fbf7506a8d6a620822d9a4ebe6172c5feeb775efb0d447eeb",
+    "/tmp/litellm-permission-compose-r3-20261025/captures/daswork-native-workbench-6dcb0a95-engine-pid-13604118831736643814/capture-ebc6d7e2-da70-49d3-8be3-2bfcfa79d885/collector.log": "8023e14dda8c5fa5e693ba0b2129c65823756c7095cb3f34f1632ecee06052fc",
+    "/tmp/litellm-permission-compose-r3-20261025/captures/daswork-native-workbench-6dcb0a95-engine-pid-13604118831736643814/capture-ebc6d7e2-da70-49d3-8be3-2bfcfa79d885/cleanup.json": "91eed449e0b27f0d20c15d85428406b48611a620f8c257bed3a61796483c0077",
+    "/tmp/litellm-permission-compose-r3-20261025/captures/daswork-native-workbench-6dcb0a95-engine-pid-13604118831736643814/capture-ebc6d7e2-da70-49d3-8be3-2bfcfa79d885/host-observation.json": "79ecd8a969be7941909066524e41209589d47cf62e7e9ac9888487cf955a9427",
+    "/tmp/litellm-permission-compose-r3-20261025/captures/daswork-native-workbench-6dcb0a95-engine-pid-13604118831736643814/capture-ebc6d7e2-da70-49d3-8be3-2bfcfa79d885/java-source-receipts.json": "fd868147ed63f9e0765cafdd018263a9906e149150310c1f7dfec9c210cc23fd",
+    "/tmp/litellm-permission-compose-r3-20261025/captures/daswork-native-workbench-6dcb0a95-engine-pid-13604118831736643814/capture-ebc6d7e2-da70-49d3-8be3-2bfcfa79d885/host-census.json": "017e298f7beeedbaa9e1899c7caf1c41745d10e38498e89d81c8b0a76b32039e",
+    "/tmp/litellm-permission-compose-r3-20261025/captures/daswork-native-workbench-6dcb0a95-engine-pid-13604118831736643814/capture-ebc6d7e2-da70-49d3-8be3-2bfcfa79d885/process-binaries.json": "7ce16224716a603e14d0d72025e598da2b119989ef11c87cd856dc391f9d13e0",
+    "/tmp/litellm-permission-compose-r3-20261025/captures/daswork-native-workbench-6dcb0a95-engine-pid-13604118831736643814/capture-ebc6d7e2-da70-49d3-8be3-2bfcfa79d885/host-observation.signature.json": "81f8c7bfabc3470a9775d223f7a4cb7392b86db730a01d4f8a82723052051394",
+    "/tmp/litellm-permission-compose-r3-20261025/captures/daswork-native-workbench-6dcb0a95-engine-pid-13604118831736643814/capture-ebc6d7e2-da70-49d3-8be3-2bfcfa79d885/host-census.signature.json": "037f8863783af448e72b7f5319fdba623421894448acf5b1a2193e37a5a3b4d0",
+    "/tmp/litellm-permission-compose-r3-20261025/captures/daswork-native-workbench-6dcb0a95-engine-pid-13604118831736643814/capture-ed44bcc8-128c-4949-b4d1-4d727513cb00/java-worker-topology.json": "df3cd5a34fe7ce100fd49ee0e93468bbed4deb52c80c0420d9460f9f21656c1e",
+    "/tmp/litellm-permission-compose-r3-20261025/captures/daswork-native-workbench-6dcb0a95-engine-pid-13604118831736643814/capture-ed44bcc8-128c-4949-b4d1-4d727513cb00/direct-ingress.json": "0d7834dd32cb1fc38627da3f06abc046eaa63716937a4412d45e18b5d0c9117c",
+    "/tmp/litellm-permission-compose-r3-20261025/captures/daswork-native-workbench-6dcb0a95-engine-pid-13604118831736643814/capture-ed44bcc8-128c-4949-b4d1-4d727513cb00/host-pid-map.json": "b88ec864d7d9e1f208e0ff6a8da0fa1745888e5d4485093dffb87f1b78a10a75",
+    "/tmp/litellm-permission-compose-r3-20261025/captures/daswork-native-workbench-6dcb0a95-engine-pid-13604118831736643814/capture-ed44bcc8-128c-4949-b4d1-4d727513cb00/direct-ingress.signature.json": "1a7a2cfe66c6910f3e072c6d5bb07505b5d69a08d37ea40a90477feb8b31bbe0",
+    "/tmp/litellm-permission-compose-r3-20261025/captures/daswork-native-workbench-6dcb0a95-engine-pid-13604118831736643814/capture-ed44bcc8-128c-4949-b4d1-4d727513cb00/host-pid-map.signature.json": "90902242b1e84489ee8ea4d182a02afb94176abd9aa3fac7faa4e8127e72108a",
+    "/tmp/litellm-permission-compose-r3-20261025/captures/daswork-native-workbench-6dcb0a95-engine-pid-13604118831736643814/capture-ed44bcc8-128c-4949-b4d1-4d727513cb00/capture.json": "f2c871db75371e5c3684fd7c9cd1e453b2cd72d992df2a386368afc85ec604fe",
+    "/tmp/litellm-permission-compose-r3-20261025/captures/daswork-native-workbench-6dcb0a95-engine-pid-13604118831736643814/capture-ed44bcc8-128c-4949-b4d1-4d727513cb00/collector.log": "525f5dced94eba952b16693291c17beb6b700dcfaed8af68901742b952d663d8",
+    "/tmp/litellm-permission-compose-r3-20261025/captures/daswork-native-workbench-6dcb0a95-engine-pid-13604118831736643814/capture-ed44bcc8-128c-4949-b4d1-4d727513cb00/cleanup.json": "2a361a76b79f6fb1e1a99094e453008c7dea99ba6610cadb0227e583241055b8",
+    "/tmp/litellm-permission-compose-r3-20261025/captures/daswork-native-workbench-6dcb0a95-engine-pid-13604118831736643814/capture-ed44bcc8-128c-4949-b4d1-4d727513cb00/host-observation.json": "7debee34ae5f317b253de7599606020f2d524dacc2d9342e4ad5d95b861a2b21",
+    "/tmp/litellm-permission-compose-r3-20261025/captures/daswork-native-workbench-6dcb0a95-engine-pid-13604118831736643814/capture-ed44bcc8-128c-4949-b4d1-4d727513cb00/java-source-receipts.json": "c83506bec47af9cfa5ca699790b9bf2470f3744d7bd48051647309534705422a",
+    "/tmp/litellm-permission-compose-r3-20261025/captures/daswork-native-workbench-6dcb0a95-engine-pid-13604118831736643814/capture-ed44bcc8-128c-4949-b4d1-4d727513cb00/host-census.json": "0e85b7fecddd07d5dda0ba2b6adac177d4ad30f1e4ef319090e91d5f36073f56",
+    "/tmp/litellm-permission-compose-r3-20261025/captures/daswork-native-workbench-6dcb0a95-engine-pid-13604118831736643814/capture-ed44bcc8-128c-4949-b4d1-4d727513cb00/process-binaries.json": "7ce16224716a603e14d0d72025e598da2b119989ef11c87cd856dc391f9d13e0",
+    "/tmp/litellm-permission-compose-r3-20261025/captures/daswork-native-workbench-6dcb0a95-engine-pid-13604118831736643814/capture-ed44bcc8-128c-4949-b4d1-4d727513cb00/host-observation.signature.json": "714b8cf933b0497f7d7537e618fcace5963e56b795924febd897203964dbd820",
+    "/tmp/litellm-permission-compose-r3-20261025/captures/daswork-native-workbench-6dcb0a95-engine-pid-13604118831736643814/capture-ed44bcc8-128c-4949-b4d1-4d727513cb00/host-census.signature.json": "cc7071e9d47d7919699e172093f9a2b23cbe4deb586c044acb24edcc0808e235",
+    "/tmp/litellm-permission-compose-r3-20261025/captures/daswork-native-workbench-6dcb0a95-engine-pid-13604118831736643814/capture-5805989c-9bc2-408f-adfa-6565ee8b4669/cleanup.json": "e67f000ca60c9415e6337782f2a2657bd4d5edf882a0155c022637f82618ca98",
+    "/tmp/litellm-permission-compose-r3-20261025/captures/daswork-native-workbench-6dcb0a95-engine-pid-13604118831736643814/capture-5805989c-9bc2-408f-adfa-6565ee8b4669/host-observation.json": "ffcf81665415610a9192fafe768603b27ebd9902d8fad2594a41339f7a02ee90",
+    "/tmp/litellm-permission-compose-r3-20261025/captures/daswork-native-workbench-6dcb0a95-engine-pid-13604118831736643814/capture-3df4009c-8f73-443b-bc64-2fb9ed8fa008/java-worker-topology.json": "458bd5dd22ff47d8c85f16a9c99f7d796565a66bf1435f6126c7f3235223f083",
+    "/tmp/litellm-permission-compose-r3-20261025/captures/daswork-native-workbench-6dcb0a95-engine-pid-13604118831736643814/capture-3df4009c-8f73-443b-bc64-2fb9ed8fa008/direct-ingress.json": "2a765c6f14ddd581a26216583095e53e37aa2fb4044aa18da8ee28955c521c79",
+    "/tmp/litellm-permission-compose-r3-20261025/captures/daswork-native-workbench-6dcb0a95-engine-pid-13604118831736643814/capture-3df4009c-8f73-443b-bc64-2fb9ed8fa008/host-pid-map.json": "4e571e22a495c16bfce23577da0b2df8ef418783c830b9d77f0006762c8d1cab",
+    "/tmp/litellm-permission-compose-r3-20261025/captures/daswork-native-workbench-6dcb0a95-engine-pid-13604118831736643814/capture-3df4009c-8f73-443b-bc64-2fb9ed8fa008/direct-ingress.signature.json": "05275bae21fef0b51ffa761c0ee2a7e109c53a805d336b3a5454eb63c80db866",
+    "/tmp/litellm-permission-compose-r3-20261025/captures/daswork-native-workbench-6dcb0a95-engine-pid-13604118831736643814/capture-3df4009c-8f73-443b-bc64-2fb9ed8fa008/host-pid-map.signature.json": "a9b9a3b574d24d067f34de1b6a2246470ad996c9a0faf104ca87d5aadeb898c1",
+    "/tmp/litellm-permission-compose-r3-20261025/captures/daswork-native-workbench-6dcb0a95-engine-pid-13604118831736643814/capture-3df4009c-8f73-443b-bc64-2fb9ed8fa008/capture.json": "e9353c6c479d7eb17c9b39b96685ada76703f23fa0609e7af930ab01b47b473c",
+    "/tmp/litellm-permission-compose-r3-20261025/captures/daswork-native-workbench-6dcb0a95-engine-pid-13604118831736643814/capture-3df4009c-8f73-443b-bc64-2fb9ed8fa008/collector.log": "7d1282954358667e2bf2fb4c557afd3802aa98a0f8b163268a9cf37caf0314e7",
+    "/tmp/litellm-permission-compose-r3-20261025/captures/daswork-native-workbench-6dcb0a95-engine-pid-13604118831736643814/capture-3df4009c-8f73-443b-bc64-2fb9ed8fa008/cleanup.json": "74e4b1a97d3ffcd56ff597d7bba2658de700965892f69371149d5b1f6e10f98f",
+    "/tmp/litellm-permission-compose-r3-20261025/captures/daswork-native-workbench-6dcb0a95-engine-pid-13604118831736643814/capture-3df4009c-8f73-443b-bc64-2fb9ed8fa008/host-observation.json": "232b766bbb35f08a421fa082edd495b70f3152fc97cc123f7c40e4ac13c0a096",
+    "/tmp/litellm-permission-compose-r3-20261025/captures/daswork-native-workbench-6dcb0a95-engine-pid-13604118831736643814/capture-3df4009c-8f73-443b-bc64-2fb9ed8fa008/java-source-receipts.json": "92bf41a0b09d105011804be60c6a5ad793a8e28b5b0ecac293d5c2421962042a",
+    "/tmp/litellm-permission-compose-r3-20261025/captures/daswork-native-workbench-6dcb0a95-engine-pid-13604118831736643814/capture-3df4009c-8f73-443b-bc64-2fb9ed8fa008/host-census.json": "e6f95fc147555aec6cb848d945d80686622f4551fcc948719c07939afab29eca",
+    "/tmp/litellm-permission-compose-r3-20261025/captures/daswork-native-workbench-6dcb0a95-engine-pid-13604118831736643814/capture-3df4009c-8f73-443b-bc64-2fb9ed8fa008/process-binaries.json": "7ce16224716a603e14d0d72025e598da2b119989ef11c87cd856dc391f9d13e0",
+    "/tmp/litellm-permission-compose-r3-20261025/captures/daswork-native-workbench-6dcb0a95-engine-pid-13604118831736643814/capture-3df4009c-8f73-443b-bc64-2fb9ed8fa008/host-observation.signature.json": "40dd521e3ff06e1c1e556c08e3ce52d7236ce5979727d5a3672c64b719553489",
+    "/tmp/litellm-permission-compose-r3-20261025/captures/daswork-native-workbench-6dcb0a95-engine-pid-13604118831736643814/capture-3df4009c-8f73-443b-bc64-2fb9ed8fa008/host-census.signature.json": "ea7db0cb3aab34b0591150ecc5a000ce1a38f1ffeaa7492bd79f48446074687a"
+  },
+  "supplierCalls": 0,
+  "supplierCostIncrementCny": "0.00",
+  "supplierCumulativeCapCny": "1.00",
+  "boundaries": [
+    "Current actual local target is one uvicorn model worker with Prisma child; development collector trust and direct Java ingestion do not validate production trust or HTTP upload.",
+    "No supplier request or formal enterprise license acceptance; prices, login and Provider are explicit local fixtures.",
+    "PF03/PF04 final atomic request transaction and removal of old per-request D01/send claim are not implemented by this integration.",
+    "Extra grants, actual revoke/restore with old and candidate Key cleanup, full restart recovery, observation refresh capacity and remaining L01-L23/PF01-PF08 still require work."
+  ],
+  "finalDistinctCases": {
+    "passed": 72,
+    "failed": 0,
+    "skipped": 0,
+    "aggregation": "Latest result of each distinct test across three rounds; not one all-pass run."
+  }
+}

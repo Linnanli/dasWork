@@ -46,13 +46,16 @@ public class NativeCredentialConfiguration {
             var config=new Config();config.setCodec(StringCodec.INSTANCE);config.useSingleServer().setAddress(address).setPassword(password).setDatabase(database)
                 .setConnectionMinimumIdleSize(1).setConnectionPoolSize(4).setRetryAttempts(0).setTimeout(2000).setConnectTimeout(2000);
             redis=Redisson.create(config);var copies=new GatewayCredentialDeliveryStore(redis,key);
-            return new ConfiguredRuntime(new GatewayCredentialService(store,new GatewayBindingLeaseService(store),new NativeV1AdminAdapter(adapter,json,Clock.systemUTC()),copies,bindings.getIfUnique(),ownership),adapter,redis);
+            return new ConfiguredRuntime(new GatewayCredentialService(store,new GatewayBindingLeaseService(store),new NativeV1AdminAdapter(adapter,json,Clock.systemUTC()),copies,bindings.getIfUnique(),ownership),adapter,redis,new NativeDiagnosticKeyDeliveryStore(redis,key));
         }catch(Exception failure){if(adapter!=null)adapter.close();if(redis!=null)redis.shutdown(0,2,TimeUnit.SECONDS);throw new IllegalStateException("Native credential runtime configuration or isolated delivery unavailable");}
         finally{Arrays.fill(masterChars,'\0');Arrays.fill(trustChars,'\0');if(key!=null)Arrays.fill(key,(byte)0);}
     }
+    @Bean NativeDiagnosticKeyDeliveryStore nativeDiagnosticKeyDelivery(ConfiguredRuntime runtime) {
+        return runtime.diagnosticDelivery;
+    }
     public static final class ConfiguredRuntime implements NativeCredentialRuntime,AutoCloseable {
-        private final GatewayCredentialService service;private final LiteLlmAdminAdapter adapter;private final RedissonClient redis;private volatile boolean closed;
-        private ConfiguredRuntime(GatewayCredentialService service,LiteLlmAdminAdapter adapter,RedissonClient redis){this.service=service;this.adapter=adapter;this.redis=redis;}
+        private final GatewayCredentialService service;private final LiteLlmAdminAdapter adapter;private final RedissonClient redis;private final NativeDiagnosticKeyDeliveryStore diagnosticDelivery;private volatile boolean closed;
+        private ConfiguredRuntime(GatewayCredentialService service,LiteLlmAdminAdapter adapter,RedissonClient redis,NativeDiagnosticKeyDeliveryStore diagnosticDelivery){this.service=service;this.adapter=adapter;this.redis=redis;this.diagnosticDelivery=diagnosticDelivery;}
         @Override public GatewayCredentialService coordinator(){if(closed)throw new EnterpriseException("NATIVE_CREDENTIAL_RUNTIME_UNAVAILABLE",503,"凭据运行配置已关闭");return service;}
         @Override public void close(){closed=true;adapter.close();redis.shutdown(0,2,TimeUnit.SECONDS);}
     }

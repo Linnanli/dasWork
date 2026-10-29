@@ -1,0 +1,151 @@
+{
+  "schemaVersion": 1,
+  "recordedAt": "2026-10-22T03:06:11.499296+08:00",
+  "scope": "A04 L03/L04 declared-process actual loaded pricing source; plan incomplete",
+  "authorization": "Development/testing without enterprise license; no production qualification or license bypass",
+  "status": "IMPLEMENTED_AND_SCOPED_TESTS_PASSED",
+  "behavior": [
+    "Private master-authenticated cost-adoption challenge reads actual fixed LiteLLM Router and model_cost row under the native reconcile lock; no expected prices or inference request sent.",
+    "Full original model/credential/cost metadata and forced local catalog source checked; internal response carries actual pricing and declared currency only.",
+    "Java preserves decimal JSON precision, rejects unsupported fee shapes, and compares the full normalized native prices to the immutable fixed-catalog version snapshot on every declared worker.",
+    "Process changes, stale challenges, extra/mismatched fees, missing native responses and source drift fail closed; no fallback to Router declarations as complete pricing proof.",
+    "Preflight and original check commit recheck immutable price authority; only declared loaded-pricing blockers become conditional.",
+    "Currency provenance, cross-restart price retention, complete serving fleet, settlement and production qualification remain separate; V009 sample UNVERIFIED unchanged."
+  ],
+  "runtime": {
+    "image": "daswork/litellm-native-runtime:246c0e12-cost-replay-v1",
+    "imageId": "sha256:d28bef044eefe86d97ea3ffa3669e62ca15e2dd063ad63497864b4a10195ef12",
+    "policySource": "Current source mounted read-only; --network none",
+    "imageRebuilt": false
+  },
+  "validation": [
+    {
+      "name": "fixed native policy suite",
+      "passed": 104,
+      "exitCode": 0,
+      "log": "/tmp/litellm-a04-process-cost-source-native-verified.log",
+      "scope": "Actual Router/cost registration and actual create_app native catalog endpoint; DB model row remains explicit fixture; no paid inference"
+    },
+    {
+      "name": "Java unit and pinned TLS tests",
+      "passed": 59,
+      "exitCode": 0,
+      "log": "/tmp/litellm-a04-process-cost-source-java-final.log",
+      "classes": [
+        "NativeModelDiagnosticPreflightServiceTest",
+        "NativeModelCheckCommandServiceTest",
+        "NativeModelCostApiAdapterTest",
+        "NativeProcessApiAdapterTest",
+        "NativeWorkerChannelServiceTest"
+      ],
+      "scope": "Native HTTP response values are explicit fixtures; not Java-to-live-native end-to-end"
+    },
+    {
+      "name": "PostgreSQL original credential and fixed price authority",
+      "passed": 3,
+      "exitCode": 0,
+      "log": "/tmp/litellm-a04-process-cost-source-java-final.log",
+      "scope": "Exact immutable version, fixed catalog rejection, original provider/credential authority"
+    },
+    {
+      "name": "frontend changed-file oxlint",
+      "exitCode": 0,
+      "log": "/tmp/litellm-a04-process-cost-source-frontend-lint-final.log"
+    },
+    {
+      "name": "frontend application TypeScript",
+      "exitCode": 0,
+      "log": "/tmp/litellm-a04-process-cost-source-frontend-typecheck.log"
+    },
+    {
+      "name": "frozen migrations, protected app-server and diff checks",
+      "status": "PASS"
+    }
+  ],
+  "earlierPassingRuns": [
+    {
+      "log": "/tmp/litellm-a04-process-cost-source-native.log",
+      "note": "104 tests before adding actual create_app endpoint assertions; final native suite rerun after adding them"
+    },
+    {
+      "log": "/tmp/litellm-a04-process-cost-source-java.log",
+      "note": "59 unit + 3 PG before adding combined credential/cost assertions"
+    },
+    {
+      "log": "/tmp/litellm-a04-process-cost-source-java-verified.log",
+      "note": "59 unit + 3 PG before correcting unsupported cost catalog error classification; final selected group rerun passed"
+    }
+  ],
+  "unverified": [
+    "Same Java-to-actual-native full transport chain, full current-source rebuilt native image joint test and actual deployment configuration.",
+    "Selected model complete applicable fee/currency provenance, cross-restart immutable cost authority and settled native fees.",
+    "Complete serving fleet, production AiModelQualification and same online check/activation/employee positive request.",
+    "Formal enterprise budget acceptance without a valid license.",
+    "Full Desktop regression, frontend test typecheck/build and browser regression not rerun in this step; no Desktop behavior changed."
+  ],
+  "paidValidation": {
+    "additionalCalls": 0,
+    "additionalCostCny": "0",
+    "historicalCumulativeCapCny": "1.00",
+    "capReset": false
+  },
+  "changes": {
+    "newSqlMigration": false,
+    "frozenV001toV009SameAsHead": true,
+    "protectedAppServerChanged": false,
+    "deployed": false,
+    "staged": false,
+    "committed": false
+  },
+  "cleanup": {
+    "image": "daswork/litellm-native-runtime:246c0e12-cost-replay-v1",
+    "imageId": "sha256:d28bef044eefe86d97ea3ffa3669e62ca15e2dd063ad63497864b4a10195ef12",
+    "trackedTestContainers": 6,
+    "remainingTestContainers": []
+  },
+  "sourceSha256": {
+    "management/litellm-runtime/native-policy-v1/daswork_native_policy/app.py": "789ca8fd8cef259a66c8c37036c702b93880322e3c80912f29a6fa95a9706bba",
+    "management/litellm-runtime/native-policy-v1/daswork_native_policy/process.py": "db29351db36ea6bb543f9b6184e3feba268697db83da1991eaa5342269f5eefe",
+    "management/litellm-runtime/native-policy-v1/tests/test_cost_adoption.py": "2bc7e8006298093e88dfee4dcc03044431ef1a1889329f3704ac71bd73273e8e",
+    "management/litellm-runtime/native-policy-v1/tests/test_process.py": "9a99f17acef664d5a813d0a8ea5bd9edb9fa8b99ec150e2c9b5b5f1c14f1663e",
+    "management/litellm-runtime/native-policy-v1/tests/test_startup.py": "ae9f2860864081cb0bec7f661907af77ebc61bfb00da542b2a02958a4fab01f1",
+    "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/gateway/NativeProcessApiAdapter.java": "d8e5e22aec917cd099eb6f7c52488a572b93733448bb687e3ed0e13ceff8710d",
+    "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/gateway/NativeWorkerChannelService.java": "f196164b369c3d43244f271f62cc882f83fd96b03d9b27b2dd609abbcce83508",
+    "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/gateway/NativeCostSchema.java": "cac3240193af48b9e434a7dd06b2550c67aace94db7884645db2a39d5aa8e275",
+    "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/gateway/NativeProtocolJson.java": "47c499c474a5c7298a6c926933b87dce001bb64751693e50d612ea94405d57c7",
+    "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/gateway/NativeModelCostApiAdapter.java": "7195e27238011e83c5aed992b77b07744f3ce30065ccf7e507b84931f89bd9d3",
+    "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/model/NativeModelCatalogService.java": "aa881eeb271f1652a1d48beb48c2a41402e7742c5d62dca6c0a47dc7a81acbe0",
+    "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/model/NativeModelDiagnosticPreflightService.java": "46c5e00760e892527addae48ddbcb0c1bf60249dba98d5cc0e5a97c56010d177",
+    "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/gateway/NativeProcessApiAdapterTest.java": "580e43358c7bc4b1597fe27b738f255ac943cae8fdd354fb21864fe620051bec",
+    "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/gateway/NativeWorkerChannelServiceTest.java": "e98c4567daa865c94e9e4fd5806754f5cf11e019833ac9bfe5156dbf597ed139",
+    "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/gateway/NativeModelCostApiAdapterTest.java": "8357deab4ec9cfb655ca1e1073b9fd5fa4624defce6e49170e7e306da2895a80",
+    "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/model/NativeModelDiagnosticPreflightServiceTest.java": "bd8449742937eb6b9ecac7d4a5654c1d9cf25e46bc1d199b3964ea17c4d47273",
+    "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/model/NativeModelRegistrationIT.java": "a3d3da6aedc4e3a9641beff8cc7c7d3afae3f3bfec09adfff11f1797a9617258",
+    "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/model/NativeModelCheckCommandServiceTest.java": "296d9e8d6f5a6d9308fd072f09e58c7849786662c8b4c771c34bf089e62af7d6",
+    "management/frontend/src/api/enterprise/aiTypes.ts": "d1d8424ac92d37044f4bbf51124072784da6064d63668aef844fde5f0bbc8dcd",
+    "management/frontend/src/pages/admin/ai-catalog/NativeModelCatalog.tsx": "6e5837c784ed969eb6d0bf81fd3b9cd4125c10432bc7743d87336093c8825d3d",
+    "management/backend/ruoyi-admin/src/main/resources/native/litellm-pricing-schema-v1.json": "bf9d0350c9059516c47a0cec8b10dea560e686382d548e106929f304d2529ac5",
+    "docs/specs/litellm-a04-implementation-plan.md": "ffbe0a94ccfca91409320abb87d64fe78552c4086b32df3f58442f7da52b51fd",
+    "docs/specs/litellm-a04-development-20261022.md": "133fce9e70a98a8aef9ed12a48cd2036d9658f1c896c8493bdb253fb85c07d8c",
+    "management/litellm-runtime/native-policy-v1/README.md": "9a4f3ad7b350d867358961cd874ded86506fbdedc0dbd5e4b1c59212023e6b06",
+    "management/testing/README.md": "ef6f32eda58b5aba8b8432797ebacad3d52dff68638d5c80c2c89d156f2c51d7"
+  },
+  "logSha256": {
+    "/tmp/litellm-a04-process-cost-source-native-verified.log": "4cac868045c7d6918dce54c820b05995e0c414d8930271d236f7eef49f2fd64b",
+    "/tmp/litellm-a04-process-cost-source-java-final.log": "ea674444b0a6a6909aa2a432e7d4ce91043ac1e04a86ff9f9cc5396be42e9380",
+    "/tmp/litellm-a04-process-cost-source-frontend-lint-final.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "/tmp/litellm-a04-process-cost-source-frontend-typecheck.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "/tmp/litellm-a04-process-cost-source-cleanup.json": "8dc6d852ea08e53e25eae1a30d3e70f3c8c688bdf75dfa543eecc1e05188d386"
+  },
+  "frozenMigrationSha256": {
+    "management/database/enterprise/migrations/V001__upstream_schema.sql": "270c2c74d0d4baee2907a7a0c58a07fba1f49bc39f6be69b7819d188b8d83459",
+    "management/database/enterprise/migrations/V002__enterprise_contract.sql": "b9bfafb56f7785b2161a16ed630a465d5a1218ba6423f51580ca35fecb318396",
+    "management/database/enterprise/migrations/V003__recovery_credentials.sql": "c1d3ca70168d9ae9c9ac8626d27e775fd9c25801fa6901317e8713a9c69f822e",
+    "management/database/enterprise/migrations/V004__restore_template_menus.sql": "acff505ff0de824ad69e3aa7e10625c5e291e15b8d1edd9792225eb248ab4f51",
+    "management/database/enterprise/migrations/V005__template_parity_and_row_import.sql": "a2a69951bb52abc5b3f68cb2faf7d22ba01b4dc2647a846cd67ede142ce5c8ae",
+    "management/database/enterprise/migrations/V006__row_import_command_claim.sql": "3ae0adceef11eeb2001561fdb2be16d3729d70e2e422b0da11cab2c7e2334559",
+    "management/database/enterprise/migrations/V007__enterprise_root_department.sql": "2f152036b58a3aa06c10dfcb13ec65723d6f0efa8f60ea9ea5efdfb55f2d78ba",
+    "management/database/enterprise/migrations/V008__command_digest_metadata.sql": "5f049fcb61fcd92b366a1d9aff8a76365f1a269966fb8d23661984eb87cc6437",
+    "management/database/enterprise/migrations/V009__litellm_native_baseline.sql": "795d2c11b604c8944b7c5a47b1a6536f44848a1dddb97267b5c362e680dbeea1"
+  }
+}

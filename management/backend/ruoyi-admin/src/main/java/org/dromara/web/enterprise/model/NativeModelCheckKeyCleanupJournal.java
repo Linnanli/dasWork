@@ -5,6 +5,8 @@ import org.dromara.web.enterprise.EnterpriseException;
 import org.dromara.web.enterprise.EnterpriseSessions;
 import org.dromara.web.enterprise.EnterpriseStore;
 import org.dromara.web.enterprise.integration.AiJson;
+import org.dromara.web.enterprise.integration.AiOperationHandler;
+import org.dromara.web.enterprise.integration.AiOperationService;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
@@ -58,6 +60,32 @@ public final class NativeModelCheckKeyCleanupJournal {
                 values(?::uuid,?::uuid,?,?,?,?::uuid)
                 """, operationId, UUID.randomUUID().toString(), fingerprint, actor.userId(),
                 actor.authVersion(), sessionRef);
+            return true;
+        });
+    }
+
+    /** Closed checks retain bounded cleanup authority after the initiating session expires. */
+    public boolean claim(AiOperationService.Work work, AiOperationHandler.LeaseControl lease, String fingerprint) {
+        if (TransactionSynchronizationManager.isActualTransactionActive())
+            throw new IllegalStateException("诊断 Key 删除占用必须独立提交");
+        Objects.requireNonNull(work); Objects.requireNonNull(lease);
+        String operationId = AiJson.uuid(work.operation().id()).toString();
+        if (fingerprint == null || !fingerprint.matches("[0-9a-f]{64}")) throw AiJson.invalid();
+        return store.tx(() -> {
+            store.lockInstance();
+            if (store.jdbc().queryForList("select id from enterprise_ai_operation where id=?::uuid for update",
+                operationId).size() != 1) throw notAllowed();
+            lease.requireCurrent();
+            if (claimedAt(operationId) != null) return false;
+            var original = work.operation();
+            store.jdbc().update("""
+                insert into enterprise_ai_native_model_check_key_cleanup_claim(
+                    operation_id,delete_claim,expected_fingerprint,actor_id,actor_auth_version,actor_session_ref,
+                    sender_event_id,sender_worker_id,sender_fence,sender_operation_version)
+                values(?::uuid,?::uuid,?,?,?,?::uuid,?::uuid,?::uuid,?,?)
+                """, operationId, UUID.randomUUID().toString(), fingerprint, original.actorId(),
+                original.actorAuthVersion(), original.originSessionRef(), work.eventId(), work.workerId(),
+                work.fence(), work.operationVersion());
             return true;
         });
     }

@@ -1,0 +1,684 @@
+{
+  "schemaVersion": 1,
+  "status": "PASS_DESKTOP_REGRESSION_PENDING_NATIVE_CHAIN",
+  "scope": "L09 原生 turn 待确认请求的空发现退避",
+  "productionFiles": [
+    "desktop-app/src/main/taskExecution/NativeExecution.ts"
+  ],
+  "minimumIdleDelayMillis": 100,
+  "maximumIdleDelayMillis": 1000,
+  "firstDiscoveryImmediate": true,
+  "resetOn": [
+    "发现并确认原 hold",
+    "原生 turn 或已消费凭据/租约范围变化"
+  ],
+  "cancellationInterruptsIdleWait": true,
+  "originalExecutionTimerIndependent": true,
+  "authorizationChecksRemoved": false,
+  "automaticSignatureRetries": false,
+  "originalControlDeadlineSeconds": 2,
+  "priorChain25EmployeeDiscoveryCalls": 792,
+  "focused": [
+    {
+      "name": "focused",
+      "command": [
+        "/Users/nallylin/.nvm/versions/node/v22.23.2/bin/node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "src/main/taskExecution/NativeExecutionDiscovery.test.ts",
+        "src/main/taskExecution/NativeExecution.test.ts",
+        "src/main/taskExecution/NativeTurn.test.ts",
+        "src/main/taskExecution/NativeRequestHoldProof.test.ts",
+        "src/main/taskExecution/CredentialRotationJournal.test.ts"
+      ],
+      "startedAt": "2026-10-23T09:02:13.230248+00:00",
+      "exitCode": 0,
+      "durationSeconds": 3.268,
+      "finishedAt": "2026-10-23T09:02:16.499645+00:00"
+    },
+    {
+      "name": "typecheck",
+      "command": [
+        "npm",
+        "run",
+        "typecheck"
+      ],
+      "startedAt": "2026-10-23T09:02:16.500316+00:00",
+      "exitCode": 0,
+      "durationSeconds": 58.841,
+      "finishedAt": "2026-10-23T09:03:15.341964+00:00"
+    },
+    {
+      "name": "lint",
+      "command": [
+        "npm",
+        "run",
+        "lint"
+      ],
+      "startedAt": "2026-10-23T09:03:15.342962+00:00",
+      "exitCode": 0,
+      "durationSeconds": 82.043,
+      "finishedAt": "2026-10-23T09:04:37.386972+00:00"
+    }
+  ],
+  "focusedPassedTests": 62,
+  "lintErrors": 0,
+  "existingLintWarnings": 582,
+  "desktopBaseline": [
+    {
+      "name": "full-desktop",
+      "command": [
+        "npm",
+        "test"
+      ],
+      "startedAt": "2026-10-23T09:05:14.792009+00:00",
+      "exitCode": 0,
+      "durationSeconds": 524.085,
+      "finishedAt": "2026-10-23T09:13:58.844921+00:00"
+    },
+    {
+      "name": "build",
+      "command": [
+        "npm",
+        "run",
+        "build"
+      ],
+      "startedAt": "2026-10-23T09:13:59.447286+00:00",
+      "exitCode": 0,
+      "durationSeconds": 98.699,
+      "finishedAt": "2026-10-23T09:15:38.146379+00:00"
+    }
+  ],
+  "vitestPassed": 3816,
+  "vitestSkipped": 3,
+  "testFilesPassed": 317,
+  "testFilesSkipped": 3,
+  "nodeScriptTestsPassed": 89,
+  "sourceAudits": [
+    {
+      "checked": 2326,
+      "changed": []
+    },
+    {
+      "checked": 2326,
+      "changed": []
+    },
+    {
+      "checked": 2326,
+      "changed": []
+    }
+  ],
+  "nativeChainAttempt26": {
+    "status": "FAILED_REDUCED_DISCOVERY_JAVA_DEADLINE_LATENCY",
+    "archive": "/tmp/litellm-a04-native-auto-rotation-attempt-26-20261023",
+    "execution": {
+      "jvmObservationOptions": "-Xlog:gc*,safepoint:file=/tmp/litellm-a04-native-auto-rotation-attempt-26-20261023/jvm-%p-gc-safepoint.log:time,uptime,level,tags",
+      "command": [
+        "./mvnw",
+        "-o",
+        "-B",
+        "-ntp",
+        "-Pdev,gen,integration-tests",
+        "-pl",
+        "ruoyi-admin",
+        "-am",
+        "verify",
+        "-Dtest=NativeCredentialCleanupWorkerTest",
+        "-Dsurefire.failIfNoSpecifiedTests=false",
+        "-Dit.test=NativeDiagnosticWorkbenchIT",
+        "-Dfailsafe.failIfNoSpecifiedTests=false",
+        "-Ddaswork.native.desktop-diagnostic=true",
+        "-Ddaswork.native.desktop-diagnostic-litellm=true",
+        "-Ddaswork.native.desktop-diagnostic-worker=true",
+        "-Ddaswork.native.desktop-diagnostic-compose=true",
+        "-Ddaswork.native.desktop-diagnostic-subjects=true",
+        "-Ddaswork.native.desktop-diagnostic-ingress=true",
+        "-Ddaswork.native.desktop-diagnostic-pid=true",
+        "-Ddaswork.native.desktop-diagnostic-process-profile=true",
+        "-Ddaswork.native.desktop-diagnostic-configuration=true",
+        "-Ddaswork.native.desktop-diagnostic-admission=true",
+        "-Ddaswork.native.desktop-diagnostic-activation=true",
+        "-Ddaswork.native.desktop-diagnostic-employee=true",
+        "-Ddaswork.native.desktop-diagnostic-rotation=true",
+        "-Ddaswork.native.desktop-diagnostic-rotation-chain=true",
+        "-Ddaswork.native.desktop-diagnostic-linux-cli-path=/tmp/litellm-a04-linux-collector-tools-20261022/docker",
+        "-Ddaswork.native.desktop-diagnostic-linux-cli-sha256=6c066cf4c3fe6d7475fef6d708d5daa83bfa16eeed77c901ef6de1046684f741",
+        "-Ddaswork.native.desktop-java.node=/Users/nallylin/.nvm/versions/node/v22.23.2/bin/node"
+      ],
+      "cwd": "/Users/nallylin/Documents/code/dasCowork/management/backend",
+      "startedAt": "2026-10-23T09:17:37.231401+00:00",
+      "durationSeconds": 434.733,
+      "exitCode": 1,
+      "finishedAt": "2026-10-23T09:24:51.964556+00:00"
+    },
+    "cleanupWorkerUnitTestsPassed": 7,
+    "diagnosticModelCalls": 7,
+    "employeeUpstreamSends": 1,
+    "actualRenewals": 0,
+    "actualAdoptions": 0,
+    "originalHoldState": "UNKNOWN",
+    "generationState": "RUNNING",
+    "originalKeyState": "REVOKED",
+    "originalKeyCleanupState": "CONFIRMED",
+    "sourceRefreshFailures": 0,
+    "qualificationDenials": 0,
+    "authorityFailures": 0,
+    "physicalConnectionReuse": {
+      "transportCalls": 124,
+      "handshakes": 7,
+      "failedCalls": 1,
+      "failedDeadlineHadConnectPhase": false
+    },
+    "employeeDiscoveryCalls": 123,
+    "previousAttemptDiscoveryCalls": 792,
+    "comparisonCaveat": "两轮持续时间不同，不据此推算固定降幅。",
+    "controlTransport": {
+      "requestMillis": 2,
+      "headersMillis": 2004,
+      "totalMillis": 2059
+    },
+    "javaDeadline": {
+      "httpMillis": 3400,
+      "transactionMillis": 3384,
+      "queryCount": 87,
+      "queryMillis": 3315,
+      "postgresBackendPid": 907
+    },
+    "postgresWaits": "期限事务多次 idle in transaction / ClientRead；来源刷新、桌面发现和空操作 worker 等待其控制实例锁。单次查询存在约100–220ms往返，不能仅归因于等待方。",
+    "failureWindow": "deadline-failure-correlated-window.json",
+    "sourceAudit": {
+      "checked": 2326,
+      "changed": []
+    },
+    "artifactAudit": {
+      "checked": 2775,
+      "changed": []
+    },
+    "independentCleanup": {
+      "observedAt": "2026-10-23T09:25:39.144596+00:00",
+      "checks": [
+        {
+          "kind": "container",
+          "id": "03a176b4b4b2b716fb192e3a955ffb8b42440ad2d465a669736e5a350676a7f9",
+          "exitCode": 1,
+          "absent": true
+        },
+        {
+          "kind": "container",
+          "id": "068651a3896ecff28c90d78208628717707a79f705cb259b5d2c40e819646576",
+          "exitCode": 1,
+          "absent": true
+        },
+        {
+          "kind": "container",
+          "id": "16bffb8d2ebb7057c26b10861e3eee0ed4b258c5863ca817115d5c435445811f",
+          "exitCode": 1,
+          "absent": true
+        },
+        {
+          "kind": "container",
+          "id": "1eff4f9749795f72138ea0998ce594b5b5452ecf2c3114962b26a46a4dfa6030",
+          "exitCode": 1,
+          "absent": true
+        },
+        {
+          "kind": "container",
+          "id": "31df76c765e6fc164b242fb49fb9298f8e5f7ce33f331a4d2d52736522d9d029",
+          "exitCode": 1,
+          "absent": true
+        },
+        {
+          "kind": "container",
+          "id": "423553b98c653cacfb8b5e6ed9fda40194e622a91a1d21356c9e0f016a1688ca",
+          "exitCode": 1,
+          "absent": true
+        },
+        {
+          "kind": "container",
+          "id": "4b46277d9828542c4999eb21b0158d093762695d8eaf4e5438b4e1f41abd37ac",
+          "exitCode": 1,
+          "absent": true
+        },
+        {
+          "kind": "container",
+          "id": "4ca2006f5060114ebf6ea0ba312ae6131de4cf9f4f36547250587f942efb6690",
+          "exitCode": 1,
+          "absent": true
+        },
+        {
+          "kind": "container",
+          "id": "68de0ee476bee14866adf213dead9da5739ba52ab886877c26f683ff9eb35636",
+          "exitCode": 1,
+          "absent": true
+        },
+        {
+          "kind": "container",
+          "id": "7172001d8978f29dbced58c78fe5b0a244f91ae1a6528657039d77e055a6d06c",
+          "exitCode": 1,
+          "absent": true
+        },
+        {
+          "kind": "container",
+          "id": "771a5f61c4d18b6663c1045794b46a532db38957283d3906f950c2369c6eb7f3",
+          "exitCode": 1,
+          "absent": true
+        },
+        {
+          "kind": "container",
+          "id": "8e1bf452df8b851c3e2b95639b56121b1876a5cec29d2ab78738ef157aacfac1",
+          "exitCode": 1,
+          "absent": true
+        },
+        {
+          "kind": "container",
+          "id": "90a0c9caaf3d04f08ebd81adcac682f41d21b9405a1f50caa7531765861db0b1",
+          "exitCode": 1,
+          "absent": true
+        },
+        {
+          "kind": "container",
+          "id": "a4f501092dfad12daa1b2d7a63085fb7e4bbf0e76e3e968507016b527f1f3d0f",
+          "exitCode": 1,
+          "absent": true
+        },
+        {
+          "kind": "container",
+          "id": "da7581a4f49e9ca58a04d1d87e31847b09a2784fa9e964028677d1421793c842",
+          "exitCode": 1,
+          "absent": true
+        },
+        {
+          "kind": "container",
+          "id": "f63e5139091bfc3e764fb70beabe285f30cafb534f36f9d0e2b6428eb1413e30",
+          "exitCode": 1,
+          "absent": true
+        },
+        {
+          "kind": "container",
+          "id": "fa0266dd4d09f6a9140a658f74fb9290719a8782f3a23baf1428c8f5b42570f4",
+          "exitCode": 1,
+          "absent": true
+        },
+        {
+          "kind": "container",
+          "id": "ffe9a9a038e0d034738f701db61aa3baeaaa7dd4597fcb45f283edc45d56f634",
+          "exitCode": 1,
+          "absent": true
+        },
+        {
+          "kind": "containers",
+          "project": "daswork-native-workbench-04c76147",
+          "exitCode": 0,
+          "absent": true
+        },
+        {
+          "kind": "networks",
+          "project": "daswork-native-workbench-04c76147",
+          "exitCode": 0,
+          "absent": true
+        },
+        {
+          "kind": "volumes",
+          "project": "daswork-native-workbench-04c76147",
+          "exitCode": 0,
+          "absent": true
+        },
+        {
+          "kind": "containers",
+          "project": "daswork-native-workbench-332f52dd",
+          "exitCode": 0,
+          "absent": true
+        },
+        {
+          "kind": "networks",
+          "project": "daswork-native-workbench-332f52dd",
+          "exitCode": 0,
+          "absent": true
+        },
+        {
+          "kind": "volumes",
+          "project": "daswork-native-workbench-332f52dd",
+          "exitCode": 0,
+          "absent": true
+        }
+      ],
+      "allAbsent": true,
+      "containerCount": 18,
+      "projectCount": 2,
+      "independentNativePidAbsenceProved": false
+    },
+    "preflightFailure": {
+      "status": "STOPPED_BEFORE_TEST_START",
+      "changedInputs": [
+        "docs/specs/litellm-a04-development-20261023.md",
+        "docs/specs/litellm-a04-implementation-plan.md"
+      ],
+      "programOrBuildChanges": [],
+      "integrationRunnerAbsentExitCode": 2,
+      "resolution": "Refreeze only the two explicitly updated progress documents; all program sources and fresh built artifacts verified unchanged."
+    },
+    "formalAcceptance": false,
+    "supplierCallsAdded": 0,
+    "supplierCostCnyAdded": "0.00"
+  },
+  "formalAcceptance": false,
+  "supplierCallsAdded": 0,
+  "supplierCostCnyAdded": "0.00",
+  "nativeChainAttempt27": {
+    "status": "FAILED_SECOND_SEND_CLAIM_AFTER_FIRST_ADOPTION",
+    "archive": "/tmp/litellm-a04-native-auto-rotation-attempt-27-20261023",
+    "execution": {
+      "jvmObservationOptions": "-Xlog:gc*,safepoint:file=/tmp/litellm-a04-native-auto-rotation-attempt-27-20261023/jvm-%p-gc-safepoint.log:time,uptime,level,tags",
+      "command": [
+        "./mvnw",
+        "-o",
+        "-B",
+        "-ntp",
+        "-Pdev,gen,integration-tests",
+        "-pl",
+        "ruoyi-admin",
+        "-am",
+        "verify",
+        "-Dtest=NativeCredentialCleanupWorkerTest",
+        "-Dsurefire.failIfNoSpecifiedTests=false",
+        "-Dit.test=NativeDiagnosticWorkbenchIT",
+        "-Dfailsafe.failIfNoSpecifiedTests=false",
+        "-Ddaswork.native.desktop-diagnostic=true",
+        "-Ddaswork.native.desktop-diagnostic-litellm=true",
+        "-Ddaswork.native.desktop-diagnostic-worker=true",
+        "-Ddaswork.native.desktop-diagnostic-compose=true",
+        "-Ddaswork.native.desktop-diagnostic-subjects=true",
+        "-Ddaswork.native.desktop-diagnostic-ingress=true",
+        "-Ddaswork.native.desktop-diagnostic-pid=true",
+        "-Ddaswork.native.desktop-diagnostic-process-profile=true",
+        "-Ddaswork.native.desktop-diagnostic-configuration=true",
+        "-Ddaswork.native.desktop-diagnostic-admission=true",
+        "-Ddaswork.native.desktop-diagnostic-activation=true",
+        "-Ddaswork.native.desktop-diagnostic-employee=true",
+        "-Ddaswork.native.desktop-diagnostic-rotation=true",
+        "-Ddaswork.native.desktop-diagnostic-rotation-chain=true",
+        "-Ddaswork.native.desktop-diagnostic-linux-cli-path=/tmp/litellm-a04-linux-collector-tools-20261022/docker",
+        "-Ddaswork.native.desktop-diagnostic-linux-cli-sha256=6c066cf4c3fe6d7475fef6d708d5daa83bfa16eeed77c901ef6de1046684f741",
+        "-Ddaswork.native.desktop-java.node=/Users/nallylin/.nvm/versions/node/v22.23.2/bin/node"
+      ],
+      "cwd": "/Users/nallylin/Documents/code/dasCowork/management/backend",
+      "startedAt": "2026-10-23T09:44:44.814714+00:00",
+      "durationSeconds": 607.598,
+      "exitCode": 1,
+      "finishedAt": "2026-10-23T09:54:52.416739+00:00"
+    },
+    "cleanupWorkerUnitTestsPassed": 7,
+    "diagnosticModelCalls": 7,
+    "employeeSendClaims": 2,
+    "employeeModelRequestsStarted": 1,
+    "actualRenewals": 1,
+    "actualAdoptions": 1,
+    "requestHoldStates": [
+      "UPSTREAM_FINISHED",
+      "UNKNOWN"
+    ],
+    "generationState": "RUNNING",
+    "keys": {
+      "3609fece-2ccb-3170-b057-2f8a63616e0e": {
+        "state": "REVOKED",
+        "cleanupState": "CONFIRMED"
+      },
+      "3c0d974e-4bb1-4acc-a003-44a8cf5bef98": {
+        "state": "REVOKED",
+        "cleanupState": "CONFIRMED"
+      }
+    },
+    "sourceRefreshFailures": 0,
+    "qualificationDenials": 0,
+    "authorityFailures": 0,
+    "physicalConnectionReuse": {
+      "transportCalls": 217,
+      "handshakes": 13,
+      "failedCalls": 1,
+      "failedClaimHadConnectPhase": false
+    },
+    "deadlineObservation": {
+      "successfulCalls": 127,
+      "maxTransportMillis": 1489,
+      "transactionQueryCounts": {
+        "75": 91,
+        "76": 36
+      },
+      "maxTransactionMillis": 1346,
+      "previousFullNativeQueryCount": 87
+    },
+    "controlClaimTransport": {
+      "requestMillis": 1,
+      "headersMillis": 2011,
+      "totalMillis": 2014
+    },
+    "javaClaim": {
+      "httpMillis": 3796,
+      "transactionMillis": 3789,
+      "queryCount": 153,
+      "queryMillis": 3712,
+      "postgresBackendPid": 420,
+      "currentHoldSourceQueryMillis": 823,
+      "sendClaimUpdateMillis": 481
+    },
+    "failureWindow": "claim-failure-correlated-window.json",
+    "sourceAudit": {
+      "checked": 2326,
+      "changed": []
+    },
+    "artifactAudit": {
+      "checked": 2775,
+      "changed": []
+    },
+    "independentCleanup": {
+      "observedAt": "2026-10-23T09:55:43.216856+00:00",
+      "checks": [
+        {
+          "kind": "container",
+          "id": "1377f9c27cb90bbeb12fdc85974006d625e1db4223d4922199e1183456e748e0",
+          "exitCode": 1,
+          "absent": true
+        },
+        {
+          "kind": "container",
+          "id": "23e5f2d7aec010c9d8ca12d8db0490901aa00b2903a46217a0dbbb6a97648e8f",
+          "exitCode": 1,
+          "absent": true
+        },
+        {
+          "kind": "container",
+          "id": "24820eba30262a9ed54ae318dbc9b07f59881b29d1f144f6c9696167197fdba3",
+          "exitCode": 1,
+          "absent": true
+        },
+        {
+          "kind": "container",
+          "id": "276101d6649ef36f9fbd06114aeb503317da912b9900e5d60eb1f60d0f21f71b",
+          "exitCode": 1,
+          "absent": true
+        },
+        {
+          "kind": "container",
+          "id": "381650c3204f28e3cc545e76c8771f9c4e1e9790b893a89920570e9cea0d9c23",
+          "exitCode": 1,
+          "absent": true
+        },
+        {
+          "kind": "container",
+          "id": "388b75ef29aa18a8b5035e97e5bdccbc3b787e20f61a3b6c01005530df2f9310",
+          "exitCode": 1,
+          "absent": true
+        },
+        {
+          "kind": "container",
+          "id": "55f904a9fab3d11338990218f1ffcf47937bd1274aed59156b830a3c575090b3",
+          "exitCode": 1,
+          "absent": true
+        },
+        {
+          "kind": "container",
+          "id": "5979f1571ae86bd2769185ac154942e10e7815ac7e1c013ba299e47647ca3251",
+          "exitCode": 1,
+          "absent": true
+        },
+        {
+          "kind": "container",
+          "id": "5be335987f4eb0b685a04103b3d0d13a47df46dfcf3633fe56f1fd86aee64755",
+          "exitCode": 1,
+          "absent": true
+        },
+        {
+          "kind": "container",
+          "id": "5e46cc112a401cb27c2cef973cbcc3c170c119f29a0666774e6d37bae522639a",
+          "exitCode": 1,
+          "absent": true
+        },
+        {
+          "kind": "container",
+          "id": "6d8a8dd110f8283130344b5d7bc2f84c8ebf8f193d82c71ce636f173a1da9fc0",
+          "exitCode": 1,
+          "absent": true
+        },
+        {
+          "kind": "container",
+          "id": "7505ed2311fc2758c9ef2745ef1c98c250210280bf7b56ab144a6ec3e203ca8d",
+          "exitCode": 1,
+          "absent": true
+        },
+        {
+          "kind": "container",
+          "id": "7d5be4f7b78b4b10f270600bc775c9aa3b4740eebde873748d8734a8b2c89315",
+          "exitCode": 1,
+          "absent": true
+        },
+        {
+          "kind": "container",
+          "id": "85dd980e72317b779e1587ed86a7e6d6831820650c7c8e0e9dc207d3d1802176",
+          "exitCode": 1,
+          "absent": true
+        },
+        {
+          "kind": "container",
+          "id": "890eef901f296b5c1523f0f932b0a687e1dc2449ccabeee54dfd96b8e3105575",
+          "exitCode": 1,
+          "absent": true
+        },
+        {
+          "kind": "container",
+          "id": "8d6a881ea241715082472f95500a7b710dfec3983e9b99d0b89203ccb28f0fd0",
+          "exitCode": 1,
+          "absent": true
+        },
+        {
+          "kind": "container",
+          "id": "9d5f0f7e6a77d5faec5005dd043c725c541312d328d330b3cb41311462248bb8",
+          "exitCode": 1,
+          "absent": true
+        },
+        {
+          "kind": "container",
+          "id": "ad24a1c70c42b5367df9aaaa02a59d7ae4ea202e88c7584d3572ea85030b7ee5",
+          "exitCode": 1,
+          "absent": true
+        },
+        {
+          "kind": "container",
+          "id": "b0a014e43619a6f5b5f62148e547d75bc4c64cb04540d067a2a31458aa05ea30",
+          "exitCode": 1,
+          "absent": true
+        },
+        {
+          "kind": "container",
+          "id": "c1a56aa8fe82de4ef30115bd50e5c29db1f6403a574b8575de96d245296d5ea5",
+          "exitCode": 1,
+          "absent": true
+        },
+        {
+          "kind": "container",
+          "id": "c1b5d37f1cdc7ddd87cf66245f4e5c74e8a184f8e72bd2ffd17d1db8155f6c21",
+          "exitCode": 1,
+          "absent": true
+        },
+        {
+          "kind": "container",
+          "id": "c29e8bcf4ddf3cd31335773059fa99f339a36bb2e1ac41fbb9ead8217aa5ea06",
+          "exitCode": 1,
+          "absent": true
+        },
+        {
+          "kind": "container",
+          "id": "c43465938d09874ce5a4a43d0d2bb681a4d7d804d254ae2104e0a5e2f8f24cba",
+          "exitCode": 1,
+          "absent": true
+        },
+        {
+          "kind": "container",
+          "id": "cf86316647c1ccb556a94a8efa5ead32cf50504987904284583c72f688d3cbca",
+          "exitCode": 1,
+          "absent": true
+        },
+        {
+          "kind": "container",
+          "id": "db0429bd8fe89989ed6736aa6eaa16b2eac0268ddd5873efbe5ceddd6f3560aa",
+          "exitCode": 1,
+          "absent": true
+        },
+        {
+          "kind": "container",
+          "id": "e03eaa72d8a7a735e01d2cd0dbd6cbe6f18cc8fadcfde00e9ca2e7cef64d8eed",
+          "exitCode": 1,
+          "absent": true
+        },
+        {
+          "kind": "container",
+          "id": "f6401744ed4d54ff748c356cefd43008b23b8e9b1cea628b59a52b00e5d0a7e4",
+          "exitCode": 1,
+          "absent": true
+        },
+        {
+          "kind": "containers",
+          "project": "daswork-native-workbench-242479d5",
+          "exitCode": 0,
+          "absent": true
+        },
+        {
+          "kind": "networks",
+          "project": "daswork-native-workbench-242479d5",
+          "exitCode": 0,
+          "absent": true
+        },
+        {
+          "kind": "volumes",
+          "project": "daswork-native-workbench-242479d5",
+          "exitCode": 0,
+          "absent": true
+        },
+        {
+          "kind": "containers",
+          "project": "daswork-native-workbench-96ecec8f",
+          "exitCode": 0,
+          "absent": true
+        },
+        {
+          "kind": "networks",
+          "project": "daswork-native-workbench-96ecec8f",
+          "exitCode": 0,
+          "absent": true
+        },
+        {
+          "kind": "volumes",
+          "project": "daswork-native-workbench-96ecec8f",
+          "exitCode": 0,
+          "absent": true
+        }
+      ],
+      "allAbsent": true,
+      "containerCount": 27,
+      "projectCount": 2,
+      "independentNativePidAbsenceProved": false
+    },
+    "formalAcceptance": false,
+    "supplierCallsAdded": 0,
+    "supplierCostCnyAdded": "0.00"
+  }
+}

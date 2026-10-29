@@ -220,6 +220,7 @@ export async function verifyNativeProviderKeyRefresh({ holdMs = 1200 } = {}) {
   const contexts = [primary, secondary]
   const nativeConnections = []
   let client
+  let checkpoint = 'runtime-preflight'
   const disconnect = async (connection) => {
     await connection.client.disconnect()
     await bounded(connection.closed.promise, 'NATIVE_PROCESS_CLOSE_TIMEOUT', 10_000)
@@ -351,6 +352,7 @@ export async function verifyNativeProviderKeyRefresh({ holdMs = 1200 } = {}) {
       await next.notification('initialized')
       return next
     }
+    checkpoint = 'concurrent-thread-creation'
     client = await connect()
     for (const context of contexts) {
       const provider = `fixture_${context.owner.replaceAll('-', '')}`
@@ -413,6 +415,7 @@ export async function verifyNativeProviderKeyRefresh({ holdMs = 1200 } = {}) {
       assert.equal(called.threadId, context.threadId)
       assert.equal(called.turnId, context.turnId)
     }
+    checkpoint = 'active-turn-key-refresh'
     const heldAt = Date.now()
     await pause(holdMs)
     for (const context of contexts) {
@@ -449,6 +452,7 @@ export async function verifyNativeProviderKeyRefresh({ holdMs = 1200 } = {}) {
       name: 'concurrent-threads-on-one-native-connection-isolate-provider-credentials',
       passed: true
     })
+    checkpoint = 'manual-local-compaction'
     await pause(1200)
     primary.current = mint()
     primary.compacting = true
@@ -483,6 +487,7 @@ export async function verifyNativeProviderKeyRefresh({ holdMs = 1200 } = {}) {
       name: 'manual-local-compaction-adopts-current-command-credential',
       passed: true
     })
+    checkpoint = 'durable-thread-recovery'
     await disconnect(nativeConnections[0])
     client = null
     primary.current = mint()
@@ -528,6 +533,10 @@ export async function verifyNativeProviderKeyRefresh({ holdMs = 1200 } = {}) {
       name: 'durable-thread-resume-after-native-process-restart-uses-fresh-key',
       passed: true
     })
+    checkpoint = 'native-home-persistence-scan'
+    // Scan after shutdown so rotating SQLite/log files cannot disappear during traversal.
+    await disconnect(nativeConnections[1])
+    client = null
     const persisted = filesBelow(isolatedHome)
     assert(
       persisted.some((path) => path.endsWith('.jsonl')),
@@ -554,9 +563,12 @@ export async function verifyNativeProviderKeyRefresh({ holdMs = 1200 } = {}) {
     report.status = 'PINNED_COMMAND_AUTH_ACTIVE_TURN_REFRESH_PROBE_FAILED'
     report.failure = {
       name: error?.name ?? 'Error',
+      checkpoint,
       code: /api.?key/i.test(error?.message ?? '')
         ? 'NATIVE_AUTH_CONFIGURATION_REJECTED'
-        : 'NATIVE_PROTOCOL_ASSERTION_OR_TIMEOUT'
+        : ['ENOENT', 'EACCES', 'EPERM'].includes(error?.code)
+          ? `NATIVE_FIXTURE_FILESYSTEM_${error.code}`
+          : 'NATIVE_PROTOCOL_ASSERTION_OR_TIMEOUT'
     }
   } finally {
     for (const context of contexts) context.releaseTool.done()

@@ -34,6 +34,8 @@ class NativeModelCheckSpendFactsTest {
         when(store.tx(any())).thenAnswer(call -> ((Supplier<?>) call.getArgument(0)).get());
         when(jdbc.queryForList(contains("enterprise_ai_native_model_check_call_claim"), eq(operationId)))
             .thenReturn(List.of());
+        when(jdbc.queryForObject(contains("qualification_binding"), eq(String.class), eq(operationId)))
+            .thenReturn("CURRENT");
         var operations = mock(AiOperationService.class);
         when(operations.get(actor, operationId)).thenReturn(new AiContracts.OperationView(
             operationId, AiContracts.Kind.MODEL_CHECK, "100", "1", AiContracts.State.RUNNING,
@@ -57,7 +59,7 @@ class NativeModelCheckSpendFactsTest {
         when(keys.get(operationId)).thenReturn(
             new NativeModelCheckKeyJournal.Journal(plan, observedAt, acknowledged, List.of(latest)),
             new NativeModelCheckKeyJournal.Journal(plan, observedAt, acknowledged, List.of(latest, unknown)));
-        var reads = new NativeModelCheckReadService(store, operations, keys);
+        var reads = new NativeModelCheckReadService(store, operations, keys, mock(DesktopNativeDiagnosticResultService.class));
 
         var present = reads.read(actor, operationId);
         assertEquals("PRESENT", present.keyVisibility());
@@ -88,6 +90,8 @@ class NativeModelCheckSpendFactsTest {
         when(store.tx(any())).thenAnswer(call -> ((Supplier<?>) call.getArgument(0)).get());
         when(jdbc.queryForList(contains("enterprise_ai_native_model_check_call_claim"), eq(operationId)))
             .thenReturn(List.of());
+        when(jdbc.queryForObject(contains("qualification_binding"), eq(String.class), eq(operationId)))
+            .thenReturn("CURRENT");
         var operations = mock(AiOperationService.class);
         when(operations.get(actor, operationId)).thenReturn(new AiContracts.OperationView(
             operationId, AiContracts.Kind.MODEL_CHECK, "100", "1", AiContracts.State.RUNNING,
@@ -109,14 +113,14 @@ class NativeModelCheckSpendFactsTest {
             new NativeModelCheckKeyJournal.Acknowledgement("e".repeat(64), now.plusSeconds(120), now),
             List.of(conflicting)));
 
-        var facts = new NativeModelCheckReadService(store, operations, keys).read(actor, operationId);
+        var facts = new NativeModelCheckReadService(store, operations, keys, mock(DesktopNativeDiagnosticResultService.class)).read(actor, operationId);
         assertEquals("PRESENT", facts.keyVisibility());
         assertEquals("CONFLICT", facts.keyIdentityState());
         assertNull(facts.nativeSpendObservation());
 
         when(keys.get(operationId)).thenReturn(new NativeModelCheckKeyJournal.Journal(plan, now, null,
             List.of(conflicting)));
-        var unconfirmed = new NativeModelCheckReadService(store, operations, keys).read(actor, operationId);
+        var unconfirmed = new NativeModelCheckReadService(store, operations, keys, mock(DesktopNativeDiagnosticResultService.class)).read(actor, operationId);
         assertEquals("UNCONFIRMED", unconfirmed.keyIdentityState());
         assertNull(unconfirmed.nativeSpendObservation());
     }

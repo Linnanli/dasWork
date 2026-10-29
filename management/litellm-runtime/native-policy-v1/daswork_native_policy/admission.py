@@ -80,13 +80,8 @@ def _data(raw):
     return root["data"]
 
 
-def _hold(value):
-    _require(type(value) is dict and set(value) == HOLD_FIELDS)
-    _require(type(value["schemaVersion"]) is int and value["schemaVersion"] == 1 and value["profile"] == "NATIVE_REQUEST_HOLD_STORE_V1")
-    _uuid(value["id"])
-    for key in ("serviceId", "gatewayId"):
-        _pattern(value[key], r"[A-Za-z0-9._-]{1,64}")
-    owner = value["owner"]
+def _owner(owner, owner_hash):
+    """The signed owner has the same canonical bytes in both versioned protocols."""
     _require(type(owner) is dict and set(owner) == set(OWNER_FIELDS))
     for key in ("enterpriseId", "credentialId", "logicalRequestId", "taskId", "bindingId", "leaseId", "sessionRef", "executionInstanceId"):
         _uuid(owner[key])
@@ -102,11 +97,21 @@ def _hold(value):
     _require(len(key) == 44 and key[:12] == bytes.fromhex("302a300506032b6570032100"))
     _require(base64.b64encode(key).decode() == owner["publicKey"] and hashlib.sha256(key).hexdigest() == owner["proofKeyFingerprint"])
     _pattern(owner["nativeThreadId"], r"[A-Za-z0-9._:-]{1,128}")
+    canonical = json.dumps({key: owner[key] for key in OWNER_FIELDS}, separators=(",", ":"), ensure_ascii=False)
+    _require(hashlib.sha256(canonical.encode()).hexdigest() == owner_hash)
+
+
+def _hold(value):
+    _require(type(value) is dict and set(value) == HOLD_FIELDS)
+    _require(type(value["schemaVersion"]) is int and value["schemaVersion"] == 1 and value["profile"] == "NATIVE_REQUEST_HOLD_STORE_V1")
+    _uuid(value["id"])
+    for key in ("serviceId", "gatewayId"):
+        _pattern(value[key], r"[A-Za-z0-9._-]{1,64}")
+    owner = value["owner"]
+    _owner(owner, value["ownerHash"])
     _pattern(value["nativeTurnId"], r"[A-Za-z0-9._:-]{1,128}")
     for key in ("requestDigest", "ownerHash", "nonce"):
         _pattern(value[key], r"[0-9a-f]{64}")
-    canonical = json.dumps({key: owner[key] for key in OWNER_FIELDS}, separators=(",", ":"), ensure_ascii=False)
-    _require(hashlib.sha256(canonical.encode()).hexdigest() == value["ownerHash"])
     issued, expires = _instant(value["issuedAt"]), _instant(value["expiresAt"])
     _require(0 < (expires - issued).total_seconds() <= 10 and expires <= _instant(owner["expiresAt"]))
     _require(type(value["state"]) is str and value["state"] in STATES)
@@ -251,11 +256,64 @@ class HoldAdmission:
             captured.execution_deadline = deadline
             captured.execution_timeout.reschedule(deadline)
 
+    async def _execution_deadline(self, captured):
+        original = captured.hold
+        value = _data(await self._control.exchange("GET", HOLD_PATH + "/" + original["id"] + "/execution-deadline"))
+        _require(type(value) is dict and set(value) == {"schemaVersion", "profile", "holdId", "ownerHash", "confirmationHash",
+            "leaseSequence", "observedAt", "expiresAt", "authorityExpiresAt", "maySend"})
+        _require(type(value["schemaVersion"]) is int and value["schemaVersion"] == 1
+            and value["profile"] == "NATIVE_SENT_REQUEST_EXECUTION_DEADLINE_V1" and value["maySend"] is False)
+        _require(value["holdId"] == original["id"] and value["ownerHash"] == original["ownerHash"]
+            and value["confirmationHash"] == original["confirmationHash"])
+        self._apply_execution_deadline(captured, original, value)
+
+    def _apply_execution_deadline(self, captured, original, value):
+        """Envelope and original identity must be validated before this timer operation."""
+        _version(value["leaseSequence"])
+        sequence = int(value["leaseSequence"])
+        now = datetime.now(timezone.utc)
+        observed, expires, ceiling = (_instant(value[key]) for key in ("observedAt", "expiresAt", "authorityExpiresAt"))
+        _require(-1 <= (now - observed).total_seconds() <= 5 and observed < expires <= ceiling and expires > now)
+        previous = captured.execution_lease_sequence
+        _require(sequence >= (int(original["owner"]["leaseSequence"]) if previous is None else previous))
+        loop = asyncio.get_running_loop()
+        authority_deadline = loop.time() + (ceiling - now).total_seconds()
+        if captured.execution_authority_deadline is not None:
+            authority_deadline = min(authority_deadline, captured.execution_authority_deadline)
+        deadline = min(loop.time() + (expires - now).total_seconds(), authority_deadline)
+        # Only the first authenticated sent-request receipt, or an accepted later signed lease,
+        # may replace the admission deadline. Same-sequence reads may only shorten it.
+        if previous is not None and sequence == previous:
+            deadline = min(deadline, captured.execution_deadline)
+        self._open(captured)
+        _require(deadline > loop.time() and captured.execution_timeout is not None)
+        captured.execution_authority_deadline = authority_deadline
+        captured.execution_lease_sequence = sequence
+        captured.execution_deadline = deadline
+        captured.execution_timeout.reschedule(deadline)
+
+    async def _watch_execution(self, captured):
+        try:
+            while True:
+                await asyncio.sleep(2)
+                self._open(captured)
+                await self._execution_deadline(captured)
+        except asyncio.CancelledError:
+            raise
+        except Exception:
+            # Missing/stale authority cannot extend or continue a stream. Cancel only
+            # its original ASGI lifecycle; never obtain another dispatch claim.
+            captured.admission_closed = True
+            captured.execution_failure_code = SOURCE_UNAVAILABLE
+            if captured.execution_timeout is not None:
+                captured.execution_deadline = asyncio.get_running_loop().time()
+                captured.execution_timeout.reschedule(captured.execution_deadline)
+
     async def observe(self, captured, authenticated_key, data):
         self._open(captured)
         if captured.observation_task is None:
             # The ID comes from this ASGI request, not caller metadata. No 401 replay.
-            captured.observation_task = asyncio.create_task(self._observe(captured, authenticated_key))
+            captured.observation_task = asyncio.create_task(self._observe(captured, authenticated_key, data))
         try:
             await asyncio.shield(captured.observation_task)
             self._open(captured)
@@ -266,7 +324,7 @@ class HoldAdmission:
             captured.admission_closed = True
             raise HTTPException(status_code=400, detail=TERMINATED if captured.authentication_failed else SOURCE_UNAVAILABLE) from None
 
-    async def _observe(self, captured, authenticated_key):
+    async def _observe(self, captured, authenticated_key, data):
         thread, turn = _turn(captured)
         _pattern(captured.body_digest, r"[0-9a-f]{64}")
         if _diagnostic_key(authenticated_key):
@@ -343,6 +401,8 @@ class HoldAdmission:
             self._bind_deadline(captured, current)
             self._open(captured)
             captured.hold, captured.send_claimed = current, True
+            await self._execution_deadline(captured)
+            captured.execution_watch_task = asyncio.create_task(self._watch_execution(captured))
         except asyncio.CancelledError:
             captured.admission_closed = True
             raise
@@ -352,6 +412,10 @@ class HoldAdmission:
 
     async def close(self, captured, transport_finished):
         captured.admission_closed = True
+        watcher = captured.execution_watch_task
+        if watcher is not None:
+            watcher.cancel()
+            await asyncio.gather(watcher, return_exceptions=True)
         task = captured.observation_task
         if task is not None and not task.done():
             task.cancel()

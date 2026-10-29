@@ -1,0 +1,75 @@
+--- a/litellm/router.py
++++ b/litellm/router.py
+@@ -1182,15 +1182,16 @@
+         if model_list is not None:
+             # set_model_list will build indices automatically
+             self.set_model_list(model_list)
+-            # Track this router so a price data reload can rebuild its deployments'
+-            # cost-map entries from the list it is serving at that moment.
+-            _live_routers.add(self)
+             self.healthy_deployments: list = self.model_list
+             for m in model_list:
+                 if "model" in m["litellm_params"]:
+                     self.deployment_latency_map[m["litellm_params"]["model"]] = 0
+         else:
+             self.model_list: list = []  # initialize an empty list - to allow _add_deployment and delete_deployment to work
++
++        # An initially empty router can receive DB deployments after startup too.
++        # Every live router must rebuild the costs of the deployments it serves.
++        _live_routers.add(self)
+ 
+         if allowed_fails is not None:
+             self.allowed_fails = allowed_fails
+--- a/litellm/litellm_core_utils/llm_cost_calc/utils.py
++++ b/litellm/litellm_core_utils/llm_cost_calc/utils.py
+@@ -4,7 +4,7 @@
+ import re
+ from collections.abc import Mapping, Sequence
+ from dataclasses import dataclass
+-from datetime import datetime, timezone, tzinfo
++from datetime import date, datetime, timezone, tzinfo
+ from types import MappingProxyType
+ from typing import Final, Literal, TypedDict, cast
+ from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
+@@ -503,6 +503,22 @@
+     return ()
+ 
+ 
++def _is_off_peak_date(off_peak: Mapping[str, object], reference_utc: datetime) -> bool:
++    """Explicit full-day exceptions on a declared calendar; never infer a country's holidays."""
++    if "off_peak_dates" not in off_peak:
++        return False
++    values = off_peak["off_peak_dates"]
++    zone = off_peak.get("weekday_timezone")
++    if not isinstance(values, list) or not 1 <= len(values) <= 366 or zone not in ("UTC", "Asia/Shanghai"):
++        raise ValueError("Invalid explicit off-peak dates")
++    parsed = set()
++    for value in values:
++        if not isinstance(value, str) or date.fromisoformat(value).isoformat() != value or value in parsed:
++            raise ValueError("Invalid explicit off-peak date")
++        parsed.add(value)
++    return reference_utc.astimezone(ZoneInfo(zone)).date().isoformat() in parsed
++
++
+ def _is_off_peak(off_peak: Mapping[str, object], current_time: datetime | None = None) -> bool:
+     """Return True when current_time (UTC, defaulting to now) is off-peak under the block's
+     rules: the flat hours_utc windows, which apply every day, or any entry in windows, whose
+@@ -512,6 +528,8 @@
+     reference_utc: Final = (
+         reference.astimezone(timezone.utc) if reference.tzinfo is not None else reference.replace(tzinfo=timezone.utc)
+     )
++    if _is_off_peak_date(off_peak, reference_utc):
++        return True
+     flat_windows: Final = _as_window_strings(off_peak.get("hours_utc"))
+     if flat_windows and _is_within_off_peak_window(flat_windows, reference_utc):
+         return True
+--- a/litellm/types/utils.py
++++ b/litellm/types/utils.py
+@@ -275,6 +275,7 @@
+     hours_utc: ReadOnly[str | Sequence[str]]
+     windows: ReadOnly[Sequence[OffPeakWindow]]
+     weekday_timezone: ReadOnly[str]
++    off_peak_dates: ReadOnly[list[str]]  # Explicit full-day ISO dates in weekday_timezone.
+     input_cost_per_token: ReadOnly[float]
+     output_cost_per_token: ReadOnly[float]
+     output_cost_per_reasoning_token: ReadOnly[float]

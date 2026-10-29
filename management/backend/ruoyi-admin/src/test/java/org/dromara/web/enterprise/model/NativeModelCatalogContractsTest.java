@@ -20,6 +20,19 @@ class NativeModelCatalogContractsTest {
         assertInvalid("{\"currency\":\"CNY\",\"currency\":\"USD\"}",CreatePrice.class);
         assertInvalid("{} {}",CreateRevision.class);
     }
+    @Test void offPeakInputIsTypedAndAbsentScheduleKeepsOriginalCommandPayload(){
+        var old=json.read("{\"currency\":\"CNY\"}",CreatePrice.class);assertFalse(json.map(old).containsKey("offPeakPricing"));
+        var legacy=new OffPeakPricing(java.util.List.of(),java.util.List.of(),0);
+        assertFalse(json.map(legacy).containsKey("weekdayTimezone"));
+        assertFalse(json.map(legacy).containsKey("offPeakDates"));
+        var zoned=json.read("{\"offPeakPricing\":{\"weekdayTimezone\":\"Asia/Shanghai\"}}",CreatePrice.class);
+        assertEquals("Asia/Shanghai",zoned.offPeakPricing().weekdayTimezone());
+        var dated=json.read("{\"offPeakPricing\":{\"weekdayTimezone\":\"Asia/Shanghai\",\"offPeakDates\":[\"2026-10-01\"]}}",CreatePrice.class);
+        assertEquals(java.util.List.of("2026-10-01"),dated.offPeakPricing().offPeakDates());
+        for(String input:java.util.List.of("{\"offPeakPricing\":{\"windows\":[{\"weekdays\":[\"1\"]}]}}",
+            "{\"offPeakPricing\":{\"fields\":[{\"amount\":0.1}]}}","{\"offPeakPricing\":{\"holidayCalendar\":\"CN\"}}",
+            "{\"offPeakPricing\":{\"windows\":[{\"hoursUtc\":[\"00:00-06:00\"],\"timezone\":\"Asia/Shanghai\"}]}}"))assertInvalid(input,CreatePrice.class);
+    }
     @Test void publicWriteNeedsBothExactNativeContractAndBackend(){
         requireVersion("LITELLM_NATIVE_V1",org.dromara.web.enterprise.gateway.NativeV1Contracts.ExecutionBackend.LITELLM_DB_API);
         assertThrows(EnterpriseException.class,()->requireVersion(null,null));

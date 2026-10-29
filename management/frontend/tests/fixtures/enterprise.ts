@@ -2,7 +2,7 @@ import { test as base, expect, type Page } from '@playwright/test';
 import ExcelJS from 'exceljs';
 import { spawn } from 'node:child_process';
 import { randomBytes, randomUUID } from 'node:crypto';
-import { access, readFile } from 'node:fs/promises';
+import { access, readFile, readdir } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 
 type Data = Record<string, any>;
@@ -95,9 +95,12 @@ export class Deployment {
     this.baseURL = 'http://' + (await this.compose(['port', 'frontend', '80']));
     this.backendURL = 'http://' + (await this.compose(['port', 'backend', '8080']));
     await this.waitReady();
-    expect(await this.sql("select string_agg(version, ',' order by version) from enterprise_schema_history")).toBe(
-      'V001,V002,V003,V004,V005,V006,V007,V008,V009'
-    );
+    const migrations = (await readdir(root + '/database/enterprise/migrations'))
+      .filter(name => /^V\d+__.*\.sql$/.test(name))
+      .map(name => name.split('__')[0])
+      .sort();
+    expect(migrations.length).toBeGreaterThan(0);
+    expect(await this.sql("select string_agg(version, ',' order by version) from enterprise_schema_history")).toBe(migrations.join(','));
   }
   async restartBackend() {
     await this.compose(['up', '--detach', '--no-deps', '--force-recreate', 'backend']);
@@ -146,7 +149,9 @@ export class Deployment {
   }
   async reset() {
     await this
-      .sql(`truncate enterprise_ai_control_outbox,enterprise_ai_model_grant_item,enterprise_ai_model_grant,enterprise_ai_integration_outbox,enterprise_ai_operation,enterprise_ai_impact_item,enterprise_ai_impact_preview,enterprise_ai_origin_session,enterprise_ai_session_revocation,
+      .sql(`begin;
+      select id from enterprise_instance where id=1 for update;
+      truncate enterprise_ai_native_permission_batch,enterprise_ai_control_outbox,enterprise_ai_model_grant_item,enterprise_ai_model_grant,enterprise_ai_integration_outbox,enterprise_ai_operation,enterprise_ai_impact_item,enterprise_ai_impact_preview,enterprise_ai_origin_session,enterprise_ai_session_revocation,
       enterprise_ai_price_source_ref,enterprise_ai_price_revision,enterprise_ai_price_source,
       enterprise_ai_model_revision,enterprise_ai_model,enterprise_ai_provider_config_revision,enterprise_ai_provider,enterprise_ai_task,
       enterprise_management_scope,enterprise_delivery,
@@ -154,7 +159,8 @@ export class Deployment {
       sys_user_role,sys_user_post,sys_user,sys_post,sys_dept,sys_oper_log,sys_login_info restart identity cascade;
       update enterprise_instance set state='NOT_INITIALIZED',first_admin_id=null,root_dept_id=null,organization_version=1,version=1,initialized_at=null where id=1;
       insert into enterprise_ai_model_default(instance_id) values (1) on conflict(instance_id) do update set model_id=null,version=1;
-      update enterprise_ai_control_state set version=1,policy_epoch=1,catalog_version=1,organization_version=1 where instance_id=1;`);
+      update enterprise_ai_control_state set version=1,policy_epoch=1,catalog_version=1,organization_version=1 where instance_id=1;
+      commit;`);
     for (const service of ['redis', 'delivery-redis']) {
       await this.compose(['exec', '-T', service, 'sh', '-c', 'REDISCLI_AUTH="$REDIS_PASSWORD" redis-cli FLUSHDB']);
     }

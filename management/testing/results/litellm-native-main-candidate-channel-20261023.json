@@ -1,0 +1,176 @@
+{
+  "schemaVersion": 1,
+  "planItem": "L09",
+  "implemented": [
+    "Main-only optional recipient replacement capability; no Renderer/preload or app-server protocol extension.",
+    "Validate supplied renewal/CLAIM journal snapshots, canonical intent hashes, accepted active candidate, CONSUMING delivery and exact original enterprise/session/instance/task/generation/lease/predecessor/candidate/delivery relationships.",
+    "Synchronously install independent RAM material, metadata and derived scope; erase the retired private buffer, replace expiry timer, retain the original creation authority ceiling and original execution owner's invalidate right.",
+    "Reuse existing byte/fingerprint/short credential lifetime checks; reject duplicate consumption, unrelated owner, inactive/cleanup/expired candidates and retired credential identifiers/fingerprints.",
+    "NativeExecution now clears its independent deadline immediately at authoritative operation terminal or returned native result, with idempotent final cleanup and a terminal guard; active execution deadlines remain unchanged."
+  ],
+  "notImplemented": [
+    "TaskService reading the persisted rotation journal and automatically invoking renewal/ISSUE/CLAIM and recipient replacement.",
+    "Effective running-turn credential deadline/hold/adoption scope across rotation; existing task/turn still stops at its original expiry.",
+    "Actual existing app-server bearer cache refresh/adoption, in-flight old helper reply handling, first-request race and true Java/LiteLLM old-key refusal evidence.",
+    "Multiple Java replacement/adoption chains, automatic/end-of-task cleanup and general native cleanup worker.",
+    "G01/G02/all managed entry acceptance and overall L23 completion."
+  ],
+  "evidenceBoundary": {
+    "real": [
+      "Fixed packaged helper resource executed as a real Node child process over authenticated local sockets",
+      "Production NativeCredentialChannel RAM replacement and private buffer erasure",
+      "Production Main TaskService/NativeExecution with actual temporary ThreadOwnerStore IO",
+      "Desktop unit/static/protocol/Node contract checks"
+    ],
+    "explicitMocks": [
+      "Accepted Java renewal/CLAIM snapshots and candidate material",
+      "Business authority/session, native turn callbacks and native onInvalidated owner callback",
+      "Unit SecretStorage Buffer identity codec; not OS safeStorage validation"
+    ],
+    "notExercised": [
+      "Actual Java/PostgreSQL/Redis/Docker Compose",
+      "Actual Electron/app-server cache switch or LiteLLM/supplier request"
+    ],
+    "journalDurability": "Caller must persist CONSUMING before invoking replacement. The channel validates supplied snapshots; it does not re-read the journal and automatic owner wiring is not implemented.",
+    "adoption": "A later helper GET sees installed candidate bytes. Neither RAM installation nor the helper test proves existing native bearer-cache adoption.",
+    "automaticInvocationsWired": false,
+    "rendererOrPreloadExposure": false,
+    "appServerCodeModified": false,
+    "independentOsProcessProof": false
+  },
+  "tests": {
+    "newChannelCases": 29,
+    "attempt01": {
+      "targetedPassed": 374,
+      "targetedFailed": 0,
+      "targetedFiles": 4,
+      "typecheckExitCode": 0,
+      "lintExitCode": 1,
+      "lintErrors": 1,
+      "lintWarnings": 582,
+      "lintFailure": "New test fixture helper omitted explicit return type."
+    },
+    "attempt02": {
+      "change": "Only added explicit test helper return type; all production SHA-256 unchanged from attempt01.",
+      "typecheckExitCode": 0,
+      "lintExitCode": 0,
+      "lintWarnings": 582,
+      "nativeBoundary": "PASS",
+      "protocolContract": "PASS",
+      "fullDesktop": {
+        "exitCode": 1,
+        "passed": 3785,
+        "failed": 1,
+        "skipped": 3,
+        "filesPassed": 315,
+        "filesFailed": 1,
+        "filesSkipped": 3,
+        "durationSeconds": 408.72,
+        "failedCase": "TaskService.test.ts: clears its independent deadline after authoritative native completion",
+        "failure": "Authoritative operation was COMPLETED, but originalSignal.aborted became true while result/journal completion waited.",
+        "rootCause": "Independent deadline timer was cleared only in finally; it could abort after the authoritative native terminal callback."
+      },
+      "separateNodeContracts": {
+        "releasePassed": 44,
+        "referenceAnalysisPassed": 10,
+        "codexVerifiersPassed": 35,
+        "failed": 0
+      }
+    },
+    "deadlineRegression": {
+      "redArchive": "/tmp/litellm-a04-main-candidate-channel-deadline-red-20261023",
+      "redFailed": 1,
+      "redFiltered": 213,
+      "redProduction": "Identical to attempt02; only the original terminal-cleanup unit case changed to a controlled clock, preserving 250/300ms and the false-aborted assertion.",
+      "greenDeadlinePassed": 7,
+      "greenFiltered": 207,
+      "productionFix": "Clear timer at actual operation terminal / native result and guard terminal callbacks; individual GOAL turn terminal does not end the entire operation deadline."
+    },
+    "diagnosticFollowUpReport": "litellm-native-diagnostic-confirmation-wait-20261023.json",
+    "final": {
+      "typecheckExitCode": 0,
+      "lintExitCode": 0,
+      "lintErrors": 0,
+      "lintWarnings": 582,
+      "nativeBoundary": "PASS",
+      "protocolContract": "PASS",
+      "deadlinePassed": 7,
+      "deadlineFiltered": 207,
+      "fullDesktop": {
+        "exitCode": 0,
+        "passed": 3786,
+        "failed": 0,
+        "skipped": 3,
+        "filesPassed": 316,
+        "filesSkipped": 3,
+        "totalCases": 3789,
+        "totalFiles": 319,
+        "vitestDurationSeconds": 413.51,
+        "commandDurationSeconds": 437.797
+      },
+      "nodeContracts": {
+        "releasePassed": 44,
+        "referenceAnalysisPassed": 10,
+        "codexVerifiersPassed": 35,
+        "failed": 0,
+        "executedByNpmTest": true
+      },
+      "assessment": "Final full baseline passes. Earlier failed runs remain immutable; this is not a claim of production native rotation or all L23 acceptance."
+    }
+  },
+  "sources": {
+    "beforeChannel": "/tmp/litellm-a04-diagnostic-wait-final-20261023",
+    "beforeDocuments": "/tmp/litellm-a04-main-candidate-channel-before-documents-20261023",
+    "attempts": [
+      "/tmp/litellm-a04-main-candidate-channel-attempt-01-20261023",
+      "/tmp/litellm-a04-main-candidate-channel-attempt-02-20261023",
+      "/tmp/litellm-a04-main-candidate-channel-deadline-red-20261023",
+      "/tmp/litellm-a04-main-candidate-channel-attempt-03-20261023"
+    ],
+    "frozenFilesPerAttempt": 1831,
+    "freezeScope": "Desktop src/scripts/enterprise-native resource, AI-free client src/config and six read-only Java business contracts, with top-level Desktop configs/package lock. Not a complete hermetic snapshot of installed dependencies or all external test assets.",
+    "finalDocuments": "/tmp/litellm-a04-main-candidate-channel-final-documents-20261023/manifest.json",
+    "scopedSourcesUnchangedThroughFinalChecks": 1831,
+    "incrementDiff": {
+      "desktop-app/src/main/taskExecution/CredentialReplacementDelivery.ts": [
+        null,
+        "ae02febc8906a09ce7cd313475f145fa82668fa4b602c2ced27fc09933f6afa6"
+      ],
+      "desktop-app/src/main/taskExecution/NativeCredentialChannel.test.ts": [
+        "d9af167e277500f144ff4b548c6c7db9f536f168cacd59b380d622883993528d",
+        "a264e918aa1ba04bfdb292f21a7de45d301501c745d55c4e5315c3a1705fa27b"
+      ],
+      "desktop-app/src/main/taskExecution/NativeCredentialChannel.ts": [
+        "51bd28b61951686b8c0e55f5ba4ebc4f61aceba70221e24bf7017d71c3e3b3cc",
+        "a0c17024ff37fbae896322dc4be7215dbe58239aebd1047735e45d482f18c922"
+      ],
+      "desktop-app/src/main/taskExecution/NativeExecution.ts": [
+        "c16630e99c521607ab4ea95ba38d5b9e7c21983fe1d24a0781beb17c97d89963",
+        "a273f4711a62e9623d9d64d408e434b1198344f990e8fb76d521b50753def011"
+      ],
+      "desktop-app/src/main/taskExecution/TaskService.test.ts": [
+        "c92718dcc505bb7fca6ad68d8451544d16afd0e4ea53fdff1bcedd42818541d3",
+        "50d7050ea15f6c4a6562827b19c992d02610bd289367e178e4346bf3aa29ceba"
+      ],
+      "desktop-app/src/main/taskExecution/TaskService.ts": [
+        "bf79b853a6c6bbeefb84444871508b1ac294b0bab3e0740b43cb7bcb7f293dd7",
+        "9668de3d706bd5dff61f948f4510da63e2b62accda54e72dc5c8b9489c755810"
+      ]
+    },
+    "productionSha256": {
+      "desktop-app/src/main/taskExecution/CredentialReplacementDelivery.ts": "ae02febc8906a09ce7cd313475f145fa82668fa4b602c2ced27fc09933f6afa6",
+      "desktop-app/src/main/taskExecution/NativeCredentialChannel.ts": "a0c17024ff37fbae896322dc4be7215dbe58239aebd1047735e45d482f18c922",
+      "desktop-app/src/main/taskExecution/NativeExecution.ts": "a273f4711a62e9623d9d64d408e434b1198344f990e8fb76d521b50753def011",
+      "desktop-app/src/main/taskExecution/TaskService.ts": "9668de3d706bd5dff61f948f4510da63e2b62accda54e72dc5c8b9489c755810"
+    },
+    "deadlineRedToFinalOnlyChanged": "desktop-app/src/main/taskExecution/NativeExecution.ts"
+  },
+  "supplier": {
+    "additionalCalls": 0,
+    "additionalCny": "0.00",
+    "cumulativeCapCny": "1.00",
+    "capReset": false
+  },
+  "recordedAt": "2026-10-22T20:20:48.256324+00:00",
+  "status": "DEVELOPMENT_CHANNEL_AND_TERMINAL_DEADLINE_VALIDATED_FULL_DESKTOP_PASS"
+}

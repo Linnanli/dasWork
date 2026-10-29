@@ -1,0 +1,470 @@
+{
+  "schemaVersion": 1,
+  "recordedAt": "2026-10-21T21:37:54.967691+00:00",
+  "status": "SCOPED_EXPLICIT_OFF_PEAK_DATES_NATIVE_CONFIGURATION_AND_COST_VERIFIED",
+  "overallPlanComplete": false,
+  "scope": "L02/L03 explicit full-day date rule, Java immutable configuration and actual single-process native adoption/reload/restart; no complete business diagnostic/activation/employee chain",
+  "runtime": {
+    "sourceCommit": "246c0e126b6ef09654af058a9f0cb966ad78c18d",
+    "patchManifest": {
+      "schemaVersion": 1,
+      "patchId": "daswork-router-cost-replay-off-peak-dates-v1",
+      "sourceCommit": "246c0e126b6ef09654af058a9f0cb966ad78c18d",
+      "baseVersions": {
+        "core": "1.106.0",
+        "enterprise": "0.1.76"
+      },
+      "purpose": "Keep deployment pricing and add explicit full-day off-peak dates; no price formula or license changes.",
+      "patchFile": "0001-retain-deployment-prices-and-explicit-off-peak-dates.patch",
+      "patchSha256": "4a1b80d7e7be30dd873b86d560b7a05688f4af396f3d611ab2a9d7a3b3c8b49b",
+      "files": [
+        {
+          "path": "litellm/router.py",
+          "sourceSha256": "db3178d6bdef180346c87c3762191d94abb22527a42d9ac8f89504cbbddec461",
+          "patchedSha256": "0f3cf60866f68b908e6e2a6b21f1e57101f4212af4af7fa1d5981a009f6bf817"
+        },
+        {
+          "path": "litellm/litellm_core_utils/llm_cost_calc/utils.py",
+          "sourceSha256": "59e3c3e0416c62a7f6efb0b2a1c45719c6af0281dbbdf7b0ba147cf37b5a89ee",
+          "patchedSha256": "1025e2f61d0642db210e030e4a3b456929ce8e5b17f175100ecfdad96a7f5798"
+        },
+        {
+          "path": "litellm/types/utils.py",
+          "sourceSha256": "124883cd7db4fbeaf454ebf5fa597bb5570b746a6464959419a829c2344b6079",
+          "patchedSha256": "457fb48a523e978cba5cdf75621514b8a757c4c9b2e167bc03952279a81f6ee2"
+        }
+      ],
+      "pricingExtension": "OFF_PEAK_DATES_V1",
+      "licenseChecksModified": false,
+      "targetRuntimeQualified": false
+    },
+    "nativeRuntimeImage": "daswork/litellm-native-runtime:246c0e12-off-peak-dates-v1",
+    "nativeRuntimeImageId": "sha256:60a51aabee5266bf2ed32d6552e09ce25de9412ded0920dba38cd4cb30b1d9b2",
+    "policyImage": "daswork/litellm-native-policy:246c0e12-off-peak-dates-v1",
+    "policyImageId": "sha256:d5adc72389507e08cdace01b6d6ec25dd554827dd042aec27bc37b46f3f5ad1c",
+    "packages": {
+      "litellm": "1.106.0",
+      "litellm-enterprise": "0.1.76",
+      "litellm-proxy-extras": "0.4.108"
+    },
+    "buildAndInstalledIdentityVerification": "PASS",
+    "legacyDefaultProfileWithCurrentVerifier": "PASS",
+    "nativeDatePredicateExtended": true,
+    "nativeAmountFormulaChanged": false,
+    "licenseChecksModified": false
+  },
+  "contract": {
+    "publicField": "offPeakPricing.offPeakDates",
+    "nativeField": "model_info.off_peak_pricing.off_peak_dates",
+    "range": "1..366 unique canonical YYYY-MM-DD values",
+    "calendarTimezone": [
+      "UTC",
+      "Asia/Shanghai"
+    ],
+    "calendarTimezoneRequiredForDates": true,
+    "matchingDate": "full day uses existing off-peak rates",
+    "otherDates": "original UTC hour and declared-timezone weekday windows",
+    "dateOrder": "sorted canonical list in frozen price and effective cost digest",
+    "absentDateField": "old request, digest and process observation shapes preserved",
+    "changedDate": "original command conflicts; new price revision/deployment required",
+    "nativeExtensionProof": "exact pricingExtensions.offPeakDatesV1, computed from installed native cost module; private ingress and Java both check",
+    "countryHolidayCalendarInferred": false,
+    "weekendExclusionRuleSupported": false,
+    "calendarExpiryVerificationImplemented": false,
+    "javaMonetaryCalculationAdded": false,
+    "currencyConversionAdded": false
+  },
+  "verification": {
+    "javaUnitAndTlsTests": 43,
+    "postgresRegistrationTests": 2,
+    "realNativeConfigurationTests": 1,
+    "totalJavaTests": 46,
+    "patchAndVerifierUnitTests": 6,
+    "builtPolicyCostAndIngressTests": 29,
+    "legacyRuntimeDateRefusalTests": 2,
+    "chromiumTests": 3,
+    "browserScope": "real empty mappings; two explicit response fixtures for fixed/off-peak price submission, invalid date refusal, 409 and UNKNOWN retry",
+    "realNativeScope": "Java pinned HTTPS adapters -> actual LiteLLM/Prisma/PostgreSQL, two synthetic prices, original credential proof, cost reload, same-address new process, original-process refusal and deletion isolation",
+    "samePublicBusinessBrowserToNativeChainVerified": false,
+    "applicationTypecheck": "PASS",
+    "browserTypecheck": "PASS",
+    "changedFilesOxlint": "PASS",
+    "frontendProductionBuild": "PASS",
+    "nativeOrganizationWithoutLicenseStatus": 403,
+    "nativeSpendLogsRows": 0,
+    "fullBackendSuiteRepeated": false,
+    "fullDesktopSuiteRepeated": false
+  },
+  "offlineProbe": {
+    "countryHolidayCalendarInferred": false,
+    "expectedRuntime": "patched",
+    "installedSources": {
+      "litellm/litellm_core_utils/llm_cost_calc/utils.py": "1025e2f61d0642db210e030e4a3b456929ce8e5b17f175100ecfdad96a7f5798",
+      "litellm/router.py": "0f3cf60866f68b908e6e2a6b21f1e57101f4212af4af7fa1d5981a009f6bf817",
+      "litellm/types/utils.py": "457fb48a523e978cba5cdf75621514b8a757c4c9b2e167bc03952279a81f6ee2"
+    },
+    "invalidRulesRejected": 10,
+    "licenseChecksModified": false,
+    "licenseMock": false,
+    "observedProcessDateResults": [],
+    "paidInferenceCalls": 0,
+    "productionQualified": false,
+    "results": [
+      {
+        "at": "2026-09-30T15:59:59+00:00",
+        "caseId": "before_date_local_midnight",
+        "expected": 0.001204,
+        "nativeOffPeak": true,
+        "nativeSpend": 0.0012039999999999998
+      },
+      {
+        "at": "2026-09-30T16:00:00+00:00",
+        "caseId": "date_local_midnight",
+        "expected": 0.001204,
+        "nativeOffPeak": true,
+        "nativeSpend": 0.0012039999999999998
+      },
+      {
+        "at": "2026-10-01T09:00:00+08:00",
+        "caseId": "date_morning_peak",
+        "expected": 0.001204,
+        "nativeOffPeak": true,
+        "nativeSpend": 0.0012039999999999998
+      },
+      {
+        "at": "2026-10-01T14:00:00+08:00",
+        "caseId": "date_afternoon_peak",
+        "expected": 0.001204,
+        "nativeOffPeak": true,
+        "nativeSpend": 0.0012039999999999998
+      },
+      {
+        "at": "2026-10-01T23:59:59+08:00",
+        "caseId": "date_last_second",
+        "expected": 0.001204,
+        "nativeOffPeak": true,
+        "nativeSpend": 0.0012039999999999998
+      },
+      {
+        "at": "2026-10-02T00:00:00+08:00",
+        "caseId": "after_date_local_midnight",
+        "expected": 0.001204,
+        "nativeOffPeak": true,
+        "nativeSpend": 0.0012039999999999998
+      },
+      {
+        "at": "2026-10-02T09:00:00+08:00",
+        "caseId": "unlisted_date_peak",
+        "expected": 0.002408,
+        "nativeOffPeak": false,
+        "nativeSpend": 0.0024079999999999996
+      },
+      {
+        "at": "2026-10-21T09:00:00+08:00",
+        "caseId": "ordinary_weekday_peak",
+        "expected": 0.002408,
+        "nativeOffPeak": false,
+        "nativeSpend": 0.0024079999999999996
+      },
+      {
+        "at": "2026-10-21T12:00:00+08:00",
+        "caseId": "ordinary_noon",
+        "expected": 0.001204,
+        "nativeOffPeak": true,
+        "nativeSpend": 0.0012039999999999998
+      },
+      {
+        "at": "2026-10-21T14:00:00+08:00",
+        "caseId": "ordinary_afternoon",
+        "expected": 0.002408,
+        "nativeOffPeak": false,
+        "nativeSpend": 0.0024079999999999996
+      },
+      {
+        "at": "2026-10-21T18:00:00+08:00",
+        "caseId": "ordinary_evening",
+        "expected": 0.001204,
+        "nativeOffPeak": true,
+        "nativeSpend": 0.0012039999999999998
+      },
+      {
+        "at": "2026-10-24T10:00:00+08:00",
+        "caseId": "weekend_peak_hour",
+        "expected": 0.001204,
+        "nativeOffPeak": true,
+        "nativeSpend": 0.0012039999999999998
+      },
+      {
+        "at": "2026-09-30T15:59:59+00:00",
+        "caseId": "isolated_date_boundary",
+        "expected": 0.002408
+      },
+      {
+        "at": "2026-09-30T16:00:00+00:00",
+        "caseId": "isolated_date_boundary",
+        "expected": 0.001204
+      },
+      {
+        "at": "2026-10-01T15:59:59+00:00",
+        "caseId": "isolated_date_boundary",
+        "expected": 0.001204
+      },
+      {
+        "at": "2026-10-01T16:00:00+00:00",
+        "caseId": "isolated_date_boundary",
+        "expected": 0.002408
+      },
+      {
+        "at": "2026-09-30T16:00:00+00:00",
+        "caseId": "utc_date_boundary",
+        "expected": 0.002408,
+        "nativeSpend": 0.0024079999999999996
+      },
+      {
+        "at": "2026-10-01T00:00:00",
+        "caseId": "utc_date_boundary",
+        "expected": 0.001204,
+        "nativeSpend": 0.0012039999999999998
+      },
+      {
+        "at": "2026-10-02T00:00:00+00:00",
+        "caseId": "utc_date_boundary",
+        "expected": 0.002408,
+        "nativeSpend": 0.0024079999999999996
+      }
+    ],
+    "schemaVersion": 1,
+    "scope": "INSTALLED_NATIVE_DATE_RULE_AND_COST_FORMULA",
+    "tariffSource": "SYNTHETIC_FIXTURE"
+  },
+  "baselineContrast": {
+    "runtime": "original cost-replay-v1 installed wheel",
+    "cases": 12,
+    "scope": "baseline gap reproduced; successful probe is not date-rule business acceptance",
+    "unhonoredDateCases": [
+      {
+        "at": "2026-10-01T09:00:00+08:00",
+        "caseId": "date_morning_peak",
+        "expected": 0.002408,
+        "nativeOffPeak": false,
+        "nativeSpend": 0.0024079999999999996
+      },
+      {
+        "at": "2026-10-01T14:00:00+08:00",
+        "caseId": "date_afternoon_peak",
+        "expected": 0.002408,
+        "nativeOffPeak": false,
+        "nativeSpend": 0.0024079999999999996
+      }
+    ],
+    "installedSources": {
+      "litellm/litellm_core_utils/llm_cost_calc/utils.py": "59e3c3e0416c62a7f6efb0b2a1c45719c6af0281dbbdf7b0ba147cf37b5a89ee",
+      "litellm/router.py": "0f3cf60866f68b908e6e2a6b21f1e57101f4212af4af7fa1d5981a009f6bf817",
+      "litellm/types/utils.py": "124883cd7db4fbeaf454ebf5fa597bb5570b746a6464959419a829c2344b6079"
+    }
+  },
+  "actualProcessProbePhases": [
+    {
+      "phase": "RELOAD",
+      "syntheticCases": 19,
+      "invalidRulesRejected": 10,
+      "observedProcessDateResults": [
+        {
+          "at": "2026-10-01T09:00:00+08:00",
+          "expected": 0.001204,
+          "nativeSpend": 0.0012039999999999998
+        },
+        {
+          "at": "2026-10-02T09:00:00+08:00",
+          "expected": 0.002408,
+          "nativeSpend": 0.0024079999999999996
+        }
+      ],
+      "nativeDelayedCallbackCases": 6,
+      "observedWeekdayCases": 2,
+      "paidInferenceCalls": 0,
+      "persistedSpendRows": 0
+    },
+    {
+      "phase": "SAME_ADDRESS_RESTART_AND_RELOAD",
+      "syntheticCases": 19,
+      "invalidRulesRejected": 10,
+      "observedProcessDateResults": [
+        {
+          "at": "2026-10-01T09:00:00+08:00",
+          "expected": 0.001204,
+          "nativeSpend": 0.0012039999999999998
+        },
+        {
+          "at": "2026-10-02T09:00:00+08:00",
+          "expected": 0.002408,
+          "nativeSpend": 0.0024079999999999996
+        }
+      ],
+      "nativeDelayedCallbackCases": 6,
+      "observedWeekdayCases": 2,
+      "paidInferenceCalls": 0,
+      "persistedSpendRows": 0
+    }
+  ],
+  "failedAttempts": [
+    {
+      "phase": "patch unit test on host Python 3.9",
+      "reason": "tomllib unavailable",
+      "resolution": "run Python 3.11+ as required by actual runtime verifier"
+    },
+    {
+      "phase": "patch unit test temp fixture",
+      "reason": "macOS /var symlink alias mismatched canonical module root",
+      "resolution": "resolve temporary root; actual installed-root check retained"
+    },
+    {
+      "phase": "first Java unit batch",
+      "reason": "missing date timezone caused Set.of.contains(null) NPE",
+      "resolution": "explicit String/timezone validation; all 43 target cases passed"
+    },
+    {
+      "phase": "first real configuration integration",
+      "reason": "private process ingress still required old costObservation keys and rejected date proof with 409",
+      "imageId": "sha256:b69855dd765b96095dfe3acd1afd6ac146615581e8a0c0eb0462e81c624ef1d6",
+      "resolution": "strict conditional extension schema in ingress, regression/refusal cases, rebuilt image and real integration passed"
+    }
+  ],
+  "qualification": {
+    "productionQualified": false,
+    "formalLicensedEnterpriseAcceptance": false,
+    "costAuthorityConnected": false,
+    "completeServingFleetAuthorityConnected": false,
+    "fixedPreflightBlockersRetained": true,
+    "supplierRealChargeVerified": false,
+    "supplierHolidayCalendarAndApplicableFeesComplete": false,
+    "realDelayedFeesPersisted": false,
+    "remaining": [
+      "actual selected-model CNY tariff/calendar authority",
+      "other applicable supplier fees",
+      "authoritative complete ingress/serving deployment scope",
+      "COST and SERVING_FLEET qualification sources",
+      "same full diagnostic/activation/employee native flow",
+      "valid-license enterprise budget acceptance"
+    ]
+  },
+  "paidInferenceCallsThisTurn": 0,
+  "newCostCny": "0.00",
+  "historicalCumulativeCapCny": "1.00",
+  "historicalCapReset": false,
+  "cleanup": {
+    "nativeContainerIdsConfirmedRemoved": [
+      "0d8898ee925ae3db6820716693aca2b3d3237a8ebee3c211b12c27667f6ee1cc",
+      "2d1dfcff24a35adb6f5399ae964ef1fb96608c7ab3507b68ee4880dd4ee67d53",
+      "471b74365d59ccde255efe2ba332e17194267667881cafee5e6092be924440f1",
+      "684e2c0defff9af4537fd672fd41c69f1b197393d30d97e3e898c22862f0ab91",
+      "69e024cadc4cda030d2d59eb648e3da65b13c2b561bb20b8412cd5b8ccbe2600",
+      "9ff9d02a0aebacc7108f7564c4dfd6afcf5e95b051f9d546d7b3737c907700f8",
+      "ab863915950e834dea223bb512f2634fb72ab6b8dc3b50d6bfeaca33d6fdb7c9",
+      "dece760943c7d1d759e592b0768d5b27f27a6faccfb8977ad8919832302e2bd0",
+      "e1a94b58585a81dec82cc1e5e58ea12ec26ca98f588f96e372dbee521a1721f9"
+    ],
+    "remainingTestLabelledResources": {
+      "container:org.testcontainers=true": [],
+      "container:com.daswork.test-run": [],
+      "network:org.testcontainers=true": [],
+      "network:com.daswork.test-run": [],
+      "volume:org.testcontainers=true": [],
+      "volume:com.daswork.test-run": []
+    },
+    "cleanupMutationPerformed": false
+  },
+  "sourceSha256": {
+    "management/litellm-runtime/build-image.sh": "064acb13d25608c4f5dadefc9d11ef4ca4d4d24223a6bc55d4c35fef661c053e",
+    "management/litellm-runtime/verify-runtime.py": "f663ec62dae63d6218d701b1c69a78f0a112895009b8acc4bdc6734f45968250",
+    "management/litellm-runtime/README.md": "740ba1efcbd36deec969ae2a0e87141e7735daed2332f29898a44d6043c69fe3",
+    "management/litellm-runtime/off-peak-dates-v1/0001-retain-deployment-prices-and-explicit-off-peak-dates.patch": "4a1b80d7e7be30dd873b86d560b7a05688f4af396f3d611ab2a9d7a3b3c8b49b",
+    "management/litellm-runtime/off-peak-dates-v1/manifest.json": "e32876a6391c7933b8cef79062836366a42ccfeb698d1574f0c0847b7d4e20f3",
+    "management/litellm-runtime/off-peak-dates-v1/apply-patches.py": "1b0255692a7d2796a5d8a33536934ed9875e3c914b9db0646c260b10668d376c",
+    "management/litellm-runtime/off-peak-dates-v1/test_patch.py": "f9641f1d7b7056e899cb9091dc978071e72e71d492025120d52343331432c7a9",
+    "management/litellm-runtime/off-peak-dates-v1/README.md": "798892c0169085d8a459b67484819aab8efdb3ea17a238beb53bef8b5bfc4f18",
+    "management/litellm-runtime/native-policy-v1/daswork_native_policy/app.py": "8111c0194f92751f597322305d217db421b8991dbb3c58281e57de773a7ecf2b",
+    "management/litellm-runtime/native-policy-v1/daswork_native_policy/process.py": "ba7c6c68337e2b2cc2892feaf0d9b821251840b9c8b366d2c897254d2363f50a",
+    "management/litellm-runtime/native-policy-v1/tests/test_cost_adoption.py": "20eed315f4ed29abca2d9fa307ee78b772ef2664ab0baa645da0619b121ff9fa",
+    "management/litellm-runtime/native-policy-v1/tests/test_process.py": "4b8acaff0fec25705ffa4bac4c145dd00cce61e7ce3b57546dc3f2bbb35bd37a",
+    "management/litellm-runtime/native-policy-v1/README.md": "47331a1e9391f04596082c99e673653fc2e444e992d6f9cbceca6f0920295491",
+    "management/testing/native-source-contract/check-off-peak-dates.py": "4676879dbd728fa301360ce2f7dc417849d8bdafb402ec629c4c7db613416a1b",
+    "management/testing/native-source-contract/README.md": "bff9d1228046dfdb246c1414e626c3510f2c28e46f6ddfeb48789f03ed097f9f",
+    "management/testing/README.md": "f82bfa86e084245792047eb0225e35e12104f7cde954f20233385056daea5cb5",
+    "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/gateway/NativeCostSchema.java": "b9877fc7b304f81142aa9392ee0f2dd238402cd141b9e45e966a49736f3f1eee",
+    "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/gateway/NativeModelApiAdapter.java": "9f99a405c632b1ec73d4bd4b407a3e9aecd71c51f9eb4e2bed999d1ec86b5926",
+    "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/gateway/NativeProcessApiAdapter.java": "e4a792f3877abbb927ea7268392fe9620f6c59f9bcc83ad80a49ace8bb39f975",
+    "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/model/NativeModelCatalogContracts.java": "11ccc9c6fce21dd05d690e31319ed19a748386beb04ebeaa64ae5c625644ac39",
+    "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/model/NativeModelCatalogService.java": "27791ab88b6b89e22961fb4d55b3cb1f28deeff9fd9ec7d332a8465ee6939dbe",
+    "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/gateway/NativeModelApiAdapterTest.java": "abcaf92445d1f4d329fbef9e8d8b0e403ba191c9f507fb87736dbdeabf4b85ba",
+    "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/gateway/NativeProcessApiAdapterTest.java": "586cb509a92a2b647700106f570f621e1f59ffe47e4cbd12d1bf80e9dabe09e3",
+    "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/gateway/NativeProcessConfigurationIT.java": "8bc713b703026f1670f9678a172d96f652433f21e44f6828b833e69cc490da8c",
+    "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/model/NativeModelCatalogContractsTest.java": "2a101e8750f269c520b628141fd4d54dc27934ae0929482eb5c4fd5e6badd407",
+    "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/model/NativeModelRegistrationIT.java": "5812d0d72787bb81d83f3e59561fe5b1d829b4a9ba63dab0533e6a675485f159",
+    "management/frontend/src/api/enterprise/aiTypes.ts": "29e2363fd34456dfe02c5e9c10b6ffa1ec4222c3943a12b10b4293b25a84c0be",
+    "management/frontend/src/pages/admin/ai-catalog/NativePriceEditor.tsx": "9bc52c1514e702ee20024c487d585ff0f68e3bcf12697a8b2a72b6b87b1f016e",
+    "management/frontend/src/pages/admin/ai-catalog/NativeModelCatalog.tsx": "06764c8431a48685ae32f1202273604ca61f81a949d7d33793e06b5b2865ec84",
+    "management/frontend/tests/e2e/ai-native-price-input.spec.ts": "c5524c663f4184b6f4c749d437a10e3153bdb78fadd2acaaee036b4e472d4f0a",
+    "docs/specs/litellm-a04-implementation-plan.md": "b42b89c9b55aa95c1c4d1ec20017d6b5ff6f74cadab88ab4fe42015afd375d3b",
+    "docs/specs/litellm-a04-t01-contract-checklist.md": "b9140f86737ad8509eeaeb21e3ca14b6a6991da9d10d8d6f4dc98a912dca9019",
+    "docs/specs/litellm-a04-development-20261022.md": "2e2a1ea630c7ff38b3ece9b7b88e3129dd2640c5121b078554ffba0cc1b02bee"
+  },
+  "rawEvidenceSha256": {
+    "/tmp/litellm-a04-off-peak-dates-baseline-current.log": "82256d37449e9fa673b3939659e704c80d20252d7bba7e6b1ba0f44c17d68c57",
+    "/tmp/litellm-a04-off-peak-dates-baseline.log": "76a3e9976d9c2ed7dc1a96549a7e28a0275a8716de65550d4918a1e84e8ee2e4",
+    "/tmp/litellm-a04-off-peak-dates-browser-type.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "/tmp/litellm-a04-off-peak-dates-browser.log": "889ab39869a05d999379f1498a43ad002973f84afa540dc95a55951e1655203a",
+    "/tmp/litellm-a04-off-peak-dates-build.log": "8a801edc673454020885fc7908e4c99670092a7283cabfe8a2fbf515dafe132e",
+    "/tmp/litellm-a04-off-peak-dates-image-ids.log": "38170d95250bf6b818d339974c3b32e9988e9801b4ed4fde251515da1e679b7e",
+    "/tmp/litellm-a04-off-peak-dates-integration-verified.log": "0c7708538338787eef0f9267a337dd15d785be0101de445fe1bf4b9f151352b0",
+    "/tmp/litellm-a04-off-peak-dates-integration.log": "9e78c71552693e4ef9d0323c4c009fe358317e6afda6e226ce2bd149204956be",
+    "/tmp/litellm-a04-off-peak-dates-java-verified.log": "f4e9dd9528cb5fbbc77cfa6fb5058e3efa9da8412e82ad7d80e76653dd514a64",
+    "/tmp/litellm-a04-off-peak-dates-java.log": "1ba2cb5a4e01536299106c0fd91115d16367eb605f84313546dac3a238d0a8d1",
+    "/tmp/litellm-a04-off-peak-dates-legacy-verifier.log": "d6e50134dd070e47566d6144ae70c9869e01f3e66fc5d1925900902a0a1d0a1b",
+    "/tmp/litellm-a04-off-peak-dates-native-initial.log": "6ac53fbe8e3512e46003a2fc7ac74d6884eb8557fdb07da8aa5552395ac7010f",
+    "/tmp/litellm-a04-off-peak-dates-patched-current.log": "6d514459f42d350919e790501f370e1bbcd2a797054fb3721ee364ccec095031",
+    "/tmp/litellm-a04-off-peak-dates-patched.log": "4a7ac0a4f2c48c6c3b802324ca9a198e5c2f2dbdc8273aac252df973cb47069f",
+    "/tmp/litellm-a04-off-peak-dates-policy-baseline-tests.log": "4b06f939cae80547112d56bf69992226e3952f150249083e98faab7ff97841ad",
+    "/tmp/litellm-a04-off-peak-dates-policy-build-verified.log": "8a8a63120cc8063c7c889bc56a3085bc3249e2be853ffe2eb651de470b6dfd77",
+    "/tmp/litellm-a04-off-peak-dates-policy-build.log": "97ce7d1147f4fa9ed02e158e73bdf9756439fc3f2ffa5b3f49c2f2623f192765",
+    "/tmp/litellm-a04-off-peak-dates-policy-image-tests.log": "5e6e7a964bd9a0540d8e7c91edf86bc6db073775bced21e0f07a08ab0ada7a08",
+    "/tmp/litellm-a04-off-peak-dates-policy-image-verified.log": "d18314714fa4c2bce8b6253575bd57431c86a072ef8a21c9feb7cb49ac1f4bf3",
+    "/tmp/litellm-a04-off-peak-dates-policy-ingress-tests.log": "086e90770263d5b8b7c94ecb23bb75d085d0ea631fc3e0c4baf8d030fecf3657",
+    "/tmp/litellm-a04-off-peak-dates-policy-tests.log": "06978ac45212f9c200df321383e1ca37d5bc2c80ce241653cc08a173f8941bf6",
+    "/tmp/litellm-a04-off-peak-dates-unit-current.log": "673239291e6521bc4bf8d9855b7cb3204e741fb36a4638619d58294befe1c512",
+    "/tmp/litellm-a04-off-peak-dates-unit-verified.log": "e470694d0eb9f36c0cde415f4f44a84e650ada577c63f1daaaf8d5aad44f615d",
+    "/tmp/litellm-a04-off-peak-dates-unit.log": "4812a3e543e2abc5fce619d220c4d738b2c75d2d6de8faebc5f97a0d4e0328c9",
+    "/tmp/litellm-a04-off-peak-dates-web-build.log": "d8354a83a2484b03117cd0953188bcaa2719d8eb99be6169862c3e24ed23d71a",
+    "/tmp/litellm-a04-off-peak-dates-web-lint.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "/tmp/litellm-a04-off-peak-dates-web-type.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "management/backend/ruoyi-admin/target/native-process-configuration/off-peak-dates/late-cost-0.log": "5fce25ddc546e661a2f105775e046c7823325dd5d85a1800f1b6af91995d9db3",
+    "management/backend/ruoyi-admin/target/native-process-configuration/off-peak-dates/late-cost-1.log": "58da4c9fa7b579a25b484ff186cb0540d5c28e1a6872f1cefa58ee691cce7b7b",
+    "management/backend/ruoyi-admin/target/native-process-configuration/off-peak-dates/native-0.log": "e5030c1c1634a0e6b003708ce409f9af1e570322435dd266b736f06086adefc7",
+    "management/backend/ruoyi-admin/target/native-process-configuration/off-peak-dates/native-1.log": "e1a9fbc50824cf2f43a4f7a0bbff858954e297902efe2df04fbb44e2d2b42b70",
+    "management/backend/ruoyi-admin/target/native-process-configuration/off-peak-dates/off-peak-dates-0.log": "08e937e922e413bfa3841c8fb6b390080cf741a139cb73cfab3e1d73c8a3c60d",
+    "management/backend/ruoyi-admin/target/native-process-configuration/off-peak-dates/off-peak-dates-1.log": "08e937e922e413bfa3841c8fb6b390080cf741a139cb73cfab3e1d73c8a3c60d",
+    "/tmp/litellm-a04-off-peak-dates-cleanup.json": "a32df46d84b8245509101454874440ffb1c5a333d2e2edbf7a56bf64d52e4526"
+  },
+  "frozenMigrationSha256": {
+    "management/database/enterprise/migrations/V001__upstream_schema.sql": "270c2c74d0d4baee2907a7a0c58a07fba1f49bc39f6be69b7819d188b8d83459",
+    "management/database/enterprise/migrations/V002__enterprise_contract.sql": "b9bfafb56f7785b2161a16ed630a465d5a1218ba6423f51580ca35fecb318396",
+    "management/database/enterprise/migrations/V003__recovery_credentials.sql": "c1d3ca70168d9ae9c9ac8626d27e775fd9c25801fa6901317e8713a9c69f822e",
+    "management/database/enterprise/migrations/V004__restore_template_menus.sql": "acff505ff0de824ad69e3aa7e10625c5e291e15b8d1edd9792225eb248ab4f51",
+    "management/database/enterprise/migrations/V005__template_parity_and_row_import.sql": "a2a69951bb52abc5b3f68cb2faf7d22ba01b4dc2647a846cd67ede142ce5c8ae",
+    "management/database/enterprise/migrations/V006__row_import_command_claim.sql": "3ae0adceef11eeb2001561fdb2be16d3729d70e2e422b0da11cab2c7e2334559",
+    "management/database/enterprise/migrations/V007__enterprise_root_department.sql": "2f152036b58a3aa06c10dfcb13ec65723d6f0efa8f60ea9ea5efdfb55f2d78ba",
+    "management/database/enterprise/migrations/V008__command_digest_metadata.sql": "5f049fcb61fcd92b366a1d9aff8a76365f1a269966fb8d23661984eb87cc6437",
+    "management/database/enterprise/migrations/V009__litellm_native_baseline.sql": "795d2c11b604c8944b7c5a47b1a6536f44848a1dddb97267b5c362e680dbeea1",
+    "management/database/enterprise/migrations/V010__native_diagnostic_worker_cleanup.sql": "f1b0a0ac816c57f60e04de784cbccaf1e05098c149d36bccff772a2891208ab6",
+    "management/database/enterprise/migrations/V011__native_diagnostic_results.sql": "5c175b86811dcb26a5c1a9a395f1e41fae3abc80b31e21e1d071797a8994d3be",
+    "management/database/enterprise/migrations/V012__native_model_activation.sql": "29c9777acb64ca083c644b77d96035bc8320f46817e7c28a4b69e80d965d53ae",
+    "management/database/enterprise/migrations/V013__native_check_business_binding.sql": "d94551c9de2b0b0ad0bd8c4f05805ae848026fde177150d631e147e503a670ce",
+    "management/database/enterprise/migrations/V014__native_diagnostic_readiness.sql": "90ae0ae85afa3117cd350a68cc1da1676b8deb27a3f202e6cc6d9b56dbaad269",
+    "management/database/enterprise/migrations/V015__native_diagnostic_fee_observations.sql": "6ee4f841e9328ef343cff0f44f32efe138248f1ff078154f92071daf1e04496e"
+  },
+  "referenceGitTreeClean": true,
+  "noDesktopClientOrAppServerEditsThisTurn": true,
+  "deployed": false,
+  "staged": false,
+  "committed": false
+}

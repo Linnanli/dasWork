@@ -16,8 +16,8 @@ public final class NativeModelCostApiAdapter {
         public String pricingDigest(){return NativeCostSchema.pricingDigest(pricing);}
         public String scope(){return "MANAGEMENT_CHANNEL_SAMPLE";}
         public boolean catalogDeclarationMatches(){var c=specification.cost();return NativeCostSchema.CATALOG_ID.equals(c.catalogId()) && NativeCostSchema.CATALOG_VERSION.equals(c.catalogVersion()) && NativeCostSchema.CATALOG_SHA256.equals(c.catalogDigest());}
-        public boolean declaredRatesMatch(){return specification.cost().fields().entrySet().stream().allMatch(e->pricing.get(e.getKey()) instanceof BigDecimal actual && actual.compareTo(e.getValue())==0);}
-        public List<String> undeclaredFields(){return pricing.keySet().stream().filter(key->!specification.cost().fields().containsKey(key)).sorted().toList();}
+        public boolean declaredRatesMatch(){return specification.cost().pricing().entrySet().stream().allMatch(e->e.getValue().equals(pricing.get(e.getKey())));}
+        public List<String> undeclaredFields(){return pricing.keySet().stream().filter(key->!specification.cost().pricing().containsKey(key)).sorted().toList();}
         public Map<String,Object> evidence(){
             var result=new LinkedHashMap<String,Object>();result.put("schemaVersion","LITELLM_NATIVE_COST_SAMPLE_V1");result.put("scope",scope());result.put("catalogId",NativeCostSchema.CATALOG_ID);result.put("catalogVersion",catalog.revision());result.put("catalogSha256",NativeCostSchema.CATALOG_SHA256);
             result.put("catalogLoadedAt",catalog.loadedAt().toString());result.put("pricing",pricing);result.put("pricingDigest",pricingDigest());result.put("catalogDeclarationMatches",catalogDeclarationMatches());result.put("declaredRatesMatch",declaredRatesMatch());result.put("undeclaredFields",undeclaredFields());

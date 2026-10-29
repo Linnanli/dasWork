@@ -1,0 +1,76 @@
+{
+  "schemaVersion": 1,
+  "generatedAt": "2026-10-27T05:40:57.367Z",
+  "scope": "complete-production-workbench-native-java-http-pg-with-explicit-login-and-inference-fixtures",
+  "completedTurns": 1,
+  "scenario": "success",
+  "javaRefusal": false,
+  "javaPositive": true,
+  "javaRotation": false,
+  "javaRotationChain": false,
+  "coldRestartProbe": false,
+  "gitCommitProbe": true,
+  "scenarios": [],
+  "steerProbe": false,
+  "queuedFollowUpProbe": false,
+  "goalProbe": false,
+  "toolsProbe": false,
+  "autoCompactProbe": false,
+  "skillsProbe": false,
+  "pluginsProbe": false,
+  "checks": [
+    {
+      "gitOriginalUiGenerationAndCommit": true,
+      "gitQueriesAndReloadSendNothing": true,
+      "gitColdRestartReadsOriginalResult": true,
+      "gitQueryDoesNotCommit": true,
+      "gitThreadArchivedAndHiddenFromChat": true,
+      "gitCredentialCleanupConfirmed": true
+    },
+    {
+      "loginToOriginalWorkbench": true,
+      "backendModelSelectedInOriginalSelector": true,
+      "reloadCreatedNoModelEffects": true
+    }
+  ],
+  "ownerSnapshotReadRetries": 0,
+  "failures": [],
+  "resourcesClosed": true,
+  "paidCalls": 0,
+  "costCny": "0.00",
+  "limitations": [
+    "Complete production Main, preload and original App run without replacing IPC handlers. Login bearer transport is a fixture; signed task/preparation/lifecycle services and PostgreSQL are actual Java.",
+    "Actual Java bootstrap, credentials, holds and native TLS gateway are used. Authentication, creation/catalog, supplier responses and CNY review are explicit local fixtures; no formal enterprise or supplier CNY acceptance is claimed.",
+    "No independent process attestation, production CA deployment or public release gate is claimed."
+  ],
+  "runtimeVersion": "codex-cli 0.158.0-alpha.2.1",
+  "gitOriginal": {
+    "requestId": "c87f7aa3-3cea-4d47-80aa-62c527c0a19c",
+    "nativeThreadId": "01a17be0-8683-7ef0-9b97-8b1c9d04a076",
+    "nativeTurnId": "01a17be0-dcae-7953-98f5-5bb61f0d0a9f",
+    "phase": "COMPLETED",
+    "credentialCleanupState": "CONFIRMED"
+  },
+  "gitListed": [
+    {
+      "requestId": "c87f7aa3-3cea-4d47-80aa-62c527c0a19c",
+      "status": "unknown",
+      "archived": null,
+      "credentialCleanupState": "UNCONFIRMED"
+    }
+  ],
+  "stats": {
+    "registrationPosts": 2,
+    "registrationChallengePosts": 2,
+    "controlMutationPosts": 15,
+    "issuePosts": 1,
+    "claimPosts": 1,
+    "lifecyclePosts": 1,
+    "lifecycleGets": 0,
+    "renewalPosts": 0,
+    "replacementIssuePosts": 0,
+    "replacementClaimPosts": 0
+  },
+  "ownedNativeProcesses": 5,
+  "finishedAt": "2026-10-27T05:42:13.795Z"
+}

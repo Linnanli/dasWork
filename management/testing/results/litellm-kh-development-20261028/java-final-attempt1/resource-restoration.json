@@ -1,0 +1,42 @@
+{
+  "observedAt": "2026-10-28T03:02:53.854001+00:00",
+  "run": "java-final-attempt1/run.json",
+  "runSha256": "eca50ae609a14c1f55f4bece5b6e50c3ed2635a4b395a43a04f3a52ef7e4bc00",
+  "originalImmediateAfterCount": 29,
+  "originalImmediateExtraContainers": [
+    "25b8d91553cafc89112fcfc1db4099f21b9229e3cdb6af919aa21bd6976dbe7d"
+  ],
+  "originalRunUnmodified": true,
+  "currentContainers": [
+    "7d0c6f79e18737cfb0d84011135a4d1663bfa4162a75461a5cffceab0e0a07d1",
+    "2a1c48c52a9f3a72932e632a21de26a259204f250cfedf681b78350572486b8e",
+    "fdfad9351760715b7c77a5500ee4bccebbfd85436f7dce9f797d878bf55aa037",
+    "6d1810df5f1bac983bcde738600ea943571d1cad9097d6dff40ac87075d9dc8f",
+    "1ac486e7a031946c470986a0ef827f1ffc4149cf8011f6e9c57abc337fab01e9",
+    "17a1943ac2bfba01dbf1e9dc8a3a6c961550c92ff5de3529531b47b1855ed3ff",
+    "f16817f13435074164b9c58bb1afb1e1da2ecfb21476fb4ffbcaa578965873aa",
+    "e81d9eb92c5da6c42e421e80eeee9292d9d4a728c03cf6d95f298862fd0fb992",
+    "47adef9ea7e5a2e018d6a236fa68dfaa2dac9a903fbc0471bada9b7331c44e5f",
+    "bc8116eb9e9253f465e6e1d6be9e1bc284904ae06658c029fb0c5dbcabd3c741",
+    "519977f3ee0b5ab0a869788eb7f81e6da86abe6125fae08c6dced9da7325d65b",
+    "5e5f7f6815255fcff108251d2390f0fb5d450cad1c929dcbde94a4e5fd85ed82",
+    "d2f65f809b0e115a62a0fb05631727425bc0eef4a4e1950da143db3591f7be7c",
+    "94bd97fee635fbbdd6f95041818f0fdc187d3934a7c25022db1f77b86032b604",
+    "0651cd1d2ad3a451698259163721680cf5fb4f9032fc5c2da4c8ed66078a8446",
+    "b33b1ff363b5c8afd73b230de15bdee37e75a0fe4bce8c65979c0888ec29e778",
+    "eb38454368e08b8cab68bcc3f01c76b6251d83469cb95a5d4b20234a91d965f7",
+    "6de634d2350db0788ba864ac267fbb76e3f91ef5bca67819d85660151975ad20",
+    "b96871b3337f52158e5caa14eb5fcb3cdf04dfe451bfccd6d036bbff8c825556",
+    "149aff1844035ff01c1b84316d5d04ae9e9783de5a93bf26c378195e632dfddc",
+    "58cd7f18ed9ddeb82f116f7b1573b7ebd4c7621346ada7defb2cacdc85ebb811",
+    "e7434cbc88c003fda64251a783c5441be5293f33bec35cba809fc8c353aa4ace",
+    "012f5fc1d29a6dcc815b14176fda777c243d872b84d976f73574543d9b6d76bb",
+    "13bb63e98d571582051513127eecc8f110f899ed413f7bbf36eb40257c7783a8",
+    "7be777615e74774d79279724c04df58d10239b40bb4936b4edaf93ee6c8cbce9",
+    "82febde9c74357eb448cac7a44370e1f04e468c8b3fee424ad244091df9bfe48",
+    "1e60ebcd086fce39a8aac7b15dc24ba3f3a89a978ace280ea2ef821668306213",
+    "c2a4a107b4eb335ca523de09b64ba961a6e27d14b1fd4152a7456265d3b65726"
+  ],
+  "preExistingContainersPreservedAndOwnedContainersRemoved": true,
+  "scope": "Delayed read-only observation after Maven exit; no cleanup command or shared-service mutation was issued"
+}

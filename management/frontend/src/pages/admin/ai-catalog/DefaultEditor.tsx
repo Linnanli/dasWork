@@ -1,13 +1,20 @@
-import { Alert, Button, Form, Input, Space, Typography } from 'antd';
-import { useRef, useState } from 'react';
+import { Alert, Button, Form, Input, Pagination, Radio, Select, Space, Typography } from 'antd';
+import { useEffect, useRef, useState } from 'react';
 import type { DefaultModelView, ImpactPreview } from '@/api/enterprise/aiTypes';
-import { getAiDefaultModel, previewAiImpact, saveAiDefaultModel } from '@/api/enterprise/ai';
+import { getAiDefaultModel, listAiModels, previewAiImpact, saveAiDefaultModel } from '@/api/enterprise/ai';
 import { errorText } from '@/api/enterprise/request';
 import { useEnterpriseStore } from '@/stores/enterpriseStore';
 import { aiSessionCurrent, denied, useAiAccess } from './access';
 import AiEditorModal from './AiEditorModal';
 import ImpactSummary from './ImpactSummary';
 import { useAiCommand } from './useAiCommand';
+import { useAiRead } from './useAiRead';
+
+interface DefaultFields {
+  action: 'SET' | 'CLEAR';
+  modelId?: string;
+  reason: string;
+}
 
 export default function DefaultEditor({
   value,
@@ -18,7 +25,11 @@ export default function DefaultEditor({
   onClose: () => void;
   onSaved: () => void | Promise<void>;
 }) {
-  const [form] = Form.useForm<{ reason: string }>();
+  const [form] = Form.useForm<DefaultFields>();
+  const action = Form.useWatch('action', form) ?? 'SET';
+  const [search, setSearch] = useState('');
+  const [page, setPage] = useState(1);
+  const [selected, setSelected] = useState<{ value: string; label: string }>();
   const [current, setCurrent] = useState(value);
   const [preview, setPreview] = useState<ImpactPreview>();
   const [error, setError] = useState<string>();
@@ -26,7 +37,22 @@ export default function DefaultEditor({
   const sessionGeneration = useEnterpriseStore(state => state.generation);
   const generation = useRef(sessionGeneration);
   const sequence = useRef(0);
+  useEffect(() => {
+    if (!preview) return;
+    const timer = setTimeout(() => setPreview(undefined), Math.max(0, Date.parse(preview.expiresAt) - Date.now()));
+    return () => clearTimeout(timer);
+  }, [preview]);
   const invalidate = useAiAccess();
+  const models = useAiRead(`default-models:${search}:${page}`, () =>
+    listAiModels({ search, enabled: true, page, pageSize: 20 })
+  );
+  const options = (models.data?.items ?? []).map(model => ({
+    value: model.id,
+    label: `${model.displayName} · ${model.alias} · ${model.id}${model.active ? '' : '（尚无活动映射）'}`,
+    disabled: !model.enabled || !model.active
+  }));
+  if (selected && !options.some(option => option.value === selected.value))
+    options.unshift({ ...selected, disabled: false });
   const command = useAiCommand<DefaultModelView>(async () => {
     form.resetFields();
     await onSaved();
@@ -43,7 +69,8 @@ export default function DefaultEditor({
     else if (aiSessionCurrent(generation.current)) setError(errorText(failure));
   };
   const prepare = async () => {
-    await form.validateFields();
+    const values = await form.validateFields();
+    const modelId = values.action === 'SET' ? values.modelId! : null;
     const attempt = ++sequence.current;
     setBusy(true);
     setPreview(undefined);
@@ -53,7 +80,7 @@ export default function DefaultEditor({
         action: 'DEFAULT_SET',
         targetId: '1',
         expectedVersion: current.version,
-        proposed: { modelId: null }
+        proposed: { modelId }
       });
       if (attempt === sequence.current && aiSessionCurrent(generation.current)) setPreview(result);
     } catch (failure) {
@@ -70,6 +97,7 @@ export default function DefaultEditor({
       setPreview(undefined);
       command.reset();
       setError('已读取当前默认配置，请重新预览确认。');
+      await models.refresh();
     } catch (failure) {
       failed(failure);
     }
@@ -87,13 +115,13 @@ export default function DefaultEditor({
         reason: values.reason.trim(),
         expectedVersion: current.version,
         previewId: preview.previewId,
-        modelId: null
+        modelId: values.action === 'SET' ? values.modelId! : null
       })
     );
   };
   return (
     <AiEditorModal
-      title="清除企业默认模型"
+      title="设置企业默认模型"
       pending={command.pending}
       onClose={close}
       footer={
@@ -108,10 +136,10 @@ export default function DefaultEditor({
           <Button
             type="primary"
             loading={command.busy}
-            disabled={busy || command.conflict || !!command.pending}
+            disabled={busy || command.conflict || !!command.pending || !preview || !!preview.blockedReasons.length}
             onClick={() => void submit().catch(() => undefined)}
           >
-            确认清除默认
+            {action === 'SET' ? '确认设置默认' : '确认清除默认'}
           </Button>
         </Space>
       }
@@ -122,21 +150,78 @@ export default function DefaultEditor({
       <Alert
         type="info"
         title="默认不会授予模型权限"
-        description="清除后不会自动选择其他模型。设置新默认须等待在线资格接入并通过检查。"
+        description="后台将在预览和提交时核验所选活动模型的业务资格。默认仅影响模型选择，各员工仍须具备使用权限；清除后不会自动选择其他模型。"
       />
+      {models.error && (
+        <Alert
+          type="warning"
+          title="可选模型读取失败"
+          description="请刷新模型列表。已选模型仍须重新通过后台预览和提交核验。"
+        />
+      )}
       {command.feedback}
       {error && <Alert type="error" title={error} />}
       {command.conflict && <Button onClick={() => void reread()}>读取当前版本后重新确认</Button>}
       <Form
         form={form}
         layout="vertical"
-        disabled={command.busy || !!command.pending}
+        initialValues={{ action: 'SET' }}
+        disabled={busy || command.busy || !!command.pending}
         onValuesChange={() => {
           sequence.current++;
           setPreview(undefined);
           setBusy(false);
         }}
       >
+        <Form.Item name="action" label="默认模型操作">
+          <Radio.Group
+            options={[
+              { value: 'SET', label: '设置默认模型' },
+              { value: 'CLEAR', label: '清除默认模型' }
+            ]}
+          />
+        </Form.Item>
+        {action === 'SET' && (
+          <>
+            <Form.Item label="搜索活动模型">
+              <Input.Search
+                aria-label="搜索活动模型"
+                placeholder="模型名称或别名"
+                maxLength={128}
+                enterButton="搜索"
+                onSearch={value => {
+                  setSearch(value.trim());
+                  setPage(1);
+                }}
+              />
+            </Form.Item>
+            <Form.Item name="modelId" label="企业默认模型" rules={[{ required: true, message: '请选择活动模型' }]}>
+              <Select
+                virtual={false}
+                aria-label="企业默认模型"
+                placeholder="请选择已启用且有活动映射的模型"
+                loading={models.loading}
+                options={options}
+                onChange={value => {
+                  const option = options.find(item => item.value === value);
+                  setSelected(option ? { value: option.value, label: option.label } : undefined);
+                }}
+              />
+            </Form.Item>
+            <Pagination
+              size="small"
+              current={page}
+              pageSize={20}
+              total={models.data?.total ?? 0}
+              showSizeChanger={false}
+              disabled={busy || command.busy || !!command.pending}
+              onChange={setPage}
+            />
+            <Button disabled={busy || command.busy || !!command.pending} onClick={() => void models.refresh()}>
+              刷新模型列表
+            </Button>
+          </>
+        )}
         <Form.Item name="reason" label="原因" rules={[{ required: true, whitespace: true, max: 500 }]}>
           <Input.TextArea maxLength={500} rows={3} />
         </Form.Item>

@@ -30,6 +30,212 @@ class NativeV1AdminAdapterTest {
     @BeforeAll static void certificates(){tls=new DeploymentTestTls();}
     @AfterAll static void closeCertificates() throws Exception {tls.close();}
     @AfterEach void close(){if(transport!=null)transport.close();if(server!=null)server.stop(0);}
+    @Test void trackedTeamWriteRequiresReviewedReadyProcessAndBindsOriginalReceipt() throws Exception {
+        String process=UUID.randomUUID().toString(),intent=UUID.randomUUID().toString(),token=UUID.randomUUID().toString();
+        start(exchange->{var request=body(exchange);payload.set(request);
+            if(exchange.getRequestURI().getPath().endsWith(":ready"))reply(exchange,Map.of("schemaVersion",1,"profile","DASWORK_NATIVE_TEAM_WRITE_V1",
+                "requestId",request.get("requestId"),"processId",process,"state","READY","observedAt",NOW.toString()));
+            else{if(exchange.getRequestURI().getPath().endsWith(":write"))posts.incrementAndGet();reply(exchange,teamReceipt(request,"SUCCEEDED",200));}});
+        assertEquals(process,adapter.teamPermissionWriterProcess());
+        var scope=new NativeModelAccessContract.TeamScope("dw-team","dw-org",List.of("dw-model-42-r3-p2"));
+        adapter.sendTrackedTeamModelAccess(process,intent,token,scope);assertEquals(1,posts.get());
+        assertEquals(Map.of("teamId","dw-team","organizationId","dw-org","routes",scope.routes()),payload.get().get("scope"));
+        assertTrue(adapter.observeTrackedTeamModelAccess(process,intent,token,scope).succeeded());assertEquals(1,posts.get());
+    }
+    @Test void trackedTeamLostReplyOnlyQueriesOriginalAndDoesNotCallLegacyPost() throws Exception {
+        String process=UUID.randomUUID().toString(),intent=UUID.randomUUID().toString(),token=UUID.randomUUID().toString();
+        start(exchange->{var request=body(exchange);assertNotEquals("/team/update",exchange.getRequestURI().getPath());
+            if(exchange.getRequestURI().getPath().endsWith(":write")){posts.incrementAndGet();exchange.close();}
+            else reply(exchange,teamReceipt(request,"SUCCEEDED",200));});
+        var scope=new NativeModelAccessContract.TeamScope("dw-team","dw-org",List.of("dw-model-42-r3-p2"));
+        assertThrows(EnterpriseException.class,()->adapter.sendTrackedTeamModelAccess(process,intent,token,scope));
+        assertTrue(adapter.observeTrackedTeamModelAccess(process,intent,token,scope).succeeded());assertEquals(1,posts.get());
+    }
+    @Test void trackedTeamUnknownAbsenceAndRunningAreNeverWriteAcknowledgements() throws Exception {
+        var state=new AtomicReference<>("NOT_FOUND");
+        start(exchange->reply(exchange,teamReceipt(body(exchange),state.get(),null)));
+        var scope=new NativeModelAccessContract.TeamScope("dw-team","dw-org",List.of("dw-model-42-r3-p2"));
+        for(String value:List.of("NOT_FOUND","RUNNING","UNKNOWN")){
+            state.set(value);assertFalse(adapter.observeTrackedTeamModelAccess(UUID.randomUUID().toString(),UUID.randomUUID().toString(),UUID.randomUUID().toString(),scope).succeeded());
+            assertThrows(EnterpriseException.class,()->adapter.sendTrackedTeamModelAccess(UUID.randomUUID().toString(),UUID.randomUUID().toString(),UUID.randomUUID().toString(),scope));
+        }
+    }
+    @Test void trackedTeamReceiptRejectsDifferentProcessIntentTokenScopeAndStaleOrFalseSuccess() throws Exception {
+        var mutation=new AtomicReference<Map<String,Object>>(Map.of());
+        start(exchange->{var response=teamReceipt(body(exchange),"SUCCEEDED",200);response.putAll(mutation.get());reply(exchange,response);});
+        var scope=new NativeModelAccessContract.TeamScope("dw-team","dw-org",List.of("dw-model-42-r3-p2"));
+        for(var change:List.<Map<String,Object>>of(Map.of("processId",UUID.randomUUID().toString()),Map.of("intentId",UUID.randomUUID().toString()),
+            Map.of("sendToken",UUID.randomUUID().toString()),Map.of("scopeDigest","0".repeat(64)),Map.of("nativeStatus",500),
+            Map.of("schemaVersion",true),Map.of("extra",true),Map.of("observedAt",NOW.minusSeconds(31).toString()),Map.of("observedAt",NOW.plusSeconds(6).toString()))){
+            mutation.set(change);assertThrows(EnterpriseException.class,()->adapter.observeTrackedTeamModelAccess(UUID.randomUUID().toString(),UUID.randomUUID().toString(),UUID.randomUUID().toString(),scope));
+        }
+    }
+    private static Map<String,Object> teamReceipt(Map<String,Object> request,String state,Integer status){
+        var row=new LinkedHashMap<String,Object>();row.put("schemaVersion",1);row.put("profile","DASWORK_NATIVE_TEAM_WRITE_V1");
+        row.put("requestId",request.get("requestId"));row.put("processId",request.get("expectedProcessId"));row.put("intentId",request.get("intentId"));
+        row.put("sendToken",request.get("sendToken"));row.put("scopeDigest","8d1a6929bfa82632fddc2917d8b75e61f84deb332cb5a4af202488e553af64c0");
+        row.put("state",state);row.put("nativeStatus",status);row.put("observedAt",NOW.toString());return row;
+    }
+    @Test void processTeamReadPinsChallengeOwnerAndActualReadTimeWithoutLegacyFallback() throws Exception {
+        String process=UUID.randomUUID().toString();
+        start(exchange->{assertEquals("/daswork/native-team-permission:read",exchange.getRequestURI().getPath());
+            assertEquals("POST",exchange.getRequestMethod());var request=body(exchange);payload.set(request);
+            var response=processTeamReceipt(request);response.put("observedAt",NOW.minusSeconds(2).toString());reply(exchange,response);});
+        var result=adapter.observeProcessTeamModelAccess(process,"dw-team","dw-org");
+        assertEquals(process,result.processId());assertEquals(NOW.minusSeconds(2),result.observation().observedAt());
+        assertEquals(List.of("dw-model-42-r3-p2"),result.observation().routes());
+        assertEquals(process,payload.get().get("expectedProcessId"));assertFalse(payload.get().containsKey("sendToken"));
+    }
+    @Test void processTeamReadRejectsDifferentProcessChallengeOwnerExtrasAndStaleData() throws Exception {
+        var mutation=new AtomicReference<Map<String,Object>>(Map.of());
+        start(exchange->{var response=processTeamReceipt(body(exchange));response.putAll(mutation.get());reply(exchange,response);});
+        for(var change:List.<Map<String,Object>>of(Map.of("processId",UUID.randomUUID().toString()),Map.of("requestId",UUID.randomUUID().toString()),
+            Map.of("profile","DASWORK_NATIVE_TEAM_WRITE_V1"),Map.of("schemaVersion",true),Map.of("extra",true),
+            Map.of("observedAt",NOW.minusSeconds(31).toString()),Map.of("observedAt",NOW.plusSeconds(6).toString()),
+            Map.of("teamInfo",Map.of("team_id","foreign","organization_id","dw-org","models",List.of())),
+            Map.of("teamModelAliases",Map.of("other","dw-model-42-r3-p2")))){
+            mutation.set(change);assertThrows(EnterpriseException.class,()->adapter.observeProcessTeamModelAccess(UUID.randomUUID().toString(),"dw-team","dw-org"));
+        }
+    }
+    private static Map<String,Object> processTeamReceipt(Map<String,Object> request){
+        var row=new LinkedHashMap<String,Object>();row.put("schemaVersion",1);row.put("profile","DASWORK_NATIVE_TEAM_READ_V1");
+        row.put("requestId",request.get("requestId"));row.put("processId",request.get("expectedProcessId"));
+        var team=teamAccessRow();team.put("models",List.of("dw-model-42-r3-p2"));row.put("teamInfo",team);
+        row.put("teamModelAliases",Map.of());row.put("observedAt",NOW.toString());return row;
+    }
+    @Test void authenticationTeamSnapshotUsesSeparatePinnedContractAndNeverSendsExpectedRoutes() throws Exception {
+        String process=UUID.randomUUID().toString();
+        start(exchange->{assertEquals("/daswork/native-team-permission:auth-object",exchange.getRequestURI().getPath());
+            var request=body(exchange);payload.set(request);reply(exchange,authenticationTeamReceipt(request));});
+        var observed=adapter.observeProcessTeamAuthentication(process,"dw-team","dw-org",Duration.ofSeconds(3));
+        assertEquals(process,observed.processId());assertEquals(List.of("dw-model-42-r3-p2"),observed.observation().routes());
+        assertEquals(Set.of("schemaVersion","requestId","expectedProcessId","teamId","organizationId"),payload.get().keySet());
+        assertEquals(NOW,observed.observation().observedAt());
+    }
+    @Test void authenticationTeamRejectsUnreviewedSourcesWrongOwnerAndStaleOrManagementReceipts() throws Exception {
+        var mutation=new AtomicReference<Map<String,Object>>(Map.of());
+        start(exchange->{var response=authenticationTeamReceipt(body(exchange));response.putAll(mutation.get());reply(exchange,response);});
+        for(var change:List.<Map<String,Object>>of(Map.of("nativeSources",Map.of()),Map.of("nativeSources",Map.of("litellm.proxy.auth.auth_checks","0".repeat(64))),
+            Map.of("processId",UUID.randomUUID().toString()),Map.of("requestId",UUID.randomUUID().toString()),Map.of("extra",true),Map.of("schemaVersion",true),
+            Map.of("profile","DASWORK_NATIVE_TEAM_READ_V1"),Map.of("observedAt",NOW.minusSeconds(31).toString()),Map.of("observedAt",NOW.plusSeconds(6).toString()),
+            Map.of("teamInfo",Map.of("team_id","dw-team","organization_id","other","models",List.of())),
+            Map.of("teamInfo",Map.of("team_id","dw-team","organization_id","dw-org","models",List.of("*"))),
+            Map.of("teamInfo",Map.of("team_id","dw-team","organization_id","dw-org","models",List.of(),"access_group_ids",List.of("extra"))),
+            Map.of("teamModelAliases",Map.of("other","dw-model-42-r3-p2")))){
+            mutation.set(change);assertThrows(EnterpriseException.class,()->adapter.observeProcessTeamAuthentication(UUID.randomUUID().toString(),"dw-team","dw-org",Duration.ofSeconds(3)));
+        }
+    }
+    @Test void authenticationTeamDeadlineIsBoundedWithoutRetryOrReadFallback() throws Exception {
+        var requests=new AtomicInteger();
+        start(exchange->{requests.incrementAndGet();try{Thread.sleep(500);}catch(InterruptedException interrupted){Thread.currentThread().interrupt();}exchange.close();});
+        long started=System.nanoTime();
+        assertThrows(EnterpriseException.class,()->adapter.observeProcessTeamAuthentication(UUID.randomUUID().toString(),"dw-team","dw-org",Duration.ofMillis(200)));
+        assertTrue(Duration.ofNanos(System.nanoTime()-started).toMillis()<1500);
+        assertTrue(requests.get()<=1);
+        for(var timeout:List.of(Duration.ZERO,Duration.ofSeconds(-1),Duration.ofSeconds(11)))
+            assertThrows(EnterpriseException.class,()->adapter.observeProcessTeamAuthentication(UUID.randomUUID().toString(),"dw-team","dw-org",timeout));
+    }
+    private static Map<String,Object> authenticationTeamReceipt(Map<String,Object> request){
+        var row=processTeamReceipt(request);row.put("profile","DASWORK_NATIVE_TEAM_AUTH_OBJECT_V1");row.put("nativeSources",Map.of(
+            "litellm.proxy.auth.user_api_key_auth","8732740945bb66c5714a7e577f7d8f07a549045a2d45aeb2897bd44323763fd1",
+            "litellm.proxy.auth.auth_checks","3f9642afda18c5f141a8c1fa2fdf87ccca34daaf4ffebaa7d209731a820ef2ff",
+            "litellm.proxy.common_utils.user_api_key_cache","b40dc6b5fa8f4b9bf943f1d71e741ea39dd0746914ef84e6ace91ef24cc2e43b",
+            "litellm.caching.dual_cache","e309b4ecb25eced502a205bbb8c499f2015a1e82191e115d7319bf2fdc990188"));return row;
+    }
+    @Test void teamProjectionUpdatesOnlyModelsAndBlockedAndEmptyProjectionOmitsModels() throws Exception {
+        var row=teamAccessRow();
+        start(exchange->{if(exchange.getRequestMethod().equals("POST")){posts.incrementAndGet();payload.set(body(exchange));row.putAll(payload.get());reply(exchange,Map.of());}
+            else reply(exchange,Map.of("team_info",row,"team_model_aliases",Map.of()));});
+        var scope=new NativeModelAccessContract.TeamScope("dw-team","dw-org",List.of("dw-model-42-r3-p2"));
+        var allowed=adapter.updateTeamModelAccess(scope);assertFalse(allowed.blocked());assertEquals(scope.routes(),allowed.routes());
+        assertEquals(scope.updateBody(),payload.get());assertEquals(NOW,allowed.observedAt());
+        var denied=new NativeModelAccessContract.TeamScope("dw-team","dw-org",List.of());
+        assertTrue(adapter.updateTeamModelAccess(denied).blocked());assertEquals(denied.updateBody(),payload.get());
+        assertEquals(scope.routes(),row.get("models"));assertEquals(2,posts.get());
+    }
+    @Test void originalTeamPostAcknowledgementIsSeparateFromFailedReadback() throws Exception {
+        AtomicInteger reads=new AtomicInteger();
+        start(exchange->{if(exchange.getRequestMethod().equals("POST")){posts.incrementAndGet();payload.set(body(exchange));reply(exchange,Map.of());}
+            else{reads.incrementAndGet();exchange.close();}});
+        var scope=new NativeModelAccessContract.TeamScope("dw-team","dw-org",List.of("dw-model-42-r3-p2"));
+        adapter.sendTeamModelAccess(scope);assertEquals(1,posts.get());assertEquals(0,reads.get());assertEquals(scope.updateBody(),payload.get());
+        assertThrows(EnterpriseException.class,()->adapter.observeTeamModelAccess(scope.teamId(),scope.organizationId()));assertEquals(1,posts.get());assertEquals(1,reads.get());
+    }
+    @Test void originalTeamPostLostResponseDoesNotRetryOrStartReadback() throws Exception {
+        AtomicInteger reads=new AtomicInteger();
+        start(exchange->{if(exchange.getRequestMethod().equals("POST")){posts.incrementAndGet();body(exchange);exchange.close();}
+            else{reads.incrementAndGet();reply(exchange,Map.of());}});
+        assertThrows(EnterpriseException.class,()->adapter.sendTeamModelAccess(new NativeModelAccessContract.TeamScope("dw-team","dw-org",List.of())));
+        assertEquals(1,posts.get());assertEquals(0,reads.get());
+    }
+    @Test void unexpectedNativeTeamScopePreventsAnyWrite() throws Exception {
+        var source=new AtomicReference<Map<String,Object>>(teamAccessRow());
+        start(exchange->{if(exchange.getRequestMethod().equals("POST")){posts.incrementAndGet();body(exchange);reply(exchange,Map.of());}
+            else reply(exchange,Map.of("team_info",source.get()));});
+        for(var change:List.<Map<String,Object>>of(Map.of("organization_id","dw-foreign"),Map.of("team_id","dw-foreign"),
+            Map.of("models",List.of("*")),Map.of("models",List.of("dw-model-42-r3-p2","dw-model-42-r3-p2")),
+            Map.of("access_group_ids",List.of("broader-group")),Map.of("access_group_ids",Map.of()),Map.of("model_id","aliases-row"),
+            Map.of("model_aliases",Map.of("alias","dw-model-42-r3-p2")),Map.of("max_budget",1),Map.of("blocked","false"))){
+            var row=teamAccessRow();row.putAll(change);source.set(row);
+            assertEquals("NATIVE_RESULT_UNKNOWN",assertThrows(EnterpriseException.class,
+                ()->adapter.updateTeamModelAccess(new NativeModelAccessContract.TeamScope("dw-team","dw-org",List.of()))).code());
+        }
+        assertEquals(0,posts.get());
+    }
+    @Test void teamReadbackMismatchAndLostWriteReplyRemainUnknownWithoutRetry() throws Exception {
+        var loseReply=new AtomicBoolean();
+        start(exchange->{if(exchange.getRequestMethod().equals("POST")){posts.incrementAndGet();body(exchange);
+                if(loseReply.get())exchange.close();else reply(exchange,Map.of());}
+            else reply(exchange,Map.of("team_info",teamAccessRow()));});
+        var scope=new NativeModelAccessContract.TeamScope("dw-team","dw-org",List.of("dw-model-42-r3-p2"));
+        assertEquals("NATIVE_RESULT_UNKNOWN",assertThrows(EnterpriseException.class,()->adapter.updateTeamModelAccess(scope)).code());
+        assertEquals(1,posts.get());loseReply.set(true);
+        assertEquals("NATIVE_RESULT_UNKNOWN",assertThrows(EnterpriseException.class,()->adapter.updateTeamModelAccess(scope)).code());assertEquals(2,posts.get());
+    }
+    @Test void exactKeyCanBeBlockedObservedAndCleanedButNeverDeliveredAgain() throws Exception {
+        var spec=spec();var row=keyRow(spec,"sk-"+"q".repeat(32));String fingerprint=row.get("token").toString();
+        var deleted=new AtomicBoolean();
+        start(exchange->{switch(exchange.getRequestURI().getPath()){
+            case "/key/block"->{posts.incrementAndGet();payload.set(body(exchange));row.put("blocked",true);reply(exchange,row);}
+            case "/key/delete"->{posts.incrementAndGet();body(exchange);deleted.set(true);reply(exchange,Map.of("deleted_keys",List.of(fingerprint)));}
+            default->reply(exchange,Map.of("keys",deleted.get()?List.of():List.of(row),"total_count",deleted.get()?0:1,"current_page",1));
+        }});
+        var result=adapter.blockKeyModelAccess(spec,fingerprint);assertTrue(result.blocked());assertEquals(fingerprint,result.key().fingerprint());
+        assertEquals(Map.of("key",fingerprint),payload.get());assertEquals(NOW.plusSeconds(300),result.key().expiresAt());
+        assertTrue(adapter.observeKeyModelAccess(spec).orElseThrow().blocked());
+        assertThrows(EnterpriseException.class,()->adapter.lookup(spec));
+        assertTrue(adapter.blockKeyModelAccess(spec,fingerprint).blocked());assertEquals(1,posts.get());
+        assertTrue(adapter.delete(spec,fingerprint));assertEquals(2,posts.get());assertTrue(adapter.observeKeyModelAccess(spec).isEmpty());
+    }
+    @Test void changedKeyIdentityCannotBeBlockedAndReadbackMustRetainOriginalBinding() throws Exception {
+        var spec=spec();var row=keyRow(spec,"sk-"+"q".repeat(32));String fingerprint=row.get("token").toString();
+        start(exchange->{if(exchange.getRequestMethod().equals("POST")){posts.incrementAndGet();body(exchange);row.put("blocked",true);row.put("expires",NOW.plusSeconds(299).toString());reply(exchange,Map.of());}
+            else reply(exchange,Map.of("keys",List.of(row),"total_count",1,"current_page",1));});
+        assertThrows(EnterpriseException.class,()->adapter.blockKeyModelAccess(spec,"0".repeat(64)));assertEquals(0,posts.get());
+        assertEquals("NATIVE_RESULT_UNKNOWN",assertThrows(EnterpriseException.class,()->adapter.blockKeyModelAccess(spec,fingerprint)).code());assertEquals(1,posts.get());
+        row.put("models",List.of("*"));assertThrows(EnterpriseException.class,()->adapter.blockKeyModelAccess(spec,fingerprint));assertEquals(1,posts.get());
+    }
+    @Test void lostKeyBlockReplyIsNotRetriedEvenWhenWriteWasApplied() throws Exception {
+        var spec=spec();var row=keyRow(spec,"sk-"+"q".repeat(32));String fingerprint=row.get("token").toString();
+        start(exchange->{if(exchange.getRequestMethod().equals("POST")){posts.incrementAndGet();body(exchange);row.put("blocked",true);exchange.close();}
+            else reply(exchange,Map.of("keys",List.of(row),"total_count",1,"current_page",1));});
+        assertEquals("NATIVE_RESULT_UNKNOWN",assertThrows(EnterpriseException.class,()->adapter.blockKeyModelAccess(spec,fingerprint)).code());assertEquals(1,posts.get());
+        assertTrue(adapter.observeKeyModelAccess(spec).orElseThrow().blocked());assertEquals(1,posts.get());
+    }
+    @Test void unexpectedKeyAccessGroupsOrAliasesCannotOverrideManagedModelScope() throws Exception {
+        var spec=spec();var source=new AtomicReference<Map<String,Object>>(keyRow(spec,"sk-"+"q".repeat(32)));
+        start(exchange->reply(exchange,Map.of("keys",List.of(source.get()),"total_count",1,"current_page",1)));
+        source.get().put("access_group_ids",List.of());assertTrue(adapter.observeKeyModelAccess(spec).isPresent());
+        for(var change:List.<Map<String,Object>>of(Map.of("access_group_ids",List.of("broader-group")),Map.of("access_group_ids",Map.of()),
+            Map.of("aliases",Map.of("alias","other-model")),Map.of("blocked","false"))){
+            var row=keyRow(spec,"sk-"+"q".repeat(32));row.putAll(change);source.set(row);
+            assertEquals("NATIVE_RESULT_UNKNOWN",assertThrows(EnterpriseException.class,()->adapter.observeKeyModelAccess(spec)).code());
+        }
+    }
+    private static Map<String,Object> teamAccessRow(){
+        var row=new LinkedHashMap<String,Object>();row.put("team_id","dw-team");row.put("organization_id","dw-org");
+        row.put("models",List.of());row.put("blocked",false);row.put("access_group_ids",List.of());return row;
+    }
     @Test void keyCreateChecksNativePrincipalsAllTagsAndOnlyDeliversTemporaryMaterial() throws Exception {
         var spec=spec();String key="sk-"+"x".repeat(32);var row=keyRow(spec,key);
         start(exchange->{if(exchange.getRequestURI().getPath().equals("/key/generate")){posts.incrementAndGet();payload.set(body(exchange));reply(exchange,Map.of("key",key));}
@@ -97,11 +303,19 @@ class NativeV1AdminAdapterTest {
     }
     @Test void diagnosticUserReadbackRequiresDedicatedOrganizationTeamAndNoUserWideBudget() throws Exception {
         var user=new LinkedHashMap<String,Object>();user.put("user_id","dw-diagnostic-user-fixed");
-        user.put("organization_id","dw-org");user.put("team_id","dw-diagnostic-team-fixed");
         user.put("teams",List.of("dw-diagnostic-team-fixed"));user.put("user_role","internal_user");
         user.put("max_budget",null);
-        start(exchange->{assertEquals("GET",exchange.getRequestMethod());assertEquals("/user/info",exchange.getRequestURI().getPath());
-            reply(exchange,Map.of("user_info",user));});
+        var member=new LinkedHashMap<String,Object>(Map.of("user_id","dw-diagnostic-user-fixed","organization_id","dw-org","user_role","internal_user"));
+        var organization=new LinkedHashMap<String,Object>(Map.of("organization_id","dw-org","members",List.of(member)));
+        start(exchange->{assertEquals("GET",exchange.getRequestMethod());
+            switch(exchange.getRequestURI().getPath()) {
+                case "/user/info"->reply(exchange,Map.of("user_info",user));
+                case "/organization/info"->reply(exchange,organization);
+                default->fail("Unexpected diagnostic identity endpoint");
+            }});
+        // Real /user/new may leave both deprecated single-identity fields null.
+        adapter.verifyDiagnosticUser("dw-diagnostic-user-fixed","dw-org","dw-diagnostic-team-fixed");
+        user.put("organization_id","dw-org");user.put("team_id","dw-diagnostic-team-fixed");
         adapter.verifyDiagnosticUser("dw-diagnostic-user-fixed","dw-org","dw-diagnostic-team-fixed");
         user.put("organization_id","other-org");
         assertEquals("NATIVE_RESULT_UNKNOWN",assertThrows(EnterpriseException.class,
@@ -109,7 +323,19 @@ class NativeV1AdminAdapterTest {
         user.put("organization_id","dw-org");user.put("max_budget",new BigDecimal("10"));
         assertThrows(EnterpriseException.class,
             ()->adapter.verifyDiagnosticUser("dw-diagnostic-user-fixed","dw-org","dw-diagnostic-team-fixed"));
-        user.put("max_budget",null);user.put("team_id","other-team");
+        user.put("max_budget",null);user.put("teams",List.of("dw-diagnostic-team-fixed","other-team"));
+        assertThrows(EnterpriseException.class,()->adapter.verifyDiagnosticUser("dw-diagnostic-user-fixed","dw-org","dw-diagnostic-team-fixed"));
+        user.put("teams",List.of("dw-diagnostic-team-fixed"));
+        for(String field:List.of("organization_id","user_role","user_id")) {
+            Object original=member.put(field,"other");
+            assertThrows(EnterpriseException.class,()->adapter.verifyDiagnosticUser("dw-diagnostic-user-fixed","dw-org","dw-diagnostic-team-fixed"));
+            member.put(field,original);
+        }
+        organization.put("members",List.of());
+        assertThrows(EnterpriseException.class,()->adapter.verifyDiagnosticUser("dw-diagnostic-user-fixed","dw-org","dw-diagnostic-team-fixed"));
+        organization.put("members",List.of(member,member));
+        assertThrows(EnterpriseException.class,()->adapter.verifyDiagnosticUser("dw-diagnostic-user-fixed","dw-org","dw-diagnostic-team-fixed"));
+        organization.put("members",List.of(member));user.put("team_id","other-team");
         assertThrows(EnterpriseException.class,
             ()->adapter.verifyDiagnosticUser("dw-diagnostic-user-fixed","dw-org","dw-diagnostic-team-fixed"));
     }
@@ -210,6 +436,7 @@ class NativeV1AdminAdapterTest {
             query.set(URLDecoder.decode(exchange.getRequestURI().getRawQuery(),StandardCharsets.UTF_8));
             reply(exchange,spendPage(List.of(row)));});
         var byRequest=adapter.observeDiagnosticSpendLog(spec,fingerprint,deployment,"request-1").orElseThrow();
+        assertEquals(transport.channelDigest(),adapter.channelDigest());assertTrue(adapter.channelDigest().matches("[0-9a-f]{64}"));
         assertEquals("request-1",byRequest.requestId());assertEquals("call-1",byRequest.litellmCallId());
         assertEquals(0,new BigDecimal("0.0123456789").compareTo(byRequest.rawSpend()));
         assertEquals("UNVERIFIED",byRequest.currencyEvidence());
@@ -223,6 +450,31 @@ class NativeV1AdminAdapterTest {
         assertEquals("NATIVE_RESULT_UNKNOWN",assertThrows(EnterpriseException.class,
             ()->adapter.observeDiagnosticSpendLog(spec,fingerprint,deployment,"call-1")).code());
         assertTrue(query.get().contains("request_id=call-1"));assertEquals(0,posts.get());
+    }
+    @Test void spendTimingKeepsNativeIntegerZeroAndFallbackWithoutDerivingTtftOrErasingTheLog() throws Exception {
+        var spec=diagnostic();String fingerprint="a".repeat(64),deployment=UUID.randomUUID().toString();
+        var row=spendRow(spec,fingerprint,deployment);
+        row.put("completionStartTime","2026-10-15T00:00:00.123");row.put("stream",true);
+        start(exchange->reply(exchange,spendPage(List.of(row))));
+        for(long value:List.of(0L,1234L,2147483647L)){
+            row.put("request_duration_ms",value);
+            var log=adapter.observeDiagnosticSpendLog(spec,fingerprint,deployment,"request-1").orElseThrow();
+            assertEquals(value,log.requestDurationMs());assertEquals("0.0123456789",log.rawSpend().toPlainString());
+        }
+        for(Object value:List.of(-1,2147483648L,"1234",new BigDecimal("1.5"),true,Map.of("duration",1))){
+            row.put("request_duration_ms",value);
+            var log=adapter.observeDiagnosticSpendLog(spec,fingerprint,deployment,"request-1").orElseThrow();
+            assertNull(log.requestDurationMs());assertEquals("request-1",log.requestId());assertEquals("success",log.status());
+            assertEquals("0.0123456789",log.rawSpend().toPlainString());
+        }
+        row.put("request_duration_ms",null);
+        assertNull(adapter.observeDiagnosticSpendLog(spec,fingerprint,deployment,"request-1").orElseThrow().requestDurationMs());
+        row.remove("request_duration_ms");
+        assertNull(adapter.observeDiagnosticSpendLog(spec,fingerprint,deployment,"request-1").orElseThrow().requestDurationMs());
+        // The API may supply its own timestamp fallback; the adapter must retain that value rather than recomputing it.
+        row.put("request_duration_ms",2001);
+        assertEquals(2001L,adapter.observeDiagnosticSpendLog(spec,fingerprint,deployment,"request-1").orElseThrow().requestDurationMs());
+        assertEquals(0,posts.get());
     }
     @Test void policyOwnedCallIdFindsTheNativeRequestWithoutAcceptingAnotherClientCallId() throws Exception {
         var spec=diagnostic();String fingerprint="a".repeat(64),deployment=UUID.randomUUID().toString();
@@ -263,6 +515,49 @@ class NativeV1AdminAdapterTest {
         row.put("litellm_call_id","unrelated-call");
         assertThrows(EnterpriseException.class,()->adapter.observeDiagnosticSpendLog(spec,fingerprint,deployment,"request-1"));
         assertEquals(8,reads.get());assertEquals(0,posts.get());
+    }
+    @Test void executionSpendUsesOriginalEmployeeKeyAndNativeExpiryWithoutAWrite() throws Exception {
+        var spec=spec();String fingerprint="d".repeat(64),deployment=UUID.randomUUID().toString(),callId=UUID.randomUUID().toString();
+        var row=spendRow(diagnostic(),fingerprint,deployment);row.put("user",spec.binding().userId());
+        row.put("team_id",spec.binding().teamId());row.put("organization_id",spec.binding().organizationId());
+        row.put("litellm_call_id",callId);row.put("startTime","2026-10-15T00:00:00");row.put("endTime","2026-10-15T00:00:01");
+        var query=new AtomicReference<String>();
+        start(exchange->{assertEquals("GET",exchange.getRequestMethod());assertEquals("/spend/logs/v2",exchange.getRequestURI().getPath());
+            query.set(URLDecoder.decode(exchange.getRequestURI().getRawQuery(),StandardCharsets.UTF_8));reply(exchange,spendPage(List.of(row)));});
+        var observed=adapter.observeExecutionSpendByPolicyCallId(spec,NOW.plusSeconds(300),fingerprint,deployment,callId).orElseThrow();
+        assertEquals(callId,observed.litellmCallId());assertEquals("request-1",observed.requestId());
+        assertEquals("0.0123456789",observed.rawSpend().toPlainString());assertEquals("UNVERIFIED",observed.currencyEvidence());
+        assertEquals(NOW,observed.startedAt());assertTrue(query.get().contains("start_date=2026-10-15 00:00:00"));
+        assertTrue(query.get().contains("end_date=2026-10-15 00:05:01"));assertTrue(query.get().contains("request_id="+callId));
+        assertTrue(query.get().contains("api_key="+fingerprint));assertTrue(query.get().contains("model_id="+deployment));
+        assertTrue(query.get().contains("model_group="+spec.route()));assertEquals(0,posts.get());
+    }
+    @Test void executionSpendRejectsForeignSubjectsAndAbsentRowsStayAbsent() throws Exception {
+        var spec=spec();String fingerprint="d".repeat(64),deployment=UUID.randomUUID().toString(),callId=UUID.randomUUID().toString();
+        var row=spendRow(diagnostic(),fingerprint,deployment);row.put("litellm_call_id",callId);
+        row.put("user",spec.binding().userId());row.put("team_id",spec.binding().teamId());row.put("organization_id",spec.binding().organizationId());
+        var page=new AtomicReference<Map<String,Object>>(spendPage(List.of()));
+        start(exchange->reply(exchange,page.get()));
+        assertTrue(adapter.observeExecutionSpendByPolicyCallId(spec,NOW.plusSeconds(300),fingerprint,deployment,callId).isEmpty());
+        page.set(spendPage(List.of(row)));
+        for(var field:List.of("user","team_id","organization_id","api_key","model_id","model_group","litellm_call_id")){
+            Object original=row.put(field,"foreign");
+            assertEquals("NATIVE_RESULT_UNKNOWN",assertThrows(EnterpriseException.class,
+                ()->adapter.observeExecutionSpendByPolicyCallId(spec,NOW.plusSeconds(300),fingerprint,deployment,callId)).code(),field);
+            row.put(field,original);
+        }
+        row.put("startTime",NOW.minusSeconds(1).toString());
+        assertThrows(EnterpriseException.class,()->adapter.observeExecutionSpendByPolicyCallId(spec,NOW.plusSeconds(300),fingerprint,deployment,callId));
+        assertEquals(0,posts.get());
+    }
+    @Test void executionSpendRejectsUnboundLookupInputsBeforeNetworkAccess() throws Exception {
+        var spec=spec();var reads=new AtomicInteger();start(exchange->{reads.incrementAndGet();reply(exchange,spendPage(List.of()));});
+        String fingerprint="d".repeat(64),deployment=UUID.randomUUID().toString(),callId=UUID.randomUUID().toString();
+        assertThrows(EnterpriseException.class,()->adapter.observeExecutionSpendByPolicyCallId(spec,null,fingerprint,deployment,callId));
+        assertThrows(EnterpriseException.class,()->adapter.observeExecutionSpendByPolicyCallId(spec,NOW,fingerprint,deployment,"caller-controlled"));
+        var chat=new KeySpecification(spec.credentialId(),spec.bindingId(),spec.route(),LiteLlmAdminAdapter.Protocol.CHAT,spec.binding());
+        assertThrows(EnterpriseException.class,()->adapter.observeExecutionSpendByPolicyCallId(chat,NOW,fingerprint,deployment,callId));
+        assertEquals(0,reads.get());assertEquals(0,posts.get());
     }
     private static Map<String,Object> spendPage(List<?> rows){return Map.of("data",rows,"total",rows.size(),
         "page",1,"page_size",2,"total_pages",rows.isEmpty()?0:1,"total_is_capped",false);}

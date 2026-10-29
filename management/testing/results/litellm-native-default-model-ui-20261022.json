@@ -1,0 +1,226 @@
+{
+  "schemaVersion": 1,
+  "date": "2026-10-22",
+  "stage": "A04_ENTERPRISE_DEFAULT_MODEL_EDITOR",
+  "status": "PARTIAL",
+  "overallPassed": false,
+  "incrementValidation": "PASS",
+  "overallPlanComplete": false,
+  "implementation": [
+    "A04 default editor now chooses an enabled active mapping with server search and pagination, or explicitly clears the default. It no longer always submits modelId=null.",
+    "Both actions require a valid unblocked impact preview. Form changes and preview expiry invalidate confirmation; version conflicts require readback and a new preview.",
+    "Unknown mutation outcomes preserve the original command ID for read-only recovery, with no automatic resend. Access loss clears the administrator view.",
+    "The existing backend remains the authority for qualification, default version and employee model permissions. No qualification is granted by the model picker.",
+    "Shared Compose test fixture now asserts all seventeen currently installed migrations; no migration content changed in this increment."
+  ],
+  "scope": {
+    "realCompiledBrowserFrontend": true,
+    "realJavaPostgresqlRedisForRejectionAndNullClear": true,
+    "realBackendInitialModelId": null,
+    "realBackendFinalModelId": null,
+    "realBackendClearVersionBefore": "1",
+    "realBackendClearVersionAfter": "2",
+    "selectableModelListInBackendCase": "EXPLICIT_RESPONSE_FIXTURE",
+    "successfulSetUnknownConflictAndExpiryCases": "EXPLICIT_RESPONSE_FIXTURES",
+    "realQualifiedModelDefaultSet": false,
+    "realActivationEmployeePositiveCall": false,
+    "nativeLiteLlmStartedInThisIncrement": false,
+    "formalLicenseAcceptance": false,
+    "supplierCnyBillingAcceptance": false
+  },
+  "environment": {
+    "target": "LOCAL_DOCKER_COMPOSE",
+    "composeFile": "management/testing/compose.yml",
+    "services": [
+      "postgres",
+      "redis",
+      "delivery-redis",
+      "backend",
+      "frontend"
+    ],
+    "finalTestRunId": "a04d1023",
+    "backendWasNotRebuiltThisIncrement": true,
+    "backendJarSha256": "466f4c3f136a37e12707189afd823eded6ad4043bc7a0798e0f20e4e794867d9",
+    "frontendIndexSha256": "4777cd1da5c1dc66aba0f1bc9e788714a5982aa1052638fbc9af1af71c712b88",
+    "frontendDistFiles": 55,
+    "frontendDistContentManifestSha256": "9b90a0b20eac9a6342d427f02e30a0b632bcb1a3987b4a674b53f5265295e53a"
+  },
+  "verification": {
+    "finalChromium": {
+      "tests": "4",
+      "failures": "0",
+      "errors": "0",
+      "skipped": "0",
+      "time": "97.029626"
+    },
+    "finalChromiumXml": "management/frontend/test-results/litellm-default-20261022-03.xml",
+    "uniqueBrowserCases": 4,
+    "realBackendBrowserCases": 1,
+    "responseFixtureBrowserCases": 3,
+    "existingUnitSuite": {
+      "passed": 79,
+      "failed": 0,
+      "log": "/tmp/litellm-a04-default-units-20261022.log"
+    },
+    "applicationTypes": "PASS",
+    "testTypes": "PASS",
+    "sourceLint": "PASS",
+    "testLint": "PASS",
+    "umiSetup": "PASS",
+    "productionBuild": "PASS",
+    "diffCheck": "PASS",
+    "repeatedCasesCountedOnce": true,
+    "commands": [
+      "node_modules/.bin/oxlint src config vite.config.ts",
+      "node_modules/.bin/oxlint tests/e2e/ai-default-model.spec.ts tests/fixtures/enterprise.ts",
+      "UMI_ENV=development BABEL_POLYFILL=none node_modules/.bin/max setup",
+      "node_modules/.bin/tsc --noEmit",
+      "node_modules/.bin/tsc -p tests/tsconfig.json",
+      "UMI_ENV=production BABEL_POLYFILL=none node_modules/.bin/max build",
+      "node_modules/.bin/playwright test --config=tests/unit/playwright.config.ts",
+      "MANAGEMENT_TEST_RUN_ID=a04d1023 PLAYWRIGHT_JUNIT_OUTPUT_FILE=test-results/litellm-default-20261022-03.xml node_modules/.bin/playwright test tests/e2e/ai-default-model.spec.ts --project=chromium --workers=1 --reporter=list,junit --output=test-results/litellm-default-20261022-03"
+    ],
+    "commandWorkingDirectory": "management/frontend",
+    "commandRuntime": "Existing Node v22.23.2 installation and existing node_modules; pnpm wrapper was not used for the successful checks."
+  },
+  "priorAttempts": [
+    {
+      "attempt": "01",
+      "exitCode": 130,
+      "xml": {
+        "tests": "4",
+        "failures": "0",
+        "errors": "2",
+        "skipped": "1",
+        "time": "416.14486200000005"
+      },
+      "issues": [
+        "Search button accessible name includes Chinese auto-spacing.",
+        "Page-only cases did not request the enterprise admin initialization fixture after worker restart.",
+        "Manually supplied test run ID violated the eight-hex cleanup contract; worker cleanup ran, global fallback refused."
+      ],
+      "resolution": "Use Enter for search, explicit admin beforeEach, valid test run IDs; retain original outputs and independently inspect owned resources."
+    },
+    {
+      "attempt": "02",
+      "exitCode": 1,
+      "xml": {
+        "tests": "4",
+        "failures": "2",
+        "errors": "1",
+        "skipped": "0",
+        "time": "330.81664599999993"
+      },
+      "issue": "Exact button name locators excluded the loading icon name retained by Ant Design motion.",
+      "resolution": "Use role locators allowing the loading prefix and wait for actual blocked preview state before repreview. Full final four-case run passed."
+    }
+  ],
+  "toolingIssues": [
+    "Initial zsh invocations were interrupted during startup; subsequent commands used bash with login disabled.",
+    "Installed pnpm 11 differs from project packageManager 10.34.5; version-switch/dependency wrapper failed without a TTY. No dependency installation or lockfile mutation was performed; existing binaries ran the checks.",
+    "First source lint found Date.now during render. Preview expiry is now handled in an effect with submit-time validation; final lint and browser expiry test passed."
+  ],
+  "cleanup": {
+    "report": "/tmp/litellm-a04-default-resource-cleanup-20261022.json",
+    "recordedContainersConfirmedAbsent": 20,
+    "recordedProjects": 4,
+    "totalContainersCreatedAcrossAllWorkerRestarts": null,
+    "recordedContainerInventoryIsExhaustive": false,
+    "byRun": {
+      "litellm-default-20261022-01": {
+        "containers": [],
+        "networks": [],
+        "volumes": []
+      },
+      "a04d1022": {
+        "containers": [],
+        "networks": [],
+        "volumes": []
+      },
+      "a04d1023": {
+        "containers": [],
+        "networks": [],
+        "volumes": []
+      }
+    },
+    "byRecordedProject": {
+      "daswork-test-1c6e584e": {
+        "containers": [],
+        "networks": [],
+        "volumes": []
+      },
+      "daswork-test-25be1a67": {
+        "containers": [],
+        "networks": [],
+        "volumes": []
+      },
+      "daswork-test-33e147c7": {
+        "containers": [],
+        "networks": [],
+        "volumes": []
+      },
+      "daswork-test-b18ada74": {
+        "containers": [],
+        "networks": [],
+        "volumes": []
+      }
+    },
+    "pending": [],
+    "anonymousVolumes": "Compose down --volumes completed for workers; no exhaustive historical anonymous-volume ID inventory was captured."
+  },
+  "paidCalls": {
+    "thisIncrementSupplierCalls": 0,
+    "thisIncrementSupplierCostCny": "0",
+    "cumulativeCapCny": "1.00",
+    "capReset": false
+  },
+  "unverified": [
+    "Real qualified model set as enterprise default and employee authorization/call integration.",
+    "Full diagnostic acceptance, cost/CNY, complete serving scope, activation, rollback and retirement workflows.",
+    "Formal enterprise licensing and actual supplier budget/billing acceptance.",
+    "Full Desktop, backend and all management browser regression suites were not rerun for this frontend-only increment."
+  ],
+  "unchangedThisIncrement": [
+    "V001-V017 migrations",
+    "backend production code",
+    "Desktop and AI-free client",
+    "codex/codex-rs/app-server",
+    "production license checks",
+    "supplier credentials",
+    "package manifests and lockfiles"
+  ],
+  "sourceSha256": {
+    "management/frontend/src/pages/admin/ai-catalog/DefaultEditor.tsx": "c72447ccd6143a7fa15e201ff9ca4107142180ac53ae005d0130d57bda596106",
+    "management/frontend/src/pages/admin/ai-catalog/index.tsx": "1eb58909b8abb318491fafc59e4ced7245d191f8a8f33a4496d01f64be38daf3",
+    "management/frontend/src/pages/admin/ai-catalog/useAiCommand.tsx": "cc7931a81c245732df0f692585a3f516a701c10e2cef8ae7a175ebc496901aa9",
+    "management/frontend/src/pages/admin/ai-catalog/useAiRead.ts": "2f2006dd97f49b5100c7fde994a673ceb2b4612deb1b437482a9c11a5ab6e0fa",
+    "management/frontend/src/pages/admin/useCommand.tsx": "5e6c48f1e805be1d0df775adebf6ffbe9d71fde612e646535359a373f6d3cf05",
+    "management/frontend/src/api/enterprise/ai.ts": "171873e4a307d5faae60c2f7a9fa5163ba7b4bb00e93680b578431431df9a7eb",
+    "management/frontend/tests/e2e/ai-default-model.spec.ts": "dd9a7c45e73e5387c20041a7af514c41abffa6eb885090480fda964187338604",
+    "management/frontend/tests/fixtures/enterprise.ts": "2033682ba5211ece744da985e76897a00426cd0ca8a212ff599550918d479176",
+    "management/frontend/tests/fixtures/cleanup.ts": "8b4a39305ca20071e33790b2dc1d488f4ea8934796505f8798999c03b0124713",
+    "management/testing/compose.yml": "b66218e3baf742b6522d9d82de736cb992a9eec40ef7048fd8947b92f330ba15"
+  },
+  "artifactSha256": {
+    "/tmp/litellm-a04-default-lint-final-20261022.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "/tmp/litellm-a04-default-types-20261022.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "/tmp/litellm-a04-default-test-types-final-20261022-03.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "/tmp/litellm-a04-default-test-lint-final-20261022-03.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "/tmp/litellm-a04-default-umi-20261022.log": "0736881fa22f748454ab3aab40d4256299cbd3c5240470f79d9d59fa3f0e16b7",
+    "/tmp/litellm-a04-default-build-20261022.log": "b464684dfe019f3377ad6a9729ab28bb6b5e193d920cee911574ee39323f706a",
+    "/tmp/litellm-a04-default-units-20261022.log": "2e1347f5876787892ec5981481cc026521b990059d83d8dc4fa8d104e4b57015",
+    "/tmp/litellm-a04-default-resource-cleanup-20261022.json": "56ba7ba69d53489f9a4f5bbd75497cf481a3ef16bb8a06bfad4be04aa624e881",
+    "/tmp/litellm-a04-default-resource-audit-20261022.py": "0b73b55a02bdedd2f7bd8d4648d2da40d73997d69ad8ba8fb2723652aa0b1849",
+    "/tmp/litellm-a04-default-browser-20261022-01.log": "2140f768f136ca018d8b57f702289449d2d9cced8bd07e27ffa8355e5513e7ae",
+    "management/frontend/test-results/litellm-default-20261022-01.xml": "ecedf91cd4bd32e272d3d752f275d17791948b6f86c577836247b04c81ba1bd7",
+    "/tmp/litellm-a04-default-resources-20261022-01.jsonl": "d7f3512e954c57ef1c769a73cb92c13f25506442fb39ffd981831fbe1e632d03",
+    "/tmp/litellm-a04-default-browser-20261022-02.log": "581255d3c1b5587a254c9cf42ecb67c4d48212f27ed768b378e3c2db1294bbaf",
+    "management/frontend/test-results/litellm-default-20261022-02.xml": "a9d1e5dd816d06f7472d438b9b371fa99ac46a07acdc03dfbc188754030238c9",
+    "/tmp/litellm-a04-default-resources-20261022-02.jsonl": "997fad6e830f00ed46fe0556622e7a3e6fcb81d518785cca284e9b7c2bb7f870",
+    "/tmp/litellm-a04-default-browser-20261022-03.log": "c854f38489be234ee0777b4e8f5463ffa0ce45e96404de1a7f51f03979d4c838",
+    "management/frontend/test-results/litellm-default-20261022-03.xml": "3755502df121ca33a7939539376a3e977b5da235e13e3789abb1564e7ec45cf0",
+    "/tmp/litellm-a04-default-resources-20261022-03.jsonl": "47f51339a19746a64956ecb7f56baf80a7058038f60edae26b0124d6dc47c370",
+    "/tmp/litellm-a04-default-resources-20261022-01-current.jsonl": "b294500bb6a67078e621f544cfb1aa8ad8a9dc527686479b61a648039e37d4e5",
+    "/tmp/litellm-a04-default-resources-20261022-01-last.jsonl": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  }
+}

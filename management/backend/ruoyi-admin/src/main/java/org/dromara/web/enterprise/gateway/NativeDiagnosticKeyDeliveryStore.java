@@ -36,6 +36,17 @@ public final class NativeDiagnosticKeyDeliveryStore {
     private final SecretKeySpec key;
     private final SecureRandom random = new SecureRandom();
 
+    /** Encrypted memory only. PG reserves its hash before any Redis write; never serialize this object. */
+    public static final class Prepared {
+        private final Context context;
+        private final String encoded;
+        private Prepared(Context context, String encoded) { this.context = context; this.encoded = encoded; }
+        public String ciphertextHash() {
+            return org.dromara.web.enterprise.integration.AiContentHash.sha256(encoded.getBytes(StandardCharsets.US_ASCII));
+        }
+        @Override public String toString() { return "Prepared[encrypted diagnostic delivery]"; }
+    }
+
     public NativeDiagnosticKeyDeliveryStore(RedissonClient redis, byte[] encryptionKey) {
         if (redis == null || encryptionKey == null || encryptionKey.length != 32) throw AiJson.invalid();
         this.redis = redis;
@@ -44,6 +55,12 @@ public final class NativeDiagnosticKeyDeliveryStore {
 
     /** A native generation callback may publish once; failure cannot be retried with a new Key. */
     public String publish(Context context, char[] material) {
+        Prepared prepared = prepare(context, material);
+        publish(prepared);
+        return prepared.ciphertextHash();
+    }
+
+    public Prepared prepare(Context context, char[] material) {
         external();
         if (context == null) throw AiJson.invalid();
         byte[] plaintext = bytes(material), nonce = new byte[12];
@@ -60,10 +77,7 @@ public final class NativeDiagnosticKeyDeliveryStore {
             envelope[0] = 1;
             System.arraycopy(nonce, 0, envelope, 1, nonce.length);
             System.arraycopy(encrypted, 0, envelope, 13, encrypted.length);
-            String encoded = Base64.getEncoder().encodeToString(envelope);
-            if (!redis.<String>getBucket(name(context.operationId()), StringCodec.INSTANCE)
-                .setIfAbsent(encoded, remaining)) throw unavailable();
-            return org.dromara.web.enterprise.integration.AiContentHash.sha256(encoded.getBytes(StandardCharsets.US_ASCII));
+            return new Prepared(context, Base64.getEncoder().encodeToString(envelope));
         } catch (EnterpriseException failure) {
             throw failure;
         } catch (Exception failure) {
@@ -71,6 +85,19 @@ public final class NativeDiagnosticKeyDeliveryStore {
         } finally {
             Arrays.fill(plaintext, (byte) 0);
         }
+    }
+
+    /** PG must have committed this exact ciphertext hash before publishing. A failed write is never republished. */
+    public void publish(Prepared prepared) {
+        external();
+        if (prepared == null) throw AiJson.invalid();
+        try {
+            Duration remaining = Duration.between(Instant.now(), prepared.context.expiresAt());
+            if (remaining.isNegative() || remaining.isZero() || remaining.compareTo(Duration.ofSeconds(30)) > 0
+                || !redis.<String>getBucket(name(prepared.context.operationId()), StringCodec.INSTANCE)
+                    .setIfAbsent(prepared.encoded, remaining)) throw unavailable();
+        } catch (EnterpriseException failure) { throw failure; }
+        catch (Exception failure) { throw unavailable(); }
     }
 
     /** Call only after PG commits CLAIMING. GETDEL destroys the only copy even if verification fails. */

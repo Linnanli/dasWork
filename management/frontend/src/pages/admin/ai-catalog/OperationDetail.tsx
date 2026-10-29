@@ -1,9 +1,26 @@
 import { Alert, Button, Card, Descriptions, Form, Input, Modal, Space, Spin, Table, Tag, Typography } from 'antd';
 import { useState } from 'react';
-import type { AiAccepted, NativeDiagnosticCallSpendObservation, NativeModelCheckFacts, OperationView, RecoveryMode } from '@/api/enterprise/aiTypes';
-import { cancelAiOperation, cleanupAiNativeModelCheckKey, getAiNativeModelCheckFacts, getAiOperation, recoverAiOperation, refreshAiNativeDiagnosticCallSpend, refreshAiNativeModelCheckKey } from '@/api/enterprise/ai';
+import type {
+  AiAccepted,
+  NativeDiagnosticCallSpendObservation,
+  NativeModelCheckFacts,
+  OperationView,
+  RecoveryMode
+} from '@/api/enterprise/aiTypes';
+import {
+  cancelAiOperation,
+  cleanupAiNativeModelCheckKey,
+  getAiNativeModelCheckFacts,
+  getAiOperation,
+  recoverAiOperation,
+  refreshAiNativeDiagnosticCallSpend,
+  refreshAiNativeModelCheckKey
+} from '@/api/enterprise/ai';
 import { errorText } from '@/api/enterprise/request';
 import NativeCredentialEditor, { canResubmitNativeCredential } from './NativeCredentialEditor';
+import NativeModelCheckKeyDiagnostic from './NativeModelCheckKeyDiagnostic';
+import { nativeDiagnosticLaunchUrl } from './nativeDiagnosticLaunch';
+import { reasons } from './labels';
 import { useAiCommand } from './useAiCommand';
 import { useAiRead } from './useAiRead';
 
@@ -40,7 +57,16 @@ const diagnosticCases: Record<string, string> = {
   tools_result: '工具结果',
   multi_turn_first: '多轮首轮',
   multi_turn_second: '多轮续轮',
-  streaming: '流式'
+  streaming: '流式',
+  input_limit: '输入超限拒绝'
+};
+const diagnosticResultStates: Record<string, string> = {
+  PASSED: '通过',
+  FAILED: '失败',
+  CANCELLED: '已取消',
+  EXPIRED: '已到期',
+  UNKNOWN: '结果待核对',
+  NOT_RUN: '未执行'
 };
 const diagnosticKeyStates: Record<NativeModelCheckFacts['keyState'], string> = {
   NOT_CLAIMED: '未占用签发机会',
@@ -89,8 +115,11 @@ function NativeModelCheckFactsView({ operation }: { operation: OperationView }) 
     try {
       await refreshAiNativeModelCheckKey(operation.id);
       await observed.refresh();
-    } catch (failure) { setRefreshKeyError(errorText(failure)); }
-    finally { setRefreshingKey(false); }
+    } catch (failure) {
+      setRefreshKeyError(errorText(failure));
+    } finally {
+      setRefreshingKey(false);
+    }
   };
   const cleanKey = async () => {
     if (cleaningKey) return;
@@ -99,8 +128,11 @@ function NativeModelCheckFactsView({ operation }: { operation: OperationView }) 
     try {
       await cleanupAiNativeModelCheckKey(operation.id);
       await observed.refresh();
-    } catch (failure) { setCleanKeyError(errorText(failure)); }
-    finally { setCleaningKey(false); }
+    } catch (failure) {
+      setCleanKeyError(errorText(failure));
+    } finally {
+      setCleaningKey(false);
+    }
   };
   const refreshSpend = async (caseId: string, ordinal: number) => {
     if (refreshingSpendCase || !facts || mismatched) return;
@@ -111,32 +143,52 @@ function NativeModelCheckFactsView({ operation }: { operation: OperationView }) 
       if (reading.operationId !== operation.id || reading.caseId !== caseId || reading.ordinal !== ordinal)
         throw new Error('原生费用查回身份与原调用占用不一致');
       setSpendByCase(previous => ({ ...previous, [caseId]: reading }));
-    } catch (failure) { setSpendError(errorText(failure)); }
-    finally { setRefreshingSpendCase(undefined); }
+    } catch (failure) {
+      setSpendError(errorText(failure));
+    } finally {
+      setRefreshingSpendCase(undefined);
+    }
   };
-  const cleanupEligible = facts && (
-    ['SUCCEEDED', 'FAILED', 'CANCELLED', 'UNKNOWN', 'RECOVERY_REQUIRED'].includes(facts.state)
-    || facts.phase === 'CLEANUP'
-    || Date.parse(facts.expiresAt) <= Date.parse(facts.asOf)
-  );
+  const cleanupEligible =
+    facts &&
+    (['SUCCEEDED', 'FAILED', 'CANCELLED', 'UNKNOWN', 'RECOVERY_REQUIRED'].includes(facts.state) ||
+      facts.phase === 'CLEANUP' ||
+      Date.parse(facts.expiresAt) <= Date.parse(facts.asOf));
   return (
     <Card
       size="small"
       title="原生诊断原始事实"
       style={{ marginTop: 16 }}
-      extra={<Space>
-        <Button onClick={() => void observed.refresh()}>重新读取诊断事实</Button>
-        <Button loading={refreshingKey} disabled={!facts || facts.keyState === 'NOT_CLAIMED' || !!mismatched}
-          onClick={() => void refreshKey()}>查回原生 Key</Button>
-        <Button loading={cleaningKey} disabled={!facts || !cleanupEligible
-          || facts.keyState === 'NOT_CLAIMED' || facts.keyCleanupState === 'ABSENT_OBSERVED' || !!mismatched}
-          onClick={() => void cleanKey()}>清理诊断 Key</Button>
-      </Space>}
+      extra={
+        <Space>
+          <Button onClick={() => void observed.refresh()}>重新读取诊断事实</Button>
+          <Button
+            loading={refreshingKey}
+            disabled={!facts || facts.keyState === 'NOT_CLAIMED' || !!mismatched}
+            onClick={() => void refreshKey()}
+          >
+            查回原生 Key
+          </Button>
+          <Button
+            loading={cleaningKey}
+            disabled={
+              !facts ||
+              !cleanupEligible ||
+              facts.keyState === 'NOT_CLAIMED' ||
+              facts.keyCleanupState === 'ABSENT_OBSERVED' ||
+              !!mismatched
+            }
+            onClick={() => void cleanKey()}
+          >
+            清理诊断 Key
+          </Button>
+        </Space>
+      }
     >
       <Alert
         type="info"
         title="发送占用不等于检查通过"
-        description="此处显示原操作、诊断 Key 与模型调用占用。Key 消费及逐项费用均是即时原生读数，不是最终费用或检查结果。"
+        description="功能结果以已接收的原诊断报告为准。Key 消费及逐项费用是即时原生读数，最终费用与生产资格需分别核验。"
         style={{ marginBottom: 16 }}
       />
       {observed.loading && <Spin />}
@@ -147,12 +199,26 @@ function NativeModelCheckFactsView({ operation }: { operation: OperationView }) 
       {mismatched && <Alert type="error" title="诊断身份与当前操作不一致，无法展示原始事实" />}
       {facts && !mismatched && (
         <>
+          {nativeDiagnosticLaunchUrl(operation.id) && (
+            <Space wrap style={{ marginBottom: 12 }}>
+              <Button href={nativeDiagnosticLaunchUrl(operation.id)}>在桌面打开原检查</Button>
+              <Typography.Text type="secondary">请使用同一管理员账户；打开后确认启动，或只查询原结果。</Typography.Text>
+            </Space>
+          )}
           <Descriptions
             size="small"
             column={{ xs: 1, sm: 2 }}
             items={[
-              { key: 'check', label: '检查编号', children: <Typography.Text copyable>{facts.checkId}</Typography.Text> },
-              { key: 'revision', label: '映射 / 价格版本', children: `${facts.modelRevision} / ${facts.priceRevision}` },
+              {
+                key: 'check',
+                label: '检查编号',
+                children: <Typography.Text copyable>{facts.checkId}</Typography.Text>
+              },
+              {
+                key: 'revision',
+                label: '映射 / 价格版本',
+                children: `${facts.modelRevision} / ${facts.priceRevision}`
+              },
               { key: 'deployment', label: '原生部署编号', children: facts.deploymentId },
               { key: 'suite', label: '套件', children: `${facts.suiteId} v${facts.suiteVersion}` },
               { key: 'key', label: '诊断 Key', children: diagnosticKeyStates[facts.keyState] },
@@ -161,15 +227,100 @@ function NativeModelCheckFactsView({ operation }: { operation: OperationView }) 
               { key: 'keyCleanup', label: '诊断 Key 清理', children: diagnosticCleanup[facts.keyCleanupState] },
               { key: 'keyCleanupClaim', label: '删除发送占用', children: facts.keyCleanupClaimedAt ?? '尚未占用' },
               { key: 'budget', label: '诊断 Key 原定上限', children: `¥${facts.maxBudgetCny}` },
-              { key: 'spend', label: '最近原生 Key 消费读数', children: facts.nativeSpendObservation
+              {
+                key: 'spend',
+                label: '最近原生 Key 消费读数',
+                children: facts.nativeSpendObservation
                   ? `${facts.nativeSpendObservation.rawAmount}（币种未核验） · ${facts.nativeSpendObservation.observedAt}`
-                  : '无当前读数' },
+                  : '无当前读数'
+              },
               { key: 'calls', label: '已占用调用槽', children: `${facts.callClaims.length} / ${facts.maxCalls}` },
               { key: 'expires', label: '原期限', children: facts.expiresAt },
-              { key: 'config', label: '配置摘要', children: <Typography.Text code>{facts.configDigest}</Typography.Text> },
-              { key: 'cost', label: '有效成本摘要', children: <Typography.Text code>{facts.effectiveCostDigest}</Typography.Text> }
+              {
+                key: 'config',
+                label: '配置摘要',
+                children: <Typography.Text code>{facts.configDigest}</Typography.Text>
+              },
+              {
+                key: 'cost',
+                label: '有效成本摘要',
+                children: <Typography.Text code>{facts.effectiveCostDigest}</Typography.Text>
+              }
             ]}
           />
+          <NativeModelCheckKeyDiagnostic key={facts.operationId} facts={facts} />
+          {facts.functionalResult ? (
+            <Card size="small" title="诊断功能报告" style={{ marginTop: 16 }}>
+              <Alert
+                type={facts.functionalResult.state === 'PASSED' ? 'success' : 'warning'}
+                title={`功能结果：${diagnosticResultStates[facts.functionalResult.state] ?? '结果待核对'}`}
+                description="本报告记录桌面执行的功能结果，生产资格按当前来源单独核对；费用和供应商停止状态分别展示。"
+                style={{ marginBottom: 16 }}
+              />
+              <Descriptions
+                size="small"
+                column={{ xs: 1, sm: 2 }}
+                items={[
+                  { key: 'received', label: '报告接收时间', children: facts.functionalResult.receivedAt },
+                  { key: 'source', label: '报告来源', children: '受信桌面签名报告' },
+                  {
+                    key: 'runtime',
+                    label: '诊断运行进程',
+                    children: facts.functionalResult.runtimeClosed ? '已关闭' : '关闭未确认'
+                  },
+                  { key: 'claims', label: '报告关联发送占用', children: facts.functionalResult.sendClaimCount },
+                  {
+                    key: 'binding',
+                    label: '报告版本与凭据绑定',
+                    children:
+                      facts.reportBinding?.state === 'CURRENT'
+                        ? '当前绑定匹配（生产资格另行核对）'
+                        : facts.reportBinding?.state === 'CHANGED'
+                          ? '绑定已变化，需重新检查'
+                          : '原绑定无法核对，需重新检查'
+                  },
+                  { key: 'upstream', label: '实际上游发送次数', children: '未核验' },
+                  {
+                    key: 'qualification',
+                    label: '生产资格',
+                    children: facts.functionalResult.productionQualified ? '当前符合资格' : '尚未取得资格'
+                  },
+                  {
+                    key: 'qualificationReasons',
+                    label: '资格未通过原因',
+                    span: 2,
+                    children: facts.functionalResult.qualificationBlockedReasons.length
+                      ? facts.functionalResult.qualificationBlockedReasons.map(reason => reasons[reason] ?? reason).join('；')
+                      : '无'
+                  }
+                ]}
+              />
+              <Table
+                size="small"
+                pagination={false}
+                rowKey="caseId"
+                dataSource={facts.functionalResult.cases}
+                columns={[
+                  {
+                    title: '诊断子项',
+                    dataIndex: 'caseId',
+                    render: (caseId: string) => diagnosticCases[caseId] ?? caseId
+                  },
+                  {
+                    title: '功能结果',
+                    dataIndex: 'state',
+                    render: (state: string) => (
+                      <Tag color={state === 'PASSED' ? 'success' : undefined}>
+                        {diagnosticResultStates[state] ?? '结果待核对'}
+                      </Tag>
+                    )
+                  }
+                ]}
+              />
+            </Card>
+          ) : (
+            <Alert type="info" title="尚未接收诊断功能报告" style={{ marginTop: 16 }} />
+          )}
           <Table
             style={{ marginTop: 16 }}
             size="small"
@@ -180,20 +331,38 @@ function NativeModelCheckFactsView({ operation }: { operation: OperationView }) 
               { title: '占用序号', dataIndex: 'ordinal' },
               { title: '子项', dataIndex: 'caseId', render: (caseId: string) => diagnosticCases[caseId] ?? caseId },
               { title: '占用时间', dataIndex: 'claimedAt' },
-              { title: '本次原生日志查回', key: 'spend', render: (_, row) => {
-                const reading = spendByCase[row.caseId];
-                if (!reading) return '尚未查回';
-                if (reading.state === 'MISSING') return '本次未找到费用行';
-                if (reading.state === 'UNKNOWN') return '来源待核对';
-                return <Space direction="vertical" size={0}>
-                  <span>{reading.rawAmount}（币种未核验） · {reading.nativeStatus ?? '状态未知'}</span>
-                  <Typography.Text copyable>{reading.nativeRequestId}</Typography.Text>
-                </Space>;
-              } },
-              { title: '操作', key: 'spendRefresh', render: (_, row) =>
-                <Button size="small" loading={refreshingSpendCase === row.caseId}
-                  disabled={!!refreshingSpendCase}
-                  onClick={() => void refreshSpend(row.caseId, row.ordinal)}>查回费用日志</Button> }
+              {
+                title: '本次原生日志查回',
+                key: 'spend',
+                render: (_, row) => {
+                  const reading = spendByCase[row.caseId];
+                  if (!reading) return '尚未查回';
+                  if (reading.state === 'MISSING') return '本次未找到费用行';
+                  if (reading.state === 'UNKNOWN') return '来源待核对';
+                  return (
+                    <Space direction="vertical" size={0}>
+                      <span>
+                        {reading.rawAmount}（币种未核验） · {reading.nativeStatus ?? '状态未知'}
+                      </span>
+                      <Typography.Text copyable>{reading.nativeRequestId}</Typography.Text>
+                    </Space>
+                  );
+                }
+              },
+              {
+                title: '操作',
+                key: 'spendRefresh',
+                render: (_, row) => (
+                  <Button
+                    size="small"
+                    loading={refreshingSpendCase === row.caseId}
+                    disabled={!!refreshingSpendCase}
+                    onClick={() => void refreshSpend(row.caseId, row.ordinal)}
+                  >
+                    查回费用日志
+                  </Button>
+                )
+              }
             ]}
           />
         </>
@@ -291,7 +460,9 @@ export default function OperationDetail({
                 children:
                   operation.kind === 'CREDENTIAL_REPLACE'
                     ? '替换凭据'
-                    : operation.kind
+                    : operation.kind === 'MODEL_ACTIVATE'
+                      ? '模型激活'
+                      : operation.kind
               },
               { key: 'version', label: '观察版本', children: operation.version },
               { key: 'target', label: '目标 ID', children: operation.targetId },
@@ -312,7 +483,11 @@ export default function OperationDetail({
             <NativeModelCheckFactsView key={operation.id} operation={operation} />
           )}
           <Space wrap style={{ marginTop: 16 }}>
-            {canResubmitNativeCredential(operation) && <Button disabled={!!observed.error} onClick={() => setResubmitting(operation)}>同值重输凭据</Button>}
+            {canResubmitNativeCredential(operation) && (
+              <Button disabled={!!observed.error} onClick={() => setResubmitting(operation)}>
+                同值重输凭据
+              </Button>
+            )}
             {(Object.keys(actions) as Action[])
               .filter(action => operation.allowedActions.includes(action))
               .map(action => (
@@ -332,8 +507,16 @@ export default function OperationDetail({
           </Space>
         </>
       )}
-      {resubmitting && <NativeCredentialEditor operation={resubmitting} onClose={() => setResubmitting(undefined)}
-        onAccepted={() => { void observed.refresh(); void onChanged?.(); }} />}
+      {resubmitting && (
+        <NativeCredentialEditor
+          operation={resubmitting}
+          onClose={() => setResubmitting(undefined)}
+          onAccepted={() => {
+            void observed.refresh();
+            void onChanged?.();
+          }}
+        />
+      )}
       <Modal
         open={!!confirmation}
         title={confirmation ? actions[confirmation.action] : ''}

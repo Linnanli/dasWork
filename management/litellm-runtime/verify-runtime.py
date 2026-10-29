@@ -25,6 +25,22 @@ def canonical(value):
     return json.dumps(value, sort_keys=True, separators=(',', ':')).encode()
 
 
+def verify_patch_modules(patch, selection, package_root):
+    allowed = {'litellm/router.py', 'litellm/litellm_core_utils/llm_cost_calc/utils.py', 'litellm/types/utils.py'}
+    paths = [item['path'] for item in patch['files']]
+    require(bool(paths) and len(paths) == len(set(paths)) and set(paths) <= allowed,
+            'Unsupported integration source manifest')
+    sources = {}
+    for item in patch['files']:
+        name = item['path'][:-3].replace('/', '.')
+        path = Path(importlib.import_module(name).__file__).resolve()
+        require(path.is_relative_to(package_root), 'Integration module is outside the installed runtime: ' + name)
+        expected = item['sourceSha256' if selection == 'none' else 'patchedSha256']
+        require(sha(path) == expected, 'Installed integration source mismatch: ' + name)
+        sources[item['path']] = expected
+    return sources
+
+
 def collect(directory, inputs=None):
     lock = json.loads((directory / 'runtime-lock.json').read_text())
     patch = json.loads((directory / 'runtime-patch-manifest.json').read_text())
@@ -57,8 +73,7 @@ def collect(directory, inputs=None):
         require(path.is_relative_to(package_root), 'Module is not loaded from the installed runtime: ' + name)
         modules[name] = str(path)
     router = Path(importlib.import_module('litellm.router').__file__).resolve()
-    router_hash = patch['files'][0]['sourceSha256' if selection == 'none' else 'patchedSha256']
-    require(sha(router) == router_hash, 'Installed Router does not match the selected patch identity')
+    integration_sources = verify_patch_modules(patch, selection, package_root)
     from litellm.rust_bridge import get_native_bridge
     bridge = get_native_bridge()
     require(bridge is not None, 'Compiled Rust bridge unavailable')
@@ -76,7 +91,7 @@ def collect(directory, inputs=None):
     from prisma.client import BINARY_PATHS
     engines = list(BINARY_PATHS.query_engine.values())
     require(bool(engines) and all(Path(p).is_file() and str(p).startswith('/opt/prisma/') for p in engines), 'Generated Prisma engines unavailable at the fixed runtime path')
-    return dict(schemaVersion=1, profileId=lock['profileId'], sourceCommit=lock['sourceCommit'], runtimePatch=selection,
+    facts = dict(schemaVersion=1, profileId=lock['profileId'], sourceCommit=lock['sourceCommit'], runtimePatch=selection,
         packages=lock['packages'], python=platform.python_version(), architecture=platform.machine(), rustc=compiler,
         rustToolchainArtifactsSha256=lock['rustArtifactsSha256'], rustOfficialManifestSha256=rust_artifacts['officialManifestSha256'],
         uvLockSha256=sha(directory / 'uv.lock'), cargoLockSha256=next(x['sha256'] for x in lock['files'] if x['path'] == 'litellm-rust/Cargo.lock'),
@@ -85,6 +100,10 @@ def collect(directory, inputs=None):
         installedDistributionCount=len(inventory), installedDistributionDigest=hashlib.sha256(canonical(inventory)).hexdigest(),
         installedDistributions=[list(pair) for pair in inventory], modules=modules,
         currencyEvidence='UNVERIFIED', freezeState='UNVERIFIED', formalLicensedEnterpriseAcceptance=False)
+    if len(integration_sources) > 1:
+        facts['integrationSources'] = integration_sources
+        facts['runtimePatchManifestSha256'] = sha(directory / 'runtime-patch-manifest.json')
+    return facts
 
 
 def main():

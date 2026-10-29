@@ -56,6 +56,13 @@ class NativeModelCheckReadControllerTest {
         assertEquals(200, mvc.perform(get("/enterprise/ai/native-model-checks/" + operationId)
             .header(HEADER, VERSION)).andReturn().getResponse().getStatus());
         verify(checks).read(actor, operationId);
+        String diagnosticPath = "/enterprise/ai/native-model-checks/" + operationId + "/execution-key";
+        assertEquals(200, mvc.perform(get(diagnosticPath).header(HEADER, VERSION)).andReturn().getResponse().getStatus());
+        verify(checks).executionKey(actor, operationId);
+        assertEquals(404, mvc.perform(get(diagnosticPath)).andReturn().getResponse().getStatus());
+        assertEquals(400, mvc.perform(get(diagnosticPath + "?token=forbidden").header(HEADER, VERSION))
+            .andReturn().getResponse().getStatus());
+        assertEquals(405, mvc.perform(post(diagnosticPath).header(HEADER, VERSION)).andReturn().getResponse().getStatus());
         assertEquals(200, mvc.perform(post("/enterprise/ai/native-model-checks/" + operationId + "/key:refresh")
             .header(HEADER, VERSION)).andReturn().getResponse().getStatus());
         verify(refresh).refresh(actor, operationId);

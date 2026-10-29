@@ -65,8 +65,19 @@ public final class ExecutionInstanceService {
     }
     /** Necessary identity check for future task commits; the caller still needs real execution qualification and permission. */
     public void requireCurrentProofCommit(long actor,long authVersion,String sessionRef,String instanceId) {
+        requireCurrentProofOriginCommit(actor,authVersion,sessionRef,instanceId);
+    }
+    /** Read-only proof observation; a later proof or business commit must still use the locked check. */
+    public void readCurrentProofCommit(long actor,long authVersion,String sessionRef,String instanceId) {
+        if(!TransactionSynchronizationManager.isActualTransactionActive()) throw new IllegalStateException("Execution proof requires a short transaction");
+        var current=sessions.readDesktopOriginCommit(actor,authVersion,sessionRef);
+        instanceRow(AiJson.uuid(instanceId).toString(),current.reference());
+    }
+    /** Fresh locked origin and exact proof check; returned data is only for the caller's current transaction. */
+    EnterpriseSessions.DesktopOrigin requireCurrentProofOriginCommit(long actor,long authVersion,String sessionRef,String instanceId) {
         if(!TransactionSynchronizationManager.isActualTransactionActive()) throw new IllegalStateException("Execution proof requires a short transaction");
         var current=sessions.requireDesktopOriginCommit(actor,authVersion,sessionRef);instanceRow(AiJson.uuid(instanceId).toString(),current.reference());
+        return current;
     }
     private EnterpriseSessions.DesktopOrigin live() {
         var actor=sessions.requireDesktop();return sessions.requireDesktopOrigin(actor.userId(),actor.authVersion(),sessions.desktopOriginReference());

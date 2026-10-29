@@ -51,3 +51,53 @@ describe('original Main turn recovery boundary', () => {
     expect(identity.readNativeRequestHold).not.toHaveBeenCalled()
   })
 })
+
+describe('V2 original request recovery never repeats proof or final admission', () => {
+  it('uses V2 GET and preserves UNKNOWN without starting native or signing', async () => {
+    const operationId = randomUUID(),
+      turnId = randomUUID(),
+      registrationId = randomUUID()
+    let turn = {
+      intent: { operationId: turnId, schemaVersion: 2 },
+      state: 'UNKNOWN',
+      nativeTurnId: 'turn',
+      confirmations: [],
+      registrations: [
+        { original: { id: registrationId }, confirmationHash: 'a'.repeat(64), outcome: null }
+      ]
+    } as unknown as import('./NativeTurn').LocalNativeTurn
+    const outcome = {
+      schemaVersion: 2,
+      profile: 'NATIVE_REQUEST_SNAPSHOT_V2',
+      registration: { id: registrationId },
+      execution: { state: 'UNKNOWN' }
+    }
+    const store = {
+      read: vi.fn(async () => [{ operationId, nativeTurns: [turn] }]),
+      updateNativeTurn: vi.fn(async (_owner, _turn, mutate) => {
+        turn = mutate(turn)
+        return turn
+      })
+    }
+    const native = { turn: vi.fn() },
+      identity = {
+        readNativeRequestRegistration: vi.fn(async () => outcome),
+        readNativeRequestHold: vi.fn(),
+        proveNativeRequestRegistration: vi.fn(),
+        confirmNativeRequestHold: vi.fn()
+      }
+    const executor = new NativeExecution(
+      store as unknown as ThreadOwnerStore,
+      native as unknown as NativeThreadHost,
+      identity as unknown as ExecutionIdentity
+    )
+    const result = await executor.recover(operationId, turnId)
+    expect(result.state).toBe('UNKNOWN')
+    expect(result.registrations![0].outcome).toEqual(outcome)
+    expect(identity.readNativeRequestRegistration).toHaveBeenCalledExactlyOnceWith(registrationId)
+    expect(identity.readNativeRequestHold).not.toHaveBeenCalled()
+    expect(identity.proveNativeRequestRegistration).not.toHaveBeenCalled()
+    expect(identity.confirmNativeRequestHold).not.toHaveBeenCalled()
+    expect(native.turn).not.toHaveBeenCalled()
+  })
+})

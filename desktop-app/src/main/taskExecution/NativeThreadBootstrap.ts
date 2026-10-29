@@ -14,13 +14,14 @@ export const nativeThreadBootstrapInputSchema = z
   .strict()
 export const nativeThreadBootstrapQuerySchema = nativeThreadBootstrapInputSchema
   .extend({
-    schemaVersion: z.literal(1),
+    schemaVersion: z.union([z.literal(1), z.literal(2)]),
     executionInstanceId: uuid
   })
   .strict()
 /** Main owns this creation intent before any configuration read or native effect. */
-export const nativeThreadBootstrapIntentSchema = nativeThreadBootstrapQuerySchema
+const bootstrapIntent = nativeThreadBootstrapQuerySchema
   .extend({
+    schemaVersion: z.literal(1),
     profile: z.literal('NATIVE_THREAD_BOOTSTRAP_INTENT_V1'),
     enterpriseId: uuid,
     subjectId: version,
@@ -28,6 +29,15 @@ export const nativeThreadBootstrapIntentSchema = nativeThreadBootstrapQuerySchem
     proofKeyFingerprint: hash
   })
   .strict()
+export const nativeThreadBootstrapIntentSchema = z.discriminatedUnion('schemaVersion', [
+  bootstrapIntent,
+  bootstrapIntent
+    .extend({
+      schemaVersion: z.literal(2),
+      profile: z.literal('NATIVE_THREAD_BOOTSTRAP_INTENT_V2')
+    })
+    .strict()
+])
 export const nativeInferenceBaseUrlSchema = z
   .string()
   .max(2048)
@@ -51,7 +61,7 @@ export const nativeInferenceBaseUrlSchema = z
       return false
     }
   })
-export const nativeThreadBootstrapConfigSchema = nativeThreadBootstrapIntentSchema
+const bootstrapConfig = bootstrapIntent
   .omit({ profile: true })
   .extend({
     profile: z.literal('NATIVE_THREAD_BOOTSTRAP_CONFIG_V1'),
@@ -72,6 +82,20 @@ export const nativeThreadBootstrapConfigSchema = nativeThreadBootstrapIntentSche
     executionAuthorized: z.literal(false)
   })
   .strict()
+export const nativeThreadBootstrapConfigSchema = z
+  .discriminatedUnion('schemaVersion', [
+    bootstrapConfig,
+    bootstrapConfig
+      .extend({
+        schemaVersion: z.literal(2),
+        profile: z.literal('NATIVE_THREAD_BOOTSTRAP_CONFIG_V2'),
+        requestAdmissionProfile: z.enum([
+          'NATIVE_REQUEST_HOLD_STORE_V1',
+          'NATIVE_REQUEST_ATOMIC_ADMISSION_V2'
+        ])
+      })
+      .strict()
+  ])
   .superRefine((value, context) => {
     const duration = Date.parse(value.expiresAt) - Date.parse(value.issuedAt)
     if (duration <= 0 || duration > 60_000)

@@ -1,0 +1,73 @@
+{
+  "schemaVersion": 1,
+  "generatedAt": "2026-10-28T01:23:47.171Z",
+  "scope": "complete-production-workbench-native-java-http-pg-with-explicit-login-and-inference-fixtures",
+  "completedTurns": 0,
+  "scenario": "success",
+  "javaRefusal": false,
+  "javaPositive": true,
+  "javaEntries": true,
+  "javaRotation": false,
+  "javaRotationChain": false,
+  "coldRestartProbe": false,
+  "activeRestartProbe": false,
+  "concurrentTaskProbe": false,
+  "gitCommitProbe": false,
+  "scenarios": [],
+  "steerProbe": false,
+  "queuedFollowUpProbe": false,
+  "goalProbe": false,
+  "toolsProbe": false,
+  "autoCompactProbe": false,
+  "skillsProbe": false,
+  "pluginsProbe": false,
+  "longToolProbe": false,
+  "checks": [
+    {
+      "actualLocalSupplierHttp401": true,
+      "actualV2MainProofAndAdmission": true,
+      "originalNativeTurnState": "FAILED",
+      "originalStatusReadBeforeExplicitStop": true,
+      "originalCredentialCleanupAccepted": true,
+      "automaticallyRequestedCleanup": true,
+      "explicitStopRequested": false,
+      "noAcceptedClosureOrFakeCompletion": true,
+      "noReplacementOrResend": true,
+      "reloadCreatedNoModelEffects": true
+    },
+    {
+      "loginToOriginalWorkbench": true,
+      "backendModelSelectedInOriginalSelector": true,
+      "reloadCreatedNoModelEffects": true
+    }
+  ],
+  "ownerSnapshotReadRetries": 0,
+  "failures": [],
+  "resourcesClosed": true,
+  "paidCalls": 0,
+  "costCny": "0.00",
+  "limitations": [
+    "Complete production Main, preload and original App run without replacing IPC handlers. Login bearer transport is a fixture; signed task/preparation/lifecycle services and PostgreSQL are actual Java.",
+    "Actual Java bootstrap, credentials, holds and native TLS gateway are used. Authentication, creation/catalog, supplier responses and CNY review are explicit local fixtures; no formal enterprise or supplier CNY acceptance is claimed.",
+    "No independent process attestation, production CA deployment or public release gate is claimed."
+  ],
+  "runtimeVersion": "codex-cli 0.158.0-alpha.2.1",
+  "stats": {
+    "registrationPosts": 1,
+    "registrationChallengePosts": 1,
+    "controlMutationPosts": 15,
+    "issuePosts": 1,
+    "claimPosts": 1,
+    "lifecyclePosts": 2,
+    "lifecycleGets": 0,
+    "renewalPosts": 0,
+    "replacementIssuePosts": 0,
+    "replacementClaimPosts": 0,
+    "taskPosts": 1,
+    "preparationPosts": 1,
+    "proofPosts": 1,
+    "upstreamCalls": 1
+  },
+  "ownedNativeProcesses": 3,
+  "finishedAt": "2026-10-28T01:24:11.424Z"
+}

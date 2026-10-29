@@ -702,7 +702,7 @@ public class EnterpriseOrganizationService {
                 && "ACTIVE".equals(row.get("account_status")) && Boolean.TRUE.equals(row.get("normal_login_available"))
                 && availableAdministratorCount() == 1);
         }
-        dto.put("models", notIntegrated()); dto.put("usage", notIntegrated()); dto.put("tasks", notIntegrated());
+        dto.put("models", Map.of("state", "QUERY_AVAILABLE")); dto.put("usage", notIntegrated()); dto.put("tasks", notIntegrated());
         return dto;
     }
 

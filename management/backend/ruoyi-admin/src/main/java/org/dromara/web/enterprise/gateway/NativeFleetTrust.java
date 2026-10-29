@@ -55,6 +55,24 @@ public final class NativeFleetTrust {
     record Verified(Snapshot snapshot,byte[] raw,String collectorId,String publicKey,String digest,byte[] signature) { }
     record VerifiedCensus(NativeProcessCensus.Document census,byte[] raw,String collectorId,String publicKey,String digest,byte[] signature) { }
     record VerifiedPidMap(NativeHostPidMap.Document pidMap,byte[] raw,String collectorId,String publicKey,String digest,byte[] signature) { }
+    record VerifiedIngress(NativeDirectIngress.Document document,byte[] raw,String collectorId,String publicKey,String digest,byte[] signature) { }
+    VerifiedIngress verifyIngress(String enterprise,String collectorId,String signature,byte[] raw,Instant now) {
+        if(!"AVAILABLE".equals(state(enterprise,now)))throw unavailable();
+        try {
+            var c=trust.collectors().stream().filter(row->row.id().equals(collectorId)).findFirst().orElseThrow(AiJson::invalid);
+            require(raw!=null && raw.length>0 && raw.length<=NativeDirectIngress.MAX_BYTES);
+            byte[] sig=base64(signature,64);String digest=hash(raw);
+            var verifier=Signature.getInstance("Ed25519");verifier.initVerify(key(c));
+            verifier.update(NativeDirectIngress.signaturePayload(collectorId,digest));require(verifier.verify(sig));
+            var d=NativeDirectIngress.parse(raw,json);
+            require(manifestHash.equals(d.manifestSha256()) && manifest.enterpriseId().equals(d.enterpriseId())
+                && manifest.environment().equals(d.environment()) && c.hostIds().equals(List.of(d.hostId()))
+                && manifest.hosts().stream().anyMatch(h->h.hostId().equals(d.hostId()) && h.dockerEngineId().equals(d.dockerEngineId()))
+                && !time(d.startedAt()).isBefore(time(trust.issuedAt())) && !time(d.finishedAt()).isAfter(now)
+                && time(d.finishedAt()).isBefore(time(trust.validUntil())));
+            return new VerifiedIngress(d,raw.clone(),collectorId,c.publicKey(),digest,sig);
+        }catch(Exception failure){throw new EnterpriseException("NATIVE_DIRECT_INGRESS_SOURCE_UNTRUSTED",400,"直连入口观察的签名或部署范围无法核验");}
+    }
     Verified verify(String enterprise,String collectorId,String signature,byte[] raw,Instant now) {
         if(!"AVAILABLE".equals(state(enterprise,now)))throw unavailable();
         try {
@@ -90,9 +108,9 @@ public final class NativeFleetTrust {
             var c=trust.collectors().stream().filter(row->row.id().equals(collectorId)).findFirst().orElseThrow(AiJson::invalid);
             require(raw!=null && raw.length>0 && raw.length<=MAX_SNAPSHOT);
             byte[] sig=base64(signature,64);String digest=hash(raw);
-            var verifier=Signature.getInstance("Ed25519");verifier.initVerify(key(c));
-            verifier.update(NativeHostPidMap.signaturePayload(collectorId,digest));require(verifier.verify(sig));
             var document=NativeHostPidMap.parse(raw,json);
+            var verifier=Signature.getInstance("Ed25519");verifier.initVerify(key(c));
+            verifier.update(NativeHostPidMap.signaturePayload(collectorId,digest,document.schemaVersion()));require(verifier.verify(sig));
             require(manifestHash.equals(document.manifestSha256()) && c.hostIds().contains(document.hostId())
                 && manifest.hosts().stream().anyMatch(h->h.hostId().equals(document.hostId()) && h.dockerEngineId().equals(document.dockerEngineId())));
             require(!time(document.startedAt()).isBefore(time(trust.issuedAt())) && !time(document.finishedAt()).isAfter(now)
@@ -102,7 +120,7 @@ public final class NativeFleetTrust {
     }
     Instant usableUntil(Instant finished){return finished.plusSeconds(300).isBefore(time(trust.validUntil()))?finished.plusSeconds(300):time(trust.validUntil());}
     private static PublicKey key(Collector collector) throws Exception {return KeyFactory.getInstance("Ed25519").generatePublic(new X509EncodedKeySpec(base64(collector.publicKey(),44)));}
-    private static byte[] pinned(String file,String pin) throws Exception {
+    static byte[] pinned(String file,String pin) throws Exception {
         match(pin,HEX);Path path=Path.of(file);require(path.isAbsolute() && Files.isRegularFile(path,LinkOption.NOFOLLOW_LINKS));
         try(var channel=Files.newByteChannel(path,Set.of(StandardOpenOption.READ,LinkOption.NOFOLLOW_LINKS));var out=new ByteArrayOutputStream()) {
             var buffer=ByteBuffer.allocate(8192);

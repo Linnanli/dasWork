@@ -1,5 +1,5 @@
 /* eslint-disable react-hooks/set-state-in-effect */
-import { useEffect, useMemo, useState, type KeyboardEvent } from 'react'
+import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react'
 import {
   CheckIcon,
   ChevronDownIcon,
@@ -20,7 +20,9 @@ import { validateBranchName } from '@/components/local-git-review/branchNameVali
 import type {
   LocalGitPublishStatus,
   LocalGitPushBlockedReason,
-  LocalGitSelectionSummary
+  LocalGitSelectionSummary,
+  LocalGitTarget,
+  LocalCommitMessageState
 } from '../../../../../shared/localGitApi'
 
 export type CommitOrPushAction = 'commit' | 'commit-and-push' | 'push'
@@ -32,6 +34,7 @@ export type CommitOrPushDialogActionInput = {
   message: string
   includeUnstaged: boolean
   newBranch?: string
+  generationRequestId?: string
 }
 
 type Props = {
@@ -40,6 +43,7 @@ type Props = {
   branches?: readonly string[]
   pending?: boolean
   mode?: 'commit-or-push' | 'commit-before-switch'
+  target?: LocalGitTarget
   onOpenChange(open: boolean): void
   onAction(input: CommitOrPushDialogActionInput): Promise<void>
 }
@@ -52,6 +56,7 @@ export function CommitOrPushDialog({
   branches = [],
   pending = false,
   mode = 'commit-or-push',
+  target,
   onOpenChange,
   onAction
 }: Props): React.JSX.Element {
@@ -62,7 +67,48 @@ export function CommitOrPushDialog({
   const [selectedAction, setSelectedAction] = useState<CommitOrPushAction>()
   const [executing, setExecuting] = useState(false)
   const [error, setError] = useState<string>()
+  const [generation, setGeneration] = useState<LocalCommitMessageState>()
+  const [querying, setQuerying] = useState(false)
+  const generationSequence = useRef(0)
   const isPending = pending || executing
+
+  useEffect(() => {
+    const sequence = ++generationSequence.current
+    let current = true
+    setGeneration(undefined)
+    if (!open || !target) return
+    void window.desktopApp.git
+      .listCommitMessages({ target })
+      .then((records) => {
+        if (current && generationSequence.current === sequence) setGeneration(records[0])
+      })
+      .catch(() => {
+        if (current && generationSequence.current === sequence)
+          setError('暂时无法读取历史生成任务，请关闭后重试。')
+      })
+    return () => {
+      current = false
+    }
+  }, [open, target])
+
+  const queryGeneration = async (cancel = false): Promise<void> => {
+    if (!generation || !target || querying) return
+    const sequence = ++generationSequence.current
+    setQuerying(true)
+    setError(undefined)
+    try {
+      const input = { target, requestId: generation.requestId }
+      const result = await (cancel
+        ? window.desktopApp.git.cancelCommitMessage(input)
+        : window.desktopApp.git.readCommitMessage(input))
+      if (generationSequence.current === sequence) setGeneration(result)
+    } catch {
+      if (generationSequence.current === sequence)
+        setError('原任务状态暂未确认，请稍后查询；不会自动重新生成。')
+    } finally {
+      setQuerying(false)
+    }
+  }
 
   useEffect(() => {
     if (!open) return
@@ -115,11 +161,23 @@ export function CommitOrPushDialog({
     setExecuting(true)
     setError(undefined)
     try {
+      const generationRequestId =
+        action !== 'push' && !message.trim() && target ? crypto.randomUUID() : undefined
+      if (generationRequestId) {
+        generationSequence.current++
+        setGeneration({
+          requestId: generationRequestId,
+          status: 'generating',
+          archived: false,
+          credentialCleanupState: 'UNCONFIRMED'
+        })
+      }
       await onAction({
         action,
         message: message.trim(),
         includeUnstaged,
-        newBranch: branchMode === 'new' ? newBranch.trim() : undefined
+        newBranch: branchMode === 'new' ? newBranch.trim() : undefined,
+        ...(generationRequestId ? { generationRequestId } : {})
       })
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : 'Git 操作失败。')
@@ -206,6 +264,49 @@ export function CommitOrPushDialog({
                 </label>
                 <ChangeStats summary={selectedSummary} />
               </div>
+              {generation ? (
+                <div className="mt-3 space-y-2 text-xs" role="status" aria-label="提交信息生成状态">
+                  <p>
+                    {generation.status === 'generating'
+                      ? '正在生成提交信息…'
+                      : generation.status === 'generated'
+                        ? '已查回原生成结果。请核对仓库状态后使用。'
+                        : generation.status === 'cancel-requested'
+                          ? '已请求取消，请查询原任务确认状态。'
+                          : generation.status === 'failed'
+                            ? '本次生成未完成。'
+                            : '上次生成结果尚待核对，查询不会重新生成或提交。'}
+                  </p>
+                  {generation.message ? <p className="break-all">{generation.message}</p> : null}
+                  <div className="flex gap-3">
+                    <button
+                      type="button"
+                      disabled={querying}
+                      onClick={() => void queryGeneration()}
+                    >
+                      查询原结果
+                    </button>
+                    {generation.status === 'generating' || generation.status === 'unknown' ? (
+                      <button
+                        type="button"
+                        disabled={querying}
+                        onClick={() => void queryGeneration(true)}
+                      >
+                        取消生成
+                      </button>
+                    ) : null}
+                    {generation.message ? (
+                      <button
+                        type="button"
+                        disabled={isPending}
+                        onClick={() => setMessage(generation.message!)}
+                      >
+                        填入提交信息
+                      </button>
+                    ) : null}
+                  </div>
+                </div>
+              ) : null}
               {error ? (
                 <p role="alert" className="mt-2 text-[11px] text-destructive">
                   {error}

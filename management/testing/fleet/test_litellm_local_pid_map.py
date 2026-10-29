@@ -91,6 +91,71 @@ class LocalPidMapTest(unittest.TestCase):
         self.assertIn("HOST_LOCAL_PROCFS_NOT_INDEPENDENTLY_ATTESTED", result["blockedReasons"])
         self.assertEqual(4, self.run.top_calls)
 
+    def executable_fixture(self, content=b"\x7fELFexplicit-nonexecuted-fixture"):
+        binary = self.root / "python3.13"
+        binary.write_bytes(content)
+        link = self.root / "proc" / "1234" / "exe"
+        link.unlink(missing_ok=True)
+        link.symlink_to(binary)
+        return binary
+
+    def test_v2_reads_actual_executable_bytes_for_every_original_process(self):
+        binary = self.executable_fixture()
+        result = self.map(include_executables=True)
+        self.assertEqual((2, mapping.KIND_V2), (result["schemaVersion"], result["kind"]))
+        process = result["containers"][0]["processes"][0]
+        self.assertEqual("python3.13", process["executableName"])
+        self.assertEqual(hashlib.sha256(binary.read_bytes()).hexdigest(), process["executableSha256"])
+        self.assertEqual(1, len(result["containers"][0]["processes"]))
+        for change in [{"schemaVersion": 1}, {"kind": mapping.KIND}, {"schemaVersion": True}]:
+            invalid = {**result, **change}
+            with self.assertRaises(fleet.FleetError): mapping.validate_map(invalid)
+        for field in mapping.EXECUTABLE_KEYS:
+            invalid = copy.deepcopy(result)
+            del invalid["containers"][0]["processes"][0][field]
+            with self.assertRaises(fleet.FleetError): mapping.validate_map(invalid)
+
+    def test_v2_missing_or_non_elf_executable_cannot_be_silently_excluded(self):
+        with self.assertRaisesRegex(fleet.FleetError, "PROCFS_EXECUTABLE_UNAVAILABLE"):
+            self.map(include_executables=True)
+        self.executable_fixture(b"text-only-explicit-fixture")
+        with self.assertRaisesRegex(fleet.FleetError, "PROCFS_EXECUTABLE_UNAVAILABLE"):
+            self.map(include_executables=True)
+
+    def test_v2_exec_change_without_pid_restart_fails_closed(self):
+        binary = self.executable_fixture()
+        original = mapping.proc_executable
+        reads = 0
+        def change(*args):
+            nonlocal reads
+            reads += 1
+            if reads == 2: binary.write_bytes(b"\x7fELFchanged-at-same-pid")
+            return original(*args)
+        with patch.object(mapping, "proc_executable", side_effect=change):
+            with self.assertRaisesRegex(fleet.FleetError, "PROCFS_EXECUTABLE_CHANGED"):
+                self.map(include_executables=True)
+
+    def test_v2_signature_cannot_be_replayed_as_v1(self):
+        self.executable_fixture()
+        key = self.root / "private.pem"
+        subprocess.run(["openssl", "genpkey", "-algorithm", "ED25519", "-out", str(key)],
+                       check=True, capture_output=True)
+        key.chmod(0o600)
+        path = self.root / "v2.json"; digest = fleet.write_new(path, self.map(include_executables=True))
+        signed = mapping.sign_map(path, digest, "fixture-collector", key)
+        self.assertEqual(fleet.PID_MAP_V2_SIGNATURE_KIND, signed["kind"])
+        with self.assertRaisesRegex(fleet.FleetError, "SIGNATURE_DOMAIN_MISMATCH"):
+            fleet.sign_document(path, digest, "fixture-collector", key, fleet.PID_MAP_SIGNATURE_KIND, mapping.validate_map)
+        public = self.root / "public.pem"
+        subprocess.run(["openssl", "pkey", "-in", str(key), "-pubout", "-out", str(public)],
+                       check=True, capture_output=True)
+        signature = self.root / "signature"; signature.write_bytes(base64.b64decode(signed["signature"]))
+        for kind, expected in [(fleet.PID_MAP_V2_SIGNATURE_KIND, 0), (fleet.PID_MAP_SIGNATURE_KIND, 1)]:
+            message = self.root / "message"; message.write_bytes(fleet.signature_payload("fixture-collector", digest, kind))
+            result = subprocess.run(["openssl", "pkeyutl", "-verify", "-rawin", "-pubin", "-inkey", str(public),
+                                     "-in", str(message), "-sigfile", str(signature)], capture_output=True)
+            self.assertEqual(expected, result.returncode)
+
     def test_remote_docker_and_non_linux_stop_before_procfs_or_engine_reads(self):
         with self.assertRaisesRegex(fleet.FleetError, "LOCAL_LINUX_REQUIRED"):
             self.map(system="darwin")

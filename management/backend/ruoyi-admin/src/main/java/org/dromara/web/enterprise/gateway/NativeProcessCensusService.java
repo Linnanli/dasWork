@@ -21,48 +21,56 @@ public final class NativeProcessCensusService {
     private final EnterpriseStore store;private final NativeFleetTrust trust;
     public NativeProcessCensusService(EnterpriseStore store,NativeFleetTrust trust){this.store=store;this.trust=trust;}
     public NativeProcessCensus.Receipt ingest(EnterpriseActor actor,String collector,String signature,byte[] raw) {
-        actor.requireAiAdmin();require(raw!=null && raw.length<=MAX_SNAPSHOT);
+        actor.requireAiAdmin();
         if(org.springframework.transaction.support.TransactionSynchronizationManager.isActualTransactionActive())
             throw new IllegalStateException("Process census import requires its own commit boundary");
-        var verified=trust.verifyCensus(enterprise(),collector,signature,raw,now());var d=verified.census();
-        return store.tx(()->{
-            store.lockInstance();store.requireCurrentActor(actor);actor.requireAiAdmin();
-            Instant checked=now();if(!"AVAILABLE".equals(trust.state(enterprise(),checked)))throw NativeFleetTrust.unavailable();
-            var rows=store.jdbc().queryForList("select "+METADATA+" from enterprise_ai_native_process_census where capture_id=?::uuid",d.captureId());
-            if(!rows.isEmpty()) {
-                var row=rows.getFirst();
-                if(!collector.equals(row.get("collector_id")) || !verified.digest().equals(row.get("census_sha256"))
-                    || !d.sourceCaptureId().equals(row.get("source_capture_id").toString())
-                    || !trust.manifestHash().equals(row.get("manifest_sha256")) || !trust.trustHash().equals(row.get("trust_sha256"))
-                    || !Arrays.equals(verified.signature(),(byte[])row.get("signature")))throw conflict();
-                return receipt(row);
-            }
-            var sources=store.jdbc().queryForList("select snapshot_bytes,signature,snapshot_sha256,collector_id,manifest_sha256,trust_sha256,usable_until,scope,observation_complete from enterprise_ai_native_fleet_observation where capture_id=?::uuid",d.sourceCaptureId());
-            if(sources.size()!=1)throw sourceUnavailable();var source=sources.getFirst();
-            if(!collector.equals(source.get("collector_id")) || !d.sourceSnapshotSha256().equals(source.get("snapshot_sha256"))
-                || !trust.manifestHash().equals(source.get("manifest_sha256")) || !trust.trustHash().equals(source.get("trust_sha256"))
-                || !"HOST_CONTAINER_METADATA_ONLY".equals(source.get("scope")) || !Boolean.TRUE.equals(source.get("observation_complete")))throw sourceUnavailable();
-            if(!(source.get("snapshot_bytes") instanceof byte[] original) || !(source.get("signature") instanceof byte[] sourceSignature))throw sourceUnavailable();
-            NativeFleetTrust.Verified parent;
-            try {parent=trust.verify(enterprise(),collector,Base64.getEncoder().encodeToString(sourceSignature),original,checked);
-                require(d.sourceSnapshotSha256().equals(parent.digest()));NativeProcessCensus.linked(d,parent.snapshot(),parent.digest());
-            }catch(Exception failure){throw sourceUnavailable();}
-            Instant sourceUntil=((Timestamp)source.get("usable_until")).toInstant();
-            Instant until=trust.usableUntil(time(d.finishedAt()));if(until.isAfter(sourceUntil))until=sourceUntil;
-            if(!checked.isBefore(until))throw new EnterpriseException("NATIVE_PROCESS_CENSUS_STALE",409,"进程盘点或其来源观察已过期");
-            var latest=store.jdbc().queryForList("select finished_at from enterprise_ai_native_process_census where collector_id=? and manifest_sha256=? and host_id=?::uuid order by finished_at desc limit 1",collector,trust.manifestHash(),d.hostId());
-            if(!latest.isEmpty() && !time(d.startedAt()).isAfter(((Timestamp)latest.getFirst().get("finished_at")).toInstant()))throw conflict();
-            store.jdbc().update("""
-                insert into enterprise_ai_native_process_census(capture_id,source_capture_id,enterprise_id,environment,manifest_sha256,trust_sha256,
-                    collector_id,public_key_sha256,host_id,source_snapshot_sha256,census_sha256,signature,census_bytes,scope,observation_complete,
-                    started_at,finished_at,usable_until)
-                values(?::uuid,?::uuid,?::uuid,?,?,?,?,?,?::uuid,?,?,?,?,?,?,?::timestamptz,?::timestamptz,?::timestamptz)
-                """,d.captureId(),d.sourceCaptureId(),parent.snapshot().manifest().enterpriseId(),parent.snapshot().manifest().environment(),
-                trust.manifestHash(),trust.trustHash(),collector,hash(Base64.getDecoder().decode(verified.publicKey())),d.hostId(),
-                d.sourceSnapshotSha256(),verified.digest(),verified.signature(),verified.raw(),NativeProcessCensus.SCOPE,
-                d.observationIssues().isEmpty(),d.startedAt(),d.finishedAt(),until.toString());
-            return getLocked(d.captureId());
-        });
+        var verified=prepare(actor,collector,signature,raw);
+        return store.tx(()->commit(actor,verified));
+    }
+    NativeFleetTrust.VerifiedCensus prepare(EnterpriseActor actor,String collector,String signature,byte[] raw) {
+        actor.requireAiAdmin();require(raw!=null && raw.length<=MAX_SNAPSHOT);
+        return trust.verifyCensus(enterprise(),collector,signature,raw,now());
+    }
+    NativeProcessCensus.Receipt commit(EnterpriseActor actor,NativeFleetTrust.VerifiedCensus verified) {
+        if(!org.springframework.transaction.support.TransactionSynchronizationManager.isActualTransactionActive())
+            throw new IllegalStateException("Verified observation requires a publication transaction");
+        store.lockInstance();store.requireCurrentActor(actor);actor.requireAiAdmin();
+        String collector=verified.collectorId();var d=verified.census();
+        Instant checked=now();if(!"AVAILABLE".equals(trust.state(enterprise(),checked)))throw NativeFleetTrust.unavailable();
+        var rows=store.jdbc().queryForList("select "+METADATA+" from enterprise_ai_native_process_census where capture_id=?::uuid",d.captureId());
+        if(!rows.isEmpty()) {
+            var row=rows.getFirst();
+            if(!collector.equals(row.get("collector_id")) || !verified.digest().equals(row.get("census_sha256"))
+                || !d.sourceCaptureId().equals(row.get("source_capture_id").toString())
+                || !trust.manifestHash().equals(row.get("manifest_sha256")) || !trust.trustHash().equals(row.get("trust_sha256"))
+                || !Arrays.equals(verified.signature(),(byte[])row.get("signature")))throw conflict();
+            return receipt(row);
+        }
+        var sources=store.jdbc().queryForList("select snapshot_bytes,signature,snapshot_sha256,collector_id,manifest_sha256,trust_sha256,usable_until,scope,observation_complete from enterprise_ai_native_fleet_observation where capture_id=?::uuid",d.sourceCaptureId());
+        if(sources.size()!=1)throw sourceUnavailable();var source=sources.getFirst();
+        if(!collector.equals(source.get("collector_id")) || !d.sourceSnapshotSha256().equals(source.get("snapshot_sha256"))
+            || !trust.manifestHash().equals(source.get("manifest_sha256")) || !trust.trustHash().equals(source.get("trust_sha256"))
+            || !"HOST_CONTAINER_METADATA_ONLY".equals(source.get("scope")) || !Boolean.TRUE.equals(source.get("observation_complete")))throw sourceUnavailable();
+        if(!(source.get("snapshot_bytes") instanceof byte[] original) || !(source.get("signature") instanceof byte[] sourceSignature))throw sourceUnavailable();
+        NativeFleetTrust.Verified parent;
+        try {parent=trust.verify(enterprise(),collector,Base64.getEncoder().encodeToString(sourceSignature),original,checked);
+            require(d.sourceSnapshotSha256().equals(parent.digest()));NativeProcessCensus.linked(d,parent.snapshot(),parent.digest());
+        }catch(Exception failure){throw sourceUnavailable();}
+        Instant sourceUntil=((Timestamp)source.get("usable_until")).toInstant();
+        Instant until=trust.usableUntil(time(d.finishedAt()));if(until.isAfter(sourceUntil))until=sourceUntil;
+        if(!checked.isBefore(until))throw new EnterpriseException("NATIVE_PROCESS_CENSUS_STALE",409,"进程盘点或其来源观察已过期");
+        var latest=store.jdbc().queryForList("select finished_at from enterprise_ai_native_process_census where collector_id=? and manifest_sha256=? and host_id=?::uuid order by finished_at desc limit 1",collector,trust.manifestHash(),d.hostId());
+        if(!latest.isEmpty() && !time(d.startedAt()).isAfter(((Timestamp)latest.getFirst().get("finished_at")).toInstant()))throw conflict();
+        store.jdbc().update("""
+            insert into enterprise_ai_native_process_census(capture_id,source_capture_id,enterprise_id,environment,manifest_sha256,trust_sha256,
+                collector_id,public_key_sha256,host_id,source_snapshot_sha256,census_sha256,signature,census_bytes,scope,observation_complete,
+                started_at,finished_at,usable_until)
+            values(?::uuid,?::uuid,?::uuid,?,?,?,?,?,?::uuid,?,?,?,?,?,?,?::timestamptz,?::timestamptz,?::timestamptz)
+            """,d.captureId(),d.sourceCaptureId(),parent.snapshot().manifest().enterpriseId(),parent.snapshot().manifest().environment(),
+            trust.manifestHash(),trust.trustHash(),collector,hash(Base64.getDecoder().decode(verified.publicKey())),d.hostId(),
+            d.sourceSnapshotSha256(),verified.digest(),verified.signature(),verified.raw(),NativeProcessCensus.SCOPE,
+            d.observationIssues().isEmpty(),d.startedAt(),d.finishedAt(),until.toString());
+        return getLocked(d.captureId());
     }
     public NativeProcessCensus.Receipt get(EnterpriseActor actor,String id) {
         actor.requireAiAdmin();uuid(id);return store.tx(()->{store.lockInstance();store.requireCurrentActor(actor);return getLocked(id);});

@@ -1,0 +1,804 @@
+{
+  "schemaVersion": 1,
+  "scope": "R8 failure root cause and minimal native registration planning repair; no broader LiteLLM or performance-plan completion",
+  "evidence": {
+    "failedActualReport": {
+      "path": "/Users/nallylin/Documents/code/dasCowork/management/testing/results/litellm-native-discovery-pruning-actual-attempt1-20261026.json",
+      "sha256": "68a008db92635acb5ce4d28a4c61903084cdd1773d6417d66ecf2357081a8c5b"
+    },
+    "failedRaw": {
+      "path": "/tmp/litellm-native-atomic-rotation-chain-r8-20261026/target-reports/native-diagnostic-workbench-employee.json",
+      "sha256": "c023ee700ebb9502b7b56195bb648ddb1a5f7a98821671d8cd43d0b0932f7d51"
+    },
+    "failedChatRaw": {
+      "path": "/tmp/litellm-native-atomic-rotation-chain-r8-20261026/target-reports/native-diagnostic-workbench-employee-chat-node.json",
+      "sha256": "81956032f93e362dd2eca55db78da70d805960548a72b31ebdcf1221d93f0bc6"
+    },
+    "r7Raw": {
+      "path": "/tmp/litellm-native-atomic-rotation-chain-r7-20261026/target-reports/native-diagnostic-workbench-employee.json",
+      "sha256": "6d45300e348ccc519c43f6b9eccebcd811704ceaefbf5b952368cc7b2c67e08f"
+    },
+    "r7ToR8RuntimeChanges": [
+      {
+        "path": "desktop-app/src/main/taskExecution/CredentialRotationJournal.ts",
+        "r7Sha256": "00b82112184bd70a1086f737d6bccdd00d89d3350fc5196a0d823c01f715b658",
+        "r8Sha256": "70215d0ea75fd328d269cb4a9663a8394b97f00288dd5f9580823ba3e292849c"
+      },
+      {
+        "path": "desktop-app/src/main/taskExecution/NativeExecution.ts",
+        "r7Sha256": "5b2921c9dbf7eb9b07691e44763a5f72b53428e40dd75ab64557736fe09ab1c7",
+        "r8Sha256": "6eae3a50c8920bf017502c06711d4ce00fb3a5190bc88818853e5cf880ec125b"
+      },
+      {
+        "path": "desktop-app/src/main/taskExecution/NativeExecutionDiscovery.test.ts",
+        "r7Sha256": "5d9303734527d8c3d4ab42577c097e9ecf7efc961c670249fea85dabc0dc71a3",
+        "r8Sha256": "23744d70fa16d5021dac1f94d9cb6f9387e7305e289e0aa0e3a1ce90b1f12d43"
+      },
+      {
+        "path": "desktop-app/src/main/taskExecution/TaskService.test.ts",
+        "r7Sha256": "afdc6fcbe26efd9047fac24fb71c85a4bf29336cfea76d414252fcb0464e41ab",
+        "r8Sha256": "d9bdd78c7ae46dee79c57fc9f1cc31d5c0f1b0354e866242ab1c1dd6b18a1202"
+      }
+    ],
+    "r7ToR8ConfigurationInputsIdentical": true,
+    "r8FailedRegisterTransport": [
+      {
+        "id": 74,
+        "parentId": 73,
+        "kind": "TRANSPORT",
+        "method": "POST",
+        "route": "REGISTER",
+        "startedAt": "2026-10-26T01:39:19.472938+00:00",
+        "outcome": "FAILED",
+        "phase": "HEADERS",
+        "phases": [
+          {
+            "phase": "CONNECT",
+            "durationMs": 34
+          },
+          {
+            "phase": "REQUEST",
+            "durationMs": 1
+          },
+          {
+            "phase": "HEADERS",
+            "outcome": "FAILED",
+            "exception": "OTHER",
+            "durationMs": 1969
+          }
+        ],
+        "exception": "DenialUnavailable",
+        "finishedAt": "2026-10-26T01:39:21.478403+00:00",
+        "durationMs": 2005
+      },
+      {
+        "id": 73,
+        "parentId": null,
+        "kind": "ASYNC",
+        "method": "POST",
+        "route": "REGISTER",
+        "startedAt": "2026-10-26T01:39:19.472103+00:00",
+        "outcome": "FAILED",
+        "exception": "DenialUnavailable",
+        "finishedAt": "2026-10-26T01:39:21.483185+00:00",
+        "durationMs": 2011
+      }
+    ],
+    "r8RegisterServerHttp": [
+      {
+        "method": "POST",
+        "path": "/enterprise/internal/ai/native-request-registrations",
+        "startedAt": "2026-10-26T01:39:19.517906Z",
+        "finishedAt": "2026-10-26T01:39:21.878474Z",
+        "status": 200,
+        "durationMillis": 2360
+      }
+    ],
+    "r8RegisterJdbc": [
+      {
+        "kind": "QUERY",
+        "startedAt": "2026-10-26T01:39:19.548018Z",
+        "finishedAt": "2026-10-26T01:39:20.264268Z",
+        "durationMillis": 716,
+        "thread": "qtp497402269-53",
+        "postgresBackendPid": 561,
+        "sqlSha256": "c2acc54f3d6f58f67b2e6da2c97204374f6ad37661305797652d1c1ef2ea4766",
+        "callers": [
+          "org.dromara.web.enterprise.gateway.NativeRequestRegistrationStore.lambda$register$0:34",
+          "org.dromara.web.enterprise.EnterpriseStore.lambda$tx$0:47",
+          "org.dromara.web.enterprise.EnterpriseStore.tx:47",
+          "org.dromara.web.enterprise.gateway.NativeRequestRegistrationStore.register:32"
+        ],
+        "sourceNames": [
+          "enterprise_ai_native_registration_source"
+        ]
+      },
+      {
+        "kind": "QUERY",
+        "startedAt": "2026-10-26T01:39:20.269306Z",
+        "finishedAt": "2026-10-26T01:39:20.345261Z",
+        "durationMillis": 75,
+        "thread": "qtp497402269-53",
+        "postgresBackendPid": 561,
+        "sqlSha256": "41787151babec0b3f2eac1ed3c16d5298f04fe8040f2c4a7d235cf8c7c3e8f09",
+        "callers": [
+          "org.dromara.web.enterprise.gateway.NativeRequestRegistrationStore.lambda$register$0:40",
+          "org.dromara.web.enterprise.EnterpriseStore.lambda$tx$0:47",
+          "org.dromara.web.enterprise.EnterpriseStore.tx:47",
+          "org.dromara.web.enterprise.gateway.NativeRequestRegistrationStore.register:32"
+        ],
+        "sourceNames": [
+          "enterprise_ai_native_request_registration"
+        ]
+      },
+      {
+        "kind": "QUERY",
+        "startedAt": "2026-10-26T01:39:20.366024Z",
+        "finishedAt": "2026-10-26T01:39:21.798421Z",
+        "durationMillis": 1432,
+        "thread": "qtp497402269-53",
+        "postgresBackendPid": 561,
+        "sqlSha256": "1f3253a231edb019f73cbc10f473bfa260c6c9ae93034280af19f1555a08349c",
+        "callers": [
+          "org.dromara.web.enterprise.gateway.NativeRequestRegistrationStore.lambda$register$0:49",
+          "org.dromara.web.enterprise.EnterpriseStore.lambda$tx$0:47",
+          "org.dromara.web.enterprise.EnterpriseStore.tx:47",
+          "org.dromara.web.enterprise.gateway.NativeRequestRegistrationStore.register:32"
+        ],
+        "sourceNames": [
+          "enterprise_ai_native_request_registration"
+        ]
+      },
+      {
+        "kind": "QUERY",
+        "startedAt": "2026-10-26T01:39:21.799113Z",
+        "finishedAt": "2026-10-26T01:39:21.857577Z",
+        "durationMillis": 58,
+        "thread": "qtp497402269-53",
+        "postgresBackendPid": 561,
+        "sqlSha256": "6fa276da3e16142f1147e904f486b36720b5f69f7d9f7eca0f8077322082cc2c",
+        "callers": [
+          "org.dromara.web.enterprise.gateway.NativeRequestRegistrationStore.row:134",
+          "org.dromara.web.enterprise.gateway.NativeRequestRegistrationStore.lambda$register$0:55",
+          "org.dromara.web.enterprise.EnterpriseStore.lambda$tx$0:47",
+          "org.dromara.web.enterprise.EnterpriseStore.tx:47"
+        ],
+        "sourceNames": [
+          "enterprise_ai_native_request_registration"
+        ]
+      }
+    ],
+    "r8MainFailures": [
+      {
+        "observedAt": "2026-10-26T01:39:21.701Z",
+        "stage": "[workbench-activity] HISTORY_FAILED"
+      },
+      {
+        "observedAt": "2026-10-26T01:39:21.989Z",
+        "stage": "[workbench-task] STARTING_FAILED"
+      }
+    ],
+    "minimalPlannerReproductionBeforeMigration": {
+      "cancelledEveryRegistration": true,
+      "observations": [
+        {
+          "joinCollapseLimit": "8",
+          "planningMillis": 375.24,
+          "executionMillis": 1.18,
+          "jitSummary": null,
+          "registrationMillis": 722
+        },
+        {
+          "joinCollapseLimit": "1",
+          "planningMillis": 3.307,
+          "executionMillis": 0.997,
+          "jitSummary": null,
+          "registrationMillis": 34
+        },
+        {
+          "joinCollapseLimit": "8",
+          "planningMillis": 1578.78,
+          "executionMillis": 3.767,
+          "jitSummary": null,
+          "registrationMillis": 397
+        },
+        {
+          "joinCollapseLimit": "1",
+          "planningMillis": 6.176,
+          "executionMillis": 2.609,
+          "jitSummary": null,
+          "registrationMillis": 56
+        }
+      ],
+      "noAdmission": true
+    },
+    "r9FirstFixActualFailure": {
+      "path": "/tmp/litellm-native-atomic-rotation-chain-r9-20261026",
+      "report": "management/testing/results/litellm-native-registration-planning-fix-actual-attempt1-20261026.json",
+      "registrationTransportMillis": 163,
+      "registrationTransactionMillis": 80,
+      "admitTransportMillis": 2014,
+      "admitTransactionMillis": 2015,
+      "admitQueries": 116,
+      "admitQueryMillis": 1623,
+      "retainedUnknown": true,
+      "ordinarySupplierSseRequests": 0
+    },
+    "r10SetupFailure": {
+      "report": "management/testing/results/litellm-native-registration-planning-fix-actual-attempt2-20261026.json",
+      "archive": "/tmp/litellm-native-atomic-rotation-chain-r10-20261026",
+      "firstRead404AfterCreateAcknowledgement": true,
+      "beforeDesktop": true,
+      "exactNativeMemoryLossCause": "UNDETERMINED"
+    },
+    "fixedNativeCredentialSource": {
+      "path": "/tmp/litellm-r8-root-cause-20261026/native-credential-endpoint-source.txt",
+      "sha256": "49abfe0b8379664b64c7262bc1fb2f429b7e16f7eea76f96a7301c4d2898b414",
+      "create": "await database create, then upsert process memory before success ACK",
+      "byNameRead": "only scans litellm.credential_list; missing returns 404"
+    },
+    "subsequentRuns": [
+      {
+        "path": "/Users/nallylin/Documents/code/dasCowork/management/testing/results/litellm-native-registration-planning-fix-actual-attempt1-20261026.json",
+        "sha256": "df13aa56d109567956df63937fc5f619978781c4420a55279ad71432cfd6fc91"
+      },
+      {
+        "path": "/Users/nallylin/Documents/code/dasCowork/management/testing/results/litellm-native-registration-planning-fix-actual-attempt2-20261026.json",
+        "sha256": "0e5c745839b8928075f275490dbf0a31c73fd6bb993802ac77f7f4f81f57203f"
+      },
+      {
+        "path": "/Users/nallylin/Documents/code/dasCowork/management/testing/results/litellm-native-registration-planning-fix-actual-attempt3-20261026.json",
+        "sha256": "8971d0c1ab7f197ae5b707347f1678b4138a0c15d664e3a218ce0fae8ba08fcf"
+      },
+      {
+        "path": "/Users/nallylin/Documents/code/dasCowork/management/testing/results/litellm-native-registration-planning-fix-actual-attempt4-20261026.json",
+        "sha256": "3eb5544036487d80470170687f3d8b811adec3b1707f6e4f86ffba91edd9d1a7"
+      },
+      {
+        "path": "/Users/nallylin/Documents/code/dasCowork/management/testing/results/litellm-native-registration-planning-fix-actual-attempt5-20261026.json",
+        "sha256": "6c4399f8cc912504d8d625d2f6e302be81d70de5229b046aa94a565dcaaeab2d"
+      }
+    ],
+    "helperDiagnosticFailure": {
+      "path": "/Users/nallylin/Documents/code/dasCowork/management/testing/results/litellm-native-registration-planning-fix-diagnostic-attempt1-20261026.json",
+      "sha256": "60c6ed76739ebbdbc57e369bf0be842ee5fa27560bbb060580d5543a83cfc359"
+    },
+    "helperTargetedLocalNetwork": {
+      "passed": 1,
+      "filtered": 66,
+      "report": {
+        "path": "/tmp/litellm-r8-root-cause-20261026/helper-probe-targeted-local-network.json",
+        "sha256": "b2b5ca00da510f916ef6fb02a3c094b2718344fe65ce07d642d91e099690a90c"
+      },
+      "limit": "One fixture handshake passed with loopback access; does not determine the actual HELPER_PROBE_FAILED inner cause."
+    },
+    "diagnosticSandboxFailuresRetained": [
+      {
+        "path": "/tmp/litellm-r8-root-cause-20261026/adapter-jdbc-only-sandbox.xml",
+        "sha256": "0ffb02cabe3009f02ba6e471d9f0411d9c1e79b0caca5bafa283419b12015bd5"
+      },
+      {
+        "path": "/tmp/litellm-r8-root-cause-20261026/admission-jdbc-only-compile.log",
+        "sha256": "0ff2786e462daeeda84f236d96415b24b5b615e11687d0a70099718e32f8e21c"
+      }
+    ]
+  },
+  "cause": {
+    "firstProvedFailure": "REGISTER client wall deadline closed the transport while waiting for response headers; DenialUnavailable after 2005 ms. Server returned HTTP 200 only after 2360 ms.",
+    "registrationSource": "V041 source joins the original identity, credential, generation and task clocks. register reads it once and its SQL insertion guard evaluates it again while the root transaction lock remains held.",
+    "plannerAttribution": "The exact function SQL on disposable PostgreSQL 17 reproduced 375-1579 ms default planning versus 3-6 ms with join_collapse_limit=1; execution was approximately 1-4 ms and no JIT was recorded. R8 did not record EXPLAIN, so these are reproduction measurements, not reconstructed R8 planning timestamps.",
+    "propagation": [
+      "No registration response reaches the gateway; atomic admission cannot bind the original registration receipt.",
+      "Main discovers no request proof and no final admission is called; the native turn fails before ordinary supplier SSE.",
+      "The failed terminal observation later logs HISTORY_FAILED and task startup logs STARTING_FAILED. readCurrent owner/revision, idle history metadata and cancellation/deadline guards remain intact."
+    ],
+    "secondaryHistoryErrorLimit": "The original HISTORY_FAILED catch discarded the inner exception; no exact inner history error is invented. The earlier REGISTER transport failure is independently recorded.",
+    "pf08": "R7 to R8 changed only the two PF08 runtime files and their two tests. At R8 failure there was no candidate adoption or predecessor journal entry; the new filter had no predecessor to remove. PF08 is retained.",
+    "notEstablished": [
+      "System sleep as the cause of this REGISTER failure",
+      "A history SQL failure",
+      "PF08 introducing the failed registration",
+      "JIT overhead"
+    ],
+    "subsequentFailuresAreSeparate": [
+      {
+        "runs": [
+          "R9",
+          "R11",
+          "R12"
+        ],
+        "stage": "ADMIT wall deadline",
+        "transactionMillis": [
+          2015,
+          4429,
+          3161
+        ],
+        "outcome": "Server later committed; UNKNOWN retained, no automatic second send; no ordinary SSE in these runs",
+        "attribution": "Those failed intervals lack complete PG planning/wait profiles; no lock, Java CPU, JIT, system-sleep or PF08 attribution is invented."
+      },
+      {
+        "run": "R10",
+        "stage": "Configuration credential create ACK then first lookup missing",
+        "attribution": "Native by-name lookup scans process memory; why it was missing remains undetermined; no assertion weakened."
+      },
+      {
+        "run": "PG diagnostic attempt1",
+        "stage": "HELPER_PROBE_FAILED before registration",
+        "attribution": "Original catch did not retain the helper inner failure; independent local-network fixture passed, which does not explain this actual failure."
+      },
+      {
+        "run": "R13",
+        "stage": "Credential issue before registration",
+        "error": "NATIVE_PERMISSION_NOT_EFFECTIVE",
+        "evidence": "Old authentication usable_until=04:25:15.411573Z, issue transaction rolls back at04:25:18.299209Z, next authentication first completes at04:25:18.408480Z; no register/admit/model request",
+        "attribution": "Existing permission guard rejects during evidence gap. Continuous PG instrumentation ran; its causal overhead is not established."
+      }
+    ],
+    "diagnosticLimits": [
+      "The two successful single requests took 1919 and 1448 ms at final admission; no latency percentile or stability conclusion.",
+      "The 1919-ms single run retained 92 PG states without lock waits; this does not establish absence of waits in failed runs.",
+      "The PG-statistics single run retained zero JIT duration. Its approximately 23-second aggregate window includes background/preparation SQL and nested counters overlap; it is not an admission wall-time decomposition.",
+      "Single-run GC counters span the whole diagnostic and do not isolate the admission interval."
+    ]
+  },
+  "repair": {
+    "productionChange": "V042 ALTER FUNCTION enterprise_ai_native_registration_source(text,uuid,text,text,text) SET join_collapse_limit=1",
+    "sqlPredicatesChanged": false,
+    "timeoutChanged": false,
+    "admissionOrProofBypassed": false,
+    "pf08RolledBack": false,
+    "appServerChanged": false,
+    "callerSessionSettingMustBePreserved": true,
+    "changes": [
+      "/Users/nallylin/Documents/code/dasCowork/management/database/enterprise/migrations/V042__bounded_native_registration_planning.sql",
+      "/Users/nallylin/Documents/code/dasCowork/management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/gateway/NativeTurnActivationIT.java"
+    ],
+    "testOnlyCredentialReadbackDiagnostic": {
+      "path": "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/gateway/NativeDiagnosticWorkbenchConfiguration.java",
+      "firstReadAssertionPreserved": true,
+      "followupReadCanSatisfyOriginalAssertion": false,
+      "onlyMetadataRecorded": true
+    },
+    "testOnlyDiagnostics": {
+      "admissionProfileProperty": "daswork.native.admission-profile",
+      "postgresPlanningProfileProperty": "daswork.native.postgres-planning-profile",
+      "defaultEnabled": false,
+      "collectedFields": "Bounded per-admission JDBC timings, source names, SQL hash, callers and thread CPU; opt-in isolated PG query ids/top-level flag/aggregate plan/execution/JIT counters; no SQL text, arguments, credentials or response data",
+      "postgresSeparation": "Final code separates isolated PG statistics from JDBC profiling; the R13 run used the earlier combined property and continuous read-only wait sampler; raw input hashes retain that exact version."
+    },
+    "productionChangeCount": 1
+  },
+  "verification": {
+    "plannerObservationAfterMigration": {
+      "cancelledEveryRegistration": true,
+      "observations": [
+        {
+          "joinCollapseLimit": "8",
+          "planningMillis": 1134.584,
+          "executionMillis": 5.481,
+          "jitSummary": null,
+          "registrationMillis": 48
+        },
+        {
+          "joinCollapseLimit": "1",
+          "planningMillis": 4.031,
+          "executionMillis": 1.438,
+          "jitSummary": null,
+          "registrationMillis": 53
+        },
+        {
+          "joinCollapseLimit": "8",
+          "planningMillis": 528.942,
+          "executionMillis": 6.766,
+          "jitSummary": null,
+          "registrationMillis": 46
+        },
+        {
+          "joinCollapseLimit": "1",
+          "planningMillis": 6.04,
+          "executionMillis": 1.519,
+          "jitSummary": null,
+          "registrationMillis": 51
+        }
+      ],
+      "noAdmission": true
+    },
+    "desktopTargeted": {
+      "testFiles": 4,
+      "tests": 274,
+      "failures": 0,
+      "report": "/tmp/litellm-r8-root-cause-20261026/desktop-targeted.json"
+    },
+    "backendTargeted": {
+      "integrationTests": 43,
+      "controllerTests": 9,
+      "failures": 0,
+      "extraFunctionScopeTest": {
+        "tests": 1,
+        "failures": 0
+      }
+    },
+    "gatewayTargeted": {
+      "path": "/Users/nallylin/Documents/code/dasCowork/management/testing/results/litellm-native-registration-planning-fix-transport-20261026.json",
+      "sha256": "de1a571d5fcd69cea123210590ba34bc9abb0e71ff7c3588bbad8ee1b6e73c86"
+    },
+    "singleActualDesktop": [
+      {
+        "path": "/Users/nallylin/Documents/code/dasCowork/management/testing/results/litellm-native-registration-planning-fix-single-desktop-20261026.json",
+        "sha256": "db8f35957aee3d4205e7263e55bdc9080b616df4fe4d65103130aff9391776cd"
+      },
+      {
+        "path": "/Users/nallylin/Documents/code/dasCowork/management/testing/results/litellm-native-registration-planning-fix-single-desktop-pg-20261026.json",
+        "sha256": "c666251fd67280d5824bc1b343804a12a51da0162e1eec50204a2f01058bfb9f"
+      }
+    ],
+    "adapterAfterDiagnosticChanges": {
+      "tests": 5,
+      "failures": 0,
+      "errors": 0,
+      "log": {
+        "path": "/tmp/litellm-r8-root-cause-20261026/admission-jdbc-only-local-network.log",
+        "sha256": "ff2a8fa8fef6bace033e3479f07070b5f08b183f6cf2a73a191843f975523755"
+      },
+      "xml": {
+        "path": "/tmp/litellm-r8-root-cause-20261026/adapter-jdbc-only-local-network.xml",
+        "sha256": "ac4d4e93ec3ab88d222755388addcd3abd42a1b88a9c83c41ac4a40080246928"
+      }
+    },
+    "actualDualNaturalExpiryChain": {
+      "path": "/Users/nallylin/Documents/code/dasCowork/management/testing/results/litellm-native-registration-planning-fix-actual-20261026.json",
+      "sha256": "4c167ac0889e04a5f647eb53e7bf13d73ccd7b195248e13fadf70edecc7877bf"
+    },
+    "actualSummary": {
+      "tests": 10,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "ordinaryNativeSse": 3,
+      "independentDiagnosticCalls": 7,
+      "mainProofs": 3,
+      "finalAdmissions": 3,
+      "consumedCalls": 3,
+      "naturalExpiryAdoptions": 2,
+      "requestStates": [
+        "UPSTREAM_FINISHED",
+        "UPSTREAM_FINISHED",
+        "UPSTREAM_FINISHED"
+      ],
+      "generationState": "CLOSED",
+      "automaticNativeCleanupBeforeFallback": true,
+      "strictReloadNoModelEffects": true,
+      "registerTransportMillis": [
+        93,
+        56,
+        125
+      ],
+      "admitTransportMillis": [
+        961,
+        1978,
+        1524
+      ],
+      "all28ChecksPassed": false,
+      "failedAdditionalChecks": [
+        "sourceRefreshSucceeded"
+      ]
+    },
+    "admissionComponentProfile": {
+      "tests": 3,
+      "controllerTests": 9,
+      "queriesPerAdmit": 78,
+      "transactionMillis": [
+        282,
+        332,
+        344
+      ],
+      "threadCpuMillis": [
+        37,
+        48,
+        71
+      ],
+      "scope": "Component qualification fixture; not the 116-query actual desktop authority path",
+      "artifacts": [
+        {
+          "path": "/tmp/litellm-r8-root-cause-20261026/admission-profile/native-v2-atomic-admission-query-observation-1.json",
+          "sha256": "32a17d1ff630ed403250491cc0855880e977064b2a33ec158d4b1cedbcdaade1"
+        },
+        {
+          "path": "/tmp/litellm-r8-root-cause-20261026/admission-profile/native-v2-atomic-admission-query-observation-2.json",
+          "sha256": "5cbf098807d8ed42f7952a42a770b58edfa2758787cacd1434071f85ba8786b8"
+        },
+        {
+          "path": "/tmp/litellm-r8-root-cause-20261026/admission-profile/native-v2-atomic-admission-query-observation-3.json",
+          "sha256": "a110caa143eca6064a07589162c69542854e4c7935b9ae3a4828eafad803efbe"
+        },
+        {
+          "path": "/tmp/litellm-r8-root-cause-20261026/admission-profile/tests.xml",
+          "sha256": "767937aecb442b590f07d0c22363730b40f9fb8b5043f0a38bda28e2cc4be411"
+        }
+      ]
+    }
+  },
+  "limits": [
+    "No repeat of the full desktop test suite; its prior 12 failures and successful isolated rerun remain separate facts.",
+    "Local development mock license and local supplier/price fixtures only; no paid provider, formal enterprise budget or broader LiteLLM acceptance.",
+    "The final refresh completed during teardown with ClosedByInterruptException. Original 10 tests and the full business chain passed, but sourceRefreshSucceeded remains false (27/28 additional report checks). No raw evidence, classifier or assertion was changed; this is not all-checks-green. The second admit took 1978 ms, close to the original deadline; latency stability is not accepted.",
+    "No PF05/PF07/PF08/L23 or broader performance-plan item is closed by this repair.",
+    "Existing R8 failure and all subsequent failed attempts are retained; component passes and isolated reruns do not replace failed full runs."
+  ],
+  "retainedAttempts": {
+    "observerInitialFailure": "/tmp/litellm-r8-root-cause-20261026/planner-before.log",
+    "reason": "The first temporary observer called register inside a transaction; the existing standalone-transaction guard correctly rejected it. The observer was corrected, no production guard or existing assertion changed.",
+    "observerRetryPassed": "/tmp/litellm-r8-root-cause-20261026/planner-before-retry.log"
+  },
+  "generatedAt": "2026-10-26T12:50:42.280181+08:00",
+  "status": "R8_REGISTER_FIXED_CURRENT_BUILD_DESKTOP_ROTATION_PASSED_WITH_SHUTDOWN_OBSERVATION",
+  "allActualChecksPassed": false,
+  "businessChainPassed": true,
+  "sourceEvidence": [
+    {
+      "artifact": {
+        "path": "/Users/nallylin/Documents/code/dasCowork/management/litellm-runtime/native-policy-v1/daswork_native_policy/control.py",
+        "sha256": "0a3f5addfa57d1872c17aea871719135924c614261fb2a4e82cc0599398c8196"
+      },
+      "line": 160,
+      "role": "Original two-second wall Timer closes transport while headers are pending"
+    },
+    {
+      "artifact": {
+        "path": "/Users/nallylin/Documents/code/dasCowork/management/litellm-runtime/native-policy-v1/daswork_native_policy/atomic_admission.py",
+        "sha256": "e47526bc8c0e0b8b364cb0f94b293fe4735a04b95787c1ec3920549361533620"
+      },
+      "line": 114,
+      "role": "Original receipt must be received before captured.registration is bound"
+    },
+    {
+      "artifact": {
+        "path": "/Users/nallylin/Documents/code/dasCowork/management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/gateway/NativeRequestRegistrationStore.java",
+        "sha256": "a7f8a123ab45742eeba3ff72c9fae5c78454bc65397f5bd11e37d179d10c8688"
+      },
+      "line": 34,
+      "role": "Registration reads exact source under original locks"
+    },
+    {
+      "artifact": {
+        "path": "/Users/nallylin/Documents/code/dasCowork/management/database/enterprise/migrations/V039__native_request_registration.sql",
+        "sha256": "6a0421da3dc5e62140d0ae228d2341f3adf4500e9275b31a18605851d44de7e9"
+      },
+      "line": 81,
+      "role": "Insertion guard re-evaluates the same exact source"
+    },
+    {
+      "artifact": {
+        "path": "/Users/nallylin/Documents/code/dasCowork/management/database/enterprise/migrations/V041__native_registration_task_deadline.sql",
+        "sha256": "50995009661a44672ba4856c556b1edae128d503ffe7ad594c2a6b07ddaa1482"
+      },
+      "line": 5,
+      "role": "Current source retains original identity and task-clock predicates"
+    },
+    {
+      "artifact": {
+        "path": "/Users/nallylin/Documents/code/dasCowork/desktop-app/src/main/taskExecution/NativeExecution.ts",
+        "sha256": "6eae3a50c8920bf017502c06711d4ce00fb3a5190bc88818853e5cf880ec125b"
+      },
+      "line": 400,
+      "role": "Terminal stops discovery monitor and uses original cancellation flow"
+    },
+    {
+      "artifact": {
+        "path": "/Users/nallylin/Documents/code/dasCowork/desktop-app/src/main/taskExecution/WorkbenchActivity.ts",
+        "sha256": "e2efe982d98fc2b5f68b4f4966566178396ec18d288f90919f331b78d92fba2f"
+      },
+      "line": 331,
+      "role": "History reads check original current owner and activity revision before/after read"
+    },
+    {
+      "artifact": {
+        "path": "/Users/nallylin/Documents/code/dasCowork/desktop-app/src/main/taskExecution/WorkbenchActivity.ts",
+        "sha256": "e2efe982d98fc2b5f68b4f4966566178396ec18d288f90919f331b78d92fba2f"
+      },
+      "line": 411,
+      "role": "Original catch retains stage but discards inner exception"
+    }
+  ],
+  "productionRepairArtifact": {
+    "path": "/Users/nallylin/Documents/code/dasCowork/management/database/enterprise/migrations/V042__bounded_native_registration_planning.sql",
+    "sha256": "0e66f3cd56772e0bbc6e9ccfa4762b98f1e8be6fad3b991bd5f4b2526a88ea4c"
+  },
+  "artifacts": [
+    {
+      "path": "/tmp/litellm-r8-root-cause-20261026/adapter-jdbc-only-local-network.xml",
+      "sha256": "ac4d4e93ec3ab88d222755388addcd3abd42a1b88a9c83c41ac4a40080246928"
+    },
+    {
+      "path": "/tmp/litellm-r8-root-cause-20261026/adapter-jdbc-only-sandbox.xml",
+      "sha256": "0ffb02cabe3009f02ba6e471d9f0411d9c1e79b0caca5bafa283419b12015bd5"
+    },
+    {
+      "path": "/tmp/litellm-r8-root-cause-20261026/admission-baseline/TEST-org.dromara.web.enterprise.gateway.NativeTurnActivationIT.xml",
+      "sha256": "a4bfb9e2bf0017890b262da85855d4fc94c3a20ac8d28de15055e89c04b152b7"
+    },
+    {
+      "path": "/tmp/litellm-r8-root-cause-20261026/admission-baseline/native-v2-atomic-admission-query-observation-1.json",
+      "sha256": "ed9a228c3c1aa98770286cce00c050b768815a780ede0d84e093dbbe5c3e0f26"
+    },
+    {
+      "path": "/tmp/litellm-r8-root-cause-20261026/admission-baseline/native-v2-atomic-admission-query-observation-2.json",
+      "sha256": "055c26ea07f4a16368a9288cb9ffd0b396cde999c5627e07e469c012885a451b"
+    },
+    {
+      "path": "/tmp/litellm-r8-root-cause-20261026/admission-baseline/native-v2-atomic-admission-query-observation-3.json",
+      "sha256": "91319187a7134ef7992e08af53c14dfea10ffbd2148165cd4be7ee1d0bda75ca"
+    },
+    {
+      "path": "/tmp/litellm-r8-root-cause-20261026/admission-jdbc-only-compile.log",
+      "sha256": "0ff2786e462daeeda84f236d96415b24b5b615e11687d0a70099718e32f8e21c"
+    },
+    {
+      "path": "/tmp/litellm-r8-root-cause-20261026/admission-jdbc-only-local-network.log",
+      "sha256": "ff2a8fa8fef6bace033e3479f07070b5f08b183f6cf2a73a191843f975523755"
+    },
+    {
+      "path": "/tmp/litellm-r8-root-cause-20261026/admission-observation-baseline.log",
+      "sha256": "45ac89aa3da40caa0e3a433fbe946a6e79b4859dca16f077c70e53466cb0fb8f"
+    },
+    {
+      "path": "/tmp/litellm-r8-root-cause-20261026/admission-observation-profile.log",
+      "sha256": "2c21fe00664fd120c6e4b0fe834910ca5fdb25cad134993d74f931e92f25c736"
+    },
+    {
+      "path": "/tmp/litellm-r8-root-cause-20261026/admission-planning-diagnostic-compile.log",
+      "sha256": "85dfb9e14bb89c57eaf418ca2c771ba3e5c99249405e3d19696854dc9e97f3e7"
+    },
+    {
+      "path": "/tmp/litellm-r8-root-cause-20261026/admission-planning-intermediate-top.json",
+      "sha256": "0c8b3350924554f1206153a56fa68a1a011d7b98b9c0bcf7b4256027b42de44f"
+    },
+    {
+      "path": "/tmp/litellm-r8-root-cause-20261026/admission-planning-jit-runtime.json",
+      "sha256": "4803e29341967e026d632ee8b5e0212a90e80fab8f1798c572fcd9be72c6d962"
+    },
+    {
+      "path": "/tmp/litellm-r8-root-cause-20261026/admission-profile/native-v2-atomic-admission-query-observation-1.json",
+      "sha256": "32a17d1ff630ed403250491cc0855880e977064b2a33ec158d4b1cedbcdaade1"
+    },
+    {
+      "path": "/tmp/litellm-r8-root-cause-20261026/admission-profile/native-v2-atomic-admission-query-observation-2.json",
+      "sha256": "5cbf098807d8ed42f7952a42a770b58edfa2758787cacd1434071f85ba8786b8"
+    },
+    {
+      "path": "/tmp/litellm-r8-root-cause-20261026/admission-profile/native-v2-atomic-admission-query-observation-3.json",
+      "sha256": "a110caa143eca6064a07589162c69542854e4c7935b9ae3a4828eafad803efbe"
+    },
+    {
+      "path": "/tmp/litellm-r8-root-cause-20261026/admission-profile/tests.xml",
+      "sha256": "767937aecb442b590f07d0c22363730b40f9fb8b5043f0a38bda28e2cc4be411"
+    },
+    {
+      "path": "/tmp/litellm-r8-root-cause-20261026/admission-profile-single-summary.json",
+      "sha256": "a0023e474fc411320e1b4048d5960934c93a87f170c163d22a37ab5eb9e8eec9"
+    },
+    {
+      "path": "/tmp/litellm-r8-root-cause-20261026/caller-scope-regression.log",
+      "sha256": "2d24fb022c7ef5a2abec965371e8c919adbd75e14c4389b7afb67bd4050141ed"
+    },
+    {
+      "path": "/tmp/litellm-r8-root-cause-20261026/caller-scope-regression.xml",
+      "sha256": "c861248647455e19edf4953a01441b82f371bb9566e356da3b5457f09ca29b9b"
+    },
+    {
+      "path": "/tmp/litellm-r8-root-cause-20261026/command-ledger.jsonl",
+      "sha256": "9369a98643272b4b2f243ceac6633fa57bffbb4e1c98af8cb247e540d58b6a04"
+    },
+    {
+      "path": "/tmp/litellm-r8-root-cause-20261026/commands.json",
+      "sha256": "582bb1127b583d8ca2adc24fbc4173235118def16886fddafa3a1f190473643d"
+    },
+    {
+      "path": "/tmp/litellm-r8-root-cause-20261026/credential-adapter-pg-diagnostic.xml",
+      "sha256": "be7790351df5adb5c66781e2e25372d4427d9a384db806c542694dac25f96ec6"
+    },
+    {
+      "path": "/tmp/litellm-r8-root-cause-20261026/credential-adapter-regression.log",
+      "sha256": "ee2315b70b663ed090aedc66525f06f5f90a248f2b3e4fb36140a3238c3cdf13"
+    },
+    {
+      "path": "/tmp/litellm-r8-root-cause-20261026/credential-adapter-regression.xml",
+      "sha256": "106e051d1a4bac8b9fb1a200f23c7ccd274f44508c0590107b675e58e1b581de"
+    },
+    {
+      "path": "/tmp/litellm-r8-root-cause-20261026/desktop-build.log",
+      "sha256": "775576380e835740f6911e569c51d89f8c2ffeb6340ad436a2705cb8417b3ead"
+    },
+    {
+      "path": "/tmp/litellm-r8-root-cause-20261026/desktop-targeted.json",
+      "sha256": "bc3dcbc33c66c92cc962ee78dcc59311d37a8ea650550c21a2813af9780498a7"
+    },
+    {
+      "path": "/tmp/litellm-r8-root-cause-20261026/desktop-targeted.log",
+      "sha256": "84293320a5835e1f507128ac2b6289281116f4d77439315c40eef637b514dcf3"
+    },
+    {
+      "path": "/tmp/litellm-r8-root-cause-20261026/helper-probe-targeted-local-network.json",
+      "sha256": "b2b5ca00da510f916ef6fb02a3c094b2718344fe65ce07d642d91e099690a90c"
+    },
+    {
+      "path": "/tmp/litellm-r8-root-cause-20261026/helper-probe-targeted-local-network.log",
+      "sha256": "dcc90238dfafaeeb29100f04a7c187ec9fc79a6cba7df9a86858c6658e599d2d"
+    },
+    {
+      "path": "/tmp/litellm-r8-root-cause-20261026/helper-probe-targeted.json",
+      "sha256": "ee88f2e1c0b71fc46394560618dab0d2b2f9e6d7ef71cb86e0dc20d8bec5267a"
+    },
+    {
+      "path": "/tmp/litellm-r8-root-cause-20261026/helper-probe-targeted.log",
+      "sha256": "24cc22a62d3eb6894d7c79001401cc0c306b1a1a27a5d26de7a6f9abf7e57631"
+    },
+    {
+      "path": "/tmp/litellm-r8-root-cause-20261026/native-credential-endpoint-source.txt",
+      "sha256": "49abfe0b8379664b64c7262bc1fb2f429b7e16f7eea76f96a7301c4d2898b414"
+    },
+    {
+      "path": "/tmp/litellm-r8-root-cause-20261026/pg-planning-diagnostic-smoke.txt",
+      "sha256": "cb12069893f6fa5fd2eb934f41afa3eb16fa4be806aabfc2e46f9402a785c8f6"
+    },
+    {
+      "path": "/tmp/litellm-r8-root-cause-20261026/planner-after.json",
+      "sha256": "9df16e81a459a91c187b03af93079453b5c7b94ede0e7db0ffd3f5351807ebd5"
+    },
+    {
+      "path": "/tmp/litellm-r8-root-cause-20261026/planner-before-retry.log",
+      "sha256": "9423eb8ff11eaae38dd479efa52abe187ee2f858ec165be51ed4b890e0e0ef7d"
+    },
+    {
+      "path": "/tmp/litellm-r8-root-cause-20261026/planner-before.json",
+      "sha256": "45e7cfc0f508c7ea1bb1fd58ffc20dea552cd0f1dc7f02c82259cd026de7bacd"
+    },
+    {
+      "path": "/tmp/litellm-r8-root-cause-20261026/planner-before.log",
+      "sha256": "4dcd2bf68f2ec86340d0dc9b079ab519cf367cf3a39ee77c862c8cb354cc3b84"
+    },
+    {
+      "path": "/tmp/litellm-r8-root-cause-20261026/planner-before.xml",
+      "sha256": "0881ec7c0093aa7d30db8b9376c2512c04bec65b29bb10b0c4355bb36f8cbdfb"
+    },
+    {
+      "path": "/tmp/litellm-r8-root-cause-20261026/r14-summary-before-shutdown-diagnostic-classification.py",
+      "sha256": "88ea6f618f6d20af097c3e522ebb9348a6d25a9c6f39287c63a4603967f8e88e"
+    },
+    {
+      "path": "/tmp/litellm-r8-root-cause-20261026/r14-summary-dry-run.py",
+      "sha256": "f9268d061f653f221f0ee157e7a31bbd7799f660f8753eb5152aa9ac1454ed10"
+    },
+    {
+      "path": "/tmp/litellm-r8-root-cause-20261026/r8-evidence-summary.json",
+      "sha256": "d50190efccb5a29ef8d69bc5e23fba3ee79f701188f6c1cfc6d9e09fdc34e20c"
+    },
+    {
+      "path": "/tmp/litellm-r8-root-cause-20261026/r9-summary-before-http-count-correction.json",
+      "sha256": "f504ad0d2171df005a9361881e48c00ab6608b66859ed3c09b6f5629de4fbdc1"
+    },
+    {
+      "path": "/tmp/litellm-r8-root-cause-20261026/registration-controller-after.xml",
+      "sha256": "3105c44d298f11f74c537ec8c65d2fcd8fd6ad89286cce56dc60c460f6a1907c"
+    },
+    {
+      "path": "/tmp/litellm-r8-root-cause-20261026/registration-regression-after.xml",
+      "sha256": "843d149e0d87a4cdf98b36b3a43c0d70f972bf5147845a63e5cbb552919ca7c3"
+    },
+    {
+      "path": "/tmp/litellm-r8-root-cause-20261026/regression-after.log",
+      "sha256": "49253ffd6660911ef4151a1d411505eb3e1a437c4c89fd3ebc0caa9a2243d7d4"
+    },
+    {
+      "path": "/tmp/litellm-r8-root-cause-20261026/root-cause-draft.json",
+      "sha256": "4323f1567a2c85415f9b34b655f9c38646ebcea4b26675c7b4d59e6715f2cfab"
+    }
+  ],
+  "worktree": {
+    "preservedPreexistingUncommittedChanges": true,
+    "reset": false,
+    "commit": false,
+    "unrelatedCleanup": false,
+    "originalR8ReportSha256": "68a008db92635acb5ce4d28a4c61903084cdd1773d6417d66ecf2357081a8c5b"
+  }
+}

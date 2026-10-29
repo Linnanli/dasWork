@@ -43,6 +43,7 @@ let git: {
   listBranches: ReturnType<typeof vi.fn>
   subscribe: ReturnType<typeof vi.fn>
   commitChanges: ReturnType<typeof vi.fn>
+  listCommitMessages: ReturnType<typeof vi.fn>
   pushChanges: ReturnType<typeof vi.fn>
   createBranch: ReturnType<typeof vi.fn>
 }
@@ -61,6 +62,7 @@ describe('ReviewCommitControl', () => {
       listBranches: vi.fn(async () => branchSummary()),
       subscribe: vi.fn(() => () => undefined),
       commitChanges: vi.fn(async () => ({ status: 'success', commitSha: 'abc1234' })),
+      listCommitMessages: vi.fn(async () => []),
       pushChanges: vi.fn(async () => ({
         status: 'success',
         branch: 'main',
@@ -122,7 +124,12 @@ describe('ReviewCommitControl', () => {
     await act(async () => actionButton('commit-and-push').click())
     await flush()
 
-    expect(git.commitChanges).toHaveBeenCalledWith({ target, message: '', includeUnstaged: true })
+    expect(git.commitChanges).toHaveBeenCalledWith({
+      target,
+      message: '',
+      includeUnstaged: true,
+      generationRequestId: expect.stringMatching(/^[a-f0-9-]{36}$/)
+    })
     expect(git.pushChanges).toHaveBeenCalledWith({ target })
     expect(git.commitChanges.mock.invocationCallOrder[0]).toBeLessThan(
       git.pushChanges.mock.invocationCallOrder[0]!
@@ -357,7 +364,8 @@ describe('ReviewCommitControl', () => {
     expect(git.commitChanges).toHaveBeenCalledWith({
       target: otherTarget,
       message: '',
-      includeUnstaged: true
+      includeUnstaged: true,
+      generationRequestId: expect.stringMatching(/^[a-f0-9-]{36}$/)
     })
   })
 })

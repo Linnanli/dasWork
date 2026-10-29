@@ -1,14 +1,11 @@
 import { Alert, Button, Card, Descriptions, Space, Tabs, Typography } from 'antd';
 import { useState } from 'react';
-import type { AiCapabilities, ModelView, SubjectType } from '@/api/enterprise/aiTypes';
-import {
-  getAiModel,
-  listAiNativeModelChecks,
-  listAiOperations
-} from '@/api/enterprise/ai';
+import type { AiCapabilities, ModelView, NativeModelCheckFacts, SubjectType } from '@/api/enterprise/aiTypes';
+import { getAiModel, listAiNativeModelChecks, listAiOperations } from '@/api/enterprise/ai';
 import type { ModelEditMode } from './ModelEditor';
 import AiTable from './AiTable';
 import { joinedReasons, reasonText } from './labels';
+import NativeModelActivationEditor from './NativeModelActivationEditor';
 import { NativeModelPrices, NativeModelRevisions } from './NativeModelCatalog';
 import { useAiRead } from './useAiRead';
 
@@ -32,6 +29,8 @@ export default function ModelDetail({
   const [tab, setTab] = useState('native-revisions');
   const [page, setPage] = useState(1);
   const [size, setSize] = useState(20);
+  const [activation, setActivation] = useState<NativeModelCheckFacts>();
+  const [rollback, setRollback] = useState(false);
   const model = useAiRead(`model:${modelId}:${subjectType}:${subjectId}`, () =>
     getAiModel(modelId, { subjectType, subjectId })
   );
@@ -62,10 +61,22 @@ export default function ModelDetail({
           <Space wrap style={{ marginBottom: 16 }}>
             <Button onClick={() => onEdit('DISPLAY', value)}>编辑展示信息</Button>
             <Button onClick={() => onEdit('DISABLE', value)}>停用模型</Button>
-            <Button disabled title={joinedReasons(capabilities.readiness.blockedReasons)}>
-              执行检查
+            <Button
+              onClick={() => {
+                setTab('native-prices');
+                setPage(1);
+                setSize(20);
+              }}
+            >
+              选择价格并检查
             </Button>
-            <Button disabled title={joinedReasons(capabilities.readiness.blockedReasons)}>
+            <Button
+              onClick={() => {
+                setTab('native-checks');
+                setPage(1);
+                setSize(20);
+              }}
+            >
               启用或切换映射
             </Button>
             <Button disabled title="在线资格尚未接入">
@@ -167,11 +178,55 @@ export default function ModelDetail({
                             </Button>
                           )
                         },
-                        { title: '映射 / 价格版本', key: 'revisions', render: (_, row) => `${row.modelRevision} / ${row.priceRevision}` },
+                        {
+                          title: '映射 / 价格版本',
+                          key: 'revisions',
+                          render: (_, row) => `${row.modelRevision} / ${row.priceRevision}`
+                        },
                         { title: '操作状态', dataIndex: 'state' },
                         { title: 'Key 状态', dataIndex: 'keyState' },
-                        { title: '调用占用', key: 'calls', render: (_, row) => `${row.callClaims.length} / ${row.maxCalls}` },
-                        { title: 'Key 到期', dataIndex: 'expiresAt' }
+                        {
+                          title: '调用占用',
+                          key: 'calls',
+                          render: (_, row) => `${row.callClaims.length} / ${row.maxCalls}`
+                        },
+                        { title: 'Key 到期', dataIndex: 'expiresAt' },
+                        {
+                          title: '激活',
+                          key: 'activate',
+                          render: (_, row) => (
+                            <Space>
+                              <Button
+                                type="link"
+                                disabled={
+                                  row.state !== 'SUCCEEDED' ||
+                                  row.functionalResult?.state !== 'PASSED' ||
+                                  !row.functionalResult.runtimeClosed
+                                }
+                                onClick={() => {
+                                  setRollback(false);
+                                  setActivation(row);
+                                }}
+                              >
+                                预览激活
+                              </Button>
+                              <Button
+                                type="link"
+                                disabled={
+                                  row.state !== 'SUCCEEDED' ||
+                                  row.functionalResult?.state !== 'PASSED' ||
+                                  !row.functionalResult.runtimeClosed
+                                }
+                                onClick={() => {
+                                  setRollback(true);
+                                  setActivation(row);
+                                }}
+                              >
+                                回退到此版本
+                              </Button>
+                            </Space>
+                          )
+                        }
                       ]}
                     />
                   </>
@@ -209,6 +264,16 @@ export default function ModelDetail({
               }
             ]}
           />
+          {activation && (
+            <NativeModelActivationEditor
+              key={`${activation.checkId}:${rollback}`}
+              check={activation}
+              expectedVersion={value.version}
+              rollback={rollback}
+              onClose={() => setActivation(undefined)}
+              onOperation={onOperation}
+            />
+          )}
         </>
       )}
     </Card>

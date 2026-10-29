@@ -181,7 +181,8 @@ export function CommitOrPushControlProvider({
       action,
       message,
       includeUnstaged,
-      newBranch
+      newBranch,
+      generationRequestId
     }: CommitOrPushDialogActionInput): Promise<void> => {
       if (!target) throw new Error('当前项目不可提交。')
       const feedbackId = `publish-operation:${target.hostId}:${target.cwd}`
@@ -203,7 +204,7 @@ export function CommitOrPushControlProvider({
         return
       }
 
-      setDialogOpen(false)
+      if (message.trim() || action === 'push') setDialogOpen(false)
       setPending(true)
       try {
         if (newBranch) {
@@ -223,10 +224,12 @@ export function CommitOrPushControlProvider({
           const result = await window.desktopApp.git.commitChanges({
             target,
             message,
-            includeUnstaged
+            includeUnstaged,
+            ...(generationRequestId ? { generationRequestId } : {})
           })
           if (result.status !== 'success') throw new Error(result.message ?? '提交失败。')
           committed = true
+          setDialogOpen(false)
         }
 
         if (action === 'commit-and-push' || action === 'push') {
@@ -254,6 +257,7 @@ export function CommitOrPushControlProvider({
           message: committed ? `提交成功，但推送失败：${failureMessage}` : failureMessage
         })
         bumpRefreshVersion()
+        if (generationRequestId && !committed) throw cause
       } finally {
         finishGitWorkflow(target)
         setPending(false)
@@ -312,6 +316,7 @@ export function CommitOrPushControlProvider({
         status={status}
         branches={branches?.local}
         pending={pending}
+        target={target}
         onOpenChange={setDialogOpen}
         onAction={runAction}
       />

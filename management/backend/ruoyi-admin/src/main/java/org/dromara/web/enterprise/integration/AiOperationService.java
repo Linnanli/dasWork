@@ -53,6 +53,10 @@ public class AiOperationService {
     public Accepted acceptNativeCheck(EnterpriseActor actor,String originRef,String commandId,String targetId,Intent intent,String reason,String operationId){
         return accept(actor,originRef,commandId,Kind.MODEL_CHECK,TargetType.MODEL,targetId,Phase.CHECK_DEPLOYING,intent,null,reason,operationId,ExecutionBackend.LITELLM_DB_API);
     }
+    /** Activation changes local business ownership only, after its frozen qualification is rechecked. */
+    public Accepted acceptNativeActivation(EnterpriseActor actor,String originRef,String commandId,String targetId,Intent intent,String previousRevision,String reason,String operationId){
+        return accept(actor,originRef,commandId,Kind.MODEL_ACTIVATE,TargetType.MODEL,targetId,Phase.COMMITTING,intent,previousRevision,reason,operationId,ExecutionBackend.LITELLM_DB_API);
+    }
     /** Budget targets resolve from server-owned subject mappings; no execution availability is granted by acceptance. */
     public Accepted acceptNativeBudget(EnterpriseActor actor,String originRef,String commandId,TargetType type,String targetId,Intent intent,String reason,String operationId){
         if(!Set.of(TargetType.ENTERPRISE,TargetType.DEPARTMENT,TargetType.USER).contains(type))throw AiJson.invalid();
@@ -150,7 +154,7 @@ public class AiOperationService {
         if (!org.springframework.transaction.support.TransactionSynchronizationManager.isActualTransactionActive())
             throw new IllegalStateException("停用意图必须在业务事务中执行");
         List<Map<String,Object>> rows=store.jdbc().queryForList("""
-            select * from enterprise_ai_operation where kind in ('MODEL_CHECK','MODEL_REGISTER')
+            select * from enterprise_ai_operation where kind in ('MODEL_CHECK','MODEL_REGISTER','MODEL_ACTIVATE')
               and state in ('ACCEPTED','RUNNING','UNKNOWN','RECOVERY_REQUIRED') and not cancel_requested
               and ((?='MODEL' and target_type='MODEL' and target_id=?) or (?='PROVIDER' and intent->>'providerId'=?))
             order by id for update
@@ -222,6 +226,9 @@ public class AiOperationService {
     }
     public void finish(Work work, AiOperationHandler.Transition next, Runnable localCommit) {
         if (next != null && next.appliesBusiness()) requireOrigin(work);
+        int delay = next != null && next.state() == State.RUNNING
+            ? handler(work.operation().kind(), work.operation().executionBackend()).continuationDelaySeconds(work, next) : 0;
+        if (delay < 0 || delay > 60) throw new IllegalStateException("非法工作者继续间隔");
         store.tx(() -> {
             store.lockInstance(); Snapshot current = lock(work.operation().id()); requireLease(work); validateTransition(current, work, next);
             if (next.appliesBusiness()) {
@@ -243,7 +250,13 @@ public class AiOperationService {
                 Map.of("operationId", current.id(), "state", next.state().name(), "version", String.valueOf(current.version() + 1),
                     "authorizationCommandId", work.authorization().commandId(), "authorizedBy", String.valueOf(work.authorization().actorId())), "工作者核对与提交");
             done(work.eventId());
-            if (next.state() == State.RUNNING && next.phase() != Phase.WAITING_FOR_SECRET) enqueue(current.id(), current.version() + 1, current.cancelRequested() ? WorkAction.CANCEL : WorkAction.EXECUTE);
+            if (next.state() == State.RUNNING && next.phase() != Phase.WAITING_FOR_SECRET) {
+                enqueue(current.id(), current.version() + 1, current.cancelRequested() ? WorkAction.CANCEL : WorkAction.EXECUTE);
+                if (delay > 0) store.jdbc().update("""
+                    update enterprise_ai_integration_outbox set next_attempt_at=now()+(? * interval '1 second')
+                    where operation_id=?::uuid and aggregate_version=? and state='PENDING'
+                    """, delay, current.id(), current.version() + 1);
+            }
             if (next.state() == State.SUCCEEDED && next.cleanupState() == CleanupState.PENDING) {
                 enqueue(current.id(), current.version() + 1, WorkAction.CLEANUP);
                 store.jdbc().update("update enterprise_ai_integration_outbox set next_attempt_at=now()+interval '30 seconds' where operation_id=?::uuid and aggregate_version=? and event_type='CLEANUP'",
@@ -320,6 +333,7 @@ public class AiOperationService {
             case MODEL_REGISTER -> List.of(Phase.APPLYING_NATIVE,Phase.VERIFYING_NATIVE,Phase.CLEANUP);
             case BUDGET_ADJUST -> List.of(Phase.APPLYING_NATIVE,Phase.VERIFYING_NATIVE);
             case MODEL_CHECK -> List.of(Phase.CHECK_DEPLOYING,Phase.CHECK_READY,Phase.CHECKING,Phase.CLEANUP);
+            case MODEL_ACTIVATE -> List.of(Phase.COMMITTING);
             default -> List.of();
         };
         return List.of();

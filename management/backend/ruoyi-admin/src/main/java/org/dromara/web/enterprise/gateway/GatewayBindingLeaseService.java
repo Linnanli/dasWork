@@ -28,6 +28,7 @@ public final class GatewayBindingLeaseService {
         AiJson.uuid(leaseId);if(expectedSequence<1)throw AiJson.invalid();
         return store.tx(()->{control();var current=row(leaseId);if("PREPARED".equals(context(current.get("binding_id").toString(),true).get("generation_state")))throw stale();requireLive(current);
             if(number(current,"sequence")!=expectedSequence)throw stale();
+            requireRenewalWindowCommit(leaseId);
             if(store.jdbc().update("""
                 with moment as materialized (select clock_timestamp() now)
                 update enterprise_ai_binding_lease l set sequence=sequence+1,renewed_at=moment.now,expires_at=moment.now+interval '300 seconds',policy_epoch=c.policy_epoch
@@ -59,6 +60,13 @@ public final class GatewayBindingLeaseService {
         if(!bindingId.equals(current.get("binding_id").toString()) || !sessionRef.equals(current.get("session_ref").toString()) || !executionInstanceId.equals(current.get("execution_instance_id").toString()))throw stale();return lease(current);
     }
     public Lease get(String leaseId){AiJson.uuid(leaseId);return store.tx(()->{control();return lease(row(leaseId));});}
+    /** The caller holds the shared control locks; pending old-sequence sends must settle before renewal. */
+    void requireRenewalWindowCommit(String leaseId){
+        if(!org.springframework.transaction.support.TransactionSynchronizationManager.isActualTransactionActive())throw new IllegalStateException("Lease renewal check requires a short transaction");
+        control();AiJson.uuid(leaseId);
+        if(Boolean.TRUE.equals(store.jdbc().queryForObject("select enterprise_ai_binding_lease_has_pending_request(?::uuid)",Boolean.class,leaseId)))
+            throw new EnterpriseException("BINDING_LEASE_REQUEST_PENDING",409,"原租约仍有请求等待确认或发送，请先完成原请求");
+    }
     private Map<String,Object> context(String binding,boolean preparing) {
         var rows=store.jdbc().queryForList("""
             select b.*,g.session_ref,g.execution_instance_id,g.state generation_state,c.policy_epoch current_policy_epoch from enterprise_ai_binding b

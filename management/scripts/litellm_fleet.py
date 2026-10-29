@@ -457,7 +457,8 @@ def observe_host(run, host, enterprise_id, environment):
             if row["state"] != "running" or row["pid"] == 0: issues.append("CONTAINER_NOT_RUNNING")
             if row["health"] in {"starting", "unhealthy"}: issues.append("CONTAINER_HEALTH_NOT_READY")
             if row["releaseId"] != service["releaseId"]: issues.append("RELEASE_ID_MISMATCH")
-            if service["imageDigest"] not in row["repoDigests"]: issues.append("IMAGE_DIGEST_NOT_VERIFIED")
+            if service["imageDigest"] != row["imageId"] and service["imageDigest"] not in row["repoDigests"]:
+                issues.append("IMAGE_DIGEST_NOT_VERIFIED")
         for service in host["services"]:
             if sum(row["service"] == service["serviceName"] for row in rows) != service["expectedReplicas"]:
                 issues.append("COMPOSE_REPLICA_COUNT_MISMATCH")
@@ -622,11 +623,14 @@ def write_new(path, document):
 SIGNATURE_KIND = "DASWORK_LITELLM_FLEET_SIGNATURE_V1"
 CENSUS_SIGNATURE_KIND = "DASWORK_LITELLM_PROCESS_CENSUS_SIGNATURE_V1"
 PID_MAP_SIGNATURE_KIND = "DASWORK_LITELLM_HOST_LOCAL_PID_MAP_SIGNATURE_V1"
+PID_MAP_V2_SIGNATURE_KIND = "DASWORK_LITELLM_HOST_LOCAL_PID_MAP_SIGNATURE_V2"
+DIRECT_INGRESS_SIGNATURE_KIND = "DASWORK_LITELLM_DIRECT_INGRESS_SIGNATURE_V1"
 
 
 def signature_payload(collector_id, snapshot_digest, kind=SIGNATURE_KIND):
     require(matches(collector_id, CONTEXT) and matches(snapshot_digest, HEX)
-            and kind in {SIGNATURE_KIND, CENSUS_SIGNATURE_KIND, PID_MAP_SIGNATURE_KIND})
+            and kind in {SIGNATURE_KIND, CENSUS_SIGNATURE_KIND, PID_MAP_SIGNATURE_KIND,
+                         PID_MAP_V2_SIGNATURE_KIND, DIRECT_INGRESS_SIGNATURE_KIND})
     return (kind + "\n" + collector_id + "\n" + snapshot_digest + "\n").encode("ascii")
 
 
@@ -647,8 +651,10 @@ def sign_document(document_path, document_digest, collector_id, private_key, kin
     elif kind == CENSUS_SIGNATURE_KIND:
         validate_census(document)
     else:
-        require(kind == PID_MAP_SIGNATURE_KIND and validator is not None)
+        require(kind in {PID_MAP_SIGNATURE_KIND, PID_MAP_V2_SIGNATURE_KIND, DIRECT_INGRESS_SIGNATURE_KIND} and validator is not None)
         validator(document)
+        if kind in {PID_MAP_SIGNATURE_KIND, PID_MAP_V2_SIGNATURE_KIND}:
+            require(document["schemaVersion"] == (1 if kind == PID_MAP_SIGNATURE_KIND else 2), "SIGNATURE_DOMAIN_MISMATCH")
     payload = signature_payload(collector_id, document_digest, kind)
     key_path = Path(private_key)
     require(key_path.is_absolute(), "ABSOLUTE_FILE_REQUIRED")
@@ -681,7 +687,8 @@ def sign_document(document_path, document_digest, collector_id, private_key, kin
     import base64
     return {"schemaVersion": 1, "kind": kind, "collectorId": collector_id,
             ("snapshotSha256" if kind == SIGNATURE_KIND else
-             "censusSha256" if kind == CENSUS_SIGNATURE_KIND else "pidMapSha256"): document_digest,
+             "censusSha256" if kind == CENSUS_SIGNATURE_KIND else
+             "ingressSha256" if kind == DIRECT_INGRESS_SIGNATURE_KIND else "pidMapSha256"): document_digest,
             "signature": base64.b64encode(signature).decode("ascii")}
 
 

@@ -137,3 +137,24 @@ it('binds the workbench activity profile to the same Java and PG canonical hash'
     }).success
   ).toBe(false)
 })
+
+it('binds V3 current terminal without introducing an old snapshot or fake digest', () => {
+  const activityEvidence = {
+    schemaVersion: 3 as const,
+    profile: 'MAIN_NATIVE_EXECUTION_TERMINAL_V3' as const,
+    nativeThreadId: 'thread',
+    nativeTurnId: 'turn',
+    nativeResult: 'COMPLETED' as const
+  }
+  const input = { ...vector, activityEvidence }
+  expect(generationClosureBodyHash(input)).toBe(
+    '3431ba4b05602b3ea13efc161b25c14c479f18c28e66de5b924d619e02e35d89'
+  )
+  for (const change of [{ itemCount: 0 }, { digest: 'a'.repeat(64) }, { schemaVersion: 2 }])
+    expect(
+      generationClosureIntentSchema.safeParse({
+        ...input,
+        activityEvidence: { ...activityEvidence, ...change }
+      }).success
+    ).toBe(false)
+})

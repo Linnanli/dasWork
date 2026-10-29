@@ -1,0 +1,1010 @@
+{
+  "schemaVersion": 1,
+  "generatedAt": "2026-10-28T01:12:51.216Z",
+  "scope": "complete-production-workbench-native-java-http-pg-with-explicit-login-and-inference-fixtures",
+  "completedTurns": 0,
+  "scenario": "success",
+  "javaRefusal": false,
+  "javaPositive": true,
+  "javaEntries": true,
+  "javaRotation": false,
+  "javaRotationChain": false,
+  "coldRestartProbe": false,
+  "activeRestartProbe": false,
+  "concurrentTaskProbe": false,
+  "gitCommitProbe": false,
+  "scenarios": [],
+  "steerProbe": false,
+  "queuedFollowUpProbe": false,
+  "goalProbe": false,
+  "toolsProbe": false,
+  "autoCompactProbe": false,
+  "skillsProbe": false,
+  "pluginsProbe": false,
+  "longToolProbe": false,
+  "checks": [],
+  "ownerSnapshotReadRetries": 0,
+  "failures": [
+    "locator.click: Timeout 30000ms exceeded.\nCall log:\n\u001b[2m  - waiting for locator('[data-slot=\"workbench-execution-recovery\"]').getByRole('button', { name: '停止后续请求', exact: true })\u001b[22m\n"
+  ],
+  "resourcesClosed": true,
+  "paidCalls": 0,
+  "costCny": "0.00",
+  "limitations": [
+    "Complete production Main, preload and original App run without replacing IPC handlers. Login bearer transport is a fixture; signed task/preparation/lifecycle services and PostgreSQL are actual Java.",
+    "Actual Java bootstrap, credentials, holds and native TLS gateway are used. Authentication, creation/catalog, supplier responses and CNY review are explicit local fixtures; no formal enterprise or supplier CNY acceptance is claimed.",
+    "No independent process attestation, production CA deployment or public release gate is claimed."
+  ],
+  "runtimeVersion": "codex-cli 0.158.0-alpha.2.1",
+  "diagnostic": {
+    "mainFailureStages": [],
+    "stats": {
+      "registrationPosts": 1,
+      "registrationChallengePosts": 1,
+      "controlMutationPosts": 15,
+      "issuePosts": 1,
+      "claimPosts": 1,
+      "lifecyclePosts": 2,
+      "lifecycleGets": 0,
+      "renewalPosts": 0,
+      "replacementIssuePosts": 0,
+      "replacementClaimPosts": 0,
+      "taskPosts": 1,
+      "preparationPosts": 1,
+      "proofPosts": 1,
+      "upstreamCalls": 1
+    },
+    "fixtureFailures": [],
+    "nativeState": "FAILED",
+    "activitySnapshotAvailable": false,
+    "nativeProcessCount": 3,
+    "liveNativeProcessCount": 2,
+    "gatewayOpenConnections": null,
+    "turnExpiresAt": null,
+    "deadlineTimes": {
+      "observedAt": null,
+      "expiresAt": null,
+      "gatewayConnectedAt": null,
+      "gatewayClosedAt": null,
+      "pendingHoldEnteredAt": null,
+      "pendingHoldClosedAt": null
+    },
+    "nativeTurns": [
+      {
+        "intent": {
+          "schemaVersion": 2,
+          "profile": "MAIN_NATIVE_TURN_V2",
+          "operationId": "4ff499d1-967c-4254-81c8-032ce4e0de19",
+          "preparationOperationId": "42366755-f60b-4b52-a12d-f4b6aef4f963",
+          "claimOperationId": "101ae50f-1ec7-4068-bc42-59a87acd0041",
+          "taskId": "bbf1efab-dee0-463f-a468-c7b7e4a3f31d",
+          "nativeThreadId": "01a18011-6779-7940-ba67-45f81551c003",
+          "sessionRef": "6fb68c43-5dd1-4406-b889-85a224bed887",
+          "executionInstanceId": "5b04d010-dcb8-4074-a5ab-9489dc72dfe3",
+          "authVersion": "1",
+          "selection": {
+            "modelId": "100",
+            "revision": "1",
+            "priceRevision": "1",
+            "policyEpoch": "5",
+            "catalogVersion": "2",
+            "capabilityDigest": "2ad6309fa0d4e3d8a08a8c7cf8a7ca3aa531ef45363c4850792de34f4d26d39d"
+          },
+          "expiresAt": "2026-10-28T01:15:11.818Z",
+          "serverDeadline": {
+            "schemaVersion": 1,
+            "profile": "DESKTOP_TASK_EXECUTION_DEADLINE_V1",
+            "taskId": "bbf1efab-dee0-463f-a468-c7b7e4a3f31d",
+            "taskVersion": "2",
+            "generation": "1",
+            "preparationOperationId": "42366755-f60b-4b52-a12d-f4b6aef4f963",
+            "nativeThreadId": "01a18011-6779-7940-ba67-45f81551c003",
+            "enterpriseId": "ca16317e-8908-48ec-a0fa-a6ad71321baf",
+            "sessionRef": "6fb68c43-5dd1-4406-b889-85a224bed887",
+            "executionInstanceId": "5b04d010-dcb8-4074-a5ab-9489dc72dfe3",
+            "observedAt": "2026-10-28T01:13:22.781121Z",
+            "expiresAt": "2026-10-28T01:15:11.979489Z",
+            "executionAuthorized": false,
+            "runtimeQualified": false
+          },
+          "authorityExpiresAt": "2026-10-28T01:15:11.818Z"
+        },
+        "state": "FAILED",
+        "nativeTurnId": "01a18011-a72a-79a3-a792-985b9f024bec",
+        "confirmations": [],
+        "registrations": [
+          {
+            "original": {
+              "schemaVersion": 2,
+              "profile": "NATIVE_REQUEST_REGISTRATION_V2",
+              "id": "7d3fe2c6-1857-4deb-9b82-6c3987f65026",
+              "serviceId": "diagnostic-fixture",
+              "gatewayId": "diagnostic-fixture-gateway",
+              "owner": {
+                "enterpriseId": "ca16317e-8908-48ec-a0fa-a6ad71321baf",
+                "credentialId": "872b9afe-123e-4ac8-a5a0-bbef0f63d1cd",
+                "logicalRequestId": "8f25d914-0f07-477d-9320-506952b5fd16",
+                "taskId": "bbf1efab-dee0-463f-a468-c7b7e4a3f31d",
+                "generation": "1",
+                "taskVersion": "2",
+                "authVersion": "1",
+                "policyEpoch": "5",
+                "bindingId": "0b6da5e9-d5a5-4efe-8339-59f3378e23e9",
+                "leaseId": "f4c668b4-ec31-4233-9efd-2c95f2d8cc80",
+                "leaseSequence": "1",
+                "sessionRef": "6fb68c43-5dd1-4406-b889-85a224bed887",
+                "executionInstanceId": "5b04d010-dcb8-4074-a5ab-9489dc72dfe3",
+                "processGeneration": null,
+                "nativeThreadId": "01a18011-6779-7940-ba67-45f81551c003",
+                "nativeKeyFingerprint": "5fa825bafac39e67027dc057cb51b2c15fbe1c485035c4aec67c3e84e41cd0f7",
+                "proofKeyFingerprint": "1b8729a60421985db3df53c5fadb4c58162743c8322d5c3d9767ae0292b81f4c",
+                "publicKey": "MCowBQYDK2VwAyEAGOuuxT7AGeYLj/6QQPy+sJOYoWOsUb3pBfwj8T+cXY0=",
+                "expiresAt": "2026-10-28T01:15:11.979489Z"
+              },
+              "nativeTurnId": "01a18011-a72a-79a3-a792-985b9f024bec",
+              "route": "dw-model-100-r1-p1",
+              "requestDigest": "496f665deae049c1b3c3b34bd61b8f318e822c8976e9b7632d98aaa4d47eb3a9",
+              "ownerHash": "00afee47d531e369263c5afd8746d3955f6baeea821b837dff93f48aeb837d4c",
+              "nonce": "06e477b053e7e8688c58a14c87d101f40aa9459337898759bf32a2f81ae95e0c",
+              "issuedAt": "2026-10-28T01:13:26.609070Z",
+              "expiresAt": "2026-10-28T01:13:36.609070Z",
+              "state": "REGISTERED",
+              "version": "1",
+              "confirmationHash": null
+            },
+            "confirmationHash": "076ed9c158a5c90c48a804784aa0b586f1899dae835a17472c1c6d8de46c9b28",
+            "outcome": {
+              "schemaVersion": 2,
+              "profile": "NATIVE_REQUEST_SNAPSHOT_V2",
+              "registration": {
+                "schemaVersion": 2,
+                "profile": "NATIVE_REQUEST_REGISTRATION_V2",
+                "id": "7d3fe2c6-1857-4deb-9b82-6c3987f65026",
+                "serviceId": "diagnostic-fixture",
+                "gatewayId": "diagnostic-fixture-gateway",
+                "owner": {
+                  "enterpriseId": "ca16317e-8908-48ec-a0fa-a6ad71321baf",
+                  "credentialId": "872b9afe-123e-4ac8-a5a0-bbef0f63d1cd",
+                  "logicalRequestId": "8f25d914-0f07-477d-9320-506952b5fd16",
+                  "taskId": "bbf1efab-dee0-463f-a468-c7b7e4a3f31d",
+                  "generation": "1",
+                  "taskVersion": "2",
+                  "authVersion": "1",
+                  "policyEpoch": "5",
+                  "bindingId": "0b6da5e9-d5a5-4efe-8339-59f3378e23e9",
+                  "leaseId": "f4c668b4-ec31-4233-9efd-2c95f2d8cc80",
+                  "leaseSequence": "1",
+                  "sessionRef": "6fb68c43-5dd1-4406-b889-85a224bed887",
+                  "executionInstanceId": "5b04d010-dcb8-4074-a5ab-9489dc72dfe3",
+                  "processGeneration": null,
+                  "nativeThreadId": "01a18011-6779-7940-ba67-45f81551c003",
+                  "nativeKeyFingerprint": "5fa825bafac39e67027dc057cb51b2c15fbe1c485035c4aec67c3e84e41cd0f7",
+                  "proofKeyFingerprint": "1b8729a60421985db3df53c5fadb4c58162743c8322d5c3d9767ae0292b81f4c",
+                  "publicKey": "MCowBQYDK2VwAyEAGOuuxT7AGeYLj/6QQPy+sJOYoWOsUb3pBfwj8T+cXY0=",
+                  "expiresAt": "2026-10-28T01:15:11.979489Z"
+                },
+                "nativeTurnId": "01a18011-a72a-79a3-a792-985b9f024bec",
+                "route": "dw-model-100-r1-p1",
+                "requestDigest": "496f665deae049c1b3c3b34bd61b8f318e822c8976e9b7632d98aaa4d47eb3a9",
+                "ownerHash": "00afee47d531e369263c5afd8746d3955f6baeea821b837dff93f48aeb837d4c",
+                "nonce": "06e477b053e7e8688c58a14c87d101f40aa9459337898759bf32a2f81ae95e0c",
+                "issuedAt": "2026-10-28T01:13:26.609070Z",
+                "expiresAt": "2026-10-28T01:13:36.609070Z",
+                "state": "PROVED",
+                "version": "2",
+                "confirmationHash": "076ed9c158a5c90c48a804784aa0b586f1899dae835a17472c1c6d8de46c9b28"
+              },
+              "execution": {
+                "schemaVersion": 2,
+                "profile": "NATIVE_REQUEST_EXECUTION_V2",
+                "registrationId": "7d3fe2c6-1857-4deb-9b82-6c3987f65026",
+                "serviceId": "diagnostic-fixture",
+                "gatewayId": "diagnostic-fixture-gateway",
+                "ownerHash": "00afee47d531e369263c5afd8746d3955f6baeea821b837dff93f48aeb837d4c",
+                "nativeTurnId": "01a18011-a72a-79a3-a792-985b9f024bec",
+                "requestDigest": "496f665deae049c1b3c3b34bd61b8f318e822c8976e9b7632d98aaa4d47eb3a9",
+                "confirmationHash": "076ed9c158a5c90c48a804784aa0b586f1899dae835a17472c1c6d8de46c9b28",
+                "state": "UNKNOWN",
+                "version": "4",
+                "sendClaimedAt": "2026-10-28T01:13:28.712278Z"
+              }
+            }
+          }
+        ]
+      }
+    ],
+    "bootstrapObservation": {
+      "intentVersion": 2,
+      "subjectId": "42",
+      "sessionRef": "6fb68c43-5dd1-4406-b889-85a224bed887",
+      "executionInstanceId": "5b04d010-dcb8-4074-a5ab-9489dc72dfe3",
+      "proofExpiresAt": "2026-10-28T01:17:41.674225Z",
+      "sessionExpiresAt": "2026-10-28T01:17:41.674225Z",
+      "configurationExpiresAt": "2026-10-28T01:14:01.269832Z"
+    },
+    "preparation": {
+      "schemaVersion": 1,
+      "profile": "DESKTOP_GENERATION_CREATE_V1",
+      "operationId": "42366755-f60b-4b52-a12d-f4b6aef4f963",
+      "taskId": "bbf1efab-dee0-463f-a468-c7b7e4a3f31d",
+      "enterpriseId": "ca16317e-8908-48ec-a0fa-a6ad71321baf",
+      "sessionRef": "6fb68c43-5dd1-4406-b889-85a224bed887",
+      "executionInstanceId": "5b04d010-dcb8-4074-a5ab-9489dc72dfe3",
+      "version": "2",
+      "expectedVersion": "1",
+      "nativeThreadId": "01a18011-6779-7940-ba67-45f81551c003",
+      "bodyHash": "fe6e916c8271765389caf526e735357d8d8a06bcaabed53d5bfc59ca888aed96",
+      "createdAt": "2026-10-28T01:13:12.777913Z",
+      "runtimeQualified": false,
+      "executionAuthorized": false,
+      "state": "PREPARED",
+      "errorCode": null,
+      "httpStatus": 200,
+      "preparation": {
+        "generation": "1",
+        "bindingId": "0b6da5e9-d5a5-4efe-8339-59f3378e23e9",
+        "credentialId": "872b9afe-123e-4ac8-a5a0-bbef0f63d1cd",
+        "credentialDeliveryId": "e96e165f-b130-430c-9aed-dfe1b08211c1",
+        "credentialState": "ISSUING",
+        "lease": {
+          "id": "f4c668b4-ec31-4233-9efd-2c95f2d8cc80",
+          "sequence": "1",
+          "issuedAt": "2026-10-28T01:13:12.251150Z",
+          "expiresAt": "2026-10-28T01:18:12.251150Z"
+        }
+      }
+    },
+    "credentials": [
+      {
+        "intent": {
+          "operationId": "4f7ae726-683c-415b-af0a-ec4dc108db92",
+          "taskId": "bbf1efab-dee0-463f-a468-c7b7e4a3f31d",
+          "expectedVersion": "2",
+          "preparationOperationId": "42366755-f60b-4b52-a12d-f4b6aef4f963",
+          "action": "ISSUE",
+          "schemaVersion": 1,
+          "executionInstanceId": "5b04d010-dcb8-4074-a5ab-9489dc72dfe3"
+        },
+        "receipt": {
+          "schemaVersion": 1,
+          "profile": "DESKTOP_CREDENTIAL_ISSUE_V1",
+          "operationId": "4f7ae726-683c-415b-af0a-ec4dc108db92",
+          "enterpriseId": "ca16317e-8908-48ec-a0fa-a6ad71321baf",
+          "action": "ISSUE",
+          "taskId": "bbf1efab-dee0-463f-a468-c7b7e4a3f31d",
+          "sessionRef": "6fb68c43-5dd1-4406-b889-85a224bed887",
+          "executionInstanceId": "5b04d010-dcb8-4074-a5ab-9489dc72dfe3",
+          "expectedVersion": "2",
+          "version": "2",
+          "preparationOperationId": "42366755-f60b-4b52-a12d-f4b6aef4f963",
+          "bodyHash": "70cd1bd3a8a040929399d228518b95f58f9ceece315e35893bf8e3e5ab7b2395",
+          "createdAt": "2026-10-28T01:13:14.358884Z",
+          "executionAuthorized": false,
+          "state": "ACCEPTED",
+          "errorCode": null,
+          "httpStatus": 200,
+          "credential": {
+            "id": "872b9afe-123e-4ac8-a5a0-bbef0f63d1cd",
+            "deliveryId": "e96e165f-b130-430c-9aed-dfe1b08211c1",
+            "state": "ACTIVE",
+            "version": "3",
+            "cleanupState": "NOT_REQUESTED"
+          }
+        },
+        "materialState": null
+      },
+      {
+        "intent": {
+          "operationId": "101ae50f-1ec7-4068-bc42-59a87acd0041",
+          "taskId": "bbf1efab-dee0-463f-a468-c7b7e4a3f31d",
+          "expectedVersion": "2",
+          "preparationOperationId": "42366755-f60b-4b52-a12d-f4b6aef4f963",
+          "action": "CLAIM",
+          "schemaVersion": 1,
+          "executionInstanceId": "5b04d010-dcb8-4074-a5ab-9489dc72dfe3"
+        },
+        "receipt": {
+          "schemaVersion": 1,
+          "profile": "DESKTOP_CREDENTIAL_CLAIM_V1",
+          "operationId": "101ae50f-1ec7-4068-bc42-59a87acd0041",
+          "enterpriseId": "ca16317e-8908-48ec-a0fa-a6ad71321baf",
+          "action": "CLAIM",
+          "taskId": "bbf1efab-dee0-463f-a468-c7b7e4a3f31d",
+          "sessionRef": "6fb68c43-5dd1-4406-b889-85a224bed887",
+          "executionInstanceId": "5b04d010-dcb8-4074-a5ab-9489dc72dfe3",
+          "expectedVersion": "2",
+          "version": "2",
+          "preparationOperationId": "42366755-f60b-4b52-a12d-f4b6aef4f963",
+          "bodyHash": "3cf281b99fb07b3ebe770f16e7a718d12882a66098f63f440647717ba6e53482",
+          "createdAt": "2026-10-28T01:13:20.021371Z",
+          "executionAuthorized": false,
+          "state": "ACCEPTED",
+          "errorCode": null,
+          "httpStatus": 200,
+          "credential": {
+            "id": "872b9afe-123e-4ac8-a5a0-bbef0f63d1cd",
+            "deliveryId": "e96e165f-b130-430c-9aed-dfe1b08211c1",
+            "state": "ACTIVE",
+            "version": "3",
+            "cleanupState": "NOT_REQUESTED"
+          }
+        },
+        "materialState": "CLEANUP_REQUIRED"
+      }
+    ],
+    "credentialObservations": [
+      {
+        "schemaVersion": 1,
+        "profile": "DESKTOP_CREDENTIAL_ISSUE_V1",
+        "operationId": "4f7ae726-683c-415b-af0a-ec4dc108db92",
+        "enterpriseId": "ca16317e-8908-48ec-a0fa-a6ad71321baf",
+        "action": "ISSUE",
+        "taskId": "bbf1efab-dee0-463f-a468-c7b7e4a3f31d",
+        "sessionRef": "6fb68c43-5dd1-4406-b889-85a224bed887",
+        "executionInstanceId": "5b04d010-dcb8-4074-a5ab-9489dc72dfe3",
+        "expectedVersion": "2",
+        "version": "2",
+        "preparationOperationId": "42366755-f60b-4b52-a12d-f4b6aef4f963",
+        "bodyHash": "70cd1bd3a8a040929399d228518b95f58f9ceece315e35893bf8e3e5ab7b2395",
+        "state": "ACCEPTED",
+        "errorCode": null,
+        "httpStatus": 200,
+        "createdAt": "2026-10-28T01:13:14.358884Z",
+        "executionAuthorized": false,
+        "credential": {
+          "deliveryId": "e96e165f-b130-430c-9aed-dfe1b08211c1",
+          "state": "ACTIVE",
+          "cleanupState": "NOT_REQUESTED",
+          "version": "3",
+          "id": "872b9afe-123e-4ac8-a5a0-bbef0f63d1cd"
+        }
+      },
+      {
+        "schemaVersion": 1,
+        "profile": "DESKTOP_CREDENTIAL_CLAIM_V1",
+        "operationId": "101ae50f-1ec7-4068-bc42-59a87acd0041",
+        "enterpriseId": "ca16317e-8908-48ec-a0fa-a6ad71321baf",
+        "action": "CLAIM",
+        "taskId": "bbf1efab-dee0-463f-a468-c7b7e4a3f31d",
+        "sessionRef": "6fb68c43-5dd1-4406-b889-85a224bed887",
+        "executionInstanceId": "5b04d010-dcb8-4074-a5ab-9489dc72dfe3",
+        "expectedVersion": "2",
+        "version": "2",
+        "preparationOperationId": "42366755-f60b-4b52-a12d-f4b6aef4f963",
+        "bodyHash": "3cf281b99fb07b3ebe770f16e7a718d12882a66098f63f440647717ba6e53482",
+        "state": "ACCEPTED",
+        "errorCode": null,
+        "httpStatus": 200,
+        "createdAt": "2026-10-28T01:13:20.021371Z",
+        "executionAuthorized": false,
+        "credential": {
+          "deliveryId": "e96e165f-b130-430c-9aed-dfe1b08211c1",
+          "state": "ACTIVE",
+          "cleanupState": "NOT_REQUESTED",
+          "version": "3",
+          "id": "872b9afe-123e-4ac8-a5a0-bbef0f63d1cd"
+        }
+      },
+      {
+        "schemaVersion": 1,
+        "profile": "DESKTOP_CREDENTIAL_CLAIM_V1",
+        "operationId": "101ae50f-1ec7-4068-bc42-59a87acd0041",
+        "enterpriseId": "ca16317e-8908-48ec-a0fa-a6ad71321baf",
+        "action": "CLAIM",
+        "taskId": "bbf1efab-dee0-463f-a468-c7b7e4a3f31d",
+        "sessionRef": "6fb68c43-5dd1-4406-b889-85a224bed887",
+        "executionInstanceId": "5b04d010-dcb8-4074-a5ab-9489dc72dfe3",
+        "expectedVersion": "2",
+        "version": "2",
+        "preparationOperationId": "42366755-f60b-4b52-a12d-f4b6aef4f963",
+        "bodyHash": "3cf281b99fb07b3ebe770f16e7a718d12882a66098f63f440647717ba6e53482",
+        "state": "ACCEPTED",
+        "errorCode": null,
+        "httpStatus": 200,
+        "createdAt": "2026-10-28T01:13:20.021371Z",
+        "executionAuthorized": false,
+        "credential": {
+          "deliveryId": "e96e165f-b130-430c-9aed-dfe1b08211c1",
+          "state": "ACTIVE",
+          "cleanupState": "NOT_REQUESTED",
+          "version": "3",
+          "id": "872b9afe-123e-4ac8-a5a0-bbef0f63d1cd"
+        }
+      }
+    ],
+    "holdObservations": [],
+    "registrationObservations": [
+      {
+        "schemaVersion": 2,
+        "profile": "NATIVE_REQUEST_REGISTRATION_DISCOVERY_V2",
+        "registrations": [
+          {
+            "schemaVersion": 2,
+            "profile": "NATIVE_REQUEST_REGISTRATION_V2",
+            "id": "7d3fe2c6-1857-4deb-9b82-6c3987f65026",
+            "serviceId": "diagnostic-fixture",
+            "gatewayId": "diagnostic-fixture-gateway",
+            "owner": {
+              "enterpriseId": "ca16317e-8908-48ec-a0fa-a6ad71321baf",
+              "credentialId": "872b9afe-123e-4ac8-a5a0-bbef0f63d1cd",
+              "logicalRequestId": "8f25d914-0f07-477d-9320-506952b5fd16",
+              "taskId": "bbf1efab-dee0-463f-a468-c7b7e4a3f31d",
+              "generation": "1",
+              "taskVersion": "2",
+              "authVersion": "1",
+              "policyEpoch": "5",
+              "bindingId": "0b6da5e9-d5a5-4efe-8339-59f3378e23e9",
+              "leaseId": "f4c668b4-ec31-4233-9efd-2c95f2d8cc80",
+              "leaseSequence": "1",
+              "sessionRef": "6fb68c43-5dd1-4406-b889-85a224bed887",
+              "executionInstanceId": "5b04d010-dcb8-4074-a5ab-9489dc72dfe3",
+              "processGeneration": null,
+              "nativeThreadId": "01a18011-6779-7940-ba67-45f81551c003",
+              "nativeKeyFingerprint": "5fa825bafac39e67027dc057cb51b2c15fbe1c485035c4aec67c3e84e41cd0f7",
+              "proofKeyFingerprint": "1b8729a60421985db3df53c5fadb4c58162743c8322d5c3d9767ae0292b81f4c",
+              "publicKey": "MCowBQYDK2VwAyEAGOuuxT7AGeYLj/6QQPy+sJOYoWOsUb3pBfwj8T+cXY0=",
+              "expiresAt": "2026-10-28T01:15:11.979489Z"
+            },
+            "nativeTurnId": "01a18011-a72a-79a3-a792-985b9f024bec",
+            "route": "dw-model-100-r1-p1",
+            "requestDigest": "496f665deae049c1b3c3b34bd61b8f318e822c8976e9b7632d98aaa4d47eb3a9",
+            "ownerHash": "00afee47d531e369263c5afd8746d3955f6baeea821b837dff93f48aeb837d4c",
+            "nonce": "06e477b053e7e8688c58a14c87d101f40aa9459337898759bf32a2f81ae95e0c",
+            "issuedAt": "2026-10-28T01:13:26.609070Z",
+            "expiresAt": "2026-10-28T01:13:36.609070Z",
+            "state": "REGISTERED",
+            "version": "1",
+            "confirmationHash": null
+          }
+        ]
+      }
+    ],
+    "deadlineObservations": [
+      {
+        "schemaVersion": 1,
+        "profile": "DESKTOP_TASK_EXECUTION_DEADLINE_V1",
+        "taskId": "bbf1efab-dee0-463f-a468-c7b7e4a3f31d",
+        "taskVersion": "2",
+        "generation": "1",
+        "preparationOperationId": "42366755-f60b-4b52-a12d-f4b6aef4f963",
+        "nativeThreadId": "01a18011-6779-7940-ba67-45f81551c003",
+        "enterpriseId": "ca16317e-8908-48ec-a0fa-a6ad71321baf",
+        "sessionRef": "6fb68c43-5dd1-4406-b889-85a224bed887",
+        "executionInstanceId": "5b04d010-dcb8-4074-a5ab-9489dc72dfe3",
+        "observedAt": "2026-10-28T01:13:22.781121Z",
+        "expiresAt": "2026-10-28T01:15:11.979489Z",
+        "executionAuthorized": false,
+        "runtimeQualified": false
+      }
+    ],
+    "controlHttpObservations": [
+      {
+        "method": "POST",
+        "path": "/desktop/ai/instances/challenges",
+        "status": 200,
+        "durationMillis": 125,
+        "noStore": false,
+        "noCache": false,
+        "nosniff": false
+      },
+      {
+        "method": "POST",
+        "path": "/desktop/ai/instances/registrations",
+        "status": 200,
+        "durationMillis": 41,
+        "noStore": false,
+        "noCache": false,
+        "nosniff": false
+      },
+      {
+        "method": "GET",
+        "path": "/desktop/ai/models",
+        "status": 200,
+        "durationMillis": 97,
+        "noStore": false,
+        "noCache": false,
+        "nosniff": false
+      },
+      {
+        "method": "GET",
+        "path": "/desktop/ai/models",
+        "status": 200,
+        "durationMillis": 1123,
+        "noStore": false,
+        "noCache": false,
+        "nosniff": false
+      },
+      {
+        "method": "GET",
+        "path": "/desktop/ai/models",
+        "status": 200,
+        "durationMillis": 705,
+        "noStore": false,
+        "noCache": false,
+        "nosniff": false
+      },
+      {
+        "method": "GET",
+        "path": "/desktop/ai/models",
+        "status": 200,
+        "durationMillis": 202,
+        "noStore": false,
+        "noCache": false,
+        "nosniff": false
+      },
+      {
+        "method": "GET",
+        "path": "/desktop/ai/native-bootstrap-config",
+        "status": 200,
+        "durationMillis": 150,
+        "noStore": false,
+        "noCache": false,
+        "nosniff": false
+      },
+      {
+        "method": "POST",
+        "path": "/desktop/ai/tasks/challenges",
+        "status": 200,
+        "durationMillis": 229,
+        "noStore": false,
+        "noCache": false,
+        "nosniff": false
+      },
+      {
+        "method": "POST",
+        "path": "/desktop/ai/tasks",
+        "status": 200,
+        "durationMillis": 956,
+        "noStore": false,
+        "noCache": false,
+        "nosniff": false
+      },
+      {
+        "method": "GET",
+        "path": "/desktop/ai/models",
+        "status": 200,
+        "durationMillis": 455,
+        "noStore": false,
+        "noCache": false,
+        "nosniff": false
+      },
+      {
+        "method": "GET",
+        "path": "/desktop/ai/models",
+        "status": 200,
+        "durationMillis": 236,
+        "noStore": false,
+        "noCache": false,
+        "nosniff": false
+      },
+      {
+        "method": "GET",
+        "path": "/desktop/ai/tasks/bbf1efab-dee0-463f-a468-c7b7e4a3f31d",
+        "status": 200,
+        "durationMillis": 82,
+        "noStore": false,
+        "noCache": false,
+        "nosniff": false
+      },
+      {
+        "method": "POST",
+        "path": "/desktop/ai/tasks/bbf1efab-dee0-463f-a468-c7b7e4a3f31d/generations/challenges",
+        "status": 200,
+        "durationMillis": 773,
+        "noStore": false,
+        "noCache": false,
+        "nosniff": false
+      },
+      {
+        "method": "POST",
+        "path": "/desktop/ai/tasks/bbf1efab-dee0-463f-a468-c7b7e4a3f31d/generations",
+        "status": 200,
+        "durationMillis": 2492,
+        "noStore": false,
+        "noCache": false,
+        "nosniff": false
+      },
+      {
+        "method": "GET",
+        "path": "/desktop/ai/tasks/bbf1efab-dee0-463f-a468-c7b7e4a3f31d",
+        "status": 200,
+        "durationMillis": 59,
+        "noStore": false,
+        "noCache": false,
+        "nosniff": false
+      },
+      {
+        "method": "POST",
+        "path": "/desktop/ai/tasks/bbf1efab-dee0-463f-a468-c7b7e4a3f31d/credential-challenges",
+        "status": 200,
+        "durationMillis": 307,
+        "noStore": false,
+        "noCache": false,
+        "nosniff": false
+      },
+      {
+        "method": "POST",
+        "path": "/desktop/ai/tasks/bbf1efab-dee0-463f-a468-c7b7e4a3f31d/credentials:issue",
+        "status": 200,
+        "durationMillis": 4976,
+        "noStore": false,
+        "noCache": false,
+        "nosniff": false
+      },
+      {
+        "method": "GET",
+        "path": "/desktop/ai/tasks/bbf1efab-dee0-463f-a468-c7b7e4a3f31d",
+        "status": 200,
+        "durationMillis": 106,
+        "noStore": false,
+        "noCache": false,
+        "nosniff": false
+      },
+      {
+        "method": "GET",
+        "path": "/desktop/ai/credential-operations/4f7ae726-683c-415b-af0a-ec4dc108db92",
+        "status": 200,
+        "durationMillis": 154,
+        "noStore": false,
+        "noCache": false,
+        "nosniff": false
+      },
+      {
+        "method": "POST",
+        "path": "/desktop/ai/tasks/bbf1efab-dee0-463f-a468-c7b7e4a3f31d/credential-challenges",
+        "status": 200,
+        "durationMillis": 160,
+        "noStore": false,
+        "noCache": false,
+        "nosniff": false
+      },
+      {
+        "method": "POST",
+        "path": "/desktop/ai/tasks/bbf1efab-dee0-463f-a468-c7b7e4a3f31d/credentials:claim",
+        "status": 200,
+        "durationMillis": 1721,
+        "noStore": true,
+        "noCache": true,
+        "nosniff": true
+      },
+      {
+        "method": "GET",
+        "path": "/desktop/ai/credential-operations/101ae50f-1ec7-4068-bc42-59a87acd0041",
+        "status": 200,
+        "durationMillis": 66,
+        "noStore": false,
+        "noCache": false,
+        "nosniff": false
+      },
+      {
+        "method": "GET",
+        "path": "/desktop/ai/models",
+        "status": 200,
+        "durationMillis": 118,
+        "noStore": false,
+        "noCache": false,
+        "nosniff": false
+      },
+      {
+        "method": "GET",
+        "path": "/desktop/ai/models",
+        "status": 200,
+        "durationMillis": 310,
+        "noStore": false,
+        "noCache": false,
+        "nosniff": false
+      },
+      {
+        "method": "GET",
+        "path": "/desktop/ai/tasks/bbf1efab-dee0-463f-a468-c7b7e4a3f31d",
+        "status": 200,
+        "durationMillis": 96,
+        "noStore": false,
+        "noCache": false,
+        "nosniff": false
+      },
+      {
+        "method": "GET",
+        "path": "/desktop/ai/credential-operations/101ae50f-1ec7-4068-bc42-59a87acd0041",
+        "status": 200,
+        "durationMillis": 85,
+        "noStore": false,
+        "noCache": false,
+        "nosniff": false
+      },
+      {
+        "method": "GET",
+        "path": "/desktop/ai/tasks/bbf1efab-dee0-463f-a468-c7b7e4a3f31d/execution-deadline",
+        "status": 200,
+        "durationMillis": 173,
+        "noStore": false,
+        "noCache": false,
+        "nosniff": false
+      },
+      {
+        "method": "GET",
+        "path": "/desktop/ai/native-request-registrations",
+        "status": 200,
+        "durationMillis": 402,
+        "noStore": false,
+        "noCache": false,
+        "nosniff": false
+      },
+      {
+        "method": "GET",
+        "path": "/desktop/ai/native-request-registrations",
+        "status": 200,
+        "durationMillis": 91,
+        "noStore": false,
+        "noCache": false,
+        "nosniff": false
+      },
+      {
+        "method": "GET",
+        "path": "/desktop/ai/native-request-registrations",
+        "status": 200,
+        "durationMillis": 147,
+        "noStore": false,
+        "noCache": false,
+        "nosniff": false
+      },
+      {
+        "method": "GET",
+        "path": "/desktop/ai/native-request-registrations",
+        "status": 200,
+        "durationMillis": 112,
+        "noStore": false,
+        "noCache": false,
+        "nosniff": false
+      },
+      {
+        "method": "GET",
+        "path": "/desktop/ai/native-request-registrations",
+        "status": 200,
+        "durationMillis": 74,
+        "noStore": false,
+        "noCache": false,
+        "nosniff": false
+      },
+      {
+        "method": "GET",
+        "path": "/desktop/ai/native-request-registrations/7d3fe2c6-1857-4deb-9b82-6c3987f65026",
+        "status": 200,
+        "durationMillis": 98,
+        "noStore": false,
+        "noCache": false,
+        "nosniff": false
+      },
+      {
+        "method": "POST",
+        "path": "/desktop/ai/native-request-registrations/7d3fe2c6-1857-4deb-9b82-6c3987f65026:prove",
+        "status": 200,
+        "durationMillis": 153,
+        "noStore": false,
+        "noCache": false,
+        "nosniff": false
+      },
+      {
+        "method": "GET",
+        "path": "/desktop/ai/native-request-registrations/7d3fe2c6-1857-4deb-9b82-6c3987f65026",
+        "status": 200,
+        "durationMillis": 77,
+        "noStore": false,
+        "noCache": false,
+        "nosniff": false
+      },
+      {
+        "method": "GET",
+        "path": "/desktop/ai/native-request-registrations/7d3fe2c6-1857-4deb-9b82-6c3987f65026",
+        "status": 200,
+        "durationMillis": 63,
+        "noStore": false,
+        "noCache": false,
+        "nosniff": false
+      },
+      {
+        "method": "GET",
+        "path": "/desktop/ai/native-request-registrations",
+        "status": 200,
+        "durationMillis": 163,
+        "noStore": false,
+        "noCache": false,
+        "nosniff": false
+      },
+      {
+        "method": "GET",
+        "path": "/desktop/ai/native-request-registrations/7d3fe2c6-1857-4deb-9b82-6c3987f65026",
+        "status": 200,
+        "durationMillis": 76,
+        "noStore": false,
+        "noCache": false,
+        "nosniff": false
+      },
+      {
+        "method": "GET",
+        "path": "/desktop/ai/native-request-registrations",
+        "status": 200,
+        "durationMillis": 183,
+        "noStore": false,
+        "noCache": false,
+        "nosniff": false
+      },
+      {
+        "method": "GET",
+        "path": "/desktop/ai/native-request-registrations/7d3fe2c6-1857-4deb-9b82-6c3987f65026",
+        "status": 200,
+        "durationMillis": 28,
+        "noStore": false,
+        "noCache": false,
+        "nosniff": false
+      },
+      {
+        "method": "GET",
+        "path": "/desktop/ai/native-request-registrations",
+        "status": 200,
+        "durationMillis": 41,
+        "noStore": false,
+        "noCache": false,
+        "nosniff": false
+      },
+      {
+        "method": "GET",
+        "path": "/desktop/ai/native-request-registrations/7d3fe2c6-1857-4deb-9b82-6c3987f65026",
+        "status": 200,
+        "durationMillis": 42,
+        "noStore": false,
+        "noCache": false,
+        "nosniff": false
+      },
+      {
+        "method": "GET",
+        "path": "/desktop/ai/native-request-registrations",
+        "status": 200,
+        "durationMillis": 66,
+        "noStore": false,
+        "noCache": false,
+        "nosniff": false
+      },
+      {
+        "method": "POST",
+        "path": "/desktop/ai/tasks/bbf1efab-dee0-463f-a468-c7b7e4a3f31d/generations/1/lifecycle/challenges",
+        "status": 200,
+        "durationMillis": 113,
+        "noStore": false,
+        "noCache": false,
+        "nosniff": false
+      },
+      {
+        "method": "POST",
+        "path": "/desktop/ai/tasks/bbf1efab-dee0-463f-a468-c7b7e4a3f31d/generations/1/lifecycle",
+        "status": 200,
+        "durationMillis": 215,
+        "noStore": false,
+        "noCache": false,
+        "nosniff": false
+      },
+      {
+        "method": "POST",
+        "path": "/desktop/ai/tasks/bbf1efab-dee0-463f-a468-c7b7e4a3f31d/generations/1/lifecycle/challenges",
+        "status": 200,
+        "durationMillis": 168,
+        "noStore": false,
+        "noCache": false,
+        "nosniff": false
+      },
+      {
+        "method": "POST",
+        "path": "/desktop/ai/tasks/bbf1efab-dee0-463f-a468-c7b7e4a3f31d/generations/1/lifecycle",
+        "status": 200,
+        "durationMillis": 76,
+        "noStore": false,
+        "noCache": false,
+        "nosniff": false
+      },
+      {
+        "method": "GET",
+        "path": "/desktop/ai/models",
+        "status": 200,
+        "durationMillis": 159,
+        "noStore": false,
+        "noCache": false,
+        "nosniff": false
+      },
+      {
+        "method": "POST",
+        "path": "/desktop/ai/tasks/bbf1efab-dee0-463f-a468-c7b7e4a3f31d/credential-cleanup-challenges",
+        "status": 200,
+        "durationMillis": 212,
+        "noStore": false,
+        "noCache": false,
+        "nosniff": false
+      },
+      {
+        "method": "GET",
+        "path": "/desktop/ai/native-request-registrations/7d3fe2c6-1857-4deb-9b82-6c3987f65026",
+        "status": 200,
+        "durationMillis": 104,
+        "noStore": false,
+        "noCache": false,
+        "nosniff": false
+      },
+      {
+        "method": "GET",
+        "path": "/desktop/ai/credential-cleanups/30d8f924-883d-4d8b-90f8-4082f391db55",
+        "status": 200,
+        "durationMillis": 168,
+        "noStore": false,
+        "noCache": false,
+        "nosniff": false
+      },
+      {
+        "method": "GET",
+        "path": "/desktop/ai/native-request-registrations/7d3fe2c6-1857-4deb-9b82-6c3987f65026",
+        "status": 200,
+        "durationMillis": 295,
+        "noStore": false,
+        "noCache": false,
+        "nosniff": false
+      },
+      {
+        "method": "GET",
+        "path": "/desktop/ai/credential-cleanups/30d8f924-883d-4d8b-90f8-4082f391db55",
+        "status": 200,
+        "durationMillis": 47,
+        "noStore": false,
+        "noCache": false,
+        "nosniff": false
+      },
+      {
+        "method": "POST",
+        "path": "/desktop/ai/tasks/bbf1efab-dee0-463f-a468-c7b7e4a3f31d/credentials:revoke",
+        "status": 200,
+        "durationMillis": 2026,
+        "noStore": false,
+        "noCache": false,
+        "nosniff": false
+      }
+    ],
+    "credentialReplacements": [],
+    "replacementKeyOperations": [],
+    "credentialCleanups": [
+      {
+        "intent": {
+          "operationId": "30d8f924-883d-4d8b-90f8-4082f391db55",
+          "taskId": "bbf1efab-dee0-463f-a468-c7b7e4a3f31d",
+          "credentialOperationId": "4f7ae726-683c-415b-af0a-ec4dc108db92",
+          "schemaVersion": 1,
+          "executionInstanceId": "5b04d010-dcb8-4074-a5ab-9489dc72dfe3"
+        },
+        "sessionRef": "6fb68c43-5dd1-4406-b889-85a224bed887",
+        "receipt": {
+          "schemaVersion": 1,
+          "profile": "DESKTOP_CREDENTIAL_CLEANUP_V1",
+          "operationId": "30d8f924-883d-4d8b-90f8-4082f391db55",
+          "taskId": "bbf1efab-dee0-463f-a468-c7b7e4a3f31d",
+          "credentialOperationId": "4f7ae726-683c-415b-af0a-ec4dc108db92",
+          "enterpriseId": "ca16317e-8908-48ec-a0fa-a6ad71321baf",
+          "sessionRef": "6fb68c43-5dd1-4406-b889-85a224bed887",
+          "executionInstanceId": "5b04d010-dcb8-4074-a5ab-9489dc72dfe3",
+          "bodyHash": "fb54fcd1e2ca257cf9391ce93c0a8f9187842a27ecb9f45ba6780c897f945f32",
+          "createdAt": "2026-10-28T01:13:32.989832Z",
+          "executionAuthorized": false,
+          "state": "ACCEPTED",
+          "errorCode": null,
+          "httpStatus": 200,
+          "credential": {
+            "id": "872b9afe-123e-4ac8-a5a0-bbef0f63d1cd",
+            "deliveryId": "e96e165f-b130-430c-9aed-dfe1b08211c1",
+            "state": "REVOKED",
+            "version": "5",
+            "cleanupState": "CONFIRMED"
+          }
+        },
+        "observedCleanupState": "CONFIRMED"
+      }
+    ]
+  },
+  "rendererText": "C\ndasWork\n新对话\n插件\nPROJECTS\nOpen a local project folder\nQUICK CHATS\nOriginal V2 request with one local supplier authentication failure\n2026/10/28 09:13:29\nOriginal V2 request with one local supplier authentication failure\n\n已记录停止请求，原调用结果仍需核对。\n\n上游是否停止及最终费用尚未确认。原凭据清理已确认。\n\n已请求停止\n核对原状态\n新建任务\nOriginal V2 request with one local supplier authentication failure\n{\"error\":{\"message\":\"NATIVE_AUTHENTICATION_TERMINATED\",\"type\":\"daswork_policy_rejected\"}}\n重试\n\n\n\n\n输入消息（@ 提及工具，/ 输入命令）\n请求批准\n当前 Codex 服务不支持任务目标\nDiagnostic fixture\n账户",
+  "ownedNativeProcesses": 3,
+  "finishedAt": "2026-10-28T01:14:05.110Z"
+}

@@ -32,7 +32,8 @@ export const generationClosureIntentSchema = intentBase.refine(
     i.activityEvidence.nativeThreadId === i.nativeThreadId &&
     i.activityEvidence.nativeTurnId === i.nativeTurnId &&
     i.activityEvidence.nativeResult === i.nativeResult &&
-    i.activityEvidence.observedItemCount <= i.activityEvidence.itemCount
+    (i.activityEvidence.schemaVersion === 3 ||
+      i.activityEvidence.observedItemCount <= i.activityEvidence.itemCount)
 )
 export const generationClosurePath = (taskId: string, generation: string): string =>
   `/desktop/ai/tasks/${uuid.parse(taskId)}/generations/${version.parse(generation)}/closure`
@@ -80,7 +81,11 @@ export const generationClosureReceiptSchema = intentBase
     closedAt: z.string().datetime({ offset: true }).nullable(),
     version,
     nativeResultSource: z.literal('MAIN_REPORT'),
-    activitySource: z.enum(['MAIN_NATIVE_TEXT_ACTIVITY_V1', 'MAIN_NATIVE_WORKBENCH_ACTIVITY_V2']),
+    activitySource: z.enum([
+      'MAIN_NATIVE_TEXT_ACTIVITY_V1',
+      'MAIN_NATIVE_WORKBENCH_ACTIVITY_V2',
+      'MAIN_NATIVE_EXECUTION_TERMINAL_V3'
+    ]),
     upstreamStopState: z.literal('UNKNOWN'),
     costSettlementState: z.literal('UNKNOWN'),
     runtimeQualified: z.literal(false),

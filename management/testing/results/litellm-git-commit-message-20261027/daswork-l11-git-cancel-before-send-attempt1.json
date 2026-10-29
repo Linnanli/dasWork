@@ -1,0 +1,86 @@
+{
+  "schemaVersion": 1,
+  "generatedAt": "2026-10-27T05:17:42.042Z",
+  "scope": "complete-production-main-preload-original-app-native-local-network-authority",
+  "completedTurns": 0,
+  "scenario": "git-cancel-before-send",
+  "javaRefusal": false,
+  "javaPositive": false,
+  "javaRotation": false,
+  "javaRotationChain": false,
+  "coldRestartProbe": false,
+  "gitCommitProbe": true,
+  "scenarios": [],
+  "steerProbe": false,
+  "queuedFollowUpProbe": false,
+  "goalProbe": false,
+  "toolsProbe": false,
+  "autoCompactProbe": false,
+  "skillsProbe": false,
+  "pluginsProbe": false,
+  "checks": [
+    {
+      "gitCancelledBeforeSend": true,
+      "gitCancelledDuringStream": false,
+      "gitCancellationNeverStagesOrCommits": true,
+      "gitCancelledOriginalQueriesAndRestartSendNothing": true,
+      "gitCancelledCredentialCleanupConfirmed": true
+    },
+    {
+      "loginToOriginalWorkbench": true,
+      "backendModelSelectedInOriginalSelector": true,
+      "reloadCreatedNoModelEffects": true
+    }
+  ],
+  "ownerSnapshotReadRetries": 0,
+  "failures": [],
+  "resourcesClosed": true,
+  "paidCalls": 0,
+  "costCny": "0.00",
+  "limitations": [
+    "Complete production Main, preload, original App, task driver, native host and pinned app-server run without replacing IPC handlers. Login, business authority and Provider responses are explicit local network fixtures.",
+    "Actual Electron safeStorage reads the Main-owned owner journal for fixture assertions. No saved key or private runtime configuration is exposed to Renderer.",
+    "This verifies login, original model selection and three UI executions; --goal and --goal-existing also verify two automatic native turns in one generation. It does not prove real Java/PG/LiteLLM grants, paid budgets or credential renewal during a long Goal."
+  ],
+  "runtimeVersion": "codex-cli 0.158.0-alpha.2.1",
+  "gitCancelledOriginal": {
+    "requestId": "8900527b-1096-47bd-a2da-befef30bf471",
+    "status": "cancel-requested",
+    "archived": false,
+    "credentialCleanupState": "CONFIRMED"
+  },
+  "stats": {
+    "registrationPosts": 2,
+    "taskPosts": 1,
+    "preparationPosts": 1,
+    "issuePosts": 1,
+    "claimPosts": 1,
+    "nativePosts": 1,
+    "nativeModelDiscoveryRequests": 3,
+    "confirmationPosts": 0,
+    "lifecyclePosts": 0,
+    "lifecycleGets": 4,
+    "lifecyclePendingGets": 4,
+    "cleanupPosts": 1,
+    "cleanupGets": 2,
+    "cleanupPendingGets": 0,
+    "closurePosts": 0,
+    "closureGets": 0,
+    "closurePendingGets": 0,
+    "upstreamCalls": 0,
+    "signatureChecks": 8,
+    "requestPromptExact": false,
+    "confirmationRequestsHeld": 1
+  },
+  "ownedNativeProcesses": 3,
+  "finishedAt": "2026-10-27T05:18:04.832Z",
+  "mainFailureStages": [
+    "[workbench-task] STARTING_FAILED"
+  ],
+  "mainFailureObservations": [
+    {
+      "observedAt": "2026-10-27T05:17:56.379Z",
+      "stage": "[workbench-task] STARTING_FAILED"
+    }
+  ]
+}

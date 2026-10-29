@@ -11,7 +11,7 @@ final class DesktopGenerationPreparationFixture {
     private DesktopGenerationPreparationFixture() { }
     static DesktopGenerationPreparationService service(EnterpriseStore store,TaskExecutionLimitService limits,AiJson json) {
         var beans=new DefaultListableBeanFactory();
-        beans.registerSingleton("nativeBindings",new NativeKeyBindingResolver(store,new NativeSubjectService(store,json,mock(NativeV1AdminAdapter.class))));
+        beans.registerSingleton("nativeBindings",new NativeKeyBindingResolver(store,new NativeSubjectService(store,json,mock(NativeV1AdminAdapter.class)),mock(org.dromara.web.enterprise.model.NativeModelPermissionEffectivenessService.class)));
         beans.registerSingleton("nativeOwnership",new GatewayCredentialOwnership(store,"internal-source-fixture","https://native.fixture.invalid","e".repeat(64)));
         return new DesktopGenerationPreparationService(store,limits,json,beans.getBeanProvider(NativeKeyBindingResolver.class),beans.getBeanProvider(GatewayCredentialOwnership.class));
     }

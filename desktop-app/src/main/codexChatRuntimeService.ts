@@ -55,7 +55,6 @@ import type {
   ThreadGoalSummary
 } from '../shared/codexIpcApi'
 import type { ThreadProjectAssignment } from '../shared/projects/projectTypes'
-import type { LocalGitTarget } from '../shared/localGitApi'
 import { selectUniqueLegacyCandidate } from '../shared/uniqueLegacyCandidate'
 import { extractVisibleUserRequest } from '../shared/userRequestEnvelope'
 import { readCodexMessageMetadata } from '../shared/codexMessageMetadata'
@@ -485,77 +484,6 @@ export class CodexChatRuntimeService {
         return undefined
       })
     return this.collaborationModeMasksPromise
-  }
-
-  async generateCommitMessage(input: {
-    target: LocalGitTarget
-    changeSummary: string
-  }): Promise<string> {
-    const modelList = await this.listModels()
-    const modelId = this.authorizedModels
-      ? await this.authorizedModels.requireSelectedModel()
-      : (this.selectedModelId ?? modelList.selectedModelId)
-    if (!modelId) throw new Error('No Codex model selected for commit message generation.')
-
-    const clientModel = await this.localModels?.resolveClientModel(modelId)
-    if (this.localModels && modelId.startsWith('local:') && !clientModel) {
-      throw new Error(`Unknown local model: ${modelId}`)
-    }
-    const executionTarget = await this.resolveCommitMessageExecutionTarget(input.target)
-    const messageId = `commit-message:${randomUUID()}`
-    const request: CodexChatRequest = {
-      chatId: messageId,
-      trigger: 'submit-message',
-      messageId,
-      messages: [
-        {
-          id: messageId,
-          role: 'user',
-          parts: [
-            {
-              type: 'text',
-              text: [
-                'Generate one concise Git commit subject for the following local changes.',
-                'Return only the subject line: no markdown, quotes, explanations, or tool calls.',
-                'Use imperative wording and keep it under 72 characters.',
-                '',
-                input.changeSummary
-              ].join('\n')
-            }
-          ]
-        }
-      ],
-      body: {
-        system:
-          'You generate a single Git commit subject from supplied change summaries. Do not use tools. Output only the subject line.'
-      }
-    }
-    const result = await this.runDriver({
-      request,
-      modelId: clientModel?.model_id ?? modelId,
-      abortSignal: new AbortController().signal,
-      clientModel,
-      executionTarget,
-      ephemeral: true,
-      approvalSettings: {
-        approvalPolicy: 'never',
-        approvalsReviewer: 'user',
-        sandbox: 'workspace-write',
-        sandboxPolicy: {}
-      }
-    })
-    let text = ''
-    let streamError: string | undefined
-
-    for await (const chunk of result.toUIMessageStream()) {
-      if (chunk.type === 'text-delta') text += chunk.delta
-      if (chunk.type === 'error') streamError = chunk.errorText
-    }
-
-    if (streamError) throw new Error(streamError)
-    const subject = text.replace(/\s+/gu, ' ').trim().slice(0, 72)
-    if (!subject) throw new Error('Commit message generation returned an empty response.')
-    return subject
   }
 
   async startChatStream(
@@ -1803,26 +1731,6 @@ export class CodexChatRuntimeService {
     }
     for (const alias of aliases) this.activeConversationRuns.set(alias, run)
     return run
-  }
-
-  private async resolveCommitMessageExecutionTarget(
-    target: LocalGitTarget
-  ): Promise<ConversationExecutionTarget> {
-    if (!this.projectService) {
-      throw new Error('Local project execution is unavailable for commit message generation.')
-    }
-    const resolved = await this.projectService.resolveExistingThreadTarget({
-      conversationId: target.conversationId,
-      threadId: target.threadId,
-      allowActiveProjectFallback: false
-    })
-    if (!resolved || resolved.hostId !== 'local' || !resolved.cwd) {
-      throw new Error('Local project execution is unavailable for this conversation.')
-    }
-    return {
-      cwd: resolved.cwd,
-      runtimeWorkspaceRoots: resolved.workspaceRoots
-    }
   }
 
   private async prepareClaimedFollowUp(request: CodexChatRequest): Promise<{

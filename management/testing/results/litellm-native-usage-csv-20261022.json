@@ -1,0 +1,153 @@
+{
+  "status": "PARTIAL",
+  "overallGoalComplete": false,
+  "incrementStatus": "PASS",
+  "task": "L22 signed same-query enterprise usage CSV export",
+  "asOf": "2026-10-22T14:01:50.806300+00:00",
+  "scope": "Explicit export of one already authorized enterprise overview response, including raw reference values and unknown/evidence gaps. No new native statistics, pricing or collection authority.",
+  "changedSourceSha256": {
+    "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/gateway/NativeUsageContracts.java": "f5b870de3dd9e52130538e9467cc8d3bcaaad6b068d60f22bcc906769bad6573",
+    "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/gateway/NativeUsageReadService.java": "1d5e156605e9a6dc0b33b86414612172b97f6e7da48a188717047d70756bfbcc",
+    "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/gateway/NativeUsageCsv.java": "8b8532c47fcf97e5cc5dc8544b8e0bd05f298fa4a42695f8b26f5f31ad27268e",
+    "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/gateway/NativeUsageExportService.java": "c00f491e7d393ce3729755971287d1e418b0c31d5e22c8a83ebd6aca46c11758",
+    "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/gateway/NativeUsageExportController.java": "5ccc11843d4c20f49abfaf20660c95154b77bac36ea743d33405d201e738550a",
+    "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/gateway/NativeUsageReadIT.java": "b4bf775b05ad5f2815a590e0fcc2279e11c43dc478a07d5bbb8ac2858f092ce7",
+    "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/gateway/NativeUsageCsvTest.java": "68161aa4dff29dfee2b82942fceeb265c2dd0211515b2966846fbc63220a4b74",
+    "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/gateway/NativeUsageExportControllerTest.java": "38e641d3d7d523a4e1d2a87101c1edf58da938a63481d2bf9f6146a045395497",
+    "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/NativeBaselineIT.java": "77820889439ba5523619b092787db4ed3aed912f62728086b47c1863865b740f",
+    "management/database/enterprise/migrations/V019__native_usage_exports.sql": "3842d54aeaf8d1df769e8552f1520158fdb647a855aa0854439e1112f2ed8f7a",
+    "management/frontend/src/api/enterprise/usage.ts": "7d4ec1eb57d80fee90ea96ade4848239cf1a53d14456da42e9a3ca6d724065a3",
+    "management/frontend/src/api/enterprise/usageTypes.ts": "12c0560602ded7d41bd4cf9fe9bc6bd9aad4f315ed37a15203e7d8419ab01e07",
+    "management/frontend/src/pages/admin/ai-overview/UsageExportControl.tsx": "f9371733e717691ec4b9b0bffe93ab5bc4152a56804a40063aec2b7fcfb46343",
+    "management/frontend/src/pages/admin/ai-overview/index.tsx": "0e74fcf7c8df4d9c6233a7d911f1c26ba246dfed2a284486e472b229964f89c7",
+    "management/frontend/tests/e2e/ai-usage-overview.spec.ts": "5d284ea3b909d8afe45394086ca875a7f5417922d5bdb254708354c2a7dc6c27",
+    "management/frontend/tests/fixtures/enterprise.ts": "f3d3698ee64cd46e7ecdaa68d59345c634163b4f63310fcf4e3b58a2c9a13e27"
+  },
+  "results": {
+    "javaUnit": {
+      "tests": 8,
+      "failures": 0,
+      "errors": 0,
+      "attempt": 4,
+      "scope": "Adapter4, read-controller1, CSV2 and export-controller1."
+    },
+    "postgres": {
+      "tests": 14,
+      "failures": 0,
+      "errors": 0,
+      "attempt": 4,
+      "scope": "Actual PG readonly/signature/idempotency/immutable-file/permission/expiry/purge integrations; native API, sessions and application expiry clock are explicit fixtures."
+    },
+    "migrationBaseline": {
+      "tests": 14,
+      "failures": 0,
+      "errors": 0,
+      "attempt": 1,
+      "scope": "Actual PG fresh V001-V019 and V018-to-V019 upgrade, intentional SQL failure rollback, reapply and old history preservation. V019 and this test class unchanged in final build; not rerun after later export-only fixes."
+    },
+    "chromium": {
+      "tests": 3,
+      "failures": 0,
+      "errors": 0,
+      "attempt": 2,
+      "scope": "Two actual Java HTTP/PG/Redis/production UI cases, one explicit nonempty statistics response-fixture case. Real POST completes then injected503 loses receipt; only original GET follows, actual backend JVM recreated, original page session downloads exact CSV, another Web origin404, modified snapshot409. No native gateway or provider configured."
+    },
+    "frontend": {
+      "oxlint": "PASS, invocation02 exit0",
+      "sourceTypeScript": "PASS, invocation02 exit0",
+      "testTypeScript": "PASS, invocation02 exit0",
+      "productionBuild": "PASS, invocation01; production sources and all built files unchanged in invocation02, only browser restart assertion added."
+    }
+  },
+  "covered": [
+    "Readonly GET signs exact server-produced View without database writes. Missing signing key disables only export. Existing CommandDigest HMAC key ring and purpose AI_USAGE_EXPORT_SNAPSHOT, no new secret source.",
+    "Signature binds exact response, original actor/authVersion/Web origin, organization version, full native business mapping and diagnostic pin. POST accepts only signed original body and no query override; modified or foreign snapshot rejected.",
+    "Snapshot UUID is immutable export ID; repeated same request returns original file and does not query native source again. Receipt loss exposes only original GET, never automatic repeat POST or new export.",
+    "Every metadata/download read rechecks live actor, original Web origin/authVersion and full current authority; unknown owner404, revoked401/403, changed scope409, expired410. Stable sorted authority digest survives actual JVM recreation.",
+    "Fixed CSV whitelist contains total plus day records, exact numeric strings, original range/asOf/evidence limitations. Unknown numeric fields empty, raw spend remains UNVERIFIED and CNY empty. BOM/CRLF, quoting/escaping and formula prefixes after whitespace/control/BOM are handled.",
+    "Generic hard limits10000rows/4MiB reject without truncation; current31day summary naturally exports at most32rows. Metadata IDs/source time/rows/expiry and both server/browser SHA256 checked, no auth token in URL, no-store/nosniff.",
+    "Immutable PG file expires at min(original asOf+24h, query-start civil earliest bound +90days). Unknown day boundary uses start00:00UTC minus14h; creation later cannot renew. Database denies update and unexpired delete; scheduled batch purge at most1000 each60s.",
+    "Application timestamp uses millisecond precision before signing, avoiding PG microsecond normalization mismatch. Query/account changes unmount export controls and discard late downloads.",
+    "Only V019 added; V001-V018 match the previous increment frozen sources. No Desktop, app-server, model execution, fee ledger, budget history, request body store or new event collector changes."
+  ],
+  "iterationsRetained": [
+    "Attempt01 passed8unit/13usagePG/14migration; attempt02 added and passed missing-signing-key integration. Attempt03 passed final14usagePG after normalizing source timestamp to milliseconds before PG storage.",
+    "Browser01 passed3, including real receipt-loss recovery/download. Review then identified process-dependent Map.of iteration in persisted authority digest; changed only digest serialization to sorted keys and added actual backend recreation before browser download. Backend04 and browser02 pass, previous successful evidence retained.",
+    "Initial frontend shell did not use errexit between static commands. Logs retained; lint and both TypeScript checks rerun individually with exit0 in invocation02. Production build was final successful initial command; rebuilt assets not claimed for later test-only edit."
+  ],
+  "boundaries": [
+    "Export preserves existing enterprise overview evidence only; unknown values and unverified currency/day boundary/usage presence remain unknown. No qualified CNY, Shanghai rebucketing, model-only counting, latency/TTFT or request drilldown supplied by this increment.",
+    "Same-query export does not establish statistics completeness or immutable native history. Watermark remains null. Current source cannot authorize historical person/department scope, so those exports are unavailable.",
+    "The90day rule is an application export cap, not evidence of native retention or guaranteed native data availability. Native date meaning remains UNVERIFIED.",
+    "Expiry integration uses explicit application Clock advance; purge separately seeds a row expired by actual PG clock. It is not a24hour wall-clock soak.",
+    "No actual LiteLLM API or supplier call this increment. Earlier actual daily API test remains separately recorded and is not counted again. Formal enterprise license/fees/budget and complete MF10/MF11/MF13/L22/L23 remain open.",
+    "Only selected tests ran, not full backend or Desktop suites. Final backend frozen sources match current except the later database README explanation; product code and migration match exactly."
+  ],
+  "binary": {
+    "path": "/Users/nallylin/Documents/code/dasCowork/management/backend/ruoyi-admin/target/ruoyi-admin.jar",
+    "size": 144250864,
+    "sha256": "da959b2b84752a4eb00cee665ec97d00237bdd9f2dd4e0af37f78437086e8978",
+    "asOf": "2026-10-22T13:56:39.707841+00:00"
+  },
+  "sourceVerification": {
+    "finalBackendArchive": "/tmp/litellm-a04-usage-csv-backend-attempt-04-20261022",
+    "laterDocumentOnlyChanges": [
+      "management/database/enterprise/README.md"
+    ],
+    "frozenV001ToV018Unchanged": true,
+    "frontendBuildReusedWithOnlyTestChange": true
+  },
+  "resourceAudit": "Ten exact backend Testcontainers IDs absent; browser labels a0432201/a0432202 empty across containers, networks and volumes. Limited to this increment.",
+  "cost": {
+    "supplierCalls": 0,
+    "addedCny": "0.00",
+    "cumulativeCapCny": "1.00",
+    "capReset": false
+  },
+  "evidence": [
+    {
+      "path": "/tmp/litellm-a04-usage-csv-before-20261022/manifest.json",
+      "sha256": "e8aa3570ca56d82245257677f96858e705978d4f9ea185b1b93608e20f3dc237",
+      "entries": 14
+    },
+    {
+      "path": "/tmp/litellm-a04-usage-csv-fixture-before-20261022/manifest.json",
+      "sha256": "0fc9e777e8feb80e3529a9f36a6d3840ffdd008e73c881651dfb6095685ad016",
+      "entries": 1
+    },
+    {
+      "path": "/tmp/litellm-a04-usage-csv-backend-attempt-01-20261022/manifest.json",
+      "sha256": "8b39f9f7d94383333cd4a30b3b9890aeb5481b70e66ba898d3e05d574202d030",
+      "entries": 471
+    },
+    {
+      "path": "/tmp/litellm-a04-usage-csv-backend-attempt-02-20261022/manifest.json",
+      "sha256": "e3e9fdf61f36647c2a06b34e24113ad4c35c65acc4d98990f493e4e977a7f504",
+      "entries": 461
+    },
+    {
+      "path": "/tmp/litellm-a04-usage-csv-backend-attempt-03-20261022/manifest.json",
+      "sha256": "7241a149120e72a0a314802b863ef8d5f1d7878bb2f2b37c9820619442bc8e50",
+      "entries": 469
+    },
+    {
+      "path": "/tmp/litellm-a04-usage-csv-backend-attempt-04-20261022/manifest.json",
+      "sha256": "2011fc968feae21b4bddd773c8786aef852738ba7b72509441934b662ae902a8",
+      "entries": 469
+    },
+    {
+      "path": "/tmp/litellm-a04-usage-csv-ui-attempt-01-20261022/manifest.json",
+      "sha256": "365e201a6ea46672db5faa531bc115c34c121f947b1508e8097707bdfb611ebb",
+      "entries": 552
+    },
+    {
+      "path": "/tmp/litellm-a04-usage-csv-ui-attempt-02-20261022/manifest.json",
+      "sha256": "746ed98a9c9fa1d57479e7fc7d669561aa5ae5fd6813c01e3c53691505514317",
+      "entries": 552
+    },
+    {
+      "path": "/tmp/litellm-a04-usage-csv-resource-audit-20261022-01.json",
+      "sha256": "fb09fa6000d9f361f73ebc146a8e13ac5162579684949be30e64a469d0467994"
+    }
+  ]
+}

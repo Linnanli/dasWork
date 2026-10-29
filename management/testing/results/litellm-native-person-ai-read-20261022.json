@@ -1,0 +1,215 @@
+{
+  "schemaVersion": 1,
+  "recordedAt": "2026-10-21T20:37:56.097288+00:00",
+  "status": "SCOPED_PERSON_MODEL_AND_CURRENT_BUDGET_READ_VERIFIED",
+  "overallPlanComplete": false,
+  "scope": "L20 / A03 当前有效模型与当前预算只读接线；历史用量及正式原生金额未关闭",
+  "behavior": {
+    "endpoint": "GET /enterprise/people/{id}/models",
+    "contractHeader": "X-Daswork-AI-Contract: LITELLM_NATIVE_V1",
+    "source": "Production ModelGrantPolicy D01 with current qualification; no parallel permission calculator",
+    "authority": "Current NORMAL Web management actor plus current scoped personnel read under instance lock",
+    "projection": [
+      "effective model IDs and names",
+      "masked authorization ancestry",
+      "policyEpoch",
+      "organizationVersion",
+      "asOf"
+    ],
+    "excluded": [
+      "denied catalog",
+      "other subjects grant sets",
+      "provider configuration",
+      "secrets"
+    ],
+    "budget": "Reuses existing NativeBudgetQueryService and unchanged extracted BudgetView; unverified currency/amount/source stays unknown",
+    "privacy": "Hidden ancestor ID/name/mode/version masked; department admin cannot read global employee spend",
+    "loss": "Either source confirming access/object loss clears entire detail and dialogs; identity generation/person key isolates prior payload",
+    "refresh": "Read-only; no native subject or AI operation created in real browser cases",
+    "usage": "NOT_INTEGRATED; never replaced by current budget or a fabricated zero"
+  },
+  "validation": {
+    "java": {
+      "exitCode": 0,
+      "unitTests": 1,
+      "postgresIntegrationTests": 31,
+      "classes": {
+        "PersonModelControllerTest": 1,
+        "ModelGrantIT": 10,
+        "NativeBudgetQueryIT": 21
+      },
+      "xmlReports": {
+        "management/backend/ruoyi-admin/target/surefire-reports/TEST-org.dromara.web.enterprise.model.PersonModelControllerTest.xml": {
+          "tests": 1,
+          "sha256": "0a7dce5f22d794ed75514a304d5c134f2b886ea3bc10beee9cfea55ffc329c2b"
+        },
+        "management/backend/ruoyi-admin/target/failsafe-reports/TEST-org.dromara.web.enterprise.model.ModelGrantIT.xml": {
+          "tests": 10,
+          "sha256": "6d9094fe678be29537a0e0235e62f4810c526fa2d55cdf5a457f51828f3fa709"
+        },
+        "management/backend/ruoyi-admin/target/failsafe-reports/TEST-org.dromara.web.enterprise.gateway.NativeBudgetQueryIT.xml": {
+          "tests": 21,
+          "sha256": "a1184bcb1d710b176bed6bb03142a79b5ca12d834486db51769bced29ed2b96a"
+        }
+      }
+    },
+    "browser": {
+      "firstAttempt": {
+        "exitCode": 1,
+        "tests": 16,
+        "passed": 15,
+        "failed": 1
+      },
+      "targetedRetry": {
+        "exitCode": 0,
+        "tests": 1,
+        "passed": 1
+      },
+      "uniqueCasesUltimatelyPassed": 16,
+      "files": [
+        "tests/e2e/person-ai-read.spec.ts",
+        "tests/e2e/ai-native-budget-read.spec.ts",
+        "tests/e2e/user-management.spec.ts"
+      ],
+      "realBackend": "Current Java JAR, real isolated PG/Redis and current production frontend build; actual empty effective result, missing native budget source, scoped ancestry and move-after-read clearing",
+      "fixtures": "Qualified model display and synthetic 503/403/wrong-person responses are explicit UI fixtures; positive D01 tests use an explicit local qualification fixture",
+      "notClaimed": "No actual qualified domestic model, native budget amount, supplier request or employee end-to-end success"
+    },
+    "applicationTypecheck": {
+      "command": "./node_modules/.bin/tsc --noEmit",
+      "exitCode": 0
+    },
+    "testTypecheck": {
+      "command": "./node_modules/.bin/tsc -p tests/tsconfig.json",
+      "exitCode": 0
+    },
+    "changedFileOxlint": {
+      "exitCode": 0
+    },
+    "productionBuild": {
+      "exitCode": 0,
+      "log": "/tmp/litellm-a04-person-ai-web-build-verified.log"
+    },
+    "desktopAndClient": "Not rerun; no code changes in these layers in this delivery"
+  },
+  "earlierFailures": [
+    {
+      "kind": "STALE_TEST_FIXTURE",
+      "detail": "Budget query fixture expected 14 migrations but existing V015 made 15; only test count synchronized, final 21 tests passed"
+    },
+    {
+      "kind": "TEST_TYPE_IMPORT",
+      "detail": "NodeNext test type import reached runtime API; separated public person model types, final application and test typechecks passed"
+    },
+    {
+      "kind": "BROWSER_SELECTOR",
+      "detail": "Exact accessible button name missed reload icon; scoped icon-compatible selector fixed, failed case alone rerun successfully; production code unchanged by selector repair"
+    }
+  ],
+  "unverified": [
+    "A03 historical authorized usage",
+    "Actual qualified domestic model and verified CNY budget amounts",
+    "CNY/cost and full serving fleet sources",
+    "Check -> qualification -> activation -> same employee request full chain",
+    "Formal licensed multi-level enterprise budget acceptance"
+  ],
+  "paidValidation": {
+    "additionalModelCalls": 0,
+    "additionalCostCny": "0",
+    "historicalCumulativeCapCny": "1.00",
+    "historicalTotalNotRecomputedOrReset": true
+  },
+  "cleanup": {
+    "javaContainerIds": [
+      "0111ff41144fd49eebfbb05ecc5781da23067ef374500b55a89b9260d160ad12",
+      "1e2193fcba72f44d1b6321e0462b42f74ed9292fe10504996858817ce52a5d67",
+      "2d94759e75ae5fb035c597a605d3bfaea33b6f4430a1c0f8926164ab2d27b59f",
+      "3d7b02f622ee25955b9829b85d1f8448ac2c6450447270a15d720ab2deaa58bb",
+      "56c26e50d710fb173ab272e0a820babf44bc7387019c8fe4e66f39910b17a7be",
+      "69eb5ca6ce93b1ef3cff3b21b6835c276fa2649d1bc6b84146178bca559929fe",
+      "6b532a3938436ea614a9ee828b72e796c222259c1a0ee81cf8d47c41298b4d59",
+      "91ba2849f4e898bf2e006171371369f535636de79878394dddc64c3e781f9444"
+    ],
+    "javaRemaining": [],
+    "browserProjects": {
+      "daswork-test-635ed9b6": {
+        "containers": [],
+        "volumes": [],
+        "networks": [],
+        "images": []
+      },
+      "daswork-test-c46b9ac8": {
+        "containers": [],
+        "volumes": [],
+        "networks": [],
+        "images": []
+      },
+      "daswork-test-b72717d4": {
+        "containers": [],
+        "volumes": [],
+        "networks": [],
+        "images": []
+      }
+    },
+    "status": "ALL_TRACKED_TEST_RESOURCES_REMOVED"
+  },
+  "artifacts": {
+    "backendJarSha256": "54c3502ab831986131d104c450a3e3c0fcef42c1b15b474f688fbc9cc2116450",
+    "frontendIndexSha256": "5a93908fcbf80cc27b0633d4a1c148990f117ffb84ad0fd1812fa320b63ec29f"
+  },
+  "sourceSha256": {
+    "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/model/PersonModelContracts.java": "78a2318b339c6af8d33cefbc43de92428888b67781f6666f10754967cf4ff889",
+    "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/model/PersonModelQueryService.java": "91b05dcd5906d914a720983f16cd70fb48fa3ff8f0b53340f36ba7f96806ca6b",
+    "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/model/PersonModelController.java": "016650150a8091ff14a5acbfe0e6fdfe3dc821d18814d4198c5d069bbfc6826d",
+    "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/EnterpriseOrganizationService.java": "fd7936bd221830b8f90420e5b346fc751f91113b980d33f36d8ad89407370a3b",
+    "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/model/ModelGrantPolicy.java": "b038513ec80127354e32a82d40a9e836b4c5204bdda86a5c73c51f6da3f11f44",
+    "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/gateway/NativeBudgetQueryService.java": "d9336664b74ad5a6cc5bec8b12d828f44dad0246c2b9229024bfadba10e534ff",
+    "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/model/PersonModelControllerTest.java": "872f80b7309794f3eaa33be5e5828ffe35dd330ca1e065115f959d095df56abf",
+    "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/model/ModelGrantIT.java": "9ae43adb9fa81d6ad99d382f70ca70eb67290355e2a83dbac351793c5b77d79e",
+    "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/gateway/NativeBudgetQueryIT.java": "c438bc2681e50fc57a08864f5c211b927f54cd64baa99119739aa8004dbc29a9",
+    "management/frontend/src/api/enterprise/personModels.ts": "e965b0e8412d0ba9c96a93a19bec054db8b255c9f490817066f9c06e90558f33",
+    "management/frontend/src/api/enterprise/personModelTypes.ts": "89aa87dd83ede31b97c25fa91d12a8cd1a811b83b6b16397a150b9f808a6dd9b",
+    "management/frontend/src/api/enterprise/index.ts": "4937c917333717c45154d157633ee05331c4f522eaf1078b57b2ad5a8cdd760b",
+    "management/frontend/src/pages/system/user/detail.tsx": "c1259c143ec376264c0a9173e3708bc55fbfe18518c9c48876eac3465e4120ef",
+    "management/frontend/src/pages/system/user/PersonAiPanel.tsx": "f165211ccdfc3c500faf40f41eac6de873671fa7360eb260e9ad0343bc7d6dff",
+    "management/frontend/src/pages/admin/budgets/index.tsx": "6f4ae217d9eb102ec108dbf86dc2199d183c72613e902fbe9493e17625e9c05e",
+    "management/frontend/src/pages/admin/budgets/BudgetView.tsx": "39991f16122cdf1e6034c719f28b155bdd11624a436a40b09c3a4117b4d2ca13",
+    "management/frontend/tests/e2e/person-ai-read.spec.ts": "8d78a0af12130a43e0c6c77c7af9dc74fd3d0c1ac06472aec2866e37b65ee012",
+    "docs/specs/litellm-a04-implementation-plan.md": "87de4583353d0eda59e613731639207584c1f79908a34027e57399b621e6a2ee",
+    "docs/specs/litellm-a04-development-20261022.md": "1fce20a7229cafac70a8dc176b8a2de9235b02d74ad24d9faa89dcfe97a7b10d",
+    "docs/specs/litellm-management-frontend-design.md": "01b8c49947eb4b224c59d030901e156603b406c7362199a9d7a7600f7f163c5d",
+    "management/testing/README.md": "2dd32ee27effa6c045dc5b8581ff279c2a3a0850869f54f4c73d1c7ccf0e680c"
+  },
+  "logSha256": {
+    "/tmp/litellm-a04-person-ai-java.log": "e1559dbd4c8ef84d179d110e6b8c8a82f48611b64cc6bbd6952e9d90ee795d11",
+    "/tmp/litellm-a04-person-ai-java-final.log": "bd0b1bf4a57c1bf2230463d9a09c92352fe12e60f8b9ab7d535dd25e32171850",
+    "/tmp/litellm-a04-person-ai-browser.log": "1cb4bf30dbccc1c03222245cd9866332fa4d12245d9f7036de509a74d7cb4e2f",
+    "/tmp/litellm-a04-person-ai-browser-retry.log": "957cccb695d1c06fbd6ff971f5d98e297dd91562f55d5da5abe981a83a579c84",
+    "/tmp/litellm-a04-person-ai-browser-first-failure.md": "6bfc87d3e985f9e1c3c9161bb9e3ed2388e839fbe502ebe2a020e3e0a3cfae13",
+    "/tmp/litellm-a04-person-ai-web-build-verified.log": "e411a4ec2e63c9f56247f2e67e2949809a2b734e976f67c97be12393f2c1d978",
+    "/tmp/litellm-a04-person-ai-cleanup.json": "8f37f491624b2d310c8bad0bcbf2d3f9a8851b0181499cdd11c04c69b0deb1a4"
+  },
+  "frozenMigrationSha256": {
+    "management/database/enterprise/migrations/V001__upstream_schema.sql": "270c2c74d0d4baee2907a7a0c58a07fba1f49bc39f6be69b7819d188b8d83459",
+    "management/database/enterprise/migrations/V002__enterprise_contract.sql": "b9bfafb56f7785b2161a16ed630a465d5a1218ba6423f51580ca35fecb318396",
+    "management/database/enterprise/migrations/V003__recovery_credentials.sql": "c1d3ca70168d9ae9c9ac8626d27e775fd9c25801fa6901317e8713a9c69f822e",
+    "management/database/enterprise/migrations/V004__restore_template_menus.sql": "acff505ff0de824ad69e3aa7e10625c5e291e15b8d1edd9792225eb248ab4f51",
+    "management/database/enterprise/migrations/V005__template_parity_and_row_import.sql": "a2a69951bb52abc5b3f68cb2faf7d22ba01b4dc2647a846cd67ede142ce5c8ae",
+    "management/database/enterprise/migrations/V006__row_import_command_claim.sql": "3ae0adceef11eeb2001561fdb2be16d3729d70e2e422b0da11cab2c7e2334559",
+    "management/database/enterprise/migrations/V007__enterprise_root_department.sql": "2f152036b58a3aa06c10dfcb13ec65723d6f0efa8f60ea9ea5efdfb55f2d78ba",
+    "management/database/enterprise/migrations/V008__command_digest_metadata.sql": "5f049fcb61fcd92b366a1d9aff8a76365f1a269966fb8d23661984eb87cc6437",
+    "management/database/enterprise/migrations/V009__litellm_native_baseline.sql": "795d2c11b604c8944b7c5a47b1a6536f44848a1dddb97267b5c362e680dbeea1",
+    "management/database/enterprise/migrations/V010__native_diagnostic_worker_cleanup.sql": "f1b0a0ac816c57f60e04de784cbccaf1e05098c149d36bccff772a2891208ab6",
+    "management/database/enterprise/migrations/V011__native_diagnostic_results.sql": "5c175b86811dcb26a5c1a9a395f1e41fae3abc80b31e21e1d071797a8994d3be",
+    "management/database/enterprise/migrations/V012__native_model_activation.sql": "29c9777acb64ca083c644b77d96035bc8320f46817e7c28a4b69e80d965d53ae",
+    "management/database/enterprise/migrations/V013__native_check_business_binding.sql": "d94551c9de2b0b0ad0bd8c4f05805ae848026fde177150d631e147e503a670ce",
+    "management/database/enterprise/migrations/V014__native_diagnostic_readiness.sql": "90ae0ae85afa3117cd350a68cc1da1676b8deb27a3f202e6cc6d9b56dbaad269",
+    "management/database/enterprise/migrations/V015__native_diagnostic_fee_observations.sql": "6ee4f841e9328ef343cff0f44f32efe138248f1ff078154f92071daf1e04496e"
+  },
+  "guards": {
+    "newMigrations": false,
+    "appServerDiffEmpty": true,
+    "deployed": false,
+    "stagedOrCommitted": false
+  }
+}

@@ -41,6 +41,7 @@ import { joinedReasons, providerStates, reasonText } from './labels';
 import ModelDetail from './ModelDetail';
 import ModelEditor, { type ModelEditMode } from './ModelEditor';
 import NativeFleetStatus from './NativeFleetStatus';
+import NativePermissionSyncStatus from './NativePermissionSyncStatus';
 import OperationDetail from './OperationDetail';
 import ProviderDetail from './ProviderDetail';
 import ProviderEditor, { type ProviderEditMode } from './ProviderEditor';
@@ -197,6 +198,12 @@ function GrantPanel({
           <Button style={{ marginTop: 16 }} onClick={() => setEditing(true)}>
             编辑授权
           </Button>
+          <NativePermissionSyncStatus
+            key={`${subjectType}:${subjectId}`}
+            subjectType={subjectType}
+            subjectId={value.subjectId}
+            grantVersion={`${value.version}:${value.policyEpoch}:${value.organizationVersion}`}
+          />
           <Typography.Title level={5}>逐模型拒绝及来源</Typography.Title>
           {value.denied.map(item => (
             <Typography.Paragraph key={item.modelId}>
@@ -499,7 +506,7 @@ function AiModelsContent() {
                       新增模型
                     </Button>
                     <Button disabled={unavailable} onClick={() => setDefaultEdit(true)}>
-                      清除企业默认
+                      设置企业默认
                     </Button>
                   </>
                 )}

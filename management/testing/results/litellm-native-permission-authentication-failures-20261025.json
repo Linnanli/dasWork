@@ -1,0 +1,787 @@
+{
+  "schemaVersion": 1,
+  "date": "2026-10-25",
+  "fullPlanCompleted": false,
+  "frozenInputs": 2736,
+  "priorFailedRound": {
+    "archive": "/tmp/litellm-permission-failure-r1-20261025",
+    "status": "FAILED_TEST_COMPILATION",
+    "fix": "Explicit TeamObserved Mockito matcher; only test source changed."
+  },
+  "identity": {
+    "enterpriseClasses": 733,
+    "changedProductionClasses": [
+      "management/backend/ruoyi-admin/target/classes/org/dromara/web/enterprise/model/NativeModelPermissionEffectivenessService$1.class",
+      "management/backend/ruoyi-admin/target/classes/org/dromara/web/enterprise/model/NativeModelPermissionEffectivenessService$Attempt.class",
+      "management/backend/ruoyi-admin/target/classes/org/dromara/web/enterprise/model/NativeModelPermissionEffectivenessService.class",
+      "management/backend/ruoyi-admin/target/classes/org/dromara/web/enterprise/model/NativeModelPermissionFailureReadController.class",
+      "management/backend/ruoyi-admin/target/classes/org/dromara/web/enterprise/model/NativeModelPermissionFailureReadService$Failure.class",
+      "management/backend/ruoyi-admin/target/classes/org/dromara/web/enterprise/model/NativeModelPermissionFailureReadService$View.class",
+      "management/backend/ruoyi-admin/target/classes/org/dromara/web/enterprise/model/NativeModelPermissionFailureReadService.class"
+    ],
+    "jarClassMismatch": [],
+    "jarSha256": "194ebb2e96bd564ea3156edc79f3a0ae7a2aa3407a22d27b3d0be03e4909aeec",
+    "existingMigrations": 37,
+    "existingMigrationChanges": [],
+    "changedProductionClassesBetweenR2AndR3": [],
+    "sameJarBetweenR2AndR3": true,
+    "frontendDistChangesBetweenR2AndR3": []
+  },
+  "scope": "V038 immutable per-attempt authentication failure stage/time, production observer and administrator read-only history API/page. Four injected failure phases through PG and signed ingress fixtures; actual HTTPS native employee cleanup regression is separately retained.",
+  "boundaries": [
+    "Failure provenance covers authentication object reading/matching, ingress reading and publishing source checks. Team management write/original ACK failure provenance remains open.",
+    "Historical UNKNOWN attempts are not backfilled. Failure history is distinct from current effectiveness, qualification or execution authority.",
+    "PF01/PF02 full deployment/candidate/restart/capacity and original sender unavailable recovery remain open. PF03/PF04 not implemented by this change.",
+    "Formal license/CNY, supplier actual charging and remaining L01-L23 require their own evidence."
+  ],
+  "supplierCalls": 0,
+  "supplierCostIncrementCny": "0.00",
+  "supplierCumulativeCapCny": "1.00",
+  "recordedAt": "2026-10-25T12:04:49.707656+00:00",
+  "status": "PASS",
+  "archive": "/tmp/litellm-permission-failure-r3-20261025",
+  "sourceManifest": "/tmp/litellm-permission-failure-r3-20261025/source-sha256.json",
+  "sourceArchive": "/tmp/litellm-permission-failure-r3-20261025/sources",
+  "sourceChangesDuringEachRun": {
+    "R2": [],
+    "R3": []
+  },
+  "testOnlyChangesFromR2": [
+    "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/gateway/NativeExecutionCredentialIT.java"
+  ],
+  "java": {
+    "finalDistinctCases": {
+      "tests": 120,
+      "passed": 120,
+      "failures": 0,
+      "skipped": 0
+    },
+    "singleFullSuiteBuildPassed": false,
+    "R2": {
+      "archive": "/tmp/litellm-permission-failure-r2-20261025",
+      "status": "FAIL",
+      "totals": {
+        "tests": 120,
+        "failures": 1,
+        "errors": 0,
+        "skipped": 0
+      },
+      "buildSuccess": false,
+      "suites": [
+        {
+          "name": "org.dromara.web.enterprise.model.NativeModelPermissionFailureReadControllerTest",
+          "tests": 1,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0,
+          "cases": [
+            {
+              "name": "historyRequiresCurrentAdministratorOneContractAndOnlyPagination",
+              "status": "PASS"
+            }
+          ]
+        },
+        {
+          "name": "org.dromara.web.enterprise.model.NativeModelPermissionProjectionTest",
+          "tests": 7,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0,
+          "cases": [
+            {
+              "name": "mixedSourceVersionsAndDuplicateSubjectsCannotBecomeOneBatch",
+              "status": "PASS"
+            },
+            {
+              "name": "disabledOrUnqualifiedModelCannotAppearEvenWhenAllGrantsAllowIt",
+              "status": "PASS"
+            },
+            {
+              "name": "departmentProjectionUsesEveryAncestorAndEmployeeRestrictionRemainsSeparate",
+              "status": "PASS"
+            },
+            {
+              "name": "aKeyRemainsBoundToExactlyItsSelectedModelAndPriceRevision",
+              "status": "PASS"
+            },
+            {
+              "name": "departmentMoveAndAccountDisableRecomputeTheAffectedEmployee",
+              "status": "PASS"
+            },
+            {
+              "name": "emptyExplicitScopeBlocksAllDescendantsAndInheritanceAddsNoRestriction",
+              "status": "PASS"
+            },
+            {
+              "name": "missingOrAmbiguousBindingsPreventPublishingAnIncompleteProjection",
+              "status": "PASS"
+            }
+          ]
+        },
+        {
+          "name": "org.dromara.web.enterprise.model.NativeModelPermissionReadControllerTest",
+          "tests": 2,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0,
+          "cases": [
+            {
+              "name": "readRequiresOneExplicitContractAndRejectsFiltersAndWrites",
+              "status": "PASS"
+            },
+            {
+              "name": "currentAdministratorIdentityIsRequiredBeforeReading",
+              "status": "PASS"
+            }
+          ]
+        },
+        {
+          "name": "org.dromara.web.enterprise.NativeBaselineIT",
+          "tests": 33,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0,
+          "cases": [
+            {
+              "name": "pendingRequestBarrierUpgradeRollsBackAndRetainsPriorHistory",
+              "status": "PASS"
+            },
+            {
+              "name": "usageExportUpgradeRollsBackAndPreservesPreviousMigrationHistory",
+              "status": "PASS"
+            },
+            {
+              "name": "incompatibleHistoriesAreRejectedWithoutDdlOrDataChanges",
+              "status": "PASS"
+            },
+            {
+              "name": "workerCleanupUpgradePreservesBaselineAndRollsBackAsOneMigration",
+              "status": "PASS"
+            },
+            {
+              "name": "resultUpgradePreservesHistoryAndRollsBackAsOneMigration",
+              "status": "PASS"
+            },
+            {
+              "name": "reportBindingUpgradePreservesHistoricalUnknownAndRollsBackAsOneMigration",
+              "status": "PASS"
+            },
+            {
+              "name": "lateBaselineFailureRollsBackEveryNativeObjectAndCanRetry",
+              "status": "PASS"
+            },
+            {
+              "name": "nativeFeeUpgradePreservesHistoryAndFailureRollsBackCompletely",
+              "status": "PASS"
+            },
+            {
+              "name": "anUnversionedExistingDatabaseIsRejectedWithoutCreatingHistory",
+              "status": "PASS"
+            },
+            {
+              "name": "activationUpgradePreservesHistoryAndRollsBackAsOneMigration",
+              "status": "PASS"
+            },
+            {
+              "name": "credentialReplacementUpgradeRollsBackAndRetainsEveryPreviousMigration",
+              "status": "PASS"
+            },
+            {
+              "name": "credentialCleanupRetryUpgradeIsAtomicAndDoesNotChangeAuthorizationFunctions",
+              "status": "PASS"
+            },
+            {
+              "name": "preparedAuthorizationPlannerUpgradeRollsBackWithoutChangingFunctionBodies",
+              "status": "PASS"
+            },
+            {
+              "name": "nativeAdoptionUpgradeRollsBackFunctionsAndKeepsPriorHistory",
+              "status": "PASS"
+            },
+            {
+              "name": "replacementDeliveryUpgradeRollsBackAllGuardsAndKeepsPriorHistory",
+              "status": "PASS"
+            },
+            {
+              "name": "permissionFailureUpgradeIsAtomicAndPreservesAuthenticationAndAuthority",
+              "status": "PASS"
+            },
+            {
+              "name": "readinessUpgradePreservesHistoryAndFailureRollsBackCompletely",
+              "status": "PASS"
+            },
+            {
+              "name": "permissionProjectionUpgradePreservesExistingAuthorityAndRollsBackAsOneMigration",
+              "status": "PASS"
+            },
+            {
+              "name": "claimedCandidateExpiryUpgradeRollsBackFunctionsAndKeepsStrictControlSource",
+              "status": "PASS"
+            },
+            {
+              "name": "replacementCleanupUpgradeRollsBackSourceAndRestoresOriginalGuard",
+              "status": "PASS"
+            },
+            {
+              "name": "authenticatedObservationUpgradeRollsBackAllObjectsAndKeepsPriorHistory",
+              "status": "PASS"
+            },
+            {
+              "name": "permissionRevocationUpgradePreservesExistingFunctionsAndRollsBackAsOneMigration",
+              "status": "PASS"
+            },
+            {
+              "name": "signedReplacementUpgradeRollsBackNamespaceAndKeepsPriorHistory",
+              "status": "PASS"
+            },
+            {
+              "name": "teamPermissionSyncUpgradePreservesExistingFunctionsAndRollsBackAsOneMigration",
+              "status": "PASS"
+            },
+            {
+              "name": "credentialSuccessorUpgradeIsAtomicAndPreservesOriginalHistories",
+              "status": "PASS"
+            },
+            {
+              "name": "directIngressUpgradePreservesHistoryAndFailureRollsBackCompletely",
+              "status": "PASS"
+            },
+            {
+              "name": "teamPermissionProcessUpgradePreservesHistoryAndExistingFunctions",
+              "status": "PASS"
+            },
+            {
+              "name": "nativeCostSourceUpgradePreservesHistoryAndFailureRollsBackCompletely",
+              "status": "PASS"
+            },
+            {
+              "name": "permissionAuthenticationUpgradeRollsBackNewEvidenceWithoutChangingOriginalAuthority",
+              "status": "PASS"
+            },
+            {
+              "name": "permissionReaderUpgradePreservesOriginalGuardsAndRollsBackCompletely",
+              "status": "PASS"
+            },
+            {
+              "name": "freshInstallIsRepeatableAndCreatesNoExecutionAuthority",
+              "status": "PASS"
+            },
+            {
+              "name": "rollbackUpgradePreservesHistoryAndRestoresTheOriginalGuardAfterFailure",
+              "status": "PASS"
+            },
+            {
+              "name": "permissionEligibilityUpgradePreservesUnknownHistoryAndRollsBackCompletely",
+              "status": "PASS"
+            }
+          ]
+        },
+        {
+          "name": "org.dromara.web.enterprise.gateway.NativeExecutionCredentialIT",
+          "tests": 77,
+          "failures": 1,
+          "errors": 0,
+          "skipped": 0,
+          "cases": [
+            {
+              "name": "permissionCalculationRevokesAnOldBudgetPathEvenWhenTheModelRemainsAllowed",
+              "status": "PASS"
+            },
+            {
+              "name": "movementDuringNativeSendCannotActivateAndCleanupUsesOriginalFrozenBinding",
+              "status": "PASS"
+            },
+            {
+              "name": "permissionRevocationDuringCreateRetainsOriginalLateNativeKeyForCleanup",
+              "status": "PASS"
+            },
+            {
+              "name": "incompleteActiveNativeTupleIsRejectedAtTheSchemaBoundary",
+              "status": "PASS"
+            },
+            {
+              "name": "revokedNativeCredentialUsesOriginalAdapterEvenWithNoCurrentResolver",
+              "status": "PASS"
+            },
+            {
+              "name": "stableIntentFreezesTrustedUserFullAncestryAndNativePriceRoute",
+              "status": "PASS"
+            },
+            {
+              "name": "permissionSyncDatabaseRejectsRewrittenIntentResendAndFalseMatchedObservation",
+              "status": "PASS"
+            },
+            {
+              "name": "permissionSyncObsoleteUnsentPlanAndChangedChannelNeverAcquireWriteAuthority",
+              "status": "PASS"
+            },
+            {
+              "name": "nativeMappingCannotFallBackToLegacyWhenResolverOrSubjectsMissing",
+              "status": "PASS"
+            },
+            {
+              "name": "permissionSyncLostWriteReplySurvivesServiceReconstructionWithoutAnotherPost",
+              "status": "PASS"
+            },
+            {
+              "name": "permissionQualificationLossRollsBackWithRevocationFailureThenResumesWithoutAnotherEvent",
+              "status": "PASS"
+            },
+            {
+              "name": "permissionEffectivenessMissingEvidenceRefusesIssueWithoutNativeCallsButKeepsMappingDiagnostics",
+              "status": "PASS"
+            },
+            {
+              "name": "permissionEffectivenessFailureHistoryRetainsOriginalPhaseAndTimesWithoutLeakingOrRetrying(String)[1]",
+              "status": "PASS"
+            },
+            {
+              "name": "permissionEffectivenessFailureHistoryRetainsOriginalPhaseAndTimesWithoutLeakingOrRetrying(String)[2]",
+              "status": "PASS"
+            },
+            {
+              "name": "permissionEffectivenessFailureHistoryRetainsOriginalPhaseAndTimesWithoutLeakingOrRetrying(String)[3]",
+              "status": "PASS"
+            },
+            {
+              "name": "permissionEffectivenessFailureHistoryRetainsOriginalPhaseAndTimesWithoutLeakingOrRetrying(String)[4]",
+              "status": "PASS"
+            },
+            {
+              "name": "webTaskKeyCurrentMappingAndD01RemainSeparateFromHistoricalNativeKeyAndExecutionAuthority",
+              "status": "PASS"
+            },
+            {
+              "name": "permissionSyncRecoveredOriginalProcessSuccessAllowsNewVersionWithoutRepeatingOldPost",
+              "status": "PASS"
+            },
+            {
+              "name": "permissionSyncLateObserverCannotReleaseOrRewriteAnotherWorkersClaim",
+              "status": "PASS"
+            },
+            {
+              "name": "permissionRecalculationPreservesAnAllowedKeyAcrossUnrelatedEpochChanges",
+              "status": "PASS"
+            },
+            {
+              "name": "permissionSyncPlansCurrentMappingsAndWritesOnlyOnceOutsidePg",
+              "status": "PASS"
+            },
+            {
+              "name": "permissionSyncUnavailableRecoveryCapabilityDoesNotPermanentlyClaimOrUseLegacyWrite",
+              "status": "PASS"
+            },
+            {
+              "name": "permissionSyncCurrentReaderCannotReplaceUnknownOriginalSenderOrMintAcknowledgement",
+              "status": "PASS"
+            },
+            {
+              "name": "permissionStatusKeyCleanupKeepsEarlierBatchAndSeparatesUnsentTerminationFromDeletion",
+              "status": "PASS"
+            },
+            {
+              "name": "permissionSyncFailedProcessReadClearsItsHistoricalReaderWithoutChangingOriginalAck",
+              "status": "PASS"
+            },
+            {
+              "name": "organizationVersionMismatchBeforeSendLeavesOriginalIntentUnsent",
+              "status": "PASS"
+            },
+            {
+              "name": "webOriginalRequestLogUsesCommittedOwnerOutsidePgAndNeverInfersZeroOrBusinessSuccess",
+              "status": "PASS"
+            },
+            {
+              "name": "permissionSyncConcurrentWorkersShareOnePostAndSchedulerFailureDoesNotLoseIntent",
+              "status": "PASS"
+            },
+            {
+              "name": "movementAfterGetDelConsumesOnceButNeverCallsRecipient",
+              "status": "PASS"
+            },
+            {
+              "name": "permissionStatusAcknowledgedMatchedReadsStillDoNotConfirmFleetOrRetryWrites",
+              "status": "PASS"
+            },
+            {
+              "name": "sqlCannotIssueLegacyKeyForCurrentNativePrice",
+              "status": "PASS"
+            },
+            {
+              "name": "permissionSyncUnknownOriginalResultNeverChangesItsPersistedProcessOrAcknowledgesReadback",
+              "status": "FAIL"
+            },
+            {
+              "name": "permissionEffectivenessProbeMismatchIsPersistedUnknownWithoutRewritingTeamOrIssuingKey",
+              "status": "PASS"
+            },
+            {
+              "name": "originalNativeKeyCleanupStillRunsAfterGatewayCertificateRevocation",
+              "status": "PASS"
+            },
+            {
+              "name": "permissionSyncEmptyAndRemovedDepartmentNeverPublishesUnrestrictedModels",
+              "status": "PASS"
+            },
+            {
+              "name": "permissionRevocationFailureRollsBackDesiredBatchReceiptAndAllKeyChanges",
+              "status": "PASS"
+            },
+            {
+              "name": "permissionSyncUnchangedProjectionReadsCurrentNativeStateWithoutAnotherPost",
+              "status": "PASS"
+            },
+            {
+              "name": "policyEpochChangeBeforeSendLeavesOriginalIntentUnsent",
+              "status": "PASS"
+            },
+            {
+              "name": "permissionQualificationExpiryWithoutAnEventRevokesTheOriginalKeyAndRecoveryNeverRevivesIt",
+              "status": "PASS"
+            },
+            {
+              "name": "permissionSyncUnknownOriginalCannotBeRetriedOrSupersededByMatchingReadback",
+              "status": "PASS"
+            },
+            {
+              "name": "permissionStatusMissingProjectionDoesNotCalculateOrContactNativeServices",
+              "status": "PASS"
+            },
+            {
+              "name": "nativeBaselineRepeatPreservesUnsentOwnerWithoutInventingReadiness",
+              "status": "PASS"
+            },
+            {
+              "name": "sqlCommitRecheckRejectsOwnershipChangeAndRetainsUnsentOriginal",
+              "status": "PASS"
+            },
+            {
+              "name": "permissionEffectivenessCurrentBatchAndActualIngressMustStillMatchAtUse",
+              "status": "PASS"
+            },
+            {
+              "name": "employeeDenyRevokesWarmClaimedAndPendingNativeKeysWithoutBlockingTheSharedTeam",
+              "status": "PASS"
+            },
+            {
+              "name": "permissionEffectivenessBeforeCommitFailureRollsBackIntentAndLeavesOriginalCleanupAvailable",
+              "status": "PASS"
+            },
+            {
+              "name": "movementBeforeClaimDoesNotConsumeOrExposeTemporaryMaterial",
+              "status": "PASS"
+            },
+            {
+              "name": "missingNativeAdapterCannotConsumeTheOriginalSendOpportunity",
+              "status": "PASS"
+            },
+            {
+              "name": "permissionCalculationRevokesClaimedKeyWithoutRequiringItsOldSessionForCleanup",
+              "status": "PASS"
+            },
+            {
+              "name": "recoveryCredentialCannotBecomeNativeKeyAuthority",
+              "status": "PASS"
+            },
+            {
+              "name": "permissionStatusStaleProjectionRetainsOriginalVersionUntilNewCalculation",
+              "status": "PASS"
+            },
+            {
+              "name": "permissionStatusRequiresCurrentWebAdministratorAndStrictExistingSubject",
+              "status": "PASS"
+            },
+            {
+              "name": "credentialAuthenticationDenialBlocksOtherUnsentIntentsAndNewNativeAliases",
+              "status": "PASS"
+            },
+            {
+              "name": "cancelledProviderSourceCannotIssueAnotherExecutionKey",
+              "status": "PASS"
+            },
+            {
+              "name": "permissionStatusCurrentSourceIsNotNativeWriteOrFleetEffectiveness",
+              "status": "PASS"
+            },
+            {
+              "name": "immutableSnapshotCannotChangeContractNativeOwnerRouteOrPrice",
+              "status": "PASS"
+            },
+            {
+              "name": "deliveryConsumptionCommitRechecksFullFrozenOwnership",
+              "status": "PASS"
+            },
+            {
+              "name": "replyLossAndAbsenceAcrossReconstructionNeverPermitAnotherGenerate",
+              "status": "PASS"
+            },
+            {
+              "name": "changedGatewayRuntimeCannotClaimTheSingleNativeCreate",
+              "status": "PASS"
+            },
+            {
+              "name": "movementBeforeSendLeavesOriginalIntentUnsent",
+              "status": "PASS"
+            },
+            {
+              "name": "credentialAuthenticationDenialCannotConsumeDeliveryAndStillAllowsOriginalCleanup",
+              "status": "PASS"
+            },
+            {
+              "name": "permissionCalculationInvalidatesPendingDeliveryAndCleanupUsesOriginalKey",
+              "status": "PASS"
+            },
+            {
+              "name": "permissionRevocationOfUnknownCreateNeverRegeneratesAndAbsenceRemainsPending",
+              "status": "PASS"
+            },
+            {
+              "name": "concurrentExecuteAndClaimUseNativeAdapterOnceOutsidePgAndClearMaterial",
+              "status": "PASS"
+            },
+            {
+              "name": "permissionEffectivenessRestoredGrantWaitsForOriginalPermissionKeyCleanup",
+              "status": "PASS"
+            },
+            {
+              "name": "activePriceChangeBeforeSendLeavesOriginalIntentUnsent",
+              "status": "PASS"
+            },
+            {
+              "name": "permissionRevocationAuditCannotCommitWithoutActualBusinessRevocationOrBeRewritten",
+              "status": "PASS"
+            },
+            {
+              "name": "permissionStatusRetainsOlderUnknownOriginalEvenWhenItsReadbackMatches",
+              "status": "PASS"
+            },
+            {
+              "name": "permissionEffectivenessExpiredAuthenticationCannotBeRenewedByMetadataRead",
+              "status": "PASS"
+            },
+            {
+              "name": "webTaskKeyDiagnosticsAreReadOnlyRedactedAndRecheckNativeOwnerVersionAndSession",
+              "status": "PASS"
+            },
+            {
+              "name": "permissionSyncAcknowledgedWriteRetainsItsReplyWhenReadbackFailsAndOnlyQueriesOnRecovery",
+              "status": "PASS"
+            },
+            {
+              "name": "permissionSyncObsoleteAcknowledgedMismatchDoesNotKeepPollingAheadOfCurrentWork",
+              "status": "PASS"
+            },
+            {
+              "name": "incompleteStoredContractCannotAcquireNativeKeyAuthority",
+              "status": "PASS"
+            },
+            {
+              "name": "sqlCannotInventSnapshotOrUsePartialAncestryOrUnknownExtraField",
+              "status": "PASS"
+            },
+            {
+              "name": "unassociatedNativePriceCannotBecomeTheActiveTuple",
+              "status": "PASS"
+            },
+            {
+              "name": "permissionEffectivenessFailureSupersedesPriorSuccessAndReconstructionCannotReuseIt",
+              "status": "PASS"
+            },
+            {
+              "name": "permissionCalculationRevokesAllUnsentIntentsAndCannotReviveThemAfterRestore",
+              "status": "PASS"
+            }
+          ]
+        }
+      ]
+    },
+    "R3": {
+      "status": "PASS",
+      "buildSuccess": true,
+      "totals": {
+        "tests": 2,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "suites": [
+        {
+          "name": "org.dromara.web.enterprise.model.NativeModelPermissionFailureReadControllerTest",
+          "tests": 1,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0,
+          "cases": [
+            {
+              "name": "historyRequiresCurrentAdministratorOneContractAndOnlyPagination",
+              "status": "PASS"
+            }
+          ]
+        },
+        {
+          "name": "org.dromara.web.enterprise.gateway.NativeExecutionCredentialIT",
+          "tests": 1,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0,
+          "cases": [
+            {
+              "name": "permissionSyncUnknownOriginalResultNeverChangesItsPersistedProcessOrAcknowledgesReadback",
+              "status": "PASS"
+            }
+          ]
+        }
+      ],
+      "frozenInputs": 2736,
+      "sourceChangesDuringRun": [],
+      "changedProductionClassesFromR2": [],
+      "jarClassMismatch": [],
+      "jarSha256": "194ebb2e96bd564ea3156edc79f3a0ae7a2aa3407a22d27b3d0be03e4909aeec",
+      "frontendDistChangesFromR2": [],
+      "cleanup": {
+        "ownedContainerIds": [
+          "00ab96ba6eea5dc5c0c90765e196bfee274a7c4b98901ef7dea5d1300020e233",
+          "7f86daa8250b4ece796d11378049f57d59e5105b11d34b1c57ef0b0eb01e1b76",
+          "bab414b6b767bdab164fd70441ab00d659691eb6eb1be0b87dedbe76b1249288"
+        ],
+        "remainingOwnedContainers": [],
+        "preexistingContainerCount": 28,
+        "missingPreexistingContainers": []
+      },
+      "fix": "Only the preexisting UNKNOWN-result test was changed: defer unrelated department plans, exercise all three original receipt states, and assert exact original query/no resend."
+    },
+    "counting": "R2 passed 119 of 120; R3 reran the corrected failing test plus the existing one controller test (2 pass). Final distinct count is 120, not a single 120-pass build."
+  },
+  "frontend": {
+    "staticAndBuildCommandsExitZero": 6,
+    "unitTestsPassed": 79,
+    "distFiles": 61,
+    "browser": {
+      "status": "PASS",
+      "exitCode": 0,
+      "tests": {
+        "tests": 5,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "buildChanges": [],
+      "cleanup": {
+        "permission-auth-failures-20261025-r1": {
+          "containers": [],
+          "networks": [],
+          "volumes": []
+        },
+        "5ffc3f12": {
+          "containers": [],
+          "networks": [],
+          "volumes": []
+        }
+      },
+      "priorBrowserAttempt": "Five cases passed but global teardown rejected descriptive run ID. Original result is retained in browser-r1; second run uses schema-compliant label."
+    },
+    "browserArchive": "/tmp/litellm-permission-failure-r2-20261025/browser-r2",
+    "priorBrowserAttempt": {
+      "status": "CASES_PASSED_CLEANUP_HOOK_FAILED",
+      "casesPassed": 5,
+      "runId": "permission-auth-failures-20261025-r1",
+      "failure": "Global teardown requires exactly eight lowercase hexadecimal label characters; invocation supplied a descriptive run ID. No source change required."
+    },
+    "priorBrowserArchive": "/tmp/litellm-permission-failure-r2-20261025/browser-r1"
+  },
+  "cleanup": {
+    "R2": {
+      "ownedContainerIds": [
+        "1626fac96ff59318e892f9f4036f50117dc4c5ef2cbf4ca2e1c398fdba0eb4d4",
+        "2e60bef3e2de81a414ce73f54ce1ac7ff14f05713e04731ef1619263fecddad1",
+        "30883d2d48c798703407f4f1c66e45c05c1593b938f7e9757b6a926e17593c41",
+        "39de756bb46f37f8f9030245969553fde217f7960c97b8075f8a264ab8528789",
+        "732692a79d6d3bd3bce522add77400c8123a6d86c42742c3117371315d2575c3",
+        "94f6c372511b4adbf6b0e64fcf54cd8663469c948e7aca63aad5d9580e1fa8e9",
+        "97a9e949eada46a8af1fcfd712df74e4200aa417f739d26e3fe8b43a3785968a"
+      ],
+      "remainingOwnedContainers": [],
+      "preexistingContainerCount": 28,
+      "missingPreexistingContainers": []
+    },
+    "R3": {
+      "ownedContainerIds": [
+        "00ab96ba6eea5dc5c0c90765e196bfee274a7c4b98901ef7dea5d1300020e233",
+        "7f86daa8250b4ece796d11378049f57d59e5105b11d34b1c57ef0b0eb01e1b76",
+        "bab414b6b767bdab164fd70441ab00d659691eb6eb1be0b87dedbe76b1249288"
+      ],
+      "remainingOwnedContainers": [],
+      "preexistingContainerCount": 28,
+      "missingPreexistingContainers": []
+    },
+    "browser": {
+      "permission-auth-failures-20261025-r1": {
+        "containers": [],
+        "networks": [],
+        "volumes": []
+      },
+      "5ffc3f12": {
+        "containers": [],
+        "networks": [],
+        "volumes": []
+      }
+    }
+  },
+  "artifacts": {
+    "/tmp/litellm-permission-failure-r2-20261025/TEST-org.dromara.web.enterprise.model.NativeModelPermissionReadControllerTest.xml": "17f48d1366521e70d739c599d28adff89481a8265d2ffec7653b5c3545c4dca5",
+    "/tmp/litellm-permission-failure-r2-20261025/result.json": "aa40c83e9f484c3b7c8cdb3a85c276318f11f40eadd5f8073e26281296aeba59",
+    "/tmp/litellm-permission-failure-r2-20261025/changes-from-r1.json": "6e669468b6e4f1c3c5272ee7461329a1d3a14044f847d583a5df8059f4a27673",
+    "/tmp/litellm-permission-failure-r2-20261025/frontend.log": "7451c5d801abc8f18ebd4de3f6f2705426ce9f41d77f1e946dc06f0d2f0a53e4",
+    "/tmp/litellm-permission-failure-r2-20261025/frontend-dist-sha256.json": "259fa9d5f6340d1e7c31df72c5e33d31cdf63de86e208e95562d0f67ef6d6bcb",
+    "/tmp/litellm-permission-failure-r2-20261025/TEST-org.dromara.web.enterprise.NativeBaselineIT.xml": "7ffb94e4c4af7483b4bfd30bcdbe0191687b003740d09bab4d00d842b68a8381",
+    "/tmp/litellm-permission-failure-r2-20261025/source-sha256.json": "a7a861b7f8c8ac2f7ffa4e80fed110beb4d8f07cfaa334f390e0b1fdd2c9c1fc",
+    "/tmp/litellm-permission-failure-r2-20261025/commands.json": "fa39ee0c156e0ea6870b891f5e0bb9ffd55283a4dea98c7467f0ab5c73e527ae",
+    "/tmp/litellm-permission-failure-r2-20261025/cleanup.json": "9246edeb0b50b2586501bd3b35b37bccdb60063a56c3d37dcf8b3e325f396799",
+    "/tmp/litellm-permission-failure-r2-20261025/browser-start.json": "42b9a0de8916554ae28b094bb2d951e6f37c0639e64bb55ee15b832aef4dbb4c",
+    "/tmp/litellm-permission-failure-r2-20261025/java.log": "2001d3a2e5082198c78cc2ffcb5bd30c9724b2c37595c0cb81e1ed39f045432f",
+    "/tmp/litellm-permission-failure-r2-20261025/TEST-org.dromara.web.enterprise.model.NativeModelPermissionFailureReadControllerTest.xml": "163755d66fe1bb319fb72798cb0fdfba1c9972c45433c3d81be87857eb582685",
+    "/tmp/litellm-permission-failure-r2-20261025/started-at.txt": "3ac2de0ac358a82df6bd04526c2dc175d689d2ca352b42b9d95e4c2d3513db16",
+    "/tmp/litellm-permission-failure-r2-20261025/before-containers.jsonl": "7396bcdb2de0a074c2931a5538bb9057ba9c37599f021da54f6ef62dc858a53d",
+    "/tmp/litellm-permission-failure-r2-20261025/TEST-org.dromara.web.enterprise.model.NativeModelPermissionProjectionTest.xml": "29941532276afac37af65da5850d2095283e8f44a176a32bf4d98984f37a1732",
+    "/tmp/litellm-permission-failure-r2-20261025/compiled-sha256.json": "202bfc1e98118a647815dfe58ee2b66ee94eb0962d5952ba08c552d767a67af3",
+    "/tmp/litellm-permission-failure-r2-20261025/TEST-org.dromara.web.enterprise.gateway.NativeExecutionCredentialIT.xml": "ab7224abdce9d8b8e55683f5c11fdf8d4aa5473b8d0ce63345c8a34642841c63",
+    "/tmp/litellm-permission-failure-r2-20261025/browser-r2/browser.log": "4704cd33ab24e6be953e4138fb6223a5da751d02abeecf857a59822e71844867",
+    "/tmp/litellm-permission-failure-r2-20261025/browser-r2/result.json": "1f04d55a12d20f1a4020d35744bf7a6c6a638b55ddcd2e8240a80a119f22579d",
+    "/tmp/litellm-permission-failure-r2-20261025/browser-r2/run.json": "446c27beedf583832d3679f5019f359cacfd39801efe8bf39b0074d1e57472b9",
+    "/tmp/litellm-permission-failure-r2-20261025/browser-r2/test-results/.last-run.json": "91d1c43004802cd49950d78eb11c8fa7d05da8ffffe219a8b13b2f561bc00903",
+    "/tmp/litellm-permission-failure-r2-20261025/browser-r2/test-results/playwright.xml": "0fb0b48d91683e3c3ac299489e72e4e91fb86ccfcafa6119effec06b35d84651",
+    "/tmp/litellm-permission-failure-r2-20261025/browser-r2/test-results/playwright/.last-run.json": "91d1c43004802cd49950d78eb11c8fa7d05da8ffffe219a8b13b2f561bc00903",
+    "/tmp/litellm-permission-failure-r2-20261025/frontend-test-results/.last-run.json": "91d1c43004802cd49950d78eb11c8fa7d05da8ffffe219a8b13b2f561bc00903",
+    "/tmp/litellm-permission-failure-r2-20261025/frontend-test-results/playwright.xml": "0fb0b48d91683e3c3ac299489e72e4e91fb86ccfcafa6119effec06b35d84651",
+    "/tmp/litellm-permission-failure-r2-20261025/frontend-test-results/playwright/.last-run.json": "91d1c43004802cd49950d78eb11c8fa7d05da8ffffe219a8b13b2f561bc00903",
+    "/tmp/litellm-permission-failure-r2-20261025/browser-r1/browser.log": "e6a067e35e4b62d4bee9488c634234f7da221e0053c1fed5930892a1f77b499a",
+    "/tmp/litellm-permission-failure-r2-20261025/browser-r1/result.json": "0a66b5292eb4b0bdc4a15999d9abc97e4542eab8f622291516937f3d6e9a4a0d",
+    "/tmp/litellm-permission-failure-r2-20261025/browser-r1/test-results/.last-run.json": "91d1c43004802cd49950d78eb11c8fa7d05da8ffffe219a8b13b2f561bc00903",
+    "/tmp/litellm-permission-failure-r2-20261025/browser-r1/test-results/playwright.xml": "cc3d00fc3c7714f79691685b584f97220560359a0b316f0bc2f32eef98c305c3",
+    "/tmp/litellm-permission-failure-r2-20261025/browser-r1/test-results/playwright/.last-run.json": "e22df5d0991eb28c09093b1e678b3fa8cd1fab48185d38e67cf79fb6e63ad5ea",
+    "/tmp/litellm-permission-failure-r2-20261025/native-permission-employee-cleanup/business.json": "8a4d11c0f541bce29b8492983d4f9a2b4ec1601ae851368bbdf151717d29681c",
+    "/tmp/litellm-permission-failure-r2-20261025/native-permission-sync-cache/runtime.json": "937ba4f83c1a8a64f5880626f1dfdaf1cb8babc9b8b41dd2bee28f455d67e5eb",
+    "/tmp/litellm-permission-failure-r2-20261025/native-permission-sync-cache/native.log": "91979b6067c68b5816783019ddb84d7ff5e35e68ee36f02eab50287f41592aea",
+    "/tmp/litellm-permission-failure-r2-20261025/native-permission-sync-cache/requests.json": "308b94f8c71962c84d4acff69896c3c4252e29da81d686b8d60c0078a77a33ad",
+    "/tmp/litellm-permission-failure-r3-20261025/before-container-ids.txt": "6604b616ad8706cfa70aef7d791efd74d06d111ced6596e9e8e6644d349ff22d",
+    "/tmp/litellm-permission-failure-r3-20261025/result.json": "f43a0bf18bce1393c2ae107a7568590dc58a81725423f8af21368873efaf1997",
+    "/tmp/litellm-permission-failure-r3-20261025/source-sha256.json": "8cb6d6947080666d85f89ebada640474e6892555ae25c2473c3200c8692a7fc8",
+    "/tmp/litellm-permission-failure-r3-20261025/cleanup.json": "87eae529c0d330f4932d56eebf05c8d4f482642fe829f589f76ceda87f54aaf2",
+    "/tmp/litellm-permission-failure-r3-20261025/java.log": "b9be8df5885321e67495310c54b99cb5d8e9ff4769f312d690adcea7583ae9a4",
+    "/tmp/litellm-permission-failure-r3-20261025/TEST-org.dromara.web.enterprise.model.NativeModelPermissionFailureReadControllerTest.xml": "24f92d6cd4fbb16609d143c1df8c36710b8265773f4b4da5f3db72c805256e3c",
+    "/tmp/litellm-permission-failure-r3-20261025/started-at.txt": "4629a7ac33f52bc3679d02fb3a19d0e40d097f21348d8c19b919c1797bca10d2",
+    "/tmp/litellm-permission-failure-r3-20261025/changes-from-r2.json": "6e669468b6e4f1c3c5272ee7461329a1d3a14044f847d583a5df8059f4a27673",
+    "/tmp/litellm-permission-failure-r3-20261025/compiled-sha256.json": "202bfc1e98118a647815dfe58ee2b66ee94eb0962d5952ba08c552d767a67af3",
+    "/tmp/litellm-permission-failure-r3-20261025/TEST-org.dromara.web.enterprise.gateway.NativeExecutionCredentialIT.xml": "300819e179b99cf68f39a0d7032032b0c7d28260a0e96b08ca53777c8ed6cf2d"
+  },
+  "postVerificationDocumentationChanges": {
+    "management/database/enterprise/README.md": "9af559ea325fe9b223fb37e4bf9a573bb8ab34350b52dc436bb4d8a6e156bba8"
+  },
+  "documentationChecks": {
+    "checkedAt": "2026-10-25T12:07:07.469671+00:00",
+    "files": 7,
+    "existingLocalLinks": 527,
+    "missingLocalLinkTargets": [],
+    "scope": "Content/local file targets and scoped git diff --check. No application rerun after documentation-only changes."
+  }
+}

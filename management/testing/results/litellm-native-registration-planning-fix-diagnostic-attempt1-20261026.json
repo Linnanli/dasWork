@@ -1,0 +1,217 @@
+{
+  "schemaVersion": 1,
+  "generatedAt": "2026-10-26T12:10:09.402581+08:00",
+  "status": "ADMISSION_DIAGNOSTIC_STOPPED_AT_HELPER_PROBE",
+  "scope": "Single-request current Main admission planning diagnostic; did not reach target stage",
+  "run": {
+    "startedAt": "2026-10-26T12:01:39.824329+08:00",
+    "cwd": "/Users/nallylin/Documents/code/dasCowork/management/backend",
+    "command": [
+      "./mvnw",
+      "-o",
+      "-B",
+      "-ntp",
+      "-Pdev,gen,integration-tests",
+      "-pl",
+      "ruoyi-admin",
+      "-am",
+      "verify",
+      "-Dtest=NativeRequestRegistrationControllerTest",
+      "-Dsurefire.failIfNoSpecifiedTests=false",
+      "-Dit.test=NativeDiagnosticWorkbenchIT",
+      "-Dfailsafe.failIfNoSpecifiedTests=false",
+      "-Ddaswork.native.desktop-diagnostic=true",
+      "-Ddaswork.native.desktop-diagnostic-litellm=true",
+      "-Ddaswork.native.desktop-diagnostic-worker=true",
+      "-Ddaswork.native.desktop-diagnostic-compose=true",
+      "-Ddaswork.native.desktop-diagnostic-subjects=true",
+      "-Ddaswork.native.desktop-diagnostic-ingress=true",
+      "-Ddaswork.native.desktop-diagnostic-pid=true",
+      "-Ddaswork.native.desktop-diagnostic-process-profile=true",
+      "-Ddaswork.native.desktop-diagnostic-configuration=true",
+      "-Ddaswork.native.desktop-diagnostic-admission=true",
+      "-Ddaswork.native.desktop-diagnostic-activation=true",
+      "-Ddaswork.native.desktop-diagnostic-employee=true",
+      "-Ddaswork.native.desktop-diagnostic-atomic-admission=true",
+      "-Ddaswork.native.desktop-diagnostic-linux-cli-path=/tmp/litellm-a04-linux-collector-tools-20261022/docker",
+      "-Ddaswork.native.desktop-diagnostic-linux-cli-sha256=6c066cf4c3fe6d7475fef6d708d5daa83bfa16eeed77c901ef6de1046684f741",
+      "-Ddaswork.native.desktop-java.node=/Users/nallylin/.nvm/versions/node/v22.23.2/bin/node",
+      "-Ddaswork.native.desktop-diagnostic-rotation=false",
+      "-Ddaswork.native.desktop-diagnostic-rotation-chain=false",
+      "-Ddaswork.native.admission-profile=true"
+    ],
+    "purpose": "Targeted single ordinary current-Main SSE with isolated PG planning/JIT counters, CPU/JDBC and read-only wait sampling; rotation disabled; original assertions and two-second deadlines retained; no paid provider calls",
+    "parentPid": 58034,
+    "mavenPid": 59208,
+    "exitCode": 1,
+    "finishedAt": "2026-10-26T12:07:02.080849+08:00"
+  },
+  "verification": {
+    "runtimeInputs": 2254,
+    "configurationInputs": 50,
+    "inputsUnchanged": true,
+    "configurationInputsUnchanged": true,
+    "productionClasses": 746,
+    "productionClassesSameAsBefore": true,
+    "productionClassesSameAsProofOriginComponents": true,
+    "containersBefore": 28,
+    "containersAfter": 28,
+    "originalContainersPreserved": true,
+    "containerIdsUnchanged": true,
+    "results": [
+      {
+        "name": "org.dromara.web.enterprise.gateway.NativeRequestRegistrationControllerTest",
+        "tests": "9",
+        "failures": "0",
+        "errors": "0",
+        "skipped": "0",
+        "time": "2.711",
+        "timestamp": null,
+        "path": "/tmp/litellm-native-admission-planning-diagnostic-20261026/target-reports/TEST-org.dromara.web.enterprise.gateway.NativeRequestRegistrationControllerTest.xml",
+        "sha256": "a32bb6085efc07f352ebe4d9ff24aeee6f9f7dcc0c56ef4b710c31a88ac1ee12"
+      },
+      {
+        "name": "org.dromara.web.enterprise.gateway.NativeDiagnosticWorkbenchIT",
+        "tests": "1",
+        "failures": "1",
+        "errors": "0",
+        "skipped": "0",
+        "time": "303.847",
+        "timestamp": null,
+        "path": "/tmp/litellm-native-admission-planning-diagnostic-20261026/target-reports/TEST-org.dromara.web.enterprise.gateway.NativeDiagnosticWorkbenchIT.xml",
+        "sha256": "14fe6f8e4876df764bef9715ccd4eedd7b2826641f0c9c2f261ed2a505e9bfd4"
+      }
+    ],
+    "missingCurrentReports": [],
+    "exitCode": 1
+  },
+  "failure": {
+    "stages": [
+      {
+        "observedAt": "2026-10-26T04:05:31.365Z",
+        "stage": "[workbench-native] HELPER_PROBE_FAILED"
+      },
+      {
+        "observedAt": "2026-10-26T04:05:31.366Z",
+        "stage": "[workbench-task] CREATING_FAILED"
+      }
+    ],
+    "innerHelperCause": "NOT_RETAINED_BY_ORIGINAL_SANITIZED_CATCH",
+    "helperExecDeadlineMillis": 3000,
+    "helperHandshakeDeadlineMillis": 2000,
+    "timeoutOrAssertionChanged": false
+  },
+  "ordinarySseRequests": 0,
+  "diagnosticNativeRequests": 7,
+  "requestRegistrations": 0,
+  "finalAdmissions": 0,
+  "planningDiagnostic": {
+    "beforeRecords": 256,
+    "afterRecords": 256,
+    "targetAdmissionTransactionsObserved": 0,
+    "interpretation": "No target admission captured; planning and execution counters overlap for nested statements. Do not sum these as admission latency. JIT fields were zero in retained counters."
+  },
+  "paidProviderCalls": 0,
+  "artifacts": [
+    {
+      "path": "/tmp/litellm-native-admission-planning-diagnostic-20261026/configuration-inputs-after.json",
+      "sha256": "46ed54b203f277edbf897a0364a26fe0d9b38ea5ba18374592ed571bcf5a4eb0"
+    },
+    {
+      "path": "/tmp/litellm-native-admission-planning-diagnostic-20261026/configuration-inputs-before.json",
+      "sha256": "46ed54b203f277edbf897a0364a26fe0d9b38ea5ba18374592ed571bcf5a4eb0"
+    },
+    {
+      "path": "/tmp/litellm-native-admission-planning-diagnostic-20261026/containers-after.txt",
+      "sha256": "ade8d8efe67148ab90c9c911ef50c46bd1c9fc25f662ddd07c624e26a2057cca"
+    },
+    {
+      "path": "/tmp/litellm-native-admission-planning-diagnostic-20261026/containers-before.txt",
+      "sha256": "ade8d8efe67148ab90c9c911ef50c46bd1c9fc25f662ddd07c624e26a2057cca"
+    },
+    {
+      "path": "/tmp/litellm-native-admission-planning-diagnostic-20261026/inputs-after.json",
+      "sha256": "df02de0ae14205dff678cc4709ff625a05b8a208b593485a322b1ca1015e195b"
+    },
+    {
+      "path": "/tmp/litellm-native-admission-planning-diagnostic-20261026/inputs-before.json",
+      "sha256": "df02de0ae14205dff678cc4709ff625a05b8a208b593485a322b1ca1015e195b"
+    },
+    {
+      "path": "/tmp/litellm-native-admission-planning-diagnostic-20261026/live-progress-sampler.jsonl",
+      "sha256": "3d64f79f6abc84e2c9e55507071dc4518dded4063ce6b276af3f609d085f02a6"
+    },
+    {
+      "path": "/tmp/litellm-native-admission-planning-diagnostic-20261026/live-progress.jsonl",
+      "sha256": "860aa18cce8571596658ee73f41112119f9f23a53542d796094c3c7da0caab59"
+    },
+    {
+      "path": "/tmp/litellm-native-admission-planning-diagnostic-20261026/maven.log",
+      "sha256": "ccf9daecd3b98dcbbee1783d50182aef9dd58798d7208985ea5ec0c478db012e"
+    },
+    {
+      "path": "/tmp/litellm-native-admission-planning-diagnostic-20261026/postgres-toplevel-before.json",
+      "sha256": "c7b407ed10c02baa1f572c59ed715270b4d50b7ac7ecba58a33f70d488d9a9fa"
+    },
+    {
+      "path": "/tmp/litellm-native-admission-planning-diagnostic-20261026/postgres-waits.jsonl",
+      "sha256": "8121ead6810195fe519a26831aa32f0852d8ad9931fac72af5684ed902cc32a8"
+    },
+    {
+      "path": "/tmp/litellm-native-admission-planning-diagnostic-20261026/production-classes-before.json",
+      "sha256": "e1ca22b5fec4912327597239e707102dfe8981220eaf664dea7c22262af52887"
+    },
+    {
+      "path": "/tmp/litellm-native-admission-planning-diagnostic-20261026/production-classes.json",
+      "sha256": "e1ca22b5fec4912327597239e707102dfe8981220eaf664dea7c22262af52887"
+    },
+    {
+      "path": "/tmp/litellm-native-admission-planning-diagnostic-20261026/run.json",
+      "sha256": "385b7f832c06b7d0322cb9c557b2809dc0f0c9770c7e8f87813437d410091456"
+    },
+    {
+      "path": "/tmp/litellm-native-admission-planning-diagnostic-20261026/target-reports/TEST-org.dromara.web.enterprise.gateway.NativeDiagnosticWorkbenchIT.xml",
+      "sha256": "14fe6f8e4876df764bef9715ccd4eedd7b2826641f0c9c2f261ed2a505e9bfd4"
+    },
+    {
+      "path": "/tmp/litellm-native-admission-planning-diagnostic-20261026/target-reports/TEST-org.dromara.web.enterprise.gateway.NativeRequestRegistrationControllerTest.xml",
+      "sha256": "a32bb6085efc07f352ebe4d9ff24aeee6f9f7dcc0c56ef4b710c31a88ac1ee12"
+    },
+    {
+      "path": "/tmp/litellm-native-admission-planning-diagnostic-20261026/target-reports/failsafe-summary.xml",
+      "sha256": "299b4065f097d6a34bc8372faef4bf388454de4ad5184a158e2ea50d2aa468b2"
+    },
+    {
+      "path": "/tmp/litellm-native-admission-planning-diagnostic-20261026/target-reports/native-diagnostic-workbench-credential-setup.json",
+      "sha256": "eeb8882895c4e6a0b0d93546d3e5185b681b1b011153bce2ff5883a709f6a8c2"
+    },
+    {
+      "path": "/tmp/litellm-native-admission-planning-diagnostic-20261026/target-reports/native-diagnostic-workbench-employee-chat-node.json",
+      "sha256": "fe2fb43a33f8660ebb0d72ecd95ef0bf13ec4d567b491d5e294426ac34726462"
+    },
+    {
+      "path": "/tmp/litellm-native-admission-planning-diagnostic-20261026/target-reports/native-diagnostic-workbench-employee-chat-node.log",
+      "sha256": "fe2fb43a33f8660ebb0d72ecd95ef0bf13ec4d567b491d5e294426ac34726462"
+    },
+    {
+      "path": "/tmp/litellm-native-admission-planning-diagnostic-20261026/target-reports/native-diagnostic-workbench-employee-cleanup.json",
+      "sha256": "e970cc6d75dd02002a3baaad0c27ea08a2dd21d34db1cefaa8ea182815bced2d"
+    },
+    {
+      "path": "/tmp/litellm-native-admission-planning-diagnostic-20261026/target-reports/native-diagnostic-workbench-employee-node.json",
+      "sha256": "c33640135fa6774c02e11623ae43ab7109c6e41bcc0a3f48e8aac7fc5edc7369"
+    },
+    {
+      "path": "/tmp/litellm-native-admission-planning-diagnostic-20261026/target-reports/native-diagnostic-workbench-employee-node.log",
+      "sha256": "266d4efcc4d83c3a07aa6ae468856e4a227dcc57daa6a1532da4c909ef706ccf"
+    },
+    {
+      "path": "/tmp/litellm-native-admission-planning-diagnostic-20261026/target-reports/native-diagnostic-workbench-employee.json",
+      "sha256": "062516be1a008b41a1e24799ac1146efe9ec0c61f566fc8230ba7bca352688f0"
+    },
+    {
+      "path": "/tmp/litellm-native-admission-planning-diagnostic-20261026/verification.json",
+      "sha256": "48fe6e412b7db048e7da678f153aa28e2c7b1558715ed8c04841cfcde178866f"
+    }
+  ]
+}

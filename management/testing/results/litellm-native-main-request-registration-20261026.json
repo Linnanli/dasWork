@@ -1,0 +1,751 @@
+{
+  "schemaVersion": 1,
+  "profile": "LITELLM_NATIVE_MAIN_REQUEST_REGISTRATION_V2_DEVELOPMENT_REPORT",
+  "date": "2026-10-26",
+  "startedDate": "2026-10-25",
+  "status": "MAIN_COMPONENT_VERIFIED_GATEWAY_NOT_SWITCHED",
+  "goalComplete": false,
+  "scope": [
+    "Explicit V2 bootstrap selection with retained V1 histories/default",
+    "Ed25519 V2 proof with immutable original request and pre-POST durable hash",
+    "Read-only original execution observation; proof does not imply activation/adoption",
+    "V2 candidate rotation and source chain; actual journal reopen recovery",
+    "Current desktop baseline and fixed app-server protocol contracts"
+  ],
+  "currentGitHead": "c2840237ff7f33d655da09303a412f67a6547e12",
+  "sourceSha256": {
+    "desktop-app/src/main/taskExecution/NativeThreadBootstrap.ts": "0e244079e11fa46285e8bb2aeb95dbfb495d535243a4de8591d7bce94bea66c9",
+    "desktop-app/src/main/taskExecution/NativeRequestRegistration.ts": "d6909ae84d5d7a786e5874e7dec61ea47a844a01f4fe385ef8a4a699068ff07a",
+    "desktop-app/src/main/taskExecution/NativeTurn.ts": "b2dd11cc62e18e8e5ef4e5d4f9b7ad1ad79f2641c5787813f29c8422a7214ce0",
+    "desktop-app/src/main/taskExecution/ExecutionIdentity.ts": "d1b172bf16ff32c316410968a11315a5e79c181a055baafa325b152f00e3d38d",
+    "desktop-app/src/main/taskExecution/TaskService.ts": "6e2d8b56815abf6740dd34b5b65c914ee46b01fd67c898af467355777af277fc",
+    "desktop-app/src/main/taskExecution/NativeExecution.ts": "5b2921c9dbf7eb9b07691e44763a5f72b53428e40dd75ab64557736fe09ab1c7",
+    "desktop-app/src/main/taskExecution/CredentialRotationJournal.ts": "00b82112184bd70a1086f737d6bccdd00d89d3350fc5196a0d823c01f715b658",
+    "desktop-app/src/main/taskExecution/NativeThreadBootstrap.test.ts": "aaeb28087fd64f138871cbd3e48905870d426855f620ae8e126b9d90799af4ed",
+    "desktop-app/src/main/taskExecution/NativeRequestRegistration.test.ts": "ea246b7fc7fb4b7a7b465aef0a62d3f009357b7c3d7aa6d68fd7226b2c21f4bc",
+    "desktop-app/src/main/taskExecution/NativeTurn.test.ts": "b353e57f51f0cd38db315bb92e142646261b4407e2029b6ff9eac0fd9516e367",
+    "desktop-app/src/main/taskExecution/NativeExecution.test.ts": "1845e5719a868ab1a1270625c892589658e73289a7e65fa9955dbffb11d59b13",
+    "desktop-app/src/main/taskExecution/NativeCreation.test.ts": "8ec0c0c111058ae7240d92d15095f802b78f96e49fd143460e645e942ea97b1f",
+    "desktop-app/src/main/taskExecution/TaskService.test.ts": "afdc6fcbe26efd9047fac24fb71c85a4bf29336cfea76d414252fcb0464e41ab",
+    "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/execution/NativeThreadBootstrapService.java": "cac37e3a209290d8d1c2161f8ea2623cdf4a26a67ea2d28b6a5b6ac9ba7457bf",
+    "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/execution/NativeThreadBootstrapController.java": "8fa36eede4df908c81f65ae898504e9287d5fa42417e397b9f0a41cc49c10d5c"
+  },
+  "rounds": [
+    {
+      "round": 1,
+      "archive": "/tmp/litellm-main-v2-r1-20261025",
+      "result": {
+        "unitExitCode": 130,
+        "unitTerminatedIntentionally": true,
+        "reason": "Local Unix socket listen probe returned EPERM in sandbox; no authoritative completed test summary",
+        "inputChanges": [],
+        "typecheckExitCode": 2,
+        "typecheckIssue": "New fixture omitted required allowLoopback option"
+      },
+      "artifacts": [
+        {
+          "name": "desktop-targeted.log",
+          "sha256": "534c0c9b41ad8f2ca2bdc934926a61c0212d17c9ec08a883c398af137983c879",
+          "bytes": 29201
+        },
+        {
+          "name": "inputs.json",
+          "sha256": "44e564a2ddcc69152703d80fe64df01a4ab2e4b68e038b9a0465b145f1055e40",
+          "bytes": 386821
+        },
+        {
+          "name": "result.json",
+          "sha256": "07ed406ba11e04a892831674cee8360bcbe1139c7b89e437a1bcd2eeb8a54c29",
+          "bytes": 299
+        },
+        {
+          "name": "typecheck.log",
+          "sha256": "a9f72b0f64c376664dc54ba0b8171f9bc44bffb5397f206fe4cc2c806a0a2f4a",
+          "bytes": 938
+        }
+      ]
+    },
+    {
+      "round": 2,
+      "archive": "/tmp/litellm-main-v2-r2-20261025",
+      "result": {
+        "round": 2,
+        "inputs": 3245,
+        "inputChanges": [],
+        "desktopTargeted": {
+          "files": 9,
+          "passed": 518,
+          "exitCode": 0
+        },
+        "java": {
+          "tests": 41,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0,
+          "cases": [
+            {
+              "class": "org.dromara.web.enterprise.execution.NativeThreadBootstrapControllerTest",
+              "name": "repeatedParametersCannotSilentlySelectAFirstOrLastValue",
+              "seconds": "0.131"
+            },
+            {
+              "class": "org.dromara.web.enterprise.execution.NativeThreadBootstrapControllerTest",
+              "name": "schemaVersionMustBeTheExactFixedWireValue",
+              "seconds": "0.006"
+            },
+            {
+              "class": "org.dromara.web.enterprise.execution.NativeThreadBootstrapControllerTest",
+              "name": "versionTwoIsExplicitAndDoesNotFallBackToVersionOne",
+              "seconds": "0.066"
+            },
+            {
+              "class": "org.dromara.web.enterprise.execution.NativeThreadBootstrapControllerTest",
+              "name": "exactFieldsDelegateToTheAuthenticatedService",
+              "seconds": "0.02"
+            },
+            {
+              "class": "org.dromara.web.enterprise.execution.NativeThreadBootstrapControllerTest",
+              "name": "collectionGetRequiresNormalDesktopAudienceAndOtherMethodsRemainClosed",
+              "seconds": "0.277"
+            },
+            {
+              "class": "org.dromara.web.enterprise.execution.NativeThreadBootstrapControllerTest",
+              "name": "everyRequiredFieldAndUnknownOrCallerSelectedIdentifiersAreRejected",
+              "seconds": "0.005"
+            },
+            {
+              "class": "org.dromara.web.enterprise.gateway.NativeRequestRegistrationControllerTest",
+              "name": "finalControlRejectsV1MissingProfilesDuplicatesExtensionsTypesAndMalformedContent",
+              "seconds": "0.122"
+            },
+            {
+              "class": "org.dromara.web.enterprise.gateway.NativeRequestRegistrationControllerTest",
+              "name": "absentPhysicalPrincipalCannotUseBearerOrForwardedCertificateHeaders",
+              "seconds": "0.002"
+            },
+            {
+              "class": "org.dromara.web.enterprise.gateway.NativeRequestRegistrationControllerTest",
+              "name": "registrationAcceptsActualFingerprintAndRouteButNoCallerSelectedOwnerOrPermission",
+              "seconds": "0.02"
+            },
+            {
+              "class": "org.dromara.web.enterprise.gateway.NativeRequestRegistrationControllerTest",
+              "name": "normalDesktopAudienceCanOnlyDiscoverReadAndProve",
+              "seconds": "0.027"
+            },
+            {
+              "class": "org.dromara.web.enterprise.gateway.NativeRequestRegistrationControllerTest",
+              "name": "discoveryRequiresExactlyOneValueForEachScopeFieldAndRejectsCallerSelectedRequestIds",
+              "seconds": "0.004"
+            },
+            {
+              "class": "org.dromara.web.enterprise.gateway.NativeRequestRegistrationControllerTest",
+              "name": "executionDeadlineIsAnAuthenticatedReadWithNoCallerControlledExtension",
+              "seconds": "0.012"
+            },
+            {
+              "class": "org.dromara.web.enterprise.gateway.NativeRequestRegistrationControllerTest",
+              "name": "desktopProofRequiresExactV2ProfileSignatureAndNoGrantFields",
+              "seconds": "0.01"
+            },
+            {
+              "class": "org.dromara.web.enterprise.gateway.NativeRequestRegistrationControllerTest",
+              "name": "completionNeedsExplicitTransportBooleanAndCannotAcceptCostOrResendFlags",
+              "seconds": "0.007"
+            },
+            {
+              "class": "org.dromara.web.enterprise.gateway.NativeRequestRegistrationControllerTest",
+              "name": "onlyFreshFinalReplyMaySendAndSnapshotsHaveSeparateV2ExecutionSemantics",
+              "seconds": "0.023"
+            },
+            {
+              "class": "org.dromara.web.enterprise.gateway.NativeTurnActivationIT",
+              "name": "businessRegistrationExpiryAndRestartNeverRefreshOriginalIdentity",
+              "seconds": "20.224"
+            },
+            {
+              "class": "org.dromara.web.enterprise.gateway.NativeTurnActivationIT",
+              "name": "businessBootstrapRejectsUnknownOrExpiredMainProof",
+              "seconds": "9.874"
+            },
+            {
+              "class": "org.dromara.web.enterprise.gateway.NativeTurnActivationIT",
+              "name": "businessBootstrapRejectsUnknownRequestAdmissionProfiles",
+              "seconds": "7.749"
+            },
+            {
+              "class": "org.dromara.web.enterprise.gateway.NativeTurnActivationIT",
+              "name": "businessRegistrationPendingProofPreservesLeaseBarrierUntilCancellation",
+              "seconds": "8.504"
+            },
+            {
+              "class": "org.dromara.web.enterprise.gateway.NativeTurnActivationIT",
+              "name": "businessBootstrapV2ExplicitlySelectsTheRequestContractAndRejectsLegacyGuessing",
+              "seconds": "7.211"
+            },
+            {
+              "class": "org.dromara.web.enterprise.gateway.NativeTurnActivationIT",
+              "name": "businessRegistrationCancellationBeforeAdmissionNeverChargesOrReopens(String)[1]",
+              "seconds": "7.052"
+            },
+            {
+              "class": "org.dromara.web.enterprise.gateway.NativeTurnActivationIT",
+              "name": "businessRegistrationCancellationBeforeAdmissionNeverChargesOrReopens(String)[2]",
+              "seconds": "4.449"
+            },
+            {
+              "class": "org.dromara.web.enterprise.gateway.NativeTurnActivationIT",
+              "name": "businessBootstrapRejectsChangedAccountAuthenticationVersion",
+              "seconds": "4.163"
+            },
+            {
+              "class": "org.dromara.web.enterprise.gateway.NativeTurnActivationIT",
+              "name": "businessRegistrationCancellationRacesFinalAdmissionWithoutSqlFailureOrRefund",
+              "seconds": "5.82"
+            },
+            {
+              "class": "org.dromara.web.enterprise.gateway.NativeTurnActivationIT",
+              "name": "businessRegistrationCannotMixWithV1OrChangeActualKeyRouteAndContent",
+              "seconds": "5.054"
+            },
+            {
+              "class": "org.dromara.web.enterprise.gateway.NativeTurnActivationIT",
+              "name": "businessRegistrationProofRequiresCurrentDesktopOriginWithoutModelCatalog",
+              "seconds": "4.231"
+            },
+            {
+              "class": "org.dromara.web.enterprise.gateway.NativeTurnActivationIT",
+              "name": "businessBootstrapRejectsAProofBelongingToAnotherActualSession",
+              "seconds": "4.207"
+            },
+            {
+              "class": "org.dromara.web.enterprise.gateway.NativeTurnActivationIT",
+              "name": "businessBootstrapRejectsRevokedSession",
+              "seconds": "3.978"
+            },
+            {
+              "class": "org.dromara.web.enterprise.gateway.NativeTurnActivationIT",
+              "name": "businessBootstrapRejectsMalformedCreationIdentity",
+              "seconds": "4.346"
+            },
+            {
+              "class": "org.dromara.web.enterprise.gateway.NativeTurnActivationIT",
+              "name": "businessRegistrationV1SignatureAndTamperedTranscriptCannotBecomeV2Proof",
+              "seconds": "6.395"
+            },
+            {
+              "class": "org.dromara.web.enterprise.gateway.NativeTurnActivationIT",
+              "name": "businessRegistrationConcurrentMetadataAndProofRetainOneOriginal",
+              "seconds": "8.594"
+            },
+            {
+              "class": "org.dromara.web.enterprise.gateway.NativeTurnActivationIT",
+              "name": "businessBootstrapRejectsMissingOrUnsafeInferenceConfiguration",
+              "seconds": "6.921"
+            },
+            {
+              "class": "org.dromara.web.enterprise.gateway.NativeTurnActivationIT",
+              "name": "businessRegistrationHttpFinalAdmissionAndOriginalRecoveryUseOnlyV2WireSemantics",
+              "seconds": "12.098"
+            },
+            {
+              "class": "org.dromara.web.enterprise.gateway.NativeTurnActivationIT",
+              "name": "businessBootstrapHasNoTaskOrCredentialCreationPrerequisite",
+              "seconds": "5.433"
+            },
+            {
+              "class": "org.dromara.web.enterprise.gateway.NativeTurnActivationIT",
+              "name": "businessRegistrationSqlCannotMutateIdentityProofHistoryOrInventAdmission",
+              "seconds": "5.485"
+            },
+            {
+              "class": "org.dromara.web.enterprise.gateway.NativeTurnActivationIT",
+              "name": "businessBootstrapReadsCurrentNonSecretConfigurationWithoutAnyNativeEffect",
+              "seconds": "5.653"
+            },
+            {
+              "class": "org.dromara.web.enterprise.gateway.NativeTurnActivationIT",
+              "name": "businessBootstrapRejectsRevokedGatewayOrMissingOriginalAdminOwner",
+              "seconds": "5.748"
+            },
+            {
+              "class": "org.dromara.web.enterprise.gateway.NativeTurnActivationIT",
+              "name": "businessRegistrationDiscoveryRejectsAmbiguityAndForeignScopeAndRequiresCurrentSession",
+              "seconds": "8.546"
+            },
+            {
+              "class": "org.dromara.web.enterprise.gateway.NativeTurnActivationIT",
+              "name": "businessBootstrapCapsObservationAtTheOriginalSessionAndProofExpiry",
+              "seconds": "6.351"
+            },
+            {
+              "class": "org.dromara.web.enterprise.gateway.NativeTurnActivationIT",
+              "name": "businessRegistrationSnapshotDoesNotBlockOnUncommittedProofOrInventSendState",
+              "seconds": "6.335"
+            },
+            {
+              "class": "org.dromara.web.enterprise.gateway.NativeTurnActivationIT",
+              "name": "businessRegistrationProofDoesNotReserveCallsActivateOrAdopt",
+              "seconds": "4.604"
+            }
+          ],
+          "exitCode": 0
+        },
+        "lint": {
+          "exitCode": 1,
+          "errors": 4,
+          "warnings": 582,
+          "allErrorsInNewTestFixtures": true
+        },
+        "typecheck": {
+          "exitCode": 0
+        },
+        "nativeBoundaries": {
+          "exitCode": 0
+        },
+        "protocolContract": {
+          "exitCode": 0
+        },
+        "realAppServerContract": {
+          "exitCode": 0,
+          "modelCount": 7
+        },
+        "enterpriseClasses": 746,
+        "jarSha256": "86b89ce85b6e8bfa3684e031ae5b5bde23eceb316f6f9ebcfb439f405a2c1f05",
+        "classJarMismatches": [],
+        "resourceAudit": {
+          "before": 28,
+          "after": 28,
+          "missingOriginal": [],
+          "remainingAdditional": []
+        }
+      },
+      "artifacts": [
+        {
+          "name": "TEST-org.dromara.web.enterprise.execution.NativeThreadBootstrapControllerTest.xml",
+          "sha256": "a3299f5d9f374325a85ef469fb4fc83b50ab348c29bcec7018e5ccda2154458b",
+          "bytes": 85946
+        },
+        {
+          "name": "TEST-org.dromara.web.enterprise.gateway.NativeRequestRegistrationControllerTest.xml",
+          "sha256": "ffc82b0f2863f678e358c9ca7280a8290cd48627f0f1a8294653a84c32dc2096",
+          "bytes": 85802
+        },
+        {
+          "name": "TEST-org.dromara.web.enterprise.gateway.NativeTurnActivationIT.xml",
+          "sha256": "73a5459200aba54002843463faad7e6ed33d4d21bdbff1b1c0f50e32351cd519",
+          "bytes": 111575
+        },
+        {
+          "name": "classes.json",
+          "sha256": "0d217b98d79845a4e270c3dd59f9a016132197c9ed9c74d595c9ee4fd3d61def",
+          "bytes": 109159
+        },
+        {
+          "name": "desktop-lint.log",
+          "sha256": "2f22a08efdcbaa2980dff6643b514fea962a534ed99fbf3d8e34dd275641c9cf",
+          "bytes": 171299
+        },
+        {
+          "name": "desktop-targeted.log",
+          "sha256": "b9357f980fca5146f2f173fccdfb4c841f44a4ce906878a875f1a2c34f65ab03",
+          "bytes": 738
+        },
+        {
+          "name": "desktop-typecheck.log",
+          "sha256": "a9dd368070515dd8569732b675fac2d8a1e7e240fe4a8d48434430962674554d",
+          "bytes": 532
+        },
+        {
+          "name": "docker-after.jsonl",
+          "sha256": "29a46512bb38119ab316cad06de640d3877d4b438ed3877f11fbd67219d200a6",
+          "bytes": 52488
+        },
+        {
+          "name": "docker-before.jsonl",
+          "sha256": "d2e051134ebb1e4809cb6c7329bfd087ecf37b8d3ac5198856fe9aef7101a986",
+          "bytes": 52490
+        },
+        {
+          "name": "inputs.json",
+          "sha256": "7227d40502be361b6ea2d3957ff329eca0e867830eaa15f4e8f33c3e898cf72d",
+          "bytes": 543204
+        },
+        {
+          "name": "java.log",
+          "sha256": "408dd743ede680346bc7c6c5413895fc3a966cf9684b79d5816013a92f305741",
+          "bytes": 62669
+        },
+        {
+          "name": "native-boundaries.log",
+          "sha256": "1a96b57b44553172efccab23a31ff23b8aa83bbaf2e0401be0cda276ef553a30",
+          "bytes": 1623
+        },
+        {
+          "name": "protocol-contract.log",
+          "sha256": "c3292e8f0a79b4f5b87319eb63d99d9c7c1fe15c55ff43439ad4b4ba3b0ad52a",
+          "bytes": 380
+        },
+        {
+          "name": "real-app-server-contract.log",
+          "sha256": "808edf4dbb005e31cf1e9f921db8ca88db1f0403d986edb293041aec05c7b5e2",
+          "bytes": 440
+        },
+        {
+          "name": "result.json",
+          "sha256": "ba96fb5e18acf53afaaa8e3deeb97a6d59278755f271824f3dfa37a0465f9940",
+          "bytes": 9580
+        }
+      ]
+    },
+    {
+      "round": 3,
+      "archive": "/tmp/litellm-main-v2-r3-20261025",
+      "result": {
+        "round": 3,
+        "inputs": 3252,
+        "inputChanges": [],
+        "lintExitCode": 0,
+        "typecheckExitCode": 0,
+        "fullTest": {
+          "exitCode": 130,
+          "terminatedIntentionally": true,
+          "reason": "V2 rotation still depended only on V1 confirmations. Stop superseded build verification before changing production code.",
+          "observedFailure": "reviewFileContent.test.ts UTF-8 source expansion exceeded 5000ms under default parallel load; no completed suite summary."
+        }
+      },
+      "artifacts": [
+        {
+          "name": "desktop-full.log",
+          "sha256": "215ccd998d4e9c3da02372419b124a0323450dd88a3c2ac96a9e3149afb59c26",
+          "bytes": 2007
+        },
+        {
+          "name": "desktop-lint.log",
+          "sha256": "4ab38f75db700cd998b57adba2013d35b8e313560acaa34f2d155ab14421ab74",
+          "bytes": 170617
+        },
+        {
+          "name": "desktop-typecheck.log",
+          "sha256": "a9dd368070515dd8569732b675fac2d8a1e7e240fe4a8d48434430962674554d",
+          "bytes": 532
+        },
+        {
+          "name": "inputs.json",
+          "sha256": "cfa8074f3f48c829440e1b849d5f7f8723da5cd672d834f1a4a8085e01f56154",
+          "bytes": 544288
+        },
+        {
+          "name": "result.json",
+          "sha256": "9243af5fb497411f80920bdc693441b728cdbb3a7c36d6347b82fdcf0a8d8f74",
+          "bytes": 468
+        }
+      ]
+    },
+    {
+      "round": 4,
+      "archive": "/tmp/litellm-main-v2-r4-20261026",
+      "result": {
+        "round": 4,
+        "inputs": 3252,
+        "inputChanges": [],
+        "targeted": {
+          "exitCode": 0,
+          "files": 9,
+          "tests": 527,
+          "durationSeconds": 191.13
+        },
+        "typecheckExitCode": 0,
+        "lint": {
+          "exitCode": 1,
+          "errors": 1,
+          "warnings": 582,
+          "reason": "admittedV2Requests missing explicit return type"
+        }
+      },
+      "artifacts": [
+        {
+          "name": "desktop-lint.log",
+          "sha256": "3fa943758a96ac77bd9f4a410446976a96295349c6e1a714179388dc62cf3df0",
+          "bytes": 170819
+        },
+        {
+          "name": "desktop-targeted.log",
+          "sha256": "3d5bc26bf5b126119a8855d9028185884e18ad07adcd69e0b19d3fae3f8c9724",
+          "bytes": 753
+        },
+        {
+          "name": "desktop-typecheck.log",
+          "sha256": "a9dd368070515dd8569732b675fac2d8a1e7e240fe4a8d48434430962674554d",
+          "bytes": 532
+        },
+        {
+          "name": "inputs.json",
+          "sha256": "d458b7417b9023c64a2ac5b4825c015e4d3d34c33a5687b9c70ec1be555a7f93",
+          "bytes": 544288
+        },
+        {
+          "name": "result.json",
+          "sha256": "f6ced42d148fd05cf8a46ea4bf52466ef65113e1f07f0a1fd938c2f42c454b9a",
+          "bytes": 325
+        }
+      ]
+    },
+    {
+      "round": 5,
+      "archive": "/tmp/litellm-main-v2-r5-20261026",
+      "result": {
+        "round": 5,
+        "inputs": 3252,
+        "inputChanges": [],
+        "observationTests": {
+          "exitCode": 0,
+          "passed": 4,
+          "skippedByNameSelection": 248
+        },
+        "fullUnit": {
+          "exitCode": 0,
+          "filesPassed": 318,
+          "filesSkipped": 3,
+          "testsPassed": 3859,
+          "testsSkipped": 3,
+          "durationSeconds": 772.56,
+          "maxWorkers": 2
+        },
+        "lint": {
+          "exitCode": 0,
+          "errors": 0,
+          "warnings": 582
+        },
+        "typecheckExitCode": 0,
+        "releaseContract": {
+          "exitCode": 0,
+          "passed": 44
+        },
+        "referenceAnalysis": {
+          "exitCode": 0,
+          "passed": 10
+        },
+        "codexVerifiers": {
+          "exitCode": 0,
+          "passed": 35
+        },
+        "nativeBoundariesExitCode": 0,
+        "protocolContractExitCode": 0,
+        "realAppServerContract": {
+          "exitCode": 0,
+          "modelCount": 7
+        },
+        "backendIdentity": {
+          "comparedWith": "/tmp/litellm-main-v2-r2-20261025",
+          "backendInputChanges": [],
+          "enterpriseClasses": 746,
+          "classChanges": [],
+          "classJarMismatches": [],
+          "jarSha256": "86b89ce85b6e8bfa3684e031ae5b5bde23eceb316f6f9ebcfb439f405a2c1f05"
+        }
+      },
+      "artifacts": [
+        {
+          "name": "backend-identity.json",
+          "sha256": "8205d5aa60bc795a0c47a9911839d4bb2b9d5e18847027477f584e6b4d876acc",
+          "bytes": 247
+        },
+        {
+          "name": "codex-verifiers.log",
+          "sha256": "0098e7615efdcdbed2b72bd565bf6ef492f17dc5c97123fa89131a015e5c5916",
+          "bytes": 7597
+        },
+        {
+          "name": "desktop-full-unit.log",
+          "sha256": "b11bf4ce2773a863b6701a26d5af834a23984f2a294978d6f81b6e76dc450051",
+          "bytes": 2533
+        },
+        {
+          "name": "desktop-lint.log",
+          "sha256": "4ab38f75db700cd998b57adba2013d35b8e313560acaa34f2d155ab14421ab74",
+          "bytes": 170617
+        },
+        {
+          "name": "desktop-observation.log",
+          "sha256": "eb58ca773abc67acba0ab8c385d03f9e02e08dedfd2751d1f17a01b50d6dd3c2",
+          "bytes": 387
+        },
+        {
+          "name": "desktop-typecheck.log",
+          "sha256": "a9dd368070515dd8569732b675fac2d8a1e7e240fe4a8d48434430962674554d",
+          "bytes": 532
+        },
+        {
+          "name": "hook-upstream-review.json",
+          "sha256": "4efc56125ddf37eb120a373fba1d4decdcbe0e69f017ee6fef2f1e2700db551d",
+          "bytes": 1495
+        },
+        {
+          "name": "inputs.json",
+          "sha256": "cb39a3a2f09fb46d7edd357988c4080a9cabb77672ae211c7583ceafc28d969e",
+          "bytes": 544288
+        },
+        {
+          "name": "native-boundaries.log",
+          "sha256": "1a96b57b44553172efccab23a31ff23b8aa83bbaf2e0401be0cda276ef553a30",
+          "bytes": 1623
+        },
+        {
+          "name": "protocol-contract.log",
+          "sha256": "c3292e8f0a79b4f5b87319eb63d99d9c7c1fe15c55ff43439ad4b4ba3b0ad52a",
+          "bytes": 380
+        },
+        {
+          "name": "real-app-server-contract.log",
+          "sha256": "8bfd45966725f238a0f5138ec65dff29b623938fdca3c81f4346725b8cbdda21",
+          "bytes": 440
+        },
+        {
+          "name": "reference-analysis.log",
+          "sha256": "0e728f698ec1dbdda40ebe016fe0eca90e9f32177fdecff1b6f6f8523afa1755",
+          "bytes": 2258
+        },
+        {
+          "name": "release-contract.log",
+          "sha256": "2e6202dd6a42af4c4c683cb36863b01491ca3b47bc551beae144cf7f065f0c3a",
+          "bytes": 10517
+        },
+        {
+          "name": "result.json",
+          "sha256": "5c084cf1d81422a45b1a97c031478619af22d60243b3b444aa1a588a64f19daa",
+          "bytes": 1056
+        }
+      ]
+    }
+  ],
+  "precheckArchives": [
+    {
+      "path": "/tmp/litellm-main-v2-typecheck-20261025.log",
+      "sha256": "04f9887efe80223ed82d7e6cc8af1531b852f59cc7922710658884b10495e6eb",
+      "bytes": 7261
+    },
+    {
+      "path": "/tmp/litellm-main-v2-typecheck-r2-20261025.log",
+      "sha256": "947a4b3dbf94e5a74452087fe75db5f24cbc0e7d045edc14f1255aa34bfc0299",
+      "bytes": 88
+    },
+    {
+      "path": "/tmp/litellm-main-v2-typecheck-r3-20261025.log",
+      "sha256": "a9f72b0f64c376664dc54ba0b8171f9bc44bffb5397f206fe4cc2c806a0a2f4a",
+      "bytes": 938
+    },
+    {
+      "path": "/tmp/litellm-main-v2-typecheck-r4-20261025.log",
+      "sha256": "947a4b3dbf94e5a74452087fe75db5f24cbc0e7d045edc14f1255aa34bfc0299",
+      "bytes": 88
+    }
+  ],
+  "failureNotes": [
+    "Pre-freeze typecheck first required discriminated-union fixture corrections, later a fixture allowLoopback option; passing subsequent checks are separate runs.",
+    "R1 socket EPERM led to intentional termination; no completed unit summary. Its recorded typecheck failure was a pre-freeze precheck, not execution against the same frozen input.",
+    "R2 Java 41 and desktop 518 passed; four new-test lint errors were then corrected.",
+    "R3 full default-worker run observed an existing local Git 5000ms timeout. It was intentionally stopped after discovering a production V2 rotation gap; no completed suite summary.",
+    "R4 production observation/rotation change: 527 passed, typecheck passed, lint one missing return annotation.",
+    "R5 return annotation and four new close-behavior tests; complete baseline used maxWorkers=2 without deadline/assertion changes."
+  ],
+  "commands": {
+    "java": {
+      "cwd": "management/backend",
+      "command": "PATH=\"/usr/local/bin:$PATH\" ./mvnw -o -B -ntp -Pdev,gen,integration-tests -pl ruoyi-admin -am verify -Dtest=NativeThreadBootstrapControllerTest,NativeRequestRegistrationControllerTest -Dsurefire.failIfNoSpecifiedTests=false '-Dit.test=NativeTurnActivationIT#businessBootstrap*+businessRegistration*' -Dfailsafe.failIfNoSpecifiedTests=false"
+    },
+    "desktopR5": [
+      "npm --prefix desktop-app run typecheck",
+      "npm --prefix desktop-app run lint",
+      "npm --prefix desktop-app run test:unit -- --maxWorkers=2 src/main/taskExecution/TaskService.test.ts -t 'closes the original V2 admission'",
+      "npm --prefix desktop-app run test:unit -- --maxWorkers=2",
+      "npm --prefix desktop-app run test:release-contract",
+      "npm --prefix desktop-app run test:reference-analysis",
+      "npm --prefix desktop-app run test:codex-verifiers",
+      "npm --prefix desktop-app run verify:codex-native-runtime-boundaries",
+      "npm --prefix desktop-app run verify:codex-app-server-protocol-contract",
+      "npm --prefix desktop-app run verify:real-codex-app-server-contract"
+    ]
+  },
+  "baselineNotes": {
+    "npmTestComposition": "All four constituent commands completed separately; no claim that one default-worker npm test invocation passed.",
+    "fullUnitOptInSkips": [
+      {
+        "file": "PrimaryRuntimeRealSmoke.test.ts",
+        "enableFlag": "DASWORK_REAL_PRIMARY_RUNTIME_SMOKE"
+      },
+      {
+        "file": "PrimaryRuntimeInstallStress.test.ts",
+        "enableFlag": "DASWORK_PRIMARY_RUNTIME_STRESS"
+      },
+      {
+        "file": "PrimaryRuntimeMigrationReal.test.ts",
+        "enableFlag": "DASWORK_PRIMARY_RUNTIME_MIGRATION"
+      }
+    ],
+    "lintWarnings": 582,
+    "warningsAreUnrelatedFormatting": true
+  },
+  "evidenceBoundaries": {
+    "actual": [
+      "ExecutionIdentity Ed25519 signing/verification and exact Java V2 transcript",
+      "ThreadOwnerStore file persistence/reopen with test codec",
+      "Java PostgreSQL/Redis integration and retained production class/JAR identity",
+      "Fixed app-server local protocol contract, separate from V2 business chain"
+    ],
+    "fixtures": [
+      "Injected fetch responses and native connection callbacks in Main unit tests",
+      "Unit-only encryption codec; no OS safeStorage proof",
+      "Java native API/qualification and login fixtures",
+      "Local provider fixture in independent actual app-server protocol verifier"
+    ],
+    "notProven": [
+      "Same-run Main to real Java V2 final admission to fixed native gateway",
+      "Python V2 hook lifecycle and installed-image deployment route binding",
+      "JSON/SSE gateway and desktop SSE new-chain behavior",
+      "Actual multi-adoption/revocation/crash/restart new chain",
+      "End-to-end SQL/latency/lock/HTTP performance",
+      "Formal enterprise license, budgets and actual CNY supplier fees"
+    ]
+  },
+  "resourceScope": {
+    "javaR2": {
+      "before": 28,
+      "after": 28,
+      "missingOriginal": [],
+      "remainingAdditional": []
+    },
+    "r4R5CreatedDockerContainers": 0,
+    "sharedComposeMigrated": false,
+    "imagesRebuilt": false,
+    "supplierCalls": 0,
+    "incrementalCostCNY": "0.00"
+  },
+  "migration": {
+    "javaDefaultAdmissionProfile": "NATIVE_REQUEST_HOLD_STORE_V1",
+    "pythonHookChanged": false,
+    "sharedDeploymentSwitched": false,
+    "historicalUnknownsReplayed": false
+  },
+  "next": [
+    "Implement explicit Python V2 selection and strict registration/snapshot/final admission clients",
+    "Bind original route and actual selected deployment using installed fixed-version source evidence",
+    "Preserve diagnostic V1 protocol, cancellation/UNKNOWN and V2 lightweight execution deadlines",
+    "Run coordinated local Compose new-chain JSON/SSE and desktop SSE with fault/rotation/revocation coverage",
+    "Continue all PF01-PF08 and L01-L23 open requirements"
+  ],
+  "documentVerification": {
+    "result": {
+      "documents": 6,
+      "checkedLocalLinks": 557,
+      "missing": [],
+      "reportParsed": true,
+      "sourceChanges": [],
+      "frozenInputChanges": []
+    },
+    "archive": "/tmp/litellm-main-v2-doc-check-20261026.json",
+    "sha256": "3ef843efe2f6f4e01f78dfb6ec4cec4576ded814990d5f03b2378b144001196f",
+    "diffCheckExitCode": 0,
+    "scope": "Local file link targets and JSON/source identities; newly added T01 section present. No application rerun for subsequent document-only edits."
+  }
+}

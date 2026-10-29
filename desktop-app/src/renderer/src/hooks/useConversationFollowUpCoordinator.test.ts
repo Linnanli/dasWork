@@ -49,6 +49,24 @@ async function assertSteerPlanEvidence(
 }
 
 describe('conversation follow-up coordinator', () => {
+  it('does not prepare or send a queued successor while the original managed execution is unresolved', async () => {
+    const sendMessage = vi.fn()
+    const entry = createReadyEntry(sendMessage)
+    entry.executionRecovery = {
+      phase: 'UNKNOWN',
+      observation: 'CURRENT',
+      closure: null,
+      credentialCleanup: null,
+      upstreamStopState: 'UNKNOWN',
+      costSettlementState: 'UNKNOWN'
+    }
+    const api = createApi({})
+    await expect(dispatchFollowUpHead(api, entry, createItem('queue'))).rejects.toThrow(
+      '原任务尚未闭合'
+    )
+    expect(api.prepareNextTurn).not.toHaveBeenCalled()
+    expect(sendMessage).not.toHaveBeenCalled()
+  })
   afterEach(() => {
     vi.useRealTimers()
     vi.restoreAllMocks()

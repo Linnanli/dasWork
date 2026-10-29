@@ -6,8 +6,10 @@ import type {
   AiIntegrationStatus,
   AiPage,
   AiVersionCommand,
+  ActivateNativeModel,
   CreateNativePrice,
   CreateNativeRevision,
+  CreateNativeModelCheck,
   DefaultModelView,
   GrantFields,
   GrantPreview,
@@ -20,6 +22,7 @@ import type {
   NativeDiagnosticPreflight,
   NativeDiagnosticCallSpendObservation,
   NativeModelCheckFacts,
+  NativeModelCheckKeyDiagnostic,
   NativeFleetCurrent,
   NativePriceView,
   NativeRevisionResult,
@@ -36,6 +39,7 @@ import type {
   ResubmitNativeCredentials,
   SubjectType
 } from './aiTypes';
+import type { NativePermissionAuthenticationFailuresView, NativePermissionSyncView } from './nativePermissionTypes';
 import { enterpriseRequest } from './request';
 
 const id = encodeURIComponent;
@@ -108,6 +112,19 @@ export const cancelAiOperation = (operationId: string, data: AiVersionCommand) =
   write<AiAccepted>(`/operations/${id(operationId)}/cancel`, data);
 export const getAiGrant = (subjectType: SubjectType, subjectId: string) =>
   get<GrantView>(`/grants/${subjectType}/${id(subjectId)}`);
+export const getNativePermissionSync = (subjectType: SubjectType, subjectId: string) =>
+  enterpriseRequest<NativePermissionSyncView>({
+    url: `/enterprise/ai/grants/${subjectType}/${id(subjectId)}/native-sync`,
+    method: 'get',
+    headers: { 'X-Daswork-AI-Contract': 'LITELLM_NATIVE_V1' }
+  });
+export const getNativePermissionAuthenticationFailures = (page: number, pageSize: number) =>
+  enterpriseRequest<NativePermissionAuthenticationFailuresView>({
+    url: '/enterprise/ai/grants/native-sync/authentication-failures',
+    method: 'get',
+    params: { page, pageSize },
+    headers: { 'X-Daswork-AI-Contract': 'LITELLM_NATIVE_V1' }
+  });
 export const previewAiGrant = (
   data: GrantFields & { subjectType: SubjectType; subjectId: string; expectedVersion: string }
 ) => write<GrantPreview>('/grants:preview', data);
@@ -153,19 +170,28 @@ export const getAiNativeDiagnosticPreflight = (modelId: string, priceRevision: s
     `/models/${id(modelId)}/prices/${id(priceRevision)}/diagnostic-preflight`,
     'get'
   );
+export const createAiNativeModelCheck = (modelId: string, data: CreateNativeModelCheck) =>
+  nativeCatalog<AiAccepted>(`/models/${id(modelId)}/checks`, 'post', undefined, data);
+export const activateAiNativeModel = (modelId: string, data: ActivateNativeModel) =>
+  nativeCatalog<AiAccepted>(`/models/${id(modelId)}/activate`, 'post', undefined, data);
+export const rollbackAiNativeModel = (modelId: string, data: ActivateNativeModel) =>
+  nativeCatalog<AiAccepted>(`/models/${id(modelId)}/rollback`, 'post', undefined, data);
 export const getAiNativeModelCheckFacts = (operationId: string) =>
   nativeCatalog<NativeModelCheckFacts>(`/native-model-checks/${id(operationId)}`, 'get');
+export const getAiNativeModelCheckKeyDiagnostic = (operationId: string) =>
+  nativeCatalog<NativeModelCheckKeyDiagnostic>(`/native-model-checks/${id(operationId)}/execution-key`, 'get');
 export const refreshAiNativeModelCheckKey = (operationId: string) =>
   nativeCatalog<NativeModelCheckFacts>(`/native-model-checks/${id(operationId)}/key:refresh`, 'post');
 export const cleanupAiNativeModelCheckKey = (operationId: string) =>
   nativeCatalog<NativeModelCheckFacts>(`/native-model-checks/${id(operationId)}/key:cleanup`, 'post');
 export const refreshAiNativeDiagnosticCallSpend = (operationId: string, caseId: string) =>
   nativeCatalog<NativeDiagnosticCallSpendObservation>(
-    `/native-model-checks/${id(operationId)}/calls/${id(caseId)}/spend:refresh`, 'post');
+    `/native-model-checks/${id(operationId)}/calls/${id(caseId)}/spend:refresh`,
+    'post'
+  );
 export const listAiNativeModelChecks = (modelId: string, params: AiPagination) =>
   nativeCatalog<AiPage<NativeModelCheckFacts>>(`/native-model-checks/by-model/${id(modelId)}`, 'get', params);
 export const createAiNativePrice = (modelId: string, data: CreateNativePrice) =>
   nativeCatalog<AiAccepted>(`/models/${id(modelId)}/prices`, 'post', undefined, data);
 
-export const getAiNativeFleetCurrent = () =>
-  nativeCatalog<NativeFleetCurrent>('/native-fleet/current', 'get');
+export const getAiNativeFleetCurrent = () => nativeCatalog<NativeFleetCurrent>('/native-fleet/current', 'get');

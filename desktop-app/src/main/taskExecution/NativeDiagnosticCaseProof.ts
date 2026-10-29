@@ -1,20 +1,13 @@
 import { z } from 'zod'
 import { nativeDiagnosticHoldSchema, type NativeDiagnosticHold } from './NativeDiagnosticHoldProof'
+import { modelDiagnosticCallCaseIds } from '../../shared/modelDiagnosticApi'
 
 const uuid = z
   .string()
   .uuid()
   .refine((value) => value === value.toLowerCase())
 const hash = z.string().regex(/^[0-9a-f]{64}$/)
-export const nativeDiagnosticCallCaseSchema = z.enum([
-  'connection',
-  'chinese',
-  'tools_request',
-  'tools_result',
-  'multi_turn_first',
-  'multi_turn_second',
-  'streaming'
-])
+export const nativeDiagnosticCallCaseSchema = z.enum(modelDiagnosticCallCaseIds)
 export const nativeDiagnosticCaseConfirmationSchema = z
   .object({
     schemaVersion: z.literal(1),

@@ -1,0 +1,66 @@
+{
+  "status": "PARTIAL",
+  "overallGoalComplete": false,
+  "increment": "Native Router execution deadline test preparation",
+  "incrementStatus": "PASS",
+  "changedSource": "management/litellm-runtime/native-policy-v1/tests/test_app.py",
+  "sourceSha256": "676cf8a89538bff7ebaf065170b34310428942fe88c771795dcad702823ad037",
+  "image": {
+    "name": "daswork/litellm-native-policy:246c0e12-budget-patch-v1",
+    "id": "sha256:8d5d95ef09a7eb0f8fa51dbdb6f3f4a075c2c7a7858ef050d2b87cb80ecb311c"
+  },
+  "results": [
+    {
+      "suite": "test_process test_app test_startup",
+      "tests": 41,
+      "failures": 0,
+      "errors": 0,
+      "log": "/tmp/litellm-a04-deadline-combined-attempt-01-20261022/run.log"
+    },
+    {
+      "suite": "installed Router cancellation single case",
+      "tests": 1,
+      "failures": 0,
+      "errors": 0,
+      "log": "/tmp/litellm-a04-deadline-warm-attempt-05-20261022/run.log",
+      "notAdditiveToCombined": true
+    }
+  ],
+  "change": "Before the business lifecycle, complete a separate local Responses warmup and await its actual native success callback. The native callback runs unchanged. Retain the 1.2 second business owner expiry, exactly one business send, cancellation, socket disconnect, one claim and transportFinished=false. Count the warmup separately and assert no business admission claim during warmup.",
+  "failureEvidence": {
+    "oldCombined": "41 tests: 40 pass, 1 fail; retained in previous native budget patch report",
+    "failedWarmupAttempts": [
+      "/tmp/litellm-a04-deadline-warm-attempt-01-20261022",
+      "/tmp/litellm-a04-deadline-warm-attempt-02-20261022",
+      "/tmp/litellm-a04-deadline-warm-attempt-03-20261022",
+      "/tmp/litellm-a04-deadline-warm-attempt-04-20261022"
+    ],
+    "diagnostics": "A safe timing trace showed the native warmup success callback consuming about 1.23 seconds during admission. The earlier faulthandler diagnostic itself exited 139; it is not evidence of a production fix."
+  },
+  "boundaries": [
+    "Test preparation only; production policy and deadlines unchanged.",
+    "Cold preparation can validly exhaust a short owned lease before dispatch; this case specifically verifies cancellation after dispatch.",
+    "No real provider call or licensed enterprise budget/CNY acceptance.",
+    "Six exact named test containers confirmed absent; not an exhaustive audit of all diagnostic containers."
+  ],
+  "cost": {
+    "supplierCalls": 0,
+    "addedCny": "0.00",
+    "cumulativeCapCny": "1.00",
+    "capReset": false
+  },
+  "evidence": [
+    {
+      "path": "/tmp/litellm-a04-deadline-warm-attempt-05-20261022/manifest.json",
+      "sha256": "2d67649c1fa1dba3eab764e9a55c4821f6e8295ace44ff2d1d3b857dc793b36e"
+    },
+    {
+      "path": "/tmp/litellm-a04-deadline-combined-attempt-01-20261022/manifest.json",
+      "sha256": "777c579b7f66d877bfa28bde4aa3ac3de055cbe4eebee5c8c4941c1b278e50a6"
+    },
+    {
+      "path": "/tmp/litellm-a04-deadline-resource-audit-20261022-01.json",
+      "sha256": "533f3c8cd7c2738c616e0a8d5ba8f03afd5a6115f5d68b87073d914d8ba3dc6e"
+    }
+  ]
+}
