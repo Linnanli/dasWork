@@ -42,6 +42,8 @@ O08 `credentials:resubmit` 和 `RESUBMIT_SECRET` 退出新路径；已存在的 
 
 ## 决策四：CSV 改为受权即时导出
 
+**2026-10-30 修订：本节下述 Java 固定列渲染及文件 sourceAsOf 为 2026-10-27 历史方案，已由“使用 LiteLLM 原生导出，不额外添加字段”替代。** 当前 Java 仅做权限、可信组织映射、原生接口调用和文件返回；L21 页面能力保留，不要求将页面所有指标补入文件。即时下载、既有容量/安全边界和旧文件按期退出继续有效。当前目标及验收见[业务审查第 10 节](../specs/litellm-integration-business-logic-review-20261028.md#10-s04-原生-csv-导出与旧文件退出2026-10-30)与 [T01 2.10](../specs/litellm-a04-t01-contract-checklist.md#210-企业概览即时-csv目标合同)，原生接线仍待开发、待验收。以下保留原方案用于追溯，不作为补列开发要求。
+
 采用即时导出，不要求跨重启下载同一原件。复用原统计查询和固定列渲染，`POST /enterprise/ai/usage/exports` 在显式 `LITELLM_NATIVE_USAGE_V2` 合同下接收 `contractVersion/startDate/endDate`，返回 `text/csv` 鉴权响应。相应概览/汇总 V2 不再返回 `exportSnapshot`；旧 V1 创建和快照签名在切换后关闭，不静默把旧请求解释为新查询。
 
 服务器按当前管理员权限解析范围，完成原生只读查询后、输出字节前，再核对同一会话/账号、组织版本、完整映射和诊断隔离。使用既有最多 31 天的日期限制和来源窗口；不接受客户端金额、完整 View、原生组织/Key 或权限摘要。原生 I/O 不持有 PG 事务。
@@ -58,4 +60,4 @@ O08 `credentials:resubmit` 和 `RESUBMIT_SECRET` 退出新路径；已存在的 
 
 ## 实施与验收
 
-按[计划 S01–S05](../specs/litellm-a04-implementation-plan.md#34-诊断凭据恢复与-csv-简化2026-10-27-采纳)实施，合同见 [T01 4.5.31–4.5.34](../specs/litellm-a04-t01-contract-checklist.md#4531-诊断费用与模型资格分离)。S01 费用解耦先于 S02 按影响检查；S03 凭据和 S04 CSV 可独立实施，S05 汇总回归。旧实现已通过的测试不能作为新合同完成依据。
+**2026-10-30 当前安排：** 按[业务审查 S01–S05 最新范围](../specs/litellm-integration-business-logic-review-20261028.md#s01s05)和[执行计划](../specs/litellm-a04-implementation-plan.md#34-诊断凭据恢复与-csv-简化2026-10-27-采纳)实施。S01 接原生模型端点基础可用性检查并与费用状态解耦，S03 改为凭据直接保存并允许覆盖，S04 接原生 CSV 且不补列；S02 整项延期。本 ADR 的决策二、三保留 2026-10-27 原方案，不再作为当前实现或验收要求。S05 改为“简化改造验收（纳入 L23）”，按 [T01 4.5.35](../specs/litellm-a04-t01-contract-checklist.md#4535-简化改造验收纳入-l23)复用证据并补验缺口，取消 S01 → S02 → S05 的旧前置链，不新增独立验收平台或重复整链验证。开发交付、本机验收、正式验收分别记录；旧方案测试仅证明原范围。
