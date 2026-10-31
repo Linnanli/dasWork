@@ -2,7 +2,7 @@
 
 - `frontend/` 为官方 RuoYi React 管理端；`backend/` 为 RuoYi-Vue-Plus Java 后端，主数据库只使用 PostgreSQL。
 - 上游来源与固定提交记录在 `upstream.json`。保留开源许可，升级时记录提交和本地改动。
-- 当前分支范围以[第二版范围](../docs/specs/litellm-native-current-scope.md)为准；企业业务规则参考 `../docs/product/v1.0/prd.md` 及附件，历史 AGT/治理规划不是本期开发要求；上游演示账号、角色和部门不代表 PRD 已实现。
+- 当前分支范围以[现行 LiteLLM 范围](../docs/specs/litellm-native-current-scope.md)为准；企业业务规则参考 `../docs/product/v1.0/prd.md` 及附件，历史 AGT/治理规划不是本期开发要求；上游演示账号、角色和部门不代表 PRD 已实现。
 - AI 网关目标采用 LiteLLM 企业版原生能力，固定参考 core 1.106.0 + enterprise 0.1.76；代码和部署尚未完成迁移，模拟授权开发测试不代表正式企业能力可用。企业为 Organization + Budget，部门及全部祖先为稳定 Tag + 独立 Budget，员工为 User，Team 仅表示直接部门并归属企业；执行 Key 绑定受信完整路径。首期仅人民币结算国内模型，价格/预算/消费统一 CNY，须核对原生实际定价。模型/Provider 凭据、Virtual Key、费用、预算执行及估算/释放使用原生能力；Java 保留企业身份/组织映射、模型授权、周期初始化、Key 绑定/撤权、必要同步及薄 API 适配，不再自研通用计价/金额账本或按模型配置包/容器发布。边界见[接入架构](../docs/specs/litellm-integration-architecture.md)、[企业预算设计](../docs/specs/litellm-enterprise-budget-design.md)及[管理前端字段合同](../docs/specs/litellm-management-frontend-design.md)；旧[原生能力 ADR](../docs/adr/2026-10-14-litellm-oss-native-capabilities.md)保留其历史 OSS 范围。不得把 Snail-AI、Spring AI 或新 LLM client 接入现有桌面推理链。
 - 桌面推理仍经 Codex app server；任何桌面能力遵守根目录 AGENTS.md 的 Main/preload/client 边界。
 - 用户已确定 PostgreSQL；不得恢复 MySQL 默认驱动或引入双主数据库。
@@ -10,9 +10,11 @@
 
 ## 本期 LiteLLM 范围
 
-A11 可靠正文链和模型调用跨系统可信事件采集保留设计、延后开发，本期不做，不计本期验收/发布门禁。本期 A01/A03/A05/A09 只使用已核验原生统计/日志和现有受信业务来源；完整 Provider 尝试/重试、业务端到端百分位、逻辑结果全量分布及采集水位无来源时显示未接入/未知，不新建采集链填齐。可核验原生网关耗时/TTFT 仍可展示，原生调用成功率不能改名为业务完成成功率。预算/Key 受信绑定、授权/撤权、一次发送、UNKNOWN 原结果查回继续执行。AGT 引擎及治理产品移出本期，必要授权与执行安全控制继续保留。本期不开放 A11 正文/下载 API，也不因新正文容量链未建设阻断普通请求；历史预算快照和人工费用核对工单继续删除。完整设计及分期以[管理前端合同](../docs/specs/litellm-management-frontend-design.md)为准。
+A09 任务追踪本期延期，不继续开发、产品化或专项验收，保留组件、历史记录及必要存量清理；L22 独立原生日志查询和原生统计 CSV 导出继续交付，不依赖 A09 时间线。A11 可靠正文链和模型调用跨系统可信事件采集保留设计、延后开发，本期不做，不计本期验收/发布门禁。本期 A01/A03/A05 及 L22 只使用已核验原生统计/日志和现有受信业务来源；完整 Provider 尝试/重试、业务端到端百分位、逻辑结果全量分布及采集水位无来源时显示未接入/未知，不新建采集链填齐。可核验原生网关耗时/TTFT 仍可展示，原生调用成功率不能改名为业务完成成功率。预算/Key 受信绑定、授权/撤权及 UNKNOWN 原结果查回继续执行，未知执行不自动补发，不恢复已取消的请求登记或发送许可。AGT 引擎及治理产品移出本期，必要授权与执行安全控制继续保留。本期不开放 A11 正文/下载 API，也不因新正文容量链未建设阻断普通请求；历史预算快照和人工费用核对工单继续删除。完整设计及分期以[管理前端合同](../docs/specs/litellm-management-frontend-design.md)为准。
 
-本期保留完整企业桌面及既有 skills/plugins/MCP/审批能力，不新建 AGT 引擎、八阶段治理、治理控制台、制品扫描批准平台或 SLO 产品。独立设备/OS/进程证明延期；生产准入仅 TRUSTED_MAIN_V1，保留必要 Main 签名、会话、任务、Key、模型/组织授权和预算控制。
+本期保留完整企业桌面及既有 skills/plugins/MCP/审批能力，不新建 AGT 引擎、八阶段治理、治理控制台、制品扫描批准平台或 SLO 产品。独立设备/OS/进程证明延期。LiteLLM 原生校验 Key、模型权限、预算及限流；Hook 在发送上游前经受认证通道向 Java 核对账户、登录会话及 Key 归属，失败或不可用拒绝。取消逐请求 Main 签名、请求登记、多阶段发送许可及任务额外限额，不再以 TRUSTED_MAIN_V1 作为目标准入合同；服务间及本机助手认证、Main/preload/AI-free client/app-server 边界和适用发布门禁继续保留。旧代码与历史证据按原范围解释，文档更新不代表新链已实现或验收。
+
+L07 组织、Team、Tags 和授权变更按原地更新现有会话 Key 实施，失败报错并由管理员核对重试，不因同步失败强退会话。若实际核实发现原地更新不能满足具体场景，停止相关开发，带上证据和替换 Key 的设计通知用户，待确认后再实施；不得直接开发替换流程或将其列为本期默认验收项。详见[业务审查第 5.8 节](../docs/specs/litellm-integration-business-logic-review-20261028.md#58-组织授权变更及同步失败重试2026-10-30-已确认)。
 
 ## 开发技能
 

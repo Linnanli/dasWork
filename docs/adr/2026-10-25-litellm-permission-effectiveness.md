@@ -1,6 +1,8 @@
 # 当前权限批次的认证观察与 Key 使用门禁
 
-> 2026-10-27 部分替代：持续入口/PID/采集签名及短时认证观察对 Key 的门禁已被新决策替代；权限批次、变化时同步、原生缓存及撤权保护继续保留。 以[任务 Key 解耦 ADR](2026-10-27-litellm-task-key-without-continuous-process-evidence.md)为准；设计已采纳，代码迁移和新验收待完成，见[计划 3.2](../specs/litellm-a04-implementation-plan.md#32-任务-key-门禁简化2026-10-27-采纳)。
+> 2026-10-30 当前适用范围：组织授权在变化时计算并同步，由 LiteLLM 请求时校验；短时观察/持续采集不作为普通 Key 门禁，旧后台调度/候选提交依赖按新策略退出。失败报错并人工重试，不据此强退会话。 详见[统一 ADR](2026-10-30-litellm-confirmed-business-alignment.md)及[现行计划](../specs/litellm-a04-implementation-plan.md)。以下原状态/结果保留其日期和环境，不代表新目标完成。
+
+> 2026-10-27 部分替代：持续入口/PID/采集签名及短时认证观察对 Key 的门禁已被新决策替代；权限批次、变化时同步、原生缓存及撤权保护继续保留。 以[任务 Key 解耦 ADR](2026-10-27-litellm-task-key-without-continuous-process-evidence.md)为准；设计已采纳，代码迁移和新验收待完成，见[计划 3.2](../specs/litellm-a04-implementation-plan-history-20261030.md#32-任务-key-门禁简化2026-10-27-采纳)。
 
 状态：Accepted（组件决定，完整 PF01/PF02 尚未验收）。日期：2026-10-25。
 
@@ -48,4 +50,4 @@ V038 已补认证观察失败的逐对象只读历史：固定阶段、本地尝
 - [x] 将后台观察与管理写入调度分开，增加有界并发及空闲退避。31 项检查一次全部通过；30 部门模拟延迟夹具由 15,338 毫秒降至 9,906 毫秒，实际容量边界见[刷新 ADR](2026-10-25-litellm-permission-refresh-concurrency.md)及[报告](../../management/testing/results/litellm-native-permission-refresh-20261025.json)。
 - [ ] 测量实际大规模/慢通道及并发签发下的持续刷新能力；PF03/PF04 可先冻结合同和开发组件，替代能力通过后再切换旧链。
 
-对应合同见 [T01 4.5](../specs/litellm-a04-t01-contract-checklist.md#45-pf01pf08-性能目标合同2026-10-25)，执行记录见[当日开发记录](../specs/litellm-a04-development-20261025.md)。
+对应合同见 [T01 4.5](../specs/litellm-a04-t01-contract-checklist-history-20261030.md#45-pf01pf08-性能目标合同2026-10-25)，执行记录见[当日开发记录](../specs/litellm-a04-development-20261025.md)。

@@ -1,5 +1,7 @@
 # ADR：采用 LiteLLM 开源版原生管理、计费和预算能力
 
+> 2026-10-30 当前适用范围：原生能力归属继续适用；目标企业版、预算/价格与管理流程以现行设计为准，本文 OSS 范围和旧实施状态保留。 详见[统一 ADR](2026-10-30-litellm-confirmed-business-alignment.md)及[现行计划](../specs/litellm-a04-implementation-plan.md)。以下原状态/结果保留其日期和环境，不代表新目标完成。
+
 状态：已接受，实施与真实验收待完成。日期：2026-10-14。决策者：用户。
 
 ## 背景
@@ -43,7 +45,7 @@ Java 审计是项目业务审计，不使用 LiteLLM 企业版 Audit Logs。任�
 
 User/Team 的周期创建、消费保留、额度更新/恢复 null 与重置已隔离验证，见[周期报告](/Users/nallylin/Documents/Codex/2026-10-14/she/outputs/litellm-monthly-cycle-validation-20261014/REPORT.md)；Java 可复用原生 Redis 通道的缓存失效补测及前端源码检查见[缓存报告](/Users/nallylin/Documents/Codex/2026-10-14/she/outputs/litellm-auth-cache-refresh-validation-20261014/REPORT.md)。通知异步且无全部 worker ACK，内部协议需固定版本/升级复测，Java 适配仍待开发；模拟费用不证明人民币真实定价或 Provider 最终收费，已有无周期对象迁移另验。
 
-企业及任意深度祖先部门硬额度仍未关闭；完整有效成本版本/目录身份与历史价格冻结仍单独验收。详见[架构 12.3](../specs/litellm-integration-architecture.md#123-开源版与产品规则差异)。不得把五项产品取舍写成原 D02 全部被满足，也不新增 Java 通用引擎补齐剩余差距。
+企业及任意深度祖先部门硬额度仍未关闭；完整有效成本版本/目录身份与历史价格冻结仍单独验收。详见[架构 12.3](../specs/litellm-integration-architecture-history-20261030.md#123-开源版与产品规则差异)。不得把五项产品取舍写成原 D02 全部被满足，也不新增 Java 通用引擎补齐剩余差距。
 
 `fail_closed_budget_enforcement` 不证明未知价格或非正估计一定被拒绝；收费模型须核对有效价格。产品侧采用原生估算不解除真实在线验收的原累计上限 CNY 1.00；已调用 0 次/已费用 CNY 0.00 保留，不重置，独立运行资格与付费验收控制仍适用。
 
@@ -51,10 +53,10 @@ User/Team 的周期创建、消费保留、额度更新/恢复 null 与重置已
 
 依据旧方案验证记录（已随旧实现删除，可从 Git 历史恢复），采用原生能力的决策保留，补充以下目标合同；代码与运行证据仍待完成。
 
-1. 在创建 native thread 前建立可信非秘密网关/Provider 配置和受认证取密通道；真实 owner/task/资格绑定后再领取并证明 Key 采用。auth.command 需验证进程来源、任务隔离、缓存/轮换及 401 认证恢复仍单次上游；不以占位 Provider 后续切换绕过协议缺口。见[架构 5.2](../specs/litellm-integration-architecture.md#52-桌面登录与任务)。
-2. 新秘密仅持久化于 LiteLLM；Java 保存隔离用途内容 HMAC/原意图和唯一发送占用。NOT_STARTED 丢内存可等待 O08 同值重输，SEND_CLAIMED 后未知只核对，不持秘密 outbox、不重发。见[详细设计 3.2.1](../specs/litellm-a04-detailed-design.md#321-原生凭据意图与同值重输)。
-3. 价格冻结须覆盖完整有效原生成本和固定目录身份；验证并存价版本、刷新/重启及迟到事件，不能仅凭 deployment 不变认定冻结。无法满足保留 D02-GAP-03。见[详细设计 2.3](../specs/litellm-a04-detailed-design.md#23-模型成本配置与默认)。
-4. 企业预算必填；User/Team 创建时同时建立月度周期并暂不限额，后续 LIMIT/REMOVE 仅修改 max_budget，保留主体/spend/周期；null 必须来自明确的创建或 REMOVE 动作，数值零产品含义未决时不透传原生配置。见[特殊值合同](../specs/litellm-a04-detailed-design.md#241-预算特殊值与原生映射)，不增加 Java 预算引擎。
+1. 在创建 native thread 前建立可信非秘密网关/Provider 配置和受认证取密通道；真实 owner/task/资格绑定后再领取并证明 Key 采用。auth.command 需验证进程来源、任务隔离、缓存/轮换及 401 认证恢复仍单次上游；不以占位 Provider 后续切换绕过协议缺口。见[架构 5.2](../specs/litellm-integration-architecture-history-20261030.md#52-桌面登录与任务)。
+2. 新秘密仅持久化于 LiteLLM；Java 保存隔离用途内容 HMAC/原意图和唯一发送占用。NOT_STARTED 丢内存可等待 O08 同值重输，SEND_CLAIMED 后未知只核对，不持秘密 outbox、不重发。见[详细设计 3.2.1](../specs/litellm-a04-detailed-design-history-20261030.md#321-原生凭据意图与同值重输)。
+3. 价格冻结须覆盖完整有效原生成本和固定目录身份；验证并存价版本、刷新/重启及迟到事件，不能仅凭 deployment 不变认定冻结。无法满足保留 D02-GAP-03。见[详细设计 2.3](../specs/litellm-a04-detailed-design-history-20261030.md#23-模型成本配置与默认)。
+4. 企业预算必填；User/Team 创建时同时建立月度周期并暂不限额，后续 LIMIT/REMOVE 仅修改 max_budget，保留主体/spend/周期；null 必须来自明确的创建或 REMOVE 动作，数值零产品含义未决时不透传原生配置。见[特殊值合同](../specs/litellm-a04-detailed-design-history-20261030.md#241-预算特殊值与原生映射)，不增加 Java 预算引擎。
 5. TASK_LIMITS_V1 的 maxCalls/maxActiveMillis/maxConsecutiveFailures 是非金额业务限额，保留签名与累计语义；旧 Gateway 金额/预留合同按独立来源迁移。
 
 ## 方案比较

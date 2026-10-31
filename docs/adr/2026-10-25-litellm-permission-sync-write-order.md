@@ -1,5 +1,7 @@
 # ADR：LiteLLM 权限同步保留原写入归属及顺序
 
+> 2026-10-30 当前适用范围：原写归属、未知先查及防止旧结果覆盖新授权的原则保留；同步改为原生更新优先、必要替换、失败管理员重试，旧队列/状态机不自动成为新方案前置。 详见[统一 ADR](2026-10-30-litellm-confirmed-business-alignment.md)及[现行计划](../specs/litellm-a04-implementation-plan.md)。以下原状态/结果保留其日期和环境，不代表新目标完成。
+
 **Status:** Accepted for PF02 implementation; full native effectiveness remains unverified.
 **Date:** 2026-10-25
 **Deciders:** 按用户已采纳的 PF01/PF02 职责与故障合同实施。

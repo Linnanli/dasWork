@@ -1,6 +1,8 @@
 # V2 候选采用在最终提交前核对权限生效证据
 
-> 2026-10-27 部分替代：最终提交中的持续入口/PID/采集签名与认证观察 TTL 要求已取消；并发可能改变的业务授权、版本、撤权和任务状态仍须在提交处核对。 以[任务 Key 解耦 ADR](2026-10-27-litellm-task-key-without-continuous-process-evidence.md)为准；设计已采纳，代码迁移和新验收待完成，见[计划 3.2](../specs/litellm-a04-implementation-plan.md#32-任务-key-门禁简化2026-10-27-采纳)。
+> 2026-10-30 当前适用范围：组织授权在变化时计算并同步，由 LiteLLM 请求时校验；短时观察/持续采集不作为普通 Key 门禁，旧后台调度/候选提交依赖按新策略退出。失败报错并人工重试，不据此强退会话。 详见[统一 ADR](2026-10-30-litellm-confirmed-business-alignment.md)及[现行计划](../specs/litellm-a04-implementation-plan.md)。以下原状态/结果保留其日期和环境，不代表新目标完成。
+
+> 2026-10-27 部分替代：最终提交中的持续入口/PID/采集签名与认证观察 TTL 要求已取消；并发可能改变的业务授权、版本、撤权和任务状态仍须在提交处核对。 以[任务 Key 解耦 ADR](2026-10-27-litellm-task-key-without-continuous-process-evidence.md)为准；设计已采纳，代码迁移和新验收待完成，见[计划 3.2](../specs/litellm-a04-implementation-plan-history-20261030.md#32-任务-key-门禁简化2026-10-27-采纳)。
 
 状态：Accepted，已实现，优化后 70 项组件与相关回归全部通过。日期：2026-10-26。依据：已采纳的 PF03/PF05。
 
@@ -28,7 +30,7 @@ V2 最终准入将候选 Key 采用、旧 Key 业务撤销、调用计次和发�
 
 ## 验证与剩余范围
 
-新构建实际第四轮已记录三条 SSE、两次到期采用及完整 120/144/144 次 JDBC，但整体在重载副作用断言失败（9 通过、1 失败）。原验证器仅等待第一候选清理，现补全部原候选清理的基线前置条件，原 20 秒及严格 POST 比较保持，生产 class 与组件相同。实际复验待完成，失败不关闭以下待办，见[第四轮报告](../../management/testing/results/litellm-native-candidate-permission-actual-attempt1-20261026.json)及 [T01 4.5.23](../specs/litellm-a04-t01-contract-checklist.md#4523-双轮换重载基线须等待全部原候选清理)。
+新构建实际第四轮已记录三条 SSE、两次到期采用及完整 120/144/144 次 JDBC，但整体在重载副作用断言失败（9 通过、1 失败）。原验证器仅等待第一候选清理，现补全部原候选清理的基线前置条件，原 20 秒及严格 POST 比较保持，生产 class 与组件相同。实际复验待完成，失败不关闭以下待办，见[第四轮报告](../../management/testing/results/litellm-native-candidate-permission-actual-attempt1-20261026.json)及 [T01 4.5.23](../specs/litellm-a04-t01-contract-checklist-history-20261030.md#4523-双轮换重载基线须等待全部原候选清理)。
 
 - [x] 优化前 15 项通过，三个 123 次 JDBC/两次入口核对样本及固定输入归档。
 - [x] 优化后 9 项控制器、47 项准入/采用及 14 项权限生效回归共 70 项全部通过、无跳过；三个候选样本均为 106 次 JDBC，一次入口核对，较基线各减少 17 次。首次激活三个组件样本仍各为 82 次。

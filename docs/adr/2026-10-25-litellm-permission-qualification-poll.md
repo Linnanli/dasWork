@@ -1,6 +1,8 @@
 # ADR：模型资格变化驱动后台权限重算
 
-> 2026-10-27 部分替代：模型资格后台复核不得再将持续入口/PID/采集签名或短时来源过期转为 D01 失权、旧 Key 撤销或新 Key 拒绝；真实业务/配置变化和撤权保护继续保留。以[任务 Key 解耦 ADR](2026-10-27-litellm-task-key-without-continuous-process-evidence.md)为准；代码迁移与新验收见[计划 3.2](../specs/litellm-a04-implementation-plan.md#32-任务-key-门禁简化2026-10-27-采纳)，均待完成。
+> 2026-10-30 当前适用范围：组织授权在变化时计算并同步，由 LiteLLM 请求时校验；短时观察/持续采集不作为普通 Key 门禁，旧后台调度/候选提交依赖按新策略退出。失败报错并人工重试，不据此强退会话。 详见[统一 ADR](2026-10-30-litellm-confirmed-business-alignment.md)及[现行计划](../specs/litellm-a04-implementation-plan.md)。以下原状态/结果保留其日期和环境，不代表新目标完成。
+
+> 2026-10-27 部分替代：模型资格后台复核不得再将持续入口/PID/采集签名或短时来源过期转为 D01 失权、旧 Key 撤销或新 Key 拒绝；真实业务/配置变化和撤权保护继续保留。以[任务 Key 解耦 ADR](2026-10-27-litellm-task-key-without-continuous-process-evidence.md)为准；代码迁移与新验收见[计划 3.2](../specs/litellm-a04-implementation-plan-history-20261030.md#32-任务-key-门禁简化2026-10-27-采纳)，均待完成。
 
 **Status:** Accepted for PF01/PF02 implementation; native effectiveness and issue/adoption gates remain open.
 **Date:** 2026-10-25

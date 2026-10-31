@@ -1,6 +1,8 @@
 # 认证观察刷新保留原有效证据
 
-> 2026-10-27 部分替代：以短时认证观察 TTL 决定 Key 可用性及刷新续证的设计不再作为任务 Key 前置，本 ADR 保留旧实现和验证范围。 以[任务 Key 解耦 ADR](2026-10-27-litellm-task-key-without-continuous-process-evidence.md)为准；设计已采纳，代码迁移和新验收待完成，见[计划 3.2](../specs/litellm-a04-implementation-plan.md#32-任务-key-门禁简化2026-10-27-采纳)。
+> 2026-10-30 当前适用范围：组织授权在变化时计算并同步，由 LiteLLM 请求时校验；短时观察/持续采集不作为普通 Key 门禁，旧后台调度/候选提交依赖按新策略退出。失败报错并人工重试，不据此强退会话。 详见[统一 ADR](2026-10-30-litellm-confirmed-business-alignment.md)及[现行计划](../specs/litellm-a04-implementation-plan.md)。以下原状态/结果保留其日期和环境，不代表新目标完成。
+
+> 2026-10-27 部分替代：以短时认证观察 TTL 决定 Key 可用性及刷新续证的设计不再作为任务 Key 前置，本 ADR 保留旧实现和验证范围。 以[任务 Key 解耦 ADR](2026-10-27-litellm-task-key-without-continuous-process-evidence.md)为准；设计已采纳，代码迁移和新验收待完成，见[计划 3.2](../specs/litellm-a04-implementation-plan-history-20261030.md#32-任务-key-门禁简化2026-10-27-采纳)。
 
 状态：Accepted，32 项定向检查通过，实际 V2 联验进行中。日期：2026-10-26。
 

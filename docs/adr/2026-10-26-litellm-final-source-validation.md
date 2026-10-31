@@ -1,6 +1,8 @@
 # LiteLLM PF01–PF08 当前源码验收
 
-> 2026-10-27 历史证据边界：本文仍证明原 PF01–PF08 本机范围；持续进程来源门禁的目标已变更，本记录不证明新设计已实现或通过。 以[任务 Key 解耦 ADR](2026-10-27-litellm-task-key-without-continuous-process-evidence.md)为准；设计已采纳，代码迁移和新验收待完成，见[计划 3.2](../specs/litellm-a04-implementation-plan.md#32-任务-key-门禁简化2026-10-27-采纳)。
+> 2026-10-30 当前适用范围：本文是 PF01–PF08 原构建与本机环境的历史验收；不证明八小时会话 Key、无登记准入或其他本次新目标已实现/通过。 详见[统一 ADR](2026-10-30-litellm-confirmed-business-alignment.md)及[现行计划](../specs/litellm-a04-implementation-plan.md)。以下原状态/结果保留其日期和环境，不代表新目标完成。
+
+> 2026-10-27 历史证据边界：本文仍证明原 PF01–PF08 本机范围；持续进程来源门禁的目标已变更，本记录不证明新设计已实现或通过。 以[任务 Key 解耦 ADR](2026-10-27-litellm-task-key-without-continuous-process-evidence.md)为准；设计已采纳，代码迁移和新验收待完成，见[计划 3.2](../specs/litellm-a04-implementation-plan-history-20261030.md#32-任务-key-门禁简化2026-10-27-采纳)。
 
 日期：2026-10-26。状态：**完成用户约定的本机单 worker、Docker Compose/mock 开发及验收范围**。正式许可与生产能力限制见文末。本记录对应当前 R11；历史失败、原命令、XML、产物哈希及各 PF 证据映射统一保留在[进度报告](../../management/testing/results/litellm-pf-performance-progress-20261026.json)，不以组件通过或早期 R5 成功替代当前整链。
 

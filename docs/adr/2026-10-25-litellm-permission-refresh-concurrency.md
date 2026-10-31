@@ -1,6 +1,8 @@
 # 权限认证观察的有界并发与空闲退避
 
-> 2026-10-27 适用范围调整：持续认证观察刷新不再是任务 Key 前置，本 ADR 的并发优化及测试只保留旧实现范围；不再以扩充刷新容量作为日常 Key 验收依赖。 以[任务 Key 解耦 ADR](2026-10-27-litellm-task-key-without-continuous-process-evidence.md)为准；设计已采纳，代码迁移和新验收待完成，见[计划 3.2](../specs/litellm-a04-implementation-plan.md#32-任务-key-门禁简化2026-10-27-采纳)。
+> 2026-10-30 当前适用范围：组织授权在变化时计算并同步，由 LiteLLM 请求时校验；短时观察/持续采集不作为普通 Key 门禁，旧后台调度/候选提交依赖按新策略退出。失败报错并人工重试，不据此强退会话。 详见[统一 ADR](2026-10-30-litellm-confirmed-business-alignment.md)及[现行计划](../specs/litellm-a04-implementation-plan.md)。以下原状态/结果保留其日期和环境，不代表新目标完成。
+
+> 2026-10-27 适用范围调整：持续认证观察刷新不再是任务 Key 前置，本 ADR 的并发优化及测试只保留旧实现范围；不再以扩充刷新容量作为日常 Key 验收依赖。 以[任务 Key 解耦 ADR](2026-10-27-litellm-task-key-without-continuous-process-evidence.md)为准；设计已采纳，代码迁移和新验收待完成，见[计划 3.2](../specs/litellm-a04-implementation-plan-history-20261030.md#32-任务-key-门禁简化2026-10-27-采纳)。
 
 状态：Accepted（后台刷新组件，完整 PF01/PF02/PF08 尚未验收）。日期：2026-10-25。
 

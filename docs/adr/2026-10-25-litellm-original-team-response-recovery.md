@@ -1,5 +1,7 @@
 # ADR：按原进程查回 Team 权限更新的成功回执
 
+> 2026-10-30 当前适用范围：原写归属、未知先查及防止旧结果覆盖新授权的原则保留；同步改为原生更新优先、必要替换、失败管理员重试，旧队列/状态机不自动成为新方案前置。 详见[统一 ADR](2026-10-30-litellm-confirmed-business-alignment.md)及[现行计划](../specs/litellm-a04-implementation-plan.md)。以下原状态/结果保留其日期和环境，不代表新目标完成。
+
 **Status:** Accepted for PF02 implementation; native effectiveness and complete UNKNOWN recovery remain open.
 **Date:** 2026-10-25
 **Deciders:** 按用户已采纳的权限同步、一次发送及 UNKNOWN 原结果查询合同实施。

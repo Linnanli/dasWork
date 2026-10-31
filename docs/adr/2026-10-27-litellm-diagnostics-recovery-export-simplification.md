@@ -1,5 +1,7 @@
 # LiteLLM 诊断、凭据恢复与 CSV 简化
 
+> 2026-10-30 当前适用范围：S01 采用原生基础检查；S02 整项延期；S03 直接保存且允许覆盖；S04 原生导出无额外列；S05 纳入 L23。下文前轮方案和结果仅按原日期解释。 详见[统一 ADR](2026-10-30-litellm-confirmed-business-alignment.md)及[现行计划](../specs/litellm-a04-implementation-plan.md)。以下原状态/结果保留其日期和环境，不代表新目标完成。
+
 日期：2026-10-27。状态：用户已采纳。2026-10-28 已实现并定向验证影响 K/H 的 FEES 资格解耦，保留原费用查询与安全收口；S01 完整展示/投影及 S02 完整按影响检查仍开放。S03/S04 不作为本轮 K/H 前置，当前范围见[验收记录](../specs/litellm-l09-l10-acceptance-20261027.md)。
 
 ## 背景
@@ -42,7 +44,7 @@ O08 `credentials:resubmit` 和 `RESUBMIT_SECRET` 退出新路径；已存在的 
 
 ## 决策四：CSV 改为受权即时导出
 
-**2026-10-30 修订：本节下述 Java 固定列渲染及文件 sourceAsOf 为 2026-10-27 历史方案，已由“使用 LiteLLM 原生导出，不额外添加字段”替代。** 当前 Java 仅做权限、可信组织映射、原生接口调用和文件返回；L21 页面能力保留，不要求将页面所有指标补入文件。即时下载、既有容量/安全边界和旧文件按期退出继续有效。当前目标及验收见[业务审查第 10 节](../specs/litellm-integration-business-logic-review-20261028.md#10-s04-原生-csv-导出与旧文件退出2026-10-30)与 [T01 2.10](../specs/litellm-a04-t01-contract-checklist.md#210-企业概览即时-csv目标合同)，原生接线仍待开发、待验收。以下保留原方案用于追溯，不作为补列开发要求。
+**2026-10-30 修订：本节下述 Java 固定列渲染及文件 sourceAsOf 为 2026-10-27 历史方案，已由“使用 LiteLLM 原生导出，不额外添加字段”替代。** 当前 Java 仅做权限、可信组织映射、原生接口调用和文件返回；L21 页面能力保留，不要求将页面所有指标补入文件。即时下载、既有容量/安全边界和旧文件按期退出继续有效。当前目标及验收见[业务审查第 10 节](../specs/litellm-integration-business-logic-review-20261028.md#10-s04-原生-csv-导出与旧文件退出2026-10-30)与 [T01 2.10](../specs/litellm-a04-t01-contract-checklist-history-20261030.md#210-企业概览即时-csv目标合同)，原生接线仍待开发、待验收。以下保留原方案用于追溯，不作为补列开发要求。
 
 采用即时导出，不要求跨重启下载同一原件。复用原统计查询和固定列渲染，`POST /enterprise/ai/usage/exports` 在显式 `LITELLM_NATIVE_USAGE_V2` 合同下接收 `contractVersion/startDate/endDate`，返回 `text/csv` 鉴权响应。相应概览/汇总 V2 不再返回 `exportSnapshot`；旧 V1 创建和快照签名在切换后关闭，不静默把旧请求解释为新查询。
 
@@ -60,4 +62,4 @@ O08 `credentials:resubmit` 和 `RESUBMIT_SECRET` 退出新路径；已存在的 
 
 ## 实施与验收
 
-**2026-10-30 当前安排：** 按[业务审查 S01–S05 最新范围](../specs/litellm-integration-business-logic-review-20261028.md#s01s05)和[执行计划](../specs/litellm-a04-implementation-plan.md#34-诊断凭据恢复与-csv-简化2026-10-27-采纳)实施。S01 接原生模型端点基础可用性检查并与费用状态解耦，S03 改为凭据直接保存并允许覆盖，S04 接原生 CSV 且不补列；S02 整项延期。本 ADR 的决策二、三保留 2026-10-27 原方案，不再作为当前实现或验收要求。S05 改为“简化改造验收（纳入 L23）”，按 [T01 4.5.35](../specs/litellm-a04-t01-contract-checklist.md#4535-简化改造验收纳入-l23)复用证据并补验缺口，取消 S01 → S02 → S05 的旧前置链，不新增独立验收平台或重复整链验证。开发交付、本机验收、正式验收分别记录；旧方案测试仅证明原范围。
+**2026-10-30 当前安排：** 按[业务审查 S01–S05 最新范围](../specs/litellm-integration-business-logic-review-20261028.md#s01s05)和[执行计划](../specs/litellm-a04-implementation-plan-history-20261030.md#34-诊断凭据恢复与-csv-简化2026-10-27-采纳)实施。S01 接原生模型端点基础可用性检查并与费用状态解耦，S03 改为凭据直接保存并允许覆盖，S04 接原生 CSV 且不补列；S02 整项延期。本 ADR 的决策二、三保留 2026-10-27 原方案，不再作为当前实现或验收要求。S05 改为“简化改造验收（纳入 L23）”，按 [T01 4.5.35](../specs/litellm-a04-t01-contract-checklist-history-20261030.md#4535-简化改造验收纳入-l23)复用证据并补验缺口，取消 S01 → S02 → S05 的旧前置链，不新增独立验收平台或重复整链验证。开发交付、本机验收、正式验收分别记录；旧方案测试仅证明原范围。
